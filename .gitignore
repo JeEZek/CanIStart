@@ -1,0 +1,23 @@
+# packages and build
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# this computer
+.DS_Store
+.idea/
+
+# backup copies made by Blender
+*.blend1
