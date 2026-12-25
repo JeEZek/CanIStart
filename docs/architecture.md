@@ -101,11 +101,11 @@ On a weak device the picture becomes simpler by itself: fewer pixels first, then
 
 ## Tests
 
-| What | How | How fast |
-|---|---|---|
-| Rules of every thing | plain functions, no browser | milliseconds |
-| Borders between folders | a test reads the imports | milliseconds |
-| The whole site | a real browser opens it and plays | seconds |
+| What                    | How                               | How fast     |
+| ----------------------- | --------------------------------- | ------------ |
+| Rules of every thing    | plain functions, no browser       | milliseconds |
+| Borders between folders | a test reads the imports          | milliseconds |
+| The whole site          | a real browser opens it and plays | seconds      |
 
 ## Left out on purpose
 
