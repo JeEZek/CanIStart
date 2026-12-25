@@ -44,13 +44,13 @@ Short rules, no exceptions. A change that breaks one of them is not merged.
 
 ## Speed
 
-| What | Limit |
-|---|---|
-| Draw calls per frame | 100 |
-| Triangles per frame, shadows included | 300 000 |
-| Until the first picture | 150 KB |
-| Until the game starts | 1.5 MB |
-| Frames per second on a phone | 30 or more |
+| What                                  | Limit      |
+| ------------------------------------- | ---------- |
+| Draw calls per frame                  | 100        |
+| Triangles per frame, shadows included | 300 000    |
+| Until the first picture               | 150 KB     |
+| Until the game starts                 | 1.5 MB     |
+| Frames per second on a phone          | 30 or more |
 
 Sizes are measured after compression. The numbers are our targets, they are checked again on real phones.
 
