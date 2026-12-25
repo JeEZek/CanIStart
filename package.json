@@ -1,10 +1,30 @@
 {
-  "name": "${PROJECT_NAME}",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "can-i-start",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A small 3D island where everything is wrong until you repair it",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
   },
-  "private": true
+  "scripts": {
+    "dev": "vite",
+    "phone": "vite --host",
+    "build": "vite build",
+    "types": "tsc --noEmit -p tsconfig.node.json",
+    "style": "biome check",
+    "style:fix": "biome check --write",
+    "test": "vitest run",
+    "size": "node scripts/check-size.ts",
+    "test:site": "playwright test",
+    "check": "npm run types && npm run style && npm test && npm run build && npm run size && npm run test:site"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
 }
