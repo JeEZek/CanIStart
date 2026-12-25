@@ -9,6 +9,22 @@
     <link rel="stylesheet" href="/src/page.css" />
   </head>
   <body>
+    <canvas></canvas>
     <h1>Can I start?</h1>
+    <p class="excuse">Your browser cannot show the island in 3D.</p>
+    <noscript><p>This site needs JavaScript to show the island.</p></noscript>
+    <script>
+      // The code did not arrive or this browser cannot read it: show the sentence.
+      addEventListener(
+        'error',
+        ({ target, error }) => {
+          if (target instanceof HTMLScriptElement || error instanceof SyntaxError) {
+            document.body.classList.add('without-3d');
+          }
+        },
+        true,
+      );
+    </script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
