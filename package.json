@@ -11,7 +11,7 @@
     "dev": "vite",
     "phone": "vite --host",
     "build": "vite build",
-    "types": "tsc --noEmit -p tsconfig.node.json",
+    "types": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "style": "biome check",
     "style:fix": "biome check --write",
     "test": "vitest run",
@@ -23,8 +23,12 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "three": "0.188.0"
   }
 }

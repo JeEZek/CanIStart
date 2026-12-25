@@ -4,7 +4,24 @@ A small 3D island in your browser. A robot built it in ten seconds and is very p
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. The first scene is on its way.
+> Work in progress. So far there is ground, light and one cube.
+
+## Run it
+
+You need Node 26 or newer. `npm run check` also needs Google Chrome.
+
+```
+npm install
+npm run dev
+```
+
+| Command         | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `npm run dev`   | shows the site while you work on it                                  |
+| `npm run phone` | the same, and phones on your Wi-Fi can open it too                   |
+| `npm run check` | types, style, tests, build and size, everything a change has to pass |
+
+Add `?speed` to the address to see how fast the site runs on your device.
 
 ## How it is made
 
