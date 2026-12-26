@@ -1,7 +1,8 @@
 import { Group } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
+import { ROOF } from './floor.ts';
 import { DIVE, type Friend, isInside, treadAt, walkedOut } from './friend.ts';
-import { buildArms, buildMan, HATCH, ROOF, SHOULDER } from './parts.ts';
+import { buildArms, buildMan, HATCH, SHOULDER } from './parts.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
 
 /** He runs from one edge to the other: here are the stairs, there is the door. */

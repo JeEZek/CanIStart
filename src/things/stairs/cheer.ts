@@ -1,7 +1,8 @@
 import { Color, type InstancedMesh, Object3D } from 'three/webgpu';
 import { BLUE, MINT, RED, WHITE } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
-import { buildPaper, ROOF } from './parts.ts';
+import { ROOF } from './floor.ts';
+import { buildPaper } from './parts.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
 
 const PIECES = 26;

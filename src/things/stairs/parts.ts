@@ -13,11 +13,11 @@ import {
   STEEL,
   WHITE,
 } from '../../shared/colours.ts';
+import { ROOF } from './floor.ts';
 import { PLATFORM, STEPS, TOP, treadAt } from './friend.ts';
 import { LONG, WIDE } from './touch.ts';
 import { HALF } from './track.ts';
 
-export const ROOF = 2.75;
 export const DOOR_WIDE = 0.8;
 const DOOR_HIGH = 1.15;
 /** The hole in the roof, in the coordinates of the house. */
@@ -25,6 +25,22 @@ export const HATCH = { aside: -0.3, out: -0.85 };
 /** Below this there are only wheels, so the stairs roll over the flowers. */
 const FLOOR = 0.3;
 export const WHEEL = 0.2;
+const FENCE_HIGH = 0.4;
+
+/** The fence on the roof, above the blank wall and beside the door. There it leaves a gate. */
+function buildFence(): readonly Block[] {
+  const edge = HALF - 0.05;
+  const bars = [0.18, FENCE_HIGH].flatMap((high): readonly Block[] => [
+    { size: [0.06, 0.05, HALF * 2], at: [-edge, ROOF + high, 0], colour: STEEL },
+    { size: [0.45, 0.05, 0.06], at: [-1.1, ROOF + high, edge], colour: STEEL },
+    { size: [0.45, 0.05, 0.06], at: [1.1, ROOF + high, edge], colour: STEEL },
+  ]);
+  const posts = [
+    ...[-1.3, -0.43, 0.43].map((z) => [-edge, z] as const),
+    ...[-1.3, -0.9, 0.9, 1.3].map((x) => [x, edge] as const),
+  ].map(([x, z]): Block => ({ size: [0.08, FENCE_HIGH, 0.08], at: [x, ROOF, z], colour: STEEL }));
+  return [...bars, ...posts];
+}
 
 /** The house with the door to Z, the flowers and the white lines where the stairs belong. */
 export function buildHouse(): Mesh {
@@ -46,6 +62,7 @@ export function buildHouse(): Mesh {
     { size: [0.8, 0.15, 1.65], at: [0, 0, HALF + 0.95], colour: GREY },
     { size: [0.68, 0.2, 1.53], at: [0, 0, HALF + 0.95], colour: FIR },
     ...blossoms,
+    ...buildFence(),
     { size: [0.1, 0.02, LONG], at: [-0.88, 0, HALF + LONG / 2], colour: WHITE },
     { size: [0.1, 0.02, LONG], at: [0.88, 0, HALF + LONG / 2], colour: WHITE },
     { size: [1.86, 0.02, 0.1], at: [0, 0, HALF + LONG + 0.1], colour: WHITE },

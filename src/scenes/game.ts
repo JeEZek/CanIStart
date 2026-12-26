@@ -34,7 +34,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest(ROOM);
   const things = placeThings();
   const land: Land = {
-    heightAt,
+    heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
     obstacles: [...forest.obstacles, ...things.obstacles],
   };
   let walker = standAt(START.x, START.z, land);
