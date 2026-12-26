@@ -7,8 +7,8 @@ import { createPointer } from '../ui/pointer.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
-import { createLand } from '../world/land.ts';
 import { FARTHEST, heightAt, LAST_PLACE, START } from '../world/map.ts';
+import { createMeadow } from '../world/meadow/index.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -47,12 +47,13 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
 
   const wave = createWave();
   const set = createStageSet(scene, wave);
+  const meadow = createMeadow(wave);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
   const host = createHost();
   const visitor = createVisitor();
-  scene.add(createLand(wave));
-  for (const { view } of [daylight, scenery, things, extras, host, visitor]) scene.add(view);
+  for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
+    scene.add(view);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
