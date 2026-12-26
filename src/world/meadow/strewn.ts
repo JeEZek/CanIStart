@@ -22,7 +22,8 @@ const SIGHT = 26;
 const UNDER = 4;
 /** So deep everything lies under the white floor before the wave brings it up. */
 const HIDDEN = 4;
-const STONES = { all: 5200, most: 760, aside: 0.8, small: 0.024, large: 0.1, sunk: 0.3 };
+const STONES = { all: 7600, most: 1100, aside: 0.8, small: 0.024, large: 0.06, sunk: 0.35 };
+const ROCKS = { all: 640, most: 110, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
 const LEAVES = { all: 8200, most: 900, size: 0.1, high: 0.2 };
 const FLOWERS = { spots: 110, inASpot: 9, most: 260, wide: 0.32, high: 0.2, size: 0.085 };
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
@@ -53,16 +54,20 @@ function lay(at: Vector3, wild: number, size: Vector3, colour: Color): Piece {
   return { at, place: new Matrix4().compose(at, turned(wild), size), colour };
 }
 
-/** Little stones, most of them at the edges of the trail. */
-function strewStones(): Piece[] {
-  return Array.from({ length: STONES.all }, () => {
-    const { x, z } = TRAIL_POINTS[Math.floor(roll() * TRAIL_POINTS.length)] ?? { x: 0, z: 0 };
-    const angle = roll() * 7;
-    // Feet push them to the edges.
-    const out = STONES.aside * (1.12 - 0.75 * roll() ** 2.2);
-    const size = STONES.small + (STONES.large - STONES.small) * roll() ** 4;
-    const at = new Vector3(x + Math.cos(angle) * out, 0, z + Math.sin(angle) * out);
-    at.y = groundAt(at.x, at.z) - 0.05 + size * STONES.sunk;
+/** Little stones. Feet have pushed most of them to the edges of the trail. */
+function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[] {
+  return Array.from({ length: all }, () => {
+    const i = 1 + Math.floor(roll() * (TRAIL_POINTS.length - 2));
+    const [before, here, after] = [TRAIL_POINTS[i - 1], TRAIL_POINTS[i], TRAIL_POINTS[i + 1]];
+    if (!before || !here || !after) throw new Error('The trail is too short.');
+    const along = after.clone().sub(before).normalize();
+    const isAtEdge = roll() < 0.84;
+    const out = aside * (isAtEdge ? 0.86 + 0.34 * roll() : 0.86 * roll()) * (roll() < 0.5 ? -1 : 1);
+    const at = here.clone().addScaledVector(along, (roll() - 0.5) * 0.6);
+    at.x -= along.z * out;
+    at.z += along.x * out;
+    const size = small + (large - small) * roll() ** 3;
+    at.y = groundAt(at.x, at.z) - 0.05 + size * sunk;
     const scale = new Vector3(0.8 + roll() * 0.5, 0.5 + roll() * 0.3, 0.8 + roll() * 0.5);
     return lay(at, 0.5, scale.multiplyScalar(size), pick(GREYS));
   });
@@ -129,7 +134,8 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: numbe
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
 export function createStrewn(wave: Wave): Strewn {
   const heaps = [
-    createHeap(createPebble(), strewStones(), STONES.most, wave),
+    createHeap(createPebble(0), strewStones(STONES), STONES.most, wave),
+    createHeap(createPebble(1), strewStones(ROCKS), ROCKS.most, wave),
     createHeap(star(3, 0.62, 0.06), strewLeaves(), LEAVES.most, wave),
     createHeap(star(5, 0.4, 0.14), plantFlowers(), FLOWERS.most, wave),
   ];

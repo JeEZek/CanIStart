@@ -19,8 +19,8 @@ export function star(rays: number, close: number, deep: number): BufferGeometry 
 }
 
 /** Few faces, but its light is as soft as on something round. */
-export function createPebble(): BufferGeometry {
-  const pebble = new IcosahedronGeometry(1, 0);
+export function createPebble(detail: number): BufferGeometry {
+  const pebble = new IcosahedronGeometry(1, detail);
   const points = pebble.getAttribute('position');
   pebble.setAttribute('normal', points.clone());
   return pebble;

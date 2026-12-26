@@ -45,7 +45,7 @@ export function createGround(soilMap: DataTexture, wave: Wave): Mesh {
   const meadow = mix(colourNode(EARTH), colourNode(GRASS), spots.mul(0.3).add(0.72))
     .mul(grain.mul(0.5).add(0.6))
     .mul(mix(SHADE.near, 1, isFar));
-  const trail = colourNode(TRAIL).mul(grain.mul(0.3).add(dust.mul(0.25)).add(0.72));
+  const trail = colourNode(TRAIL).mul(grain.mul(0.14).add(dust.mul(0.12)).add(0.84));
   const sand = colourNode(SAND).mul(dust.mul(0.25).add(0.82));
   const toPeak = positionLocal.xz.distance(vec3(HILL.x, HILL.z, 0).xy);
   const isPeak = smoothstep(PEAK.from, PEAK.to, toPeak.add(grain));
