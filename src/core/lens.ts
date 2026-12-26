@@ -38,6 +38,8 @@ const FAR = { sharp: 0.052, soft: 0.105, room: 0.3 };
 const NEAR = { sharp: 2, soft: 4 };
 /** How far a soft point is spread, as a part of the height of the picture. */
 const SPREAD = 0.0075;
+/** The soft picture has half the size. So what is only a little soft stays in the sharp one, else its edges get steps. */
+const BLENDS = { from: 0.1, to: 0.8 };
 /** So many looks around itself make one soft pixel. */
 const LOOKS = 18;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -49,7 +51,7 @@ const GLOW = { part: 0.08, halved: 4.5, limit: 0.7 };
 const CORNERS = { darker: 0.22, from: 0.4, to: 1 };
 /** A pixel at an edge consists of four samples. */
 const SAMPLES = [0, 1, 2, 3];
-/** The soft picture has half the size, so each of its pixels covers these places, in pixels of the sharp one. */
+/** Each pixel of the soft picture covers these places, in pixels of the sharp one. */
 const COVERS = [
   [-1, -1],
   [1, -1],
@@ -120,7 +122,11 @@ export function createLens(
   const isSoft = SAMPLES.map((sample) => softness(uv(), sample)).reduce((one, other) =>
     min(one, other),
   );
-  const seen = mix(picture.sample(uv()).rgb, soft.sample(uv()).rgb, smoothstep(0, 0.25, isSoft));
+  const seen = mix(
+    picture.sample(uv()).rgb,
+    soft.sample(uv()).rgb,
+    smoothstep(BLENDS.from, BLENDS.to, isSoft),
+  );
   const glow = textureBicubicLevel(soft.sample(uv()), float(GLOW.halved)).rgb.min(GLOW.limit);
   const fromMiddle = length(uv().sub(0.5)).mul(Math.SQRT2);
   const corner = smoothstep(CORNERS.from, CORNERS.to, fromMiddle).mul(CORNERS.darker).oneMinus();
