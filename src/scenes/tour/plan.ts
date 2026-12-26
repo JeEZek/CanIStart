@@ -1,6 +1,7 @@
 import type { Wish } from '../../core/input.ts';
 import type { Guide } from '../guide.ts';
 import { secondsOf } from '../story.ts';
+import { createRun } from './run.ts';
 
 /** So long the robot waits for his yes. */
 const WAITS_SECONDS = 3;
@@ -12,16 +13,18 @@ interface Plan extends Guide {
 }
 
 /** What the tour does in every chapter. */
-export function createPlan(): Plan {
+export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {
+  const run = createRun(trail);
   let isOver = false;
   return {
     stop() {
       isOver = true;
     },
-    step(story, _, { start }) {
+    step(story, walker, { start }) {
       if (isOver) return null;
       if (story.chapter === 'asks' && secondsOf(story) >= WAITS_SECONDS) start();
-      return NOTHING;
+      if (story.chapter !== 'runs') return NOTHING;
+      return run(walker) ?? NOTHING;
     },
   };
 }
