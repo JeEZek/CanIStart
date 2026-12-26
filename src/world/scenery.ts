@@ -13,11 +13,13 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { closer } from '../core/curves.ts';
+import { STEP_SECONDS } from '../core/steps.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import { buildBlocks } from '../shared/blocks.ts';
 import { DARK_GREY, FIR, GREY, LEAVES, LIGHT_GREY, RED } from '../shared/colours.ts';
 import { repeat } from '../shared/many.ts';
 import { dice } from './dice.ts';
+import { FALL_SECONDS, leanAt } from './fall.ts';
 import { fromRobot, sizeAt } from './growth.ts';
 import { HILL, HOUSES, heightAt, type Spot } from './map.ts';
 
@@ -25,6 +27,9 @@ const UP = new Vector3(0, 1, 0);
 /** A tree in the way of the camera sinks to this part of its height. */
 const LOW = 0.12;
 const WIDTH = 1.7;
+/** A fallen tree lies on its crown: its top touches the ground and its foot hangs a little above it. */
+const LYING = 1.62;
+const LIFT = 0.5;
 
 function createHouse(): Mesh {
   return buildBlocks([
@@ -79,7 +84,11 @@ interface Scenery {
   grow(grown: number): void;
   /** One step: lowers the trees between the camera and the visitor, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
+  /** One step: a new `push` fells all trees away from it, then they stand up again. */
+  fall(push: Push | null): void;
 }
+
+type Push = Pick<Spot, 'x' | 'z'>;
 
 interface Standing {
   readonly at: Vector3;
@@ -87,6 +96,9 @@ interface Standing {
   readonly size: number;
   readonly distance: number;
   height: number;
+  /** From 0, it stands, to 1, it lies. It turns around this axis at its foot. */
+  lean: number;
+  readonly axis: Vector3;
 }
 
 /** Everything on the land that only stands there: houses, the tower and the forest. */
@@ -97,6 +109,8 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
     size,
     distance: fromRobot(x, z),
     height: 1,
+    lean: 0,
+    axis: new Vector3(),
   });
   const roll = dice(5);
   const plant = ({ x, z }: Circle) => stand({ x, z, turn: roll() * 6 }, 0.85 + roll() * 0.5);
@@ -116,17 +130,26 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
 
   const place = new Matrix4();
   const scale = new Vector3();
+  const foot = new Vector3();
+  const turned = new Quaternion();
   const show = (
     mesh: InstancedMesh,
     i: number,
-    { at, turn, size, height }: Standing,
+    { at, turn, size, height, lean, axis }: Standing,
     share: number,
   ) => {
     const now = size * share;
-    mesh.setMatrixAt(i, place.compose(at, turn, scale.set(now, now * height, now)));
+    // Whatever lies hides nobody, so a lowered tree gets its full height while it falls.
+    const high = now * (height + (1 - height) * lean);
+    foot.copy(at).y += lean * LIFT * now;
+    turned.setFromAxisAngle(axis, lean * LYING).multiply(turn);
+    mesh.setMatrixAt(i, place.compose(foot, turned, scale.set(now, high, now)));
     mesh.instanceMatrix.needsUpdate = true;
   };
   let before = -1;
+  let pushed: Push | null = null;
+  let wasPushed = false;
+  let steps = 0;
   return {
     view,
     grow(grown) {
@@ -153,6 +176,24 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
           tree.height = height;
           show(mesh, i, tree, 1);
         });
+    },
+    fall(push) {
+      if (push && !wasPushed) {
+        pushed = push;
+        steps = 0;
+      }
+      wasPushed = push !== null;
+      if (!pushed) return;
+      const { x, z } = pushed;
+      const seconds = steps++ * STEP_SECONDS;
+      for (const { all, mesh } of forest)
+        all.forEach((tree, i) => {
+          const away = Math.hypot(tree.at.x - x, tree.at.z - z) || 1;
+          tree.axis.set((tree.at.z - z) / away, 0, (x - tree.at.x) / away);
+          tree.lean = leanAt(away, seconds);
+          show(mesh, i, tree, 1);
+        });
+      if (seconds >= FALL_SECONDS) pushed = null;
     },
   };
 }

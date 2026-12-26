@@ -13,4 +13,6 @@ export interface Extra {
   /** Only who moves or talks needs the next two. */
   step?(visitor: Walker): void;
   draw?(share: number): void;
+  /** True while the whole forest has to fall over, away from it. The scene asks after every step. */
+  readonly fellsForest?: boolean;
 }

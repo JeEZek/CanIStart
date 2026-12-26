@@ -1,8 +1,10 @@
 import { Group } from 'three/webgpu';
 import { arc } from '../../core/curves.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { createPlate, nail } from '../../shared/board.ts';
 import { DARK_GREY, LIGHT_GREY, RED, YELLOW } from '../../shared/colours.ts';
+import { FALL_SECONDS } from '../fall.ts';
 import type { Extra } from './contract.ts';
 import { BRICK } from './texts.ts';
 
@@ -17,6 +19,7 @@ const ROPE = 0.07;
 const SIGN = -1.31;
 /** So close his body touches the rope or the sign. Whoever comes to the brick crosses this border first. */
 const TOUCHES = 0.45;
+const FALL_STEPS = Math.ceil(FALL_SECONDS / STEP_SECONDS);
 /** The brick needs two small hops, one to the side and one back. */
 const HOPS = { steps: 36, high: 0.3, aside: 0.4, tilt: 0.35 };
 
@@ -57,7 +60,10 @@ const ropes = SIDES.flatMap((a) =>
 const isTouching = (x: number, z: number) =>
   Math.abs(x) < SIDE + TOUCHES && z < DEEP + TOUCHES && z > SIGN - TOUCHES;
 
-/** One old brick that everybody is afraid of. It is the only red one in the world. */
+/**
+ * One old brick that everybody is afraid of, and they are right: who touches it fells the whole forest.
+ * It is the only red one in the world.
+ */
 export function createBrick(): Extra {
   const plate = createPlate(2.7, 0.8, BRICK);
   plate.position.set(0, 1.6, SIGN + 0.06);
@@ -72,7 +78,7 @@ export function createBrick(): Extra {
     { size: [0.12, 1.3, 0.08], at: [1, -0.1, SIGN - 0.01], colour: DARK_GREY },
   ]);
   /** Steps since the last touch. */
-  let since = HOPS.steps;
+  let since = FALL_STEPS;
   let wasTouching = false;
   let wasRising = false;
   return {
@@ -83,11 +89,14 @@ export function createBrick(): Extra {
       ...[-1, -0.5, 0, 0.5, 1].map((x) => ({ x, z: SIGN, radius: 0.12 })),
       ...[-0.3, 0, 0.3].map((x) => ({ x, z: 0, radius: 0.22 })),
     ],
+    get fellsForest() {
+      return since < FALL_STEPS;
+    },
     step({ x, z, rise }) {
       const isNow = isTouching(x, z);
       const isRising = rise > 0;
       const isAsked = isNow && (!wasTouching || (isRising && !wasRising));
-      since = isAsked && since >= HOPS.steps ? 0 : since + 1;
+      since = isAsked && since >= FALL_STEPS ? 0 : since + 1;
       wasTouching = isNow;
       wasRising = isRising;
     },
