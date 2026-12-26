@@ -10,16 +10,16 @@ import { type Soil, soilAt } from './soil.ts';
 
 const STONES = {
   all: 7600,
-  most: 700,
+  most: 1400,
   sight: 17,
   aside: 0.8,
   small: 0.024,
   large: 0.06,
   sunk: 0.35,
 };
-const ROCKS = { all: 640, most: 110, sight: 26, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
+const ROCKS = { all: 640, most: 220, sight: 26, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
 const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
-const FLOWERS = { spots: 170, inASpot: 9, most: 330, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
+const FLOWERS = { spots: 170, inASpot: 9, most: 300, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
 const AUTUMN = [0xd98a1f, 0xc4541d, 0xe8b03a, 0xa8381c, 0xb9772c];
 const PETALS = [0xe8431f, 0xf2b52e, 0xfff6e6, 0xd35f9a, 0xe8431f, 0xfff6e6];
