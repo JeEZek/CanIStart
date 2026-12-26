@@ -8,7 +8,7 @@ import { SOCK } from './slip.ts';
 const FLIGHT_SECONDS = 1.25;
 const HIGH = 3;
 const NEAR = 2.5;
-const LANDS = new Vector3(3.2, SOCK_LONG, 1);
+const LANDS = new Vector3(2.4, SOCK_LONG, 2.2);
 
 interface Sock {
   readonly view: Mesh;
