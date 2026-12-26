@@ -21,22 +21,43 @@ const DRUMS = [
   { radius: 0.77, colour: WHITE_THREAD },
   { radius: 0.67, colour: RED_THREAD },
 ];
-/** So often the thread goes around a drum. */
-const THREADS = 7;
+/** So often the thread goes around a drum. It is as thick as `out` and dark where two rounds of it touch. */
+const THREAD = { rounds: 7, out: 0.09, dark: 0.32, points: 4 };
 /** The hill is steep, so the foot reaches into the ground. */
 const SUNK = 0.7;
 
-function drum(radius: number, from: number): BufferGeometry {
-  const steps = THREADS * 2;
-  const line = Array.from({ length: steps + 1 }, (_, i) => {
-    const groove = i % 2 ? 0.045 : 0;
-    return new Vector2(radius + groove, from + (i / steps) * DRUM);
-  });
-  return new LatheGeometry(line, SIDES);
+/** How far a round of the thread stands out, at so many points from its lower to its upper edge: 0, 1 and 0 again. */
+const bulges = Array.from({ length: THREAD.points + 1 }, (_, i) =>
+  Math.sin((i / THREAD.points) * Math.PI),
+);
+
+/** A drum with its thread, round for round. Its light and its shade are painted too, so one sees them from far away. */
+function drum(radius: number, from: number, colour: number): BufferGeometry {
+  const high = DRUM / THREAD.rounds;
+  const line = Array.from({ length: THREAD.rounds }, (_, round) =>
+    bulges.map(
+      (out, i) =>
+        new Vector2(
+          radius + out * THREAD.out,
+          from + (round + (1 - Math.cos((i / THREAD.points) * Math.PI)) / 2) * high,
+        ),
+    ),
+  ).flat();
+  const shape = coloured(new LatheGeometry(line, SIDES), colour);
+  const paints = shape.getAttribute('color');
+  for (let i = 0; i < paints.count; i++) {
+    const light =
+      THREAD.dark + (1 - THREAD.dark) * (bulges[(i % line.length) % bulges.length] ?? 1);
+    paints.setXYZ(i, paints.getX(i) * light, paints.getY(i) * light, paints.getZ(i) * light);
+  }
+  return shape;
 }
 
-const disc = (radius: number, from: number, high: number, upper = radius) =>
-  new CylinderGeometry(upper, radius, high, SIDES).translate(0, from + high / 2, 0);
+const disc = (radius: number, from: number, high: number, colour: number, upper = radius) =>
+  coloured(
+    new CylinderGeometry(upper, radius, high, SIDES).translate(0, from + high / 2, 0),
+    colour,
+  );
 
 function coloured(shape: BufferGeometry, colour: number): BufferGeometry {
   const { r, g, b } = new Color(colour);
@@ -48,21 +69,21 @@ function coloured(shape: BufferGeometry, colour: number): BufferGeometry {
 /** Four spools of red and white thread, one on the other, with a lamp on top. */
 export function buildLighthouse(): BufferGeometry {
   const top = DRUM * DRUMS.length;
-  const parts: readonly (readonly [BufferGeometry, number, Paint?])[] = [
-    [disc(1.35, -SUNK, SUNK + 0.12), WOOD],
+  const parts: readonly (readonly [BufferGeometry, Paint?])[] = [
+    [disc(1.35, -SUNK, SUNK + 0.12, WOOD)],
     ...DRUMS.flatMap(({ radius, colour }, i) => [
-      [drum(radius, i * DRUM), colour] as const,
-      [disc(radius * 1.12, (i + 1) * DRUM - 0.06, 0.12), WOOD] as const,
+      [drum(radius, i * DRUM, colour)] as const,
+      [disc(radius * 1.16, (i + 1) * DRUM - 0.06, 0.12, WOOD)] as const,
     ]),
-    [disc(0.98, top + 0.06, 0.1), WOOD],
-    [disc(0.42, top + 0.16, 0.85), LAMP, 'light'],
-    [disc(0.74, top + 1, 0.55, 0.08), RED_THREAD],
+    [disc(0.98, top + 0.06, 0.1, WOOD)],
+    [disc(0.42, top + 0.16, 0.85, LAMP), 'light'],
+    [disc(0.74, top + 1, 0.55, RED_THREAD, 0.08)],
   ];
-  const shapes = parts.map(([shape, colour]) => coloured(shape, colour));
+  const shapes = parts.map(([shape]) => shape);
   const all = mergeGeometries(shapes);
   for (const one of shapes) one.dispose();
   return paint(
     all,
-    parts.map(([shape, , name]) => [name, shape.getAttribute('position').count] as const),
+    parts.map(([shape, name]) => [name, shape.getAttribute('position').count] as const),
   );
 }
