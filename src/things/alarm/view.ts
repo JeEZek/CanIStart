@@ -7,7 +7,7 @@ import { createBell, leanOf } from './bell.ts';
 import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
 import { type Dog, heightOf } from './dog.ts';
-import { drawFire } from './fire.ts';
+import { createFire } from './fire.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildDog } from './parts.ts';
 import { BEDS, SIGN_AT } from './places.ts';
@@ -27,7 +27,6 @@ const NOT_YET = [
   ...[1, 2].flatMap((n) => [`man${n}`, `man${n}Helmet`, `hose${n}End`, `hose${n}Tail`]),
   ...[1, 2].flatMap((n) => [`quilt${n}`, `boots${n}`]),
   ...[0, 1, 2, 3].map((i) => `zed${i}`),
-  ...[0, 1, 2, 3, 4].map((i) => `flame${i}`),
 ];
 
 /** Trembles from 1 to 0, so many seconds after a blow. */
@@ -60,6 +59,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const rope = createRope(model);
   const sock = createSock(model);
   const crew = createCrew();
+  const fire = createFire(model);
   const boxes = createBoxes(MOST_BOXES);
   const dogView = buildDog();
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -94,7 +94,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       rope.draw(alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
       boxes.clear();
       crew.draw(boxes, now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
-      drawFire(boxes, now, since);
+      fire.draw(boxes, now, since);
       if (isDone) drawRing(boxes, struck, lean);
       else drawJerk(boxes, pulled, lean);
       dogView.position.set(dog.x, heightOf(dog), dog.z);

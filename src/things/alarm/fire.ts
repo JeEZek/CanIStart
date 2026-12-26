@@ -1,31 +1,18 @@
 import { Color } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
-import { BLUE, INK, RED, WHITE, YELLOW } from '../../shared/colours.ts';
+import { BLUE, INK, WHITE } from '../../shared/colours.ts';
+import type { Model } from '../../shared/model.ts';
 import type { Boxes } from './boxes.ts';
 import { HOSES, HOSES_START } from './crew.ts';
 import { HOUSE } from './places.ts';
+import { show } from './show.ts';
 
-interface Flame {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly high: number;
-}
-
-const FLAMES: readonly Flame[] = [
-  { x: -1, y: 2, z: 0.6, high: 1 },
-  { x: -0.35, y: 2.5, z: 0.4, high: 1.5 },
-  { x: 0.4, y: 2.5, z: 0.4, high: 1.2 },
-  { x: 1.05, y: 2, z: 0.6, high: 1.1 },
-  { x: 0.5, y: 0.8, z: 1.1, high: 0.9 },
-];
+const FLAMES = [0, 1, 2, 3, 4] as const;
 const SMOKE = 9;
 const SMOKE_WAY = 3.2;
 const DROPS = 14;
 const WATER_SECONDS = 1.3;
 
-const red = new Color(RED);
-const yellow = new Color(YELLOW);
 const blue = new Color(BLUE);
 const white = new Color(WHITE);
 const black = new Color(INK);
@@ -33,20 +20,6 @@ const smokeColour = new Color();
 
 /** How much of the fire is left, `since` the repair. */
 const fireAt = (since: number) => 1 - smooth((since - HOSES_START - 0.2) / WATER_SECONDS);
-
-function drawFlames({ box, put }: Boxes, now: number, fire: number) {
-  if (fire < 0.02) return;
-  FLAMES.forEach(({ x, y, z, high }, i) => {
-    const tall = high * fire * (1 + Math.sin(now * 11 + i * 2) * 0.22);
-    box.rotation.set(0, Math.PI / 4, Math.sin(now * 7 + i) * 0.12);
-    box.position.set(HOUSE.x + x, y + tall / 2, HOUSE.z + z);
-    box.scale.set(0.42 * fire, tall, 0.42 * fire);
-    put(red);
-    box.position.set(HOUSE.x + x, y + tall * 0.3, HOUSE.z + z + 0.22);
-    box.scale.set(0.24 * fire, tall * 0.6, 0.24 * fire);
-    put(yellow);
-  });
-}
 
 /** Black smoke while it burns, white clouds of steam afterwards. */
 function drawSmoke({ box, put }: Boxes, now: number, fire: number) {
@@ -82,10 +55,27 @@ function drawWater({ box, put }: Boxes, now: number, since: number) {
   });
 }
 
-/** `since` counts the seconds after the repair, 0 before. */
-export function drawFire(boxes: Boxes, now: number, since: number): void {
-  const fire = fireAt(since);
-  drawFlames(boxes, now, fire);
-  drawSmoke(boxes, now, fire);
-  drawWater(boxes, now, since);
+/** Flames of felt that lick out of the roof and the window until the firemen come. */
+export function createFire(model: Model) {
+  const feet = model.parts(FLAMES.map((i) => `flame${i}` as const));
+  const tips = model.parts(FLAMES.map((i) => `flame${i}Tip` as const));
+  return {
+    /** `since` counts the seconds after the repair, 0 before. */
+    draw(boxes: Boxes, now: number, since: number) {
+      const fire = fireAt(since);
+      for (const i of FLAMES) {
+        const foot = feet[`flame${i}`];
+        const tip = tips[`flame${i}Tip`];
+        const tall = 1 + Math.sin(now * 9 + i * 2.1) * 0.13 + Math.sin(now * 15.3 + i) * 0.05;
+        show(foot, fire);
+        foot.scale.x *= 2 - tall;
+        foot.scale.y *= tall;
+        tip.rotation.z = Math.sin(now * 6.1 + i * 1.7) * 0.34;
+        tip.position.x = Math.sin(now * 6.1 + i * 1.7 + 0.9) * -0.05;
+        tip.scale.y = 1 + Math.sin(now * 12.7 + i * 2.9) * 0.18;
+      }
+      drawSmoke(boxes, now, fire);
+      drawWater(boxes, now, since);
+    },
+  };
 }
