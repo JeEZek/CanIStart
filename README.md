@@ -4,7 +4,7 @@ A small 3D world in your browser. A robot built it in ten seconds and is very pr
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. One can run around on an endless white floor. The world, the robot, his question, how he builds it, everything that is broken in it, the end, the full CV, the final models and the sound are still missing.
+> Work in progress. One can run around in the world. The robot, his question, how he builds the world, everything that is broken in it, the end, the full CV, the final models and the sound are still missing.
 
 ## Play
 
