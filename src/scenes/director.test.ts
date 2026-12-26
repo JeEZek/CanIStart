@@ -1,9 +1,10 @@
-import { PerspectiveCamera } from 'three/webgpu';
+import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
 import { shot } from '../world/camera.ts';
+import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
-import { createDirector } from './director.ts';
+import { createDirector, liftOverHill } from './director.ts';
 import type { Chapter } from './story.ts';
 
 const SHOTS: Shots = {
@@ -91,4 +92,18 @@ test('the camera stays away from the painted walls, and the visitor stays in the
     expect(aside * side).toBeLessThan(0.7);
   }
   expect(at(60).eye.x).toBeCloseTo(60);
+});
+
+test('no hill stands between the camera and the visitor, wherever he is', () => {
+  for (let x = -HALF + 1; x < HALF; x += 3)
+    for (let z = -HALF + 1; z < HALF; z += 3) {
+      const visitor = { ...STILL, x, z, y: heightAt(x, z) };
+      const eye = new Vector3(x, visitor.y * 0.6 + 4.6, z + 9);
+      eye.y += liftOverHill(eye, visitor);
+      for (let part = 0.1; part <= 1; part += 0.1) {
+        const at = new Vector3(x, visitor.y, z).lerp(eye, part);
+        if (!isInside(at.x, at.z)) continue;
+        expect(at.y, `${x}, ${z}`).toBeGreaterThan(groundAt(at.x, at.z));
+      }
+    }
 });

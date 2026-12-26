@@ -2,7 +2,7 @@ import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { FLOOR, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
+import { FLOOR, groundAt, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { builtPart, type Chapter, partOf, type Story } from './story.ts';
 
@@ -33,6 +33,23 @@ const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07, rises: 0.022 };
 const FROM_WALL = 6;
 /** So far beside the middle of the picture he may be, 1 is its edge. */
 const ASIDE = 0.55;
+
+/** The camera stays so high above the ground, and so high above it runs the line from the visitor to the camera. */
+const ABOVE = { eye: 1.8, line: 0.6 };
+const PLACES_ON_THE_LINE = [0.15, 0.3, 0.45, 0.6, 0.8];
+
+/** How much higher the camera has to stand, so that no hill is between it and the visitor. */
+export function liftOverHill({ x, y, z }: Vector3, person: Walker): number {
+  const ground = (atX: number, atZ: number) => (isInside(atX, atZ) ? groundAt(atX, atZ) : FLOOR);
+  return PLACES_ON_THE_LINE.reduce(
+    (lift, part) => {
+      const line = person.y + (y - person.y) * part;
+      const under = ground(person.x + (x - person.x) * part, person.z + (z - person.z) * part);
+      return Math.max(lift, (under + ABOVE.line - line) / part);
+    },
+    Math.max(0, ground(x, z) + ABOVE.eye - y),
+  );
+}
 
 /** Slower than this he does not get on, whatever he wishes. */
 const STUCK = RUN_SPEED * STEP_SECONDS * 0.1;
@@ -84,6 +101,7 @@ export function createDirector(
     aside = Math.sign(to.eye.x) * Math.min(tooFar / wide, ASIDE);
     to.eye.x -= aside * wide;
     to.target.x -= aside * wide;
+    to.eye.y += liftOverHill(to.eye, walker);
     return to;
   }
   return {
