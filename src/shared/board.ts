@@ -25,10 +25,10 @@ const STICKS = { count: 5, thick: 0.045 };
 const MATCH = { thick: 0.09, aside: 0.3, low: -0.1, above: 0.27 };
 /** About as high as this is one stick of a plate, and so far its back is from its front. */
 const PLATE = { stick: 0.24, thick: 0.045 };
-/** Lower letters are thin. They need the darker paint. */
-const RED_FROM = 0.2;
+/** The lines of a plate are red if they are at least so high. Smaller letters are easier to read in the dark paint. */
+const RED_FROM = 0.36;
 /** A note is not flat: its lower edge comes to the front, one corner more than the other. */
-const CURL = { parts: 6, bottom: 0.11, corner: 0.09, thick: 0.004 };
+const CURL = { parts: 6, bottom: 0.1, corner: 0.2, thick: 0.004 };
 
 /** Something with words on it. */
 type Paper = Mesh<BufferGeometry, MeshStandardNodeMaterial>;
@@ -47,6 +47,14 @@ export function nail(sheet: Paper, blocks: Mesh): Mesh {
   shape.setAttribute('grain', new BufferAttribute(noWood, 4));
   return show(glue([sheet.geometry.applyMatrix4(sheet.matrix), shape]), sheet.material);
 }
+
+const paint = (text: string, size: number, isRed = false): Line => ({
+  text,
+  size,
+  isRed,
+  weight: 500,
+  family: PRINTED,
+});
 
 interface Board extends Size {
   /** How high its middle is above the ground. */
@@ -74,10 +82,7 @@ function buildSign(board: Board, lines: readonly Line[]): Mesh {
 
 /** The proud sign of the robot, 2.7 wide. It stands on the ground and looks along Z. */
 export const createSign = (title: string, text: string): Mesh =>
-  buildSign(SIGN, [
-    { text: title, size: 0.38, weight: 500, family: PRINTED, isRed: true },
-    { text, size: 0.17, weight: 500, family: PRINTED },
-  ]);
+  buildSign(SIGN, [paint(title, 0.38, true), paint(text, 0.17)]);
 
 interface Note {
   readonly view: Mesh;
@@ -150,18 +155,12 @@ export function createPlate(
 ): Paper {
   const isWood = colour === PAPER;
   const sheet = { width, height };
-  const isRed = isWood && height / lines.length > RED_FROM;
+  const isRed = isWood && height / lines.length >= RED_FROM;
   return show(
     isWood ? layPlate(sheet, lines.length) : cutPaper(sheet, colour, 0.02),
     createLettered(
       sheet,
-      lines.map((text) => ({
-        text,
-        size: 0.8 / lines.length,
-        weight: isWood ? 500 : 700,
-        family: PRINTED,
-        isRed,
-      })),
+      lines.map((text) => paint(text, 0.8 / lines.length, isRed)),
     ),
   );
 }
