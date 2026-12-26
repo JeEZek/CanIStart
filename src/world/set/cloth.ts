@@ -19,9 +19,8 @@ import {
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
-import { colourNode } from '../wave.ts';
 import { PAINTED_GLOW, PAINTED_SUN, PAPER_LIGHT, RAW_CLOTH, THREAD } from './colours.ts';
-import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
+import { CLEAR, loadSky, paintedAt, SKY_LIGHT, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;
 
@@ -56,7 +55,7 @@ const SEAM = {
   to: 28,
 };
 
-const sheet = () => new PlaneGeometry(HALF * 2, HIGH, 96, 22).translate(0, FLOOR + HIGH / 2, -HALF);
+const sheet = () => new PlaneGeometry(HALF * 2, HIGH, 72, 14).translate(0, FLOOR + HIGH / 2, -HALF);
 
 /** 1 near the camera and 0 far away from it. */
 const nearby = ({ from, to }: { readonly from: number; readonly to: number }) =>
@@ -84,9 +83,11 @@ function seamAt(along: Value, y: Value): Value {
 
 /** The picture on the back wall and on the sides. `wave` moves it a little. */
 function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
-  const picture = paintCloth(HALF * 2, FLOOR, WALL_TOP);
+  const picture = loadSky();
   const paintAt = (at: Value, high: Value) =>
-    texture(picture, vec2(at, high.sub(FLOOR).div(HIGH)).add(wave.mul(TREMBLE.far))).rgb;
+    texture(picture, vec2(at, high.sub(FLOOR).div(HIGH)).add(wave.mul(TREMBLE.far))).rgb.mul(
+      SKY_LIGHT,
+    );
 
   const fromCorner = positionLocal.z.add(HALF);
   const side = sign(positionLocal.x)
@@ -97,7 +98,7 @@ function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
     .mul(SIDE.lower);
   const high = y.add(sinks);
   const clear = paintAt(float(CLEAR / (HALF * 2)), high);
-  const sides = mix(paintAt(side, high), clear, step(SKYLINE, high));
+  const sides = mix(paintAt(side, high), clear, smoothstep(SKYLINE, SKYLINE + 2, high));
   return mix(sides, paintAt(along.div(HALF * 2).add(0.5), y), isBack);
 }
 
@@ -120,20 +121,21 @@ function createCloth() {
     smoothstep(radius - 0.03, radius + 0.03, fromSun)
       .oneMinus()
       .mul(isBack);
-  const glowing = mix(sky, colourNode(PAINTED_GLOW), disc(SUN.glow).mul(0.8));
-  const picture = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
+  const glowing = mix(sky, vec3(...PAINTED_GLOW), disc(SUN.glow).mul(0.8));
+  const picture = mix(glowing, vec3(...PAINTED_SUN), disc(SUN.radius));
 
   const strength = mix(FOLDS.below, FOLDS.above, smoothstep(0, WALL_TOP, y));
   const folds = foldsAt(along).mul(strength).mul(nearby(FOLDS));
   const raw = paintedAt(along, y).oneMinus().mul(nearby(RAW));
-  const cloth = mix(picture, colourNode(RAW_CLOTH), raw);
-  const sewn = mix(cloth, colourNode(THREAD), seamAt(along, y).mul(nearby(SEAM)));
+  const cloth = mix(picture, vec3(...RAW_CLOTH), raw);
+  const sewn = mix(cloth, vec3(...THREAD), seamAt(along, y).mul(nearby(SEAM)));
 
   const brush = sin(x.add(z).mul(1.3))
     .add(sin(x.sub(z).mul(0.37)))
     .mul(0.5);
   const isPainted = smoothstep(painted.sub(BRUSH), painted, y.add(brush)).oneMinus();
-  const material = new MeshBasicNodeMaterial();
+  // The haze is already painted.
+  const material = new MeshBasicNodeMaterial({ fog: false });
   material.positionNode = positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep));
   material.colorNode = mix(
     vec3(...PAPER_LIGHT),

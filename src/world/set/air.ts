@@ -16,7 +16,7 @@ import {
 import { Color, type Scene, type Vector3 } from 'three/webgpu';
 import { closer, smooth } from '../../core/curves.ts';
 import { HALF, WALL_TOP } from '../map.ts';
-import { BLUE_SKY, GOLDEN_AIR, PAPER_LIGHT } from './colours.ts';
+import { GOLDEN_AIR, HIGH_SKY, PAPER_LIGHT } from './colours.ts';
 
 /** In the white nothing one sees so far, and after so many units more everything is white. */
 const NOTHING = { clear: 9, fades: 34 };
@@ -44,7 +44,7 @@ interface Air {
  */
 export function createAir(scene: Scene): Air {
   const nothing = new Color(...PAPER_LIGHT);
-  const blue = new Color(BLUE_SKY);
+  const blue = new Color(...HIGH_SKY);
   const air = nothing.clone();
   // One group for the whole picture. Else a thing that stands still would keep the air of an earlier moment.
   const changing = (start: number) => uniform(start).setGroup(renderGroup);
