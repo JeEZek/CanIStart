@@ -1,8 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { changed, look, open, pass } from './page.ts';
+import { open, pass } from './page.ts';
 
 const cvButton = (page: Page) => page.getByRole('button', { name: 'Kirill’s CV' });
 const cv = (page: Page) => page.getByRole('dialog', { name: 'The CV of Kirill Pomaskin' });
+const hint = (page: Page) => page.getByText('use the arrow keys to run');
 
 async function openAndClose(page: Page): Promise<void> {
   await cvButton(page).click();
@@ -30,29 +31,26 @@ test('the CV opens in a browser that does not know the command of its button', a
   await openAndClose(page);
 });
 
-test('while somebody reads the CV the keys do nothing in the game', async ({ page }, info) => {
+test('while somebody reads the CV the keys do nothing in the game', async ({ page }) => {
   await open(page);
-  const before = await look(page, info.outputPath('before.png'));
   await cvButton(page).click();
   await cv(page).getByRole('heading').click();
+  // After such a long way he would not need the hint any more.
   await page.keyboard.down('ArrowUp');
-  await pass(page, 1);
+  await pass(page, 20);
   await page.keyboard.up('ArrowUp');
   await page.keyboard.press('Escape');
   await expect(cv(page)).toBeHidden();
-  const after = await look(page, info.outputPath('after.png'));
-  expect(await changed(page, before, after)).toBeLessThan(0.02);
+  await expect(hint(page)).toBeVisible();
 });
 
-test('after the CV the keys belong to the game again', async ({ page }, info) => {
+test('after the CV the keys belong to the game again', async ({ page }) => {
   await open(page);
   await openAndClose(page);
   await expect(cvButton(page)).not.toBeFocused();
   await page.keyboard.press('Space');
   await expect(cv(page)).toBeHidden();
-  const standing = await look(page, info.outputPath('standing.png'));
   await page.keyboard.down('ArrowUp');
-  await pass(page, 1);
-  const running = await look(page, info.outputPath('running.png'));
-  expect(await changed(page, standing, running)).toBeGreaterThan(0.3);
+  await pass(page, 5);
+  await expect(hint(page)).toBeHidden();
 });
