@@ -12,6 +12,7 @@ import {
 } from 'three/tsl';
 import { CircleGeometry, Color, Mesh, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { GRID, WHITE } from '../../shared/colours.ts';
+import { FLOOR } from '../map.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
@@ -39,6 +40,7 @@ export function createFloor(): Mesh {
   const [near, far] = CELLS.map(({ size, strong }) => linesOf(size).mul(strong));
   material.colorNode = mix(colourNode(WHITE), colourNode(GRID), max(near ?? 0, far ?? 0));
   const floor = new Mesh(new CircleGeometry(ENDLESS, 48).rotateX(-Math.PI / 2), material);
+  floor.position.y = FLOOR;
   floor.receiveShadow = true;
   return floor;
 }

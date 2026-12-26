@@ -54,5 +54,5 @@ test('after the CV the keys belong to the game again', async ({ page }, info) =>
   await page.keyboard.down('ArrowUp');
   await pass(page, 1);
   const running = await look(page, info.outputPath('running.png'));
-  expect(await changed(page, standing, running)).toBeGreaterThan(0.05);
+  expect(await changed(page, standing, running)).toBeGreaterThan(0.3);
 });

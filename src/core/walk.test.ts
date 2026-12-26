@@ -1,47 +1,68 @@
 import { describe, expect, test } from 'vitest';
 import type { Wish } from './input.ts';
-import { RUN_SPEED, STILL, type Walker, walk } from './walk.ts';
+import { type Land, RUN_SPEED, standAt, type Walker, walk } from './walk.ts';
 
 const still: Wish = { right: 0, ahead: 0, jump: false };
 const right: Wish = { ...still, right: 1 };
+const flat: Land = { heightAt: () => 0 };
 
-function steps(count: number, wish: Wish, from = STILL): Walker {
+function steps(count: number, wish: Wish, land: Land, from = standAt(0, 0, land)): Walker {
   let walker = from;
-  for (let i = 0; i < count; i++) walker = walk(walker, i === 0 ? wish : { ...wish, jump: false });
+  for (let i = 0; i < count; i++)
+    walker = walk(walker, i === 0 ? wish : { ...wish, jump: false }, land);
   return walker;
 }
 
 test('he runs and comes to full speed', () => {
-  const walker = steps(60, right);
+  const walker = steps(60, right, flat);
   expect(walker.x).toBeGreaterThan(4);
   expect(walker.speedX).toBeCloseTo(RUN_SPEED, 1);
   expect(walker.z).toBeCloseTo(0);
 });
 
 test('he looks where he runs', () => {
-  expect(steps(60, right).turn).toBeCloseTo(Math.PI / 2, 1);
+  expect(steps(60, right, flat).turn).toBeCloseTo(Math.PI / 2, 1);
 });
 
 test('his legs know how far he has run', () => {
-  const walker = steps(60, right);
+  const walker = steps(60, right, flat);
   expect(walker.way).toBeCloseTo(walker.x);
 });
 
 test('he stops when nobody asks him to run', () => {
-  const running = steps(60, right);
-  expect(steps(60, still, running).speedX).toBeCloseTo(0, 2);
+  const running = steps(60, right, flat);
+  expect(steps(60, still, flat, running).speedX).toBeCloseTo(0, 2);
 });
 
 describe('jumping', () => {
   const jump: Wish = { ...still, jump: true };
 
   test('he comes down again', () => {
-    expect(steps(15, jump).y).toBeGreaterThan(0.5);
-    expect(steps(90, jump)).toMatchObject({ y: 0, rise: 0 });
+    expect(steps(15, jump, flat).y).toBeGreaterThan(0.5);
+    expect(steps(90, jump, flat)).toMatchObject({ y: 0, rise: 0 });
   });
 
   test('he does not jump in the air', () => {
-    const inTheAir = steps(10, jump);
-    expect(walk(inTheAir, jump).rise).toBeLessThan(inTheAir.rise);
+    const inTheAir = steps(10, jump, flat);
+    expect(walk(inTheAir, jump, flat).rise).toBeLessThan(inTheAir.rise);
   });
+});
+
+test('he follows a hill up and down without falling', () => {
+  const land: Land = { heightAt: (x) => Math.sin(x / 2) };
+  const walker = steps(120, right, land);
+  expect(walker.y).toBeCloseTo(land.heightAt(walker.x, 0));
+});
+
+test('he climbs stairs step by step, but he does not run up a wall', () => {
+  const stairs: Land = { heightAt: (x) => Math.min(2, Math.max(0, x)) };
+  const wall: Land = { heightAt: (x) => (x > 0.5 ? 2 : 0) };
+  const run = (land: Land) => {
+    let walker = standAt(-1, 0, land);
+    for (let i = 0; i < 90; i++) walker = walk(walker, { right: 1, ahead: 0, jump: false }, land);
+    return walker;
+  };
+  expect(run(stairs).y).toBeCloseTo(2);
+  expect(run(wall).y).toBe(0);
+  expect(run(wall).x).toBeLessThan(0.5);
 });

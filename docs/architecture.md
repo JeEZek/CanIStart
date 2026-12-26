@@ -42,7 +42,7 @@ src/
   world/           light, camera, visitor
     set/           the white floor and the white air
   ui/              the door to the CV, the speedometer
-  core/            loop, input, walking and jumping
+  core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
