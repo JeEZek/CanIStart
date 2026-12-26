@@ -1,11 +1,8 @@
 import {
-  float,
-  interleavedGradientNoise,
   output,
   positionView,
   positionWorld,
   renderGroup,
-  screenCoordinate,
   smoothstep,
   uniform,
   vec4,
@@ -28,8 +25,8 @@ const CIRCLE = { clear: 0.65, whole: 1.35 };
 const BEFORE_HIM = { from: 0, to: 0.25 };
 /** The camera looks down on him. So what is lower than his feet never hides him, for example the step he stands on. */
 const ABOVE_FEET = { from: 0.05, to: 0.4 };
-/** A pixel consists of so many samples. One of them always stays, so one still sees what stands there. */
-const SAMPLES = 4;
+/** So much always stays, so one still sees what stands there. A pixel consists of four samples, and this is one of them. */
+const STAYS = 0.25;
 
 /** What the graphics card has to know about him. */
 export const him = {
@@ -41,7 +38,7 @@ export const him = {
   share: uniform(0).setGroup(renderGroup),
 };
 
-/** Which part of this place stays, from 1 / SAMPLES to 1. */
+/** Which part of this place stays, from STAYS to 1. The graphics card turns it into samples, evenly over the pixels. */
 function createCover(): Node<'float'> {
   const { middle, feet, share } = him;
   // Moved along the look of the camera to his distance, so near and far things have the same circle on the screen.
@@ -50,9 +47,7 @@ function createCover(): Node<'float'> {
   const isBefore = smoothstep(BEFORE_HIM.from, BEFORE_HIM.to, positionView.z.sub(middle.z));
   const isHigh = smoothstep(ABOVE_FEET.from, ABOVE_FEET.to, positionWorld.y.sub(feet));
   const missing = isAround.mul(isBefore).mul(isHigh).mul(share);
-  const samples = float(SAMPLES).sub(missing.mul(SAMPLES - 1));
-  // Between two numbers of samples the pixels take turns, so the circle has no rings.
-  return samples.add(interleavedGradientNoise(screenCoordinate)).floor().div(SAMPLES);
+  return missing.mul(1 - STAYS).oneMinus();
 }
 
 const cover = createCover();
