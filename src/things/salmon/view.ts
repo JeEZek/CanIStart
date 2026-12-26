@@ -4,12 +4,14 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { buildBlocks } from '../../shared/blocks.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { BLUE, INK, LIGHT_GREY, ORANGE, STEEL, WHITE } from '../../shared/colours.ts';
-import { createChanging } from '../../shared/many.ts';
+import { createChanging, repeat } from '../../shared/many.ts';
 import { FISH, type Fish, isRepaired, LEAP_STEPS, type Shoal } from './logic.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const LEAP_HEIGHT = 2.7;
 const NOTE_SIZE = 1.9;
+const DROPS = 7;
+const SPLASH = { seconds: 0.6, up: 3.6, out: 1.7, gravity: 13 };
 
 const createFillet = () =>
   buildBlocks([
@@ -60,17 +62,38 @@ interface SalmonView {
   draw(before: Shoal, now: Shoal, steps: number, share: number): void;
 }
 
-/** Six fillets that turn into fish, the sign and the note. */
+/** Six fillets that turn into fish, the drops, the sign and the note. */
 export function createSalmonView(): SalmonView {
   const shoal = createChanging(createFillet(), createFish(), FISH);
   const body = new Object3D();
   body.rotation.order = 'YXZ';
+  const drop = buildBlocks([{ size: [0.15, 0.15, 0.15], at: [0, 0, 0], colour: WHITE }]);
+  const drops = repeat(drop, FISH * DROPS);
+  // Nobody sees the shadow of a drop.
+  drops.castShadow = false;
+  drops.receiveShadow = false;
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(1.25, -0.3, -4.7);
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(-1.2, 1.7, -1.5);
   const view = new Group();
-  view.add(shoal.view, sign, note.view);
+  view.add(shoal.view, drops, sign, note.view);
+
+  const one = new Object3D();
+  function splash({ x, z, leap, landed }: Fish, i: number, share: number) {
+    const time = ((leap ?? landed) + share) * STEP_SECONDS;
+    const size = time < SPLASH.seconds ? 1.2 - time / SPLASH.seconds : 0;
+    for (let k = 0; k < DROPS; k++) {
+      const angle = (k / DROPS) * Math.PI * 2 + i;
+      const out = size ? 0.2 + SPLASH.out * time : 0;
+      const up = SPLASH.up * (k % 2 ? 1 : 0.7);
+      const high = size ? up * time - (SPLASH.gravity * time * time) / 2 : 0;
+      one.position.set(x + Math.sin(angle) * out, high, z + Math.cos(angle) * out);
+      one.scale.setScalar(size);
+      one.updateMatrix();
+      drops.setMatrixAt(i * DROPS + k, one.matrix);
+    }
+  }
 
   return {
     view,
@@ -78,7 +101,9 @@ export function createSalmonView(): SalmonView {
       now.fish.forEach((fish, i) => {
         move(body, before.fish[i] ?? fish, fish, i, share);
         shoal.show(i, body, fish.isAlive);
+        splash(fish, i, share);
       });
+      drops.instanceMatrix.needsUpdate = true;
       note.draw(isRepaired(now), (steps + share) * STEP_SECONDS);
     },
   };

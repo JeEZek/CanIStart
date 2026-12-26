@@ -11,6 +11,8 @@ export interface Fish {
   readonly isAlive: boolean;
   /** Steps since it left the water, null while it swims. */
   readonly leap: number | null;
+  /** Steps since it fell back into the water. */
+  readonly landed: number;
 }
 
 export interface Shoal {
@@ -43,6 +45,7 @@ const createFillet = (_: unknown, i: number): Fish => {
     angle,
     isAlive: false,
     leap: null,
+    landed: Number.POSITIVE_INFINITY,
   };
 };
 
@@ -65,6 +68,7 @@ function fly(fish: Fish, leap: number): Fish {
     ...stayInPool(x, z),
     isAlive: fish.isAlive || leap * 2 >= LEAP_STEPS,
     leap: isBack ? null : leap + 1,
+    landed: isBack ? 0 : fish.landed,
   };
 }
 
@@ -85,7 +89,7 @@ function swim(fish: Fish, away: number, visitor: Walker): Fish {
   const way = Math.atan2(goX, goZ) - fish.turn;
   const turn = fish.turn + Math.atan2(Math.sin(way), Math.cos(way)) * STEERING;
   const place = stayInPool(fish.x + goX, fish.z + goZ);
-  return { ...fish, ...place, turn, angle };
+  return { ...fish, ...place, turn, angle, landed: fish.landed + 1 };
 }
 
 function stepFish(fish: Fish, visitor: Walker): Fish {
