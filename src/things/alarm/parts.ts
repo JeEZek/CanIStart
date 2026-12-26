@@ -72,10 +72,6 @@ export const buildSock = (): Mesh =>
     { size: [0.36, 0.58, 0.76], at: [1.34, 0.01 - SOCK_LONG, 0], colour: BLUE },
   ]);
 
-/** One meter of the rope, around its middle. */
-export const buildCord = (): Mesh =>
-  buildBlocks([{ size: [0.13, 1, 0.13], at: [0, -0.5, 0], colour: ORANGE }]);
-
 /** The thick end of the rope, for his hands. */
 export const buildKnot = (): Mesh =>
   buildBlocks([

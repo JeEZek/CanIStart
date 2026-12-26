@@ -48,8 +48,8 @@ export function createAlarmView(): AlarmView {
       const angle = (alarm.angle + alarm.speed * share * STEP_SECONDS) * HEAVY;
       bell.rotation.z = angle;
       sock.draw(alarm, angle, since);
-      rope.draw(alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       boxes.clear();
+      rope.draw(boxes, alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       crew.draw(boxes, now, since);
     },
   };
