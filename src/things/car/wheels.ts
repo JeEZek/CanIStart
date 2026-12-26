@@ -4,22 +4,22 @@ import { ROUND, WHEEL } from './logic.ts';
 import { takeOut } from './takeOut.ts';
 
 /** Where the wheels are, seen from the middle of the car. */
-const AXLES = [-0.82, 0.82];
-const SIDES = [0.68, -0.68];
+export const AXLES = [-0.82, 0.82] as const;
+export const SIDES = [0.68, -0.68] as const;
 
 interface Wheels {
   readonly views: readonly InstancedMesh[];
   show(grinds: number, quarters: number): void;
 }
 
-/** Four wheels. The file has one tyre for every time the corners are ground off, from square to round. */
+/** Four wheels. The file has one tyre for every time the corners were ground off, from square to round. */
 export function createWheels(model: Model): Wheels {
   const { front, rear } = model.parts(['front', 'rear']);
   const tyres = Array.from({ length: ROUND + 1 }, (_, i) =>
     takeOut(model, `tyre${i}`, AXLES.length * SIDES.length),
   );
   const wheel = new Object3D();
-  // It turns around its axle, whichever side of the car it is on.
+  // First it looks to its side of the car, then it turns around its axle.
   wheel.rotation.order = 'ZYX';
   return {
     views: tyres.map(({ view }) => view),
