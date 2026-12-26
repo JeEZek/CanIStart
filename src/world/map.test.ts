@@ -1,7 +1,19 @@
 import { expect, test } from 'vitest';
 import type { Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker, walk } from '../core/walk.ts';
-import { FLOOR, HALF, HILL, HOUSES, heightAt, isInside, LAKE, START, WALL_THICK } from './map.ts';
+import {
+  AT_THE_BORDERS,
+  FLOOR,
+  HALF,
+  HILL,
+  HOUSES,
+  heightAt,
+  isInside,
+  LADDER,
+  LAKE,
+  START,
+  WALL_THICK,
+} from './map.ts';
 
 const land: Land = { heightAt, obstacles: [] };
 const TO_US: Wish = { right: 0, ahead: -1, jump: false };
@@ -45,5 +57,19 @@ test('at the front he comes down to the white floor, and one jump brings him up 
     expect(isInside(down.x, down.z)).toBe(false);
     expect(run(down, AHEAD, 3).z).toBeGreaterThan(HALF);
     expect(isInside(x, run(down, AHEAD, 3, true).z)).toBe(true);
+  }
+});
+
+test('nothing that stands at a wall pushes him into it or on its top', () => {
+  const crowded: Land = { heightAt, obstacles: AT_THE_BORDERS };
+  for (let way = 0; way < 2 * Math.PI; way += 0.1) {
+    const wish = { right: -Math.cos(way), ahead: Math.sin(way), jump: false };
+    const from = { x: LADDER.x + 2 * Math.cos(way), z: LADDER.z + 2 * Math.sin(way) };
+    let visitor = standAt(Math.max(from.x, 1 - HALF), from.z, crowded);
+    for (let i = 0; i < 240; i++) {
+      visitor = walk(visitor, wish, crowded);
+      expect(isInside(visitor.x, visitor.z)).toBe(true);
+      expect(visitor.y).toBeLessThan(3);
+    }
   }
 });

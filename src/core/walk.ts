@@ -82,6 +82,8 @@ export function walk(walker: Walker, wish: Wish, land: Land): Walker {
   let z = walker.z + speedZ * STEP_SECONDS;
   if (!isFree(land, x, z, walker.y)) z = walker.z;
   [x, z] = pushOut(x, z, land.obstacles);
+  // Something beside a wall must not push him into it, he would stand on its top.
+  if (!isFree(land, x, z, walker.y)) ({ x, z } = walker);
 
   const ground = land.heightAt(x, z);
   const stands = walker.rise <= 0 && walker.y - ground < STAIR;
