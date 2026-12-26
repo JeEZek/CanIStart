@@ -2,6 +2,7 @@ import '../sheet.css';
 
 export interface Sheet {
   readonly title: string;
+  readonly notes: readonly string[];
   /** The first row and the first column say what the numbers are. */
   readonly table: readonly (readonly string[])[];
   readonly sum: string;
@@ -33,6 +34,7 @@ export function showSheet(numbers: Sheet): void {
   sheet.className = 'sheet';
   sheet.append(
     element('h2', numbers.title),
+    ...numbers.notes.map((note) => element('p', note)),
     createTable(numbers.table),
     element('p', numbers.sum),
     ...numbers.small.map((line) => element('small', line)),

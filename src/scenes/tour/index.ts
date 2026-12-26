@@ -4,6 +4,7 @@ import { TRAIL_POINTS } from '../../world/trail.ts';
 import type { Guide } from '../guide.ts';
 import { describeDevice } from './device.ts';
 import { createPlan } from './plan.ts';
+import type { TourResult } from './result.ts';
 import { Stopwatch } from './speed.ts';
 import * as texts from './texts.ts';
 
@@ -14,17 +15,44 @@ import * as texts from './texts.ts';
 export function openTour(stage: Stage): Guide {
   const plan = createPlan(TRAIL_POINTS);
   const watch = new Stopwatch();
-  addEventListener('keydown', ({ code }) => code === 'Escape' && plan.stop());
+  const ears = new AbortController();
+  const { signal } = ears;
+  let ended: TourResult['ended'] = 'at the end';
+  let wasHidden = false;
+  let lostFocus = false;
 
-  const finish = () => {
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      wasHidden ||= document.hidden;
+    },
+    { signal },
+  );
+  addEventListener(
+    'blur',
+    () => {
+      lostFocus = true;
+    },
+    { signal },
+  );
+  const stop = (why: TourResult['ended']) => {
+    ended = why;
+    plan.stop();
+  };
+  addEventListener('keydown', ({ code }) => code === 'Escape' && stop('stopped'), { signal });
+
+  function finish(): void {
+    ears.abort();
     const speeds = watch.speeds;
     const device = describeDevice(stage);
-    showSheet(texts.sheetOf({ ...speeds, ...device }));
-  };
+    showSheet(texts.sheetOf({ ...speeds, ...device, ended, wasHidden, lostFocus }));
+  }
 
   // It is asked before the loop of the game, so the time belongs to the part that the last picture has shown.
   requestAnimationFrame(function note(now) {
     watch.take(now, plan.part);
+    // Without 3D nothing is drawn any more, and an empty page is always fast.
+    if (document.body.classList.contains('without-3d')) stop('without 3D');
     if (plan.isOver) finish();
     else requestAnimationFrame(note);
   });

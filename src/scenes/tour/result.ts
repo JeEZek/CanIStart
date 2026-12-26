@@ -26,4 +26,10 @@ export interface Device {
   readonly drawnHeight: number;
 }
 
-export type TourResult = Speeds & Device;
+/** Everything that the tour has found out. */
+export interface TourResult extends Speeds, Device {
+  readonly ended: 'at the end' | 'stopped' | 'without 3D';
+  /** If one of these two is true, the numbers are worth nothing. */
+  readonly wasHidden: boolean;
+  readonly lostFocus: boolean;
+}

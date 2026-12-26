@@ -9,6 +9,7 @@ test('the tour starts by itself, and after Escape a sheet shows its numbers', as
   await page.keyboard.press('Escape');
   await page.clock.fastForward(PICTURE_MS);
   await expect(page.getByRole('heading', { name: '10 frames per second' })).toBeVisible();
+  await expect(page.getByText('The tour was stopped before its end.')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

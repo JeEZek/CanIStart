@@ -1,6 +1,7 @@
 import type { Sheet } from '../../ui/sheet.ts';
 import type { Speed, TourResult } from './result.ts';
 
+const WORTH_NOTHING = 'so these numbers are worth nothing. Please open the page again.';
 const HEAD = ['Frames per second', 'On average', 'Slowest second', 'Slowest 1\u00a0%'];
 /** A part that the tour has not reached. */
 const NOTHING = '–';
@@ -12,11 +13,21 @@ const row = (name: string, { pictures, average, slowestSecond, slowestPercent }:
   ),
 ];
 
+function notesFor({ ended, wasHidden, lostFocus }: TourResult): string[] {
+  const notes: string[] = [];
+  if (wasHidden) notes.push(`The page was hidden for a while, ${WORTH_NOTHING}`);
+  else if (lostFocus) notes.push(`You did something else for a while, ${WORTH_NOTHING}`);
+  if (ended === 'stopped') notes.push('The tour was stopped before its end.');
+  if (ended === 'without 3D') notes.push('The browser took the 3D picture away before the end.');
+  return notes;
+}
+
 /** The result of the tour in words. */
 export function sheetOf(result: TourResult): Sheet {
   const { whole, waits, builds, runs, ends } = result;
   return {
     title: `${whole.average.toFixed(0)} frames per second`,
+    notes: notesFor(result),
     table: [
       HEAD,
       row('The whole tour', whole),
