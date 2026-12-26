@@ -14,6 +14,7 @@ import { clearUp } from './seeThrough.ts';
 /** Every name is a file in `world/models`. */
 export const MODELS = [
   'brick',
+  'broom',
   'monument',
   'norths',
   'quarrel',
