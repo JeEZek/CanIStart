@@ -1,6 +1,7 @@
 import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
+import { createGlass } from '../../shared/glass.ts';
 import { pop } from '../../shared/pop.ts';
 import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
@@ -14,13 +15,16 @@ const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 const REST_POPS = 0.6;
+/** Walls and roof go up so far when somebody is inside. */
+const LIFTS = 2.4;
 const LONG_AGO = -100;
 /** The orange edge breathes, because it wants to be touched. */
 const BREATH = { speed: 4, deep: 0.1 };
 
 interface FacadeView {
   readonly view: Group;
-  draw(facade: Facade, depth: number, steps: number, share: number): void;
+  /** `isHiding` says that the house stands between the visitor and the camera. */
+  draw(facade: Facade, isHiding: boolean, depth: number, steps: number, share: number): void;
 }
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
@@ -31,6 +35,8 @@ export function createFacadeView(): FacadeView {
   const rest = buildRest();
   const shell = new Group();
   shell.add(folds, edge, rest);
+  const glass = createGlass();
+  glass.add(front, folds, rest);
   const family = createFamily();
   const rain = createRain();
   const bits = createBits();
@@ -51,7 +57,8 @@ export function createFacadeView(): FacadeView {
   let wasTouched = false;
   return {
     view,
-    draw(facade, depth, steps, share) {
+    draw(facade, isHiding, depth, steps, share) {
+      glass.draw(isHiding);
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(facade);
       const since = note.draw(isDone, now);
@@ -65,6 +72,7 @@ export function createFacadeView(): FacadeView {
       const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
       front.rotation.x = -facade.lean;
       shell.rotation.x = -facade.lean;
+      shell.position.y = facade.lift * LIFTS;
       shell.scale.set(1 + shake, 1 - shake, 1);
       folds.scale.z = (depth + breath) / FULL;
       edge.position.z = -depth - breath;
@@ -73,8 +81,8 @@ export function createFacadeView(): FacadeView {
       rest.visible = rest.scale.y > 0.05;
 
       family.draw(facade, now);
-      rain.draw(facade, now);
-      bits.draw(facade, depth, now);
+      rain.draw(facade, now, shell.position.y);
+      bits.draw(facade, depth, now, shell.position.y);
     },
   };
 }

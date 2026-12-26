@@ -32,15 +32,15 @@ const ALL = Array.from({ length: DROPS }, (_, i): Drop => {
 });
 
 /** Puts a drop on its way: down, along the roof if there is one, and down again. */
-function fall(place: Object3D, drop: Drop, facade: Facade, now: number): void {
+function fall(place: Object3D, drop: Drop, facade: Facade, now: number, raised: number): void {
   const { x, deep, late, over } = drop;
   const way = (now * FALLS + late) % WAY;
   const hasRoof = deep < facade.depth;
   const ends = !hasRoof && over >= facade.dry ? UMBRELLA.high : 0;
-  const roof = TOP + 0.1 - Math.abs(x) * Math.tan(SLOPE);
+  const roof = TOP + 0.1 + raised - Math.abs(x) * Math.tan(SLOPE);
   const side = Math.sign(x) || 1;
-  const slid = hasRoof ? way - (FROM - roof) : 0;
-  let y = FROM - way;
+  const slid = hasRoof ? way - (FROM + raised - roof) : 0;
+  let y = FROM + raised - way;
   let aside = Math.abs(x);
   let turn = 0;
   if (slid > 0) {
@@ -57,7 +57,8 @@ function fall(place: Object3D, drop: Drop, facade: Facade, now: number): void {
 
 interface Rain {
   readonly view: InstancedMesh;
-  draw(facade: Facade, now: number): void;
+  /** `raised` is how high the roof is above its place. */
+  draw(facade: Facade, now: number, raised: number): void;
 }
 
 /** It rains only on the family. All drops are one draw call. */
@@ -70,9 +71,9 @@ export function createRain(): Rain {
   const place = new Object3D();
   return {
     view,
-    draw(facade, now) {
+    draw(facade, now, raised) {
       ALL.forEach((drop, i) => {
-        fall(place, drop, facade, now);
+        fall(place, drop, facade, now, raised);
         place.updateMatrix();
         view.setMatrixAt(i, place.matrix);
       });

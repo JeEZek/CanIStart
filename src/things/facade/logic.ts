@@ -25,6 +25,8 @@ export interface Facade {
   readonly isBumped: boolean;
   /** He is in a side wall or at the table. One visit counts once. */
   readonly isInTheWay: boolean;
+  /** From 0 to 1: walls and roof go up so that one sees who is inside. */
+  readonly lift: number;
   /** Steps since the house is whole. */
   readonly age: number;
 }
@@ -62,6 +64,7 @@ const RUNS = 1;
 const BUMP = 0.9;
 const SPRING = 60;
 const DRAG = 4;
+const LIFT_WAITS = 90;
 
 const COS = Math.cos(HOUSE.turn);
 const SIN = Math.sin(HOUSE.turn);
@@ -76,6 +79,7 @@ export const start: Facade = {
   sway: 0,
   isBumped: false,
   isInTheWay: false,
+  lift: 0,
   age: 0,
 };
 
@@ -84,7 +88,7 @@ export const isRepaired = (facade: Facade): boolean => facade.age > 0;
 /** How many folds are pulled out. */
 export const foldsOf = (depth: number): number => Math.floor((depth - FOLDED) / FOLD + 1e-6);
 
-function toHouse(x: number, z: number): Spot {
+export function toHouse(x: number, z: number): Spot {
   const right = x - HOUSE.x;
   const near = z - HOUSE.z;
   return { x: right * COS - near * SIN, deep: -right * SIN - near * COS };
@@ -134,8 +138,10 @@ export function step(facade: Facade, visitor: Walker): Facade {
   const board = { lean: facade.lean + sway * STEP_SECONDS, sway, isBumped };
 
   if (isRepaired(facade)) {
+    const isOpen = facade.age > LIFT_WAITS && isInside(him, FULL);
+    const lift = closer(facade.lift, Number(isOpen));
     const depth = Math.min(facade.depth + OPENS, closer(facade.depth, FULL));
-    return { ...facade, ...board, depth, age: facade.age + 1 };
+    return { ...facade, ...board, lift, depth, age: facade.age + 1 };
   }
   const hold = holdOf(facade, him);
   const isIn = !hold && isInside(him, facade.depth);
@@ -156,6 +162,7 @@ export function step(facade: Facade, visitor: Walker): Facade {
     hold: isWhole ? null : hold,
     isTouched: facade.isTouched || isShaken,
     dry: isWhole ? FAMILY.length : Math.max(facade.dry, FAMILY.filter(isUnderRoof).length),
+    lift: closer(facade.lift, Number(isIn)),
     age: isWhole ? 1 : 0,
   };
 }

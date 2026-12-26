@@ -27,7 +27,7 @@ const HANDS = 0.55;
 
 interface Bits {
   readonly view: InstancedMesh;
-  draw(facade: Facade, depth: number, now: number): void;
+  draw(facade: Facade, depth: number, now: number, raised: number): void;
 }
 
 /** Cloud, smoke, the stick and the strap in his hands. All are boxes, so they are one draw call. */
@@ -61,20 +61,20 @@ export function createBits(): Bits {
     put(i);
   }
 
-  function drawCloud(now: number) {
+  function drawCloud(now: number, raised: number) {
     CLOUD.forEach(([x, y, z, size], i) => {
-      place.position.set(x + Math.sin(now * 0.7) * 0.1, y, z);
+      place.position.set(x + Math.sin(now * 0.7) * 0.1, y + raised, z);
       place.rotation.set(0, i, 0);
       place.scale.set(size, size * 0.6, size);
       put(i);
     });
   }
 
-  function drawSmoke(facade: Facade, now: number) {
+  function drawSmoke(facade: Facade, now: number, raised: number) {
     const isSmoking = facade.age * STEP_SECONDS > SMOKE.waits;
     for (let i = 0; i < PUFFS; i++) {
       const part = (now / SMOKE.seconds + i / PUFFS) % 1;
-      const y = CHIMNEY.y + 0.2 + part * SMOKE.high;
+      const y = CHIMNEY.y + 0.2 + part * SMOKE.high + raised;
       place.position.set(CHIMNEY.x + part * 0.9, y, CHIMNEY.z);
       place.rotation.set(part * 2, i, 0);
       place.scale.setScalar(isSmoking ? Math.sin(part * Math.PI) * (0.35 + part * 0.35) : 0);
@@ -84,9 +84,9 @@ export function createBits(): Bits {
 
   return {
     view,
-    draw(facade, depth, now) {
-      drawCloud(now);
-      drawSmoke(facade, now);
+    draw(facade, depth, now, raised) {
+      drawCloud(now, raised);
+      drawSmoke(facade, now, raised);
 
       if (facade.isTouched) fallenAt ??= now;
       const fallen = fallenAt === null ? 0 : Math.min(1, (now - fallenAt) / STICK_FALLS);

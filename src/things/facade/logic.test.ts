@@ -77,6 +77,14 @@ test('repaired: it opens by itself, everybody is dry, and it stays so', () => {
   expect(isRepaired(later)).toBe(true);
 });
 
+test('walls and roof go up when somebody is inside, and come down behind him', () => {
+  const whole = play(pull(start, 0.8, 4.8), farAway, 200);
+  expect(whole.lift).toBeLessThan(0.01);
+  const visited = play(whole, at(1.4, 2), 60);
+  expect(visited.lift).toBeGreaterThan(0.9);
+  expect(play(visited, farAway, 120).lift).toBeLessThan(0.01);
+});
+
 /** Seconds until it is repaired by somebody who only runs back and forth across it and jumps. */
 function secondsByChance(way: number, offset: number): number {
   const front = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((x) => ({
