@@ -10,12 +10,13 @@ import {
   tell,
 } from './story.ts';
 
-function wait(story: Story, seconds: number): Story {
-  for (let i = 0; i < seconds * 60; i++) story = tell(story);
+function wait(story: Story, seconds: number, done = 0): Story {
+  for (let i = 0; i < seconds * 60; i++) story = tell(story, { done, all: 8 });
   return story;
 }
 
 const running = wait(sayYes(beginning), 18);
+const over = wait(running, 13, 8);
 
 test('nothing happens until somebody says yes', () => {
   const story = wait(beginning, 60);
@@ -38,6 +39,21 @@ test('then the world is built in ten seconds', () => {
   expect(isFree(running)).toBe(true);
 });
 
+test('the robot comes back only when everything is checked, and first the last repair is enjoyed', () => {
+  expect(wait(running, 60, 7).chapter).toBe('runs');
+  const happy = wait(running, 1, 8);
+  expect(happy.chapter).toBe('enjoys');
+  expect(isFree(happy)).toBe(true);
+  const back = wait(happy, 5, 8);
+  expect(back.chapter).toBe('returns');
+  expect(isFree(back)).toBe(false);
+});
+
+test('after that everything is told, and he may run around', () => {
+  expect(isFree(over)).toBe(true);
+  expect(wait(over, 60, 8).chapter).toBe('is over');
+});
+
 test('the robot comes after somebody who runs away, and brings him back to his work', () => {
   const asking = goAstray(running);
   expect(asking.chapter).toBe('asks again');
@@ -47,4 +63,8 @@ test('the robot comes after somebody who runs away, and brings him back to his w
   expect(isFree(thrown)).toBe(false);
   expect(wait(thrown, 3).chapter).toBe('runs');
   expect(sayNotYet(running)).toBe(running);
+});
+
+test('whoever runs away after the end does not hear the end again', () => {
+  expect(wait(sayNotYet(goAstray(over)), 60, 8).chapter).toBe('is over');
 });

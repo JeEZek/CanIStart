@@ -14,7 +14,13 @@ export type Chapter =
   /** He has run away on the white floor. The robot comes after him: can I start here too? */
   | 'asks again'
   /** Not yet. So the robot throws him back to the trail. */
-  | 'throws back';
+  | 'throws back'
+  /** He may enjoy the last repair and read its note. */
+  | 'enjoys'
+  /** The robot comes back, very happy. */
+  | 'returns'
+  /** Everything is told. The visitor may run around as long as he likes. */
+  | 'is over';
 
 export interface Story {
   readonly chapter: Chapter;
@@ -27,7 +33,9 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   turns: { seconds: 2.8, next: 'builds' },
   builds: { seconds: BUILD_SECONDS, next: 'shows' },
   shows: { seconds: 2.8, next: 'runs' },
+  enjoys: { seconds: 5, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
+  returns: { seconds: 6, next: 'is over' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
@@ -36,9 +44,15 @@ const open = (chapter: Chapter): Story => ({ chapter, steps: 0 });
 
 export const sayYes = (story: Story): Story => (story.chapter === 'asks' ? open('turns') : story);
 
+/** How much is repaired. */
+export interface Progress {
+  readonly done: number;
+  readonly all: number;
+}
+
 /** He has run too far away from the world. */
 export const goAstray = (story: Story): Story =>
-  story.chapter === 'runs' ? open('asks again') : story;
+  story.chapter === 'runs' || story.chapter === 'is over' ? open('asks again') : story;
 
 export const sayNotYet = (story: Story): Story =>
   story.chapter === 'asks again' ? open('throws back') : story;
@@ -50,9 +64,14 @@ export function partOf({ chapter, steps }: Story): number {
 }
 
 /** One step of the story. */
-export function tell(story: Story): Story {
+export function tell(story: Story, { done, all }: Progress): Story {
   const timing = TIMING[story.chapter];
-  if (timing && partOf(story) === 1) return open(timing.next);
+  if (timing && partOf(story) === 1) {
+    // Whoever has heard the end does not hear it a second time.
+    const isTold = story.chapter === 'throws back' && done === all;
+    return open(isTold ? 'is over' : timing.next);
+  }
+  if (story.chapter === 'runs' && done === all) return open('enjoys');
   return { chapter: story.chapter, steps: story.steps + 1 };
 }
 
@@ -65,4 +84,5 @@ export function builtPart(story: Story): number {
 export const secondsOf = ({ steps }: Story): number => steps * STEP_SECONDS;
 
 /** May the visitor run around now? */
-export const isFree = ({ chapter }: Story): boolean => chapter === 'runs';
+export const isFree = ({ chapter }: Story): boolean =>
+  chapter === 'runs' || chapter === 'enjoys' || chapter === 'is over';

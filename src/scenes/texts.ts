@@ -33,3 +33,8 @@ export const PROMISES = '● OK. I will never ask again.';
 export const ASKS_ANYWAY = '● I know, I promised. But this place is still empty.';
 
 export const KIRILL = 'Kirill';
+
+const minutes = (seconds: number) =>
+  seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+export const returned = (seconds: number) =>
+  `● You checked one world in ${minutes(seconds)}. I made it in 10 seconds.`;

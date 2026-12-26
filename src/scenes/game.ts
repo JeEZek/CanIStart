@@ -7,7 +7,7 @@ import { createPointer } from '../ui/pointer.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
-import { FARTHEST, heightAt, START } from '../world/map.ts';
+import { FARTHEST, heightAt, LAST_PLACE, START } from '../world/map.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -25,7 +25,7 @@ const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
-/** The whole game: the question, the building, the forest. */
+/** The whole game: the question, the building, the forest, the end. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest(ROOM);
   const things = placeThings();
@@ -42,6 +42,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   for (const { view } of [daylight, scenery, things, host, visitor]) scene.add(view);
 
   let story = tale.beginning;
+  let progress: tale.Progress = { done: 0, all: things.done.length };
   const cv = findCv();
   const isReading = () => cv.isOpen;
   const askWish = listen(renderer.domElement, isReading);
@@ -67,14 +68,25 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   let unseen = 0;
   let outside = 0;
   let hasJumped = false;
+  let chapter = story.chapter;
   let shown = 0;
+
+  /** The story puts him somewhere else. */
+  function stand({ x, z }: { x: number; z: number }, turn: number): void {
+    walker = { ...standAt(x, z, land), way: walker.way, turn };
+    before = walker;
+  }
 
   /** One step of the visitor. He runs himself, only sometimes the story moves him. */
   function move(wish: Wish): void {
+    const isNew = story.chapter !== chapter;
+    chapter = story.chapter;
     before = walker;
     // Whoever wants less motion is back at once.
     const flown = wantsLessMotion ? 1 : tale.partOf(story);
-    if (story.chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
+    if (chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
+    else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
+    else if (isNew && chapter === 'is over') stand(START, Math.PI);
     else walker = walk(walker, wish, land);
     outside = wayOutside(outside, before, walker);
     if (isAstray(outside, walker)) story = tale.goAstray(story);
@@ -83,6 +95,8 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   function stepThings(): void {
     things.step(walker);
     set.step(walker);
+    const done = things.done.filter(Boolean).length;
+    if (done !== progress.done) progress = { ...progress, done };
     scenery.clear(director.eye, walker);
   }
 
@@ -91,7 +105,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
       if (isReading()) return void askWish(0);
       steps++;
-      story = tale.tell(story);
+      story = tale.tell(story, progress);
       const isFree = tale.isFree(story);
       const wish = askWish(director.aside);
       hasJumped ||= isFree && wish.jump;
@@ -103,7 +117,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
-      talk.step(story, { walker, done: things.done, knowsHow });
+      talk.step(story, { walker, done: things.done, progress, knowsHow });
     },
     draw(part) {
       if (!isReading()) shown = part;

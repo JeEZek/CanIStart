@@ -53,6 +53,8 @@ export const PROP_OUT = 4;
 export const SIGN_EDGE: Point = { x: 5.4, z: 45.6 };
 /** Here somebody still paints the sky on the left wall. */
 export const LADDER: Point = { x: -46.7, z: 1 };
+/** At the end the visitor stands here at the front edge, with the robot between him and the sign. */
+export const LAST_PLACE: Point = { x: 0.9, z: 46.7 };
 export const SIGN_SKY: Point = { x: 4.2, z: -46.9 };
 
 /** His nose touches the sky before his middle does. */
