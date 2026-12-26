@@ -57,7 +57,7 @@ interface StageSet {
 /** Everything around the land: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
 export function createStageSet(scene: Scene, wave: Wave): StageSet {
   const air = createAir(scene);
-  const floor = createFloor(wave);
+  const floor = createFloor();
   const sky = createSky();
   const wood = createWood();
   const small = [...createSigns(), createLadder()];
