@@ -21,11 +21,12 @@ interface Meadow {
 
 /** The land with its trail and everything that grows on it. */
 export function createMeadow(wave: Wave): Meadow {
-  const soilMap = createSoilMap(digSoil());
+  const soil = digSoil();
+  const soilMap = createSoilMap(soil);
   const noise = paintNoise();
   const time = uniform(0);
   const grass = createGrass(soilMap, wave, time);
-  const strewn = createStrewn(wave);
+  const strewn = createStrewn(soil, wave);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
   let lookedWide = 0;
   return {

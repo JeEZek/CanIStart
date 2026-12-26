@@ -1,11 +1,12 @@
 import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
-import { fromTrail, TRAIL_POINTS } from '../trail.ts';
+import { TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './sight.ts';
+import { type Soil, soilAt } from './soil.ts';
 
 const STONES = {
   all: 7600,
@@ -61,17 +62,17 @@ function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[]
 }
 
 /** Fallen leaves on the tips of the grass and on the trail. */
-function strewLeaves(): Piece[] {
+function strewLeaves({ trail }: Soil): Piece[] {
   return Array.from({ length: LEAVES.all }, () => {
     const at = new Vector3((roll() - 0.5) * 2 * HALF, 0, (roll() - 0.5) * 2 * HALF);
-    const isOnTrail = fromTrail(at.x, at.z) < STONES.aside;
+    const isOnTrail = soilAt(trail, at.x, at.z) > 0.5;
     at.y = groundAt(at.x, at.z) + (isOnTrail ? 0.02 : LEAVES.high * (0.55 + roll() * 0.45));
     const size = LEAVES.size * (0.7 + roll() * 0.6);
     return lay(at, isOnTrail ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
   }).filter(({ at }) => at.y > 0.2);
 }
 
-function plantFlowers(): Piece[] {
+function plantFlowers({ grass }: Soil): Piece[] {
   return Array.from({ length: FLOWERS.spots }, () => {
     const x = (roll() - 0.5) * 2 * (HALF - 2);
     const z = (roll() - 0.5) * 2 * (HALF - 2);
@@ -88,16 +89,16 @@ function plantFlowers(): Piece[] {
     });
   })
     .flat()
-    .filter(({ at }) => at.y > 0.6 && fromTrail(at.x, at.z) > 1);
+    .filter(({ at }) => soilAt(grass, at.x, at.z) > 0.95);
 }
 
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
-export function createStrewn(wave: Wave): Strewn {
+export function createStrewn(soil: Soil, wave: Wave): Strewn {
   const heaps = [
     createHeap(createPebble(0), strewStones(STONES), STONES, wave),
     createHeap(createPebble(1), strewStones(ROCKS), ROCKS, wave),
-    createHeap(createLeaf(), strewLeaves(), LEAVES, wave),
-    createHeap(createFlower(), plantFlowers(), FLOWERS, wave),
+    createHeap(createLeaf(), strewLeaves(soil), LEAVES, wave),
+    createHeap(createFlower(), plantFlowers(soil), FLOWERS, wave),
   ];
   return {
     view: new Group().add(...heaps.map(({ view }) => view)),

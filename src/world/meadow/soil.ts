@@ -21,6 +21,20 @@ export interface Soil {
   readonly grass: Float32Array;
 }
 
+/** The number of the point at a place. Outside of the land there is none. */
+function pointAt(x: number, z: number): number | null {
+  const column = Math.floor((x + HALF) / STEP);
+  const row = Math.floor((z + HALF) / STEP);
+  const isOnLand = Math.min(column, row) >= 0 && Math.max(column, row) < SIDE;
+  return isOnLand ? row * SIDE + column : null;
+}
+
+/** What one of these lists says about a place. */
+export function soilAt(list: Soil[keyof Soil], x: number, z: number): number {
+  const at = pointAt(x, z);
+  return at === null ? 0 : (list[at] ?? 0);
+}
+
 /** Where point number `i` of a row or a column lies. */
 const placeOf = (i: number) => (i + 0.5) * STEP - HALF;
 
