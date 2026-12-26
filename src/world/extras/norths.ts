@@ -1,7 +1,8 @@
-import type { BufferGeometry } from 'three/webgpu';
+import { type BufferGeometry, Group } from 'three/webgpu';
 import { paint, show } from '../../shared/board.ts';
 import { cutOut, layRod, roundOff } from '../../shared/cut.ts';
 import { createLettered, LINE_HEIGHT, layLetters, leaveEmpty } from '../../shared/letters.ts';
+import { type Models, withoutShadow } from '../../shared/model.ts';
 import { clearUp } from '../../shared/seeThrough.ts';
 import { glue, NO_WOOD, POLISHED, SAWN } from '../../shared/wood.ts';
 import type { Extra } from './contract.ts';
@@ -41,7 +42,7 @@ function write(board: BufferGeometry, i: number, right = 0): BufferGeometry {
 const turnOver = (outline: typeof ARROW) => outline.map(([x, y]) => [-x, y] as const).reverse();
 
 /** A signpost with two arrows in opposite directions. Both show north. */
-export function createNorths(): Extra {
+export function createNorths({ norths }: Models): Extra {
   const words = createLettered(
     PICTURE,
     LINES.map(({ text, letter, isRed }) => paint(text, letter / PICTURE.height, isRed)),
@@ -59,7 +60,7 @@ export function createNorths(): Extra {
     leaveEmpty(layRod([0, -0.1, 0], [0, POST.high, 0], POST.wide, POST.colour, POLISHED, 12)),
   ];
   return {
-    view: show(glue(boards), clearUp(words)),
+    view: new Group().add(show(glue(boards), clearUp(words)), withoutShadow(norths)),
     obstacles: [{ x: 0, z: 0, radius: 0.2 }],
   };
 }
