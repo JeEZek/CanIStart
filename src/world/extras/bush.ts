@@ -1,7 +1,7 @@
 import { Group } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { createPlate } from '../../shared/board.ts';
-import { FIR, INK, LIGHT_GREY, PAPER, RED, YELLOW } from '../../shared/colours.ts';
+import { FIR, INK, RED, WHITE, YELLOW } from '../../shared/colours.ts';
 import type { Extra } from './contract.ts';
 import { BUSH } from './texts.ts';
 
@@ -55,7 +55,7 @@ const onTag = (right: number, size: number, z: number, colour: number): Block =>
 /** The same bush as before, but now it glitters and has a price tag. */
 export function createBush(): Extra {
   const view = new Group();
-  const tag = createPlate(TAG.width, TAG.height, BUSH);
+  const tag = createPlate(TAG.width, TAG.height, BUSH, WHITE);
   tag.position.set(TAG.x, TAG.y, TAG.z + 0.05);
   tag.rotation.z = TAG.tilt;
   const edge = -TAG.width / 2;
@@ -64,13 +64,7 @@ export function createBush(): Extra {
     buildBlocks([
       ...LEAFY,
       ...STARS.flatMap(star),
-      {
-        size: [TAG.width + 0.06, TAG.height + 0.06, 0.04],
-        at: [TAG.x, TAG.y - TAG.height / 2 - 0.03, TAG.z],
-        colour: LIGHT_GREY,
-        turn: [0, 0, TAG.tilt],
-      },
-      onTag(edge, TAG.height * Math.SQRT1_2, 0.01, PAPER),
+      onTag(edge, TAG.height * Math.SQRT1_2, 0.02, WHITE),
       onTag(edge - 0.18, 0.12, 0.03, INK),
       { size: [0.05, 0.75, 0.05], at: [-0.2, 0.48, TAG.z], colour: RED, turn: [0, 0, -0.15] },
     ]),

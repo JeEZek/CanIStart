@@ -3,7 +3,7 @@ import { arc } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { createPlate, nail } from '../../shared/board.ts';
-import { DARK_GREY, LIGHT_GREY, RED, YELLOW } from '../../shared/colours.ts';
+import { DARK_GREY, RED, YELLOW } from '../../shared/colours.ts';
 import { FALL_SECONDS } from '../fall.ts';
 import type { Extra } from './contract.ts';
 import { BRICK } from './texts.ts';
@@ -73,9 +73,8 @@ export function createBrick(): Extra {
   const fence = buildBlocks([
     ...SIDES.flatMap((x) => SIDES.flatMap((z) => post(x * SIDE, z * DEEP))),
     ...ropes,
-    { size: [2.8, 0.9, 0.06], at: [0, 1.15, SIGN], colour: LIGHT_GREY },
-    { size: [0.12, 1.3, 0.08], at: [-1, -0.1, SIGN - 0.01], colour: DARK_GREY },
-    { size: [0.12, 1.3, 0.08], at: [1, -0.1, SIGN - 0.01], colour: DARK_GREY },
+    { size: [0.12, 2, 0.08], at: [-1, -0.1, SIGN - 0.01], colour: DARK_GREY },
+    { size: [0.12, 2, 0.08], at: [1, -0.1, SIGN - 0.01], colour: DARK_GREY },
   ]);
   /** Steps since the last touch. */
   let since = FALL_STEPS;

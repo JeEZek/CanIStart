@@ -1,7 +1,7 @@
 import { Group } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { createPlate, nail } from '../../shared/board.ts';
-import { DARK_GREY, FIR, LIGHT_GREY, WHITE, YELLOW } from '../../shared/colours.ts';
+import { DARK_GREY, FIR, WHITE, YELLOW } from '../../shared/colours.ts';
 import type { Extra } from './contract.ts';
 import { SHEET } from './texts.ts';
 
@@ -77,8 +77,7 @@ export function createSheet(): Extra {
         ...cloth,
         ...tail,
         ...foot,
-        { size: [1.6, 0.85, 0.06], at: [SIGN.x, 0.775, SIGN.z], colour: LIGHT_GREY },
-        { size: [0.12, 0.95, 0.06], at: [SIGN.x, -0.1, SIGN.z], colour: DARK_GREY },
+        { size: [0.12, 1.6, 0.06], at: [SIGN.x, -0.1, SIGN.z], colour: DARK_GREY },
       ]),
     ),
   );
