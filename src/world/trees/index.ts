@@ -1,4 +1,4 @@
-import { type BufferGeometry, type Camera, LOD, Quaternion, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, type Camera, Group, Quaternion, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
 import { dice } from '../dice.ts';
@@ -23,12 +23,14 @@ const HIGH = 24;
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
 export interface Trees {
-  readonly view: LOD;
+  readonly view: Group;
   grow(grown: number): void;
   /** One step: the trees between the camera and the visitor duck, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
   /** One step: a new `push` fells all trees away from it, then they stand up again. */
   fall(push: Point | null): void;
+  /** Chooses the trees for the next picture of this camera. */
+  draw(camera: Camera): void;
 }
 
 /** The same kind of tree with many cards, with fewer and with very few. */
@@ -39,7 +41,7 @@ interface Kind {
   readonly tiny: Crowd;
 }
 
-/** The forest. Before every picture it chooses the trees that one can see. `isWindy` lets them sway a little. */
+/** The forest. `isWindy` lets the trees sway a little. */
 export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees {
   const roll = dice(5);
   const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
@@ -86,33 +88,13 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
   // The light does not reach so far, except from high above.
   for (const { far } of kinds) far.mesh.castShadow = false;
   const crowds = kinds.flatMap(({ near, far, tiny }) => [near, far, tiny]);
+  const view = new Group();
+  view.add(...crowds.map(({ mesh }) => mesh));
 
   const sight = createSight();
   const eye = new Vector3();
   const now = createPose();
   let steps = 0;
-  /** Chooses the trees for the next picture and how many cards they get. */
-  function choose(camera: Camera): void {
-    sight.look(camera);
-    eye.setFromMatrixPosition(camera.matrixWorld);
-    for (const one of crowds) one.clear();
-    const seconds = isWindy ? steps * STEP_SECONDS : 0;
-    for (const { trees, near, far, tiny } of kinds)
-      for (const tree of trees) {
-        if (tree.share === 0) continue;
-        const isNear = tree.at.distanceTo(eye) < NEAR;
-        if (!sight.sees(tree.at, tree.lean) && !(isNear && sight.seesShadow(tree.at))) continue;
-        const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
-        const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
-        const to = isNear ? near : eye.y < HIGH ? far : tiny;
-        to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
-      }
-    for (const one of crowds) one.finish();
-  }
-
-  const view = new LOD();
-  view.add(...crowds.map(({ mesh }) => mesh));
-  view.update = choose;
   let before = -1;
   let pushed: Point | null = null;
   let wasPushed = false;
@@ -143,6 +125,24 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
         tree.lean = leanAt(away, seconds);
       }
       if (seconds >= FALL_SECONDS) pushed = null;
+    },
+    draw(camera) {
+      camera.updateMatrixWorld();
+      sight.look(camera);
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      const seconds = isWindy ? steps * STEP_SECONDS : 0;
+      for (const one of crowds) one.clear();
+      for (const { trees, near, far, tiny } of kinds)
+        for (const tree of trees) {
+          if (tree.share === 0) continue;
+          const isNear = tree.at.distanceTo(eye) < NEAR;
+          if (!sight.sees(tree.at, tree.lean) && !(isNear && sight.seesShadow(tree.at))) continue;
+          const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
+          const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
+          const to = isNear ? near : eye.y < HIGH ? far : tiny;
+          to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
+        }
+      for (const one of crowds) one.finish();
     },
   };
 }

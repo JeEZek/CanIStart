@@ -23,7 +23,7 @@ function createMeter() {
     camera.position.set(...eye);
     camera.lookAt(...target);
     camera.updateMatrixWorld();
-    trees.view.update(camera);
+    trees.draw(camera);
     let calls = 0;
     let triangles = 0;
     for (const mesh of trees.view.children) {

@@ -154,6 +154,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.boast(tale.boasted(story));
     daylight.follow(walker.x, walker.z, eye.y, look.isPlain);
     director.draw(share);
+    scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
   }
