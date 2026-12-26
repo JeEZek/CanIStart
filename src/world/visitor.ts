@@ -2,7 +2,7 @@ import { type Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three/we
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import type { Figure } from './models/figure.ts';
 import { createBones } from './visitor/bones.ts';
-import { run, stand } from './visitor/moves.ts';
+import { fly, run, stand } from './visitor/moves.ts';
 import { createPose, mixPose } from './visitor/pose.ts';
 
 /** One step of his legs is so long. */
@@ -48,7 +48,7 @@ export function createVisitor(figure: Figure): VisitorView {
       stand(shown, seconds);
       run(other, (way / STEP_LENGTH) * Math.PI);
       mixPose(shown, other, speed);
-      if (isInTheAir) shown.left.arm = shown.right.arm = 2.4;
+      if (isInTheAir) fly(shown, now.rise, seconds);
       if (wonders) shown.left.arm = 2.9;
       show(shown);
     },
