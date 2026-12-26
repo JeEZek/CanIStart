@@ -5,4 +5,6 @@ export const YES = 'Yes';
 export const YES_ALWAYS = 'Yes, and don’t ask again';
 export const NO = 'No, just show me the CV';
 
+export const building = (second: number, all: number) =>
+  `● Building a cool game… ${second} of ${all} seconds. Checking: skipped.`;
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';

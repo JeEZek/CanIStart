@@ -7,14 +7,17 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   const empty = await look(page, info.outputPath('question.png'));
   await page.getByRole('button', { name: '1. Yes' }).click();
-  await pass(page, 2);
+  await pass(page, 1);
+  await expect(page.getByText('Building a cool game…')).toBeVisible();
+  await pass(page, 10);
+  const built = await look(page, info.outputPath('built.png'), empty);
+  await pass(page, 4);
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
-  const standing = await look(page, info.outputPath('standing.png'), empty);
 
   await page.keyboard.down('ArrowUp');
   await pass(page, 1);
   await page.keyboard.up('ArrowUp');
-  await look(page, info.outputPath('running.png'), standing);
+  await look(page, info.outputPath('running.png'), built);
 }
 
 test.describe('a visitor plays from the question to the forest', () => {

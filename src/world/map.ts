@@ -18,7 +18,7 @@ export interface Spot extends Point {
 }
 
 export const START: Point = { x: 0, z: 40 };
-/** Here the robot asks. */
+/** Here the robot asks and builds. */
 export const ROBOT: Point = { x: 0, z: 36 };
 export const HILL: Point = { x: 31, z: -28 };
 /** The lake is long. This is the middle of its near end, and the bay is its far end. */
@@ -39,6 +39,8 @@ export const HOUSES: readonly Spot[] = [
 
 /** The land reaches so far to every side. */
 export const HALF = 48;
+/** From the robot to the farthest corner of the land. */
+export const FARTHEST = Math.hypot(HALF, HALF + ROBOT.z);
 /** The height of the white floor. A jump is just high enough to come back up on the land. */
 export const FLOOR = -0.34;
 /** The upper end of the painted walls. */

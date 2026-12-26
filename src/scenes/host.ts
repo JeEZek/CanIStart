@@ -1,21 +1,24 @@
 import type { Group } from 'three/webgpu';
-import { heightAt, ROBOT } from '../world/map.ts';
+import { landAt } from '../world/growth.ts';
+import { FLOOR, heightAt, ROBOT } from '../world/map.ts';
 import { createRobot } from '../world/robot.ts';
 import { isFree, type Story } from './story.ts';
 
 interface Host {
   readonly view: Group;
-  draw(story: Story, now: number): void;
+  draw(story: Story, now: number, grown: number): void;
 }
 
-/** The robot in the story: he asks and goes away. */
+/** The robot in the story: he asks, builds and goes away. */
 export function createHost(): Host {
   const robot = createRobot();
-  robot.view.position.set(ROBOT.x, heightAt(ROBOT.x, ROBOT.z), ROBOT.z);
+  const ground = heightAt(ROBOT.x, ROBOT.z);
 
   return {
     view: robot.view,
-    draw(story, now) {
+    draw(story, now, grown) {
+      // The land under his feet has grown so far.
+      robot.view.position.set(ROBOT.x, FLOOR + (ground - FLOOR) * landAt(grown, 0), ROBOT.z);
       robot.view.visible = !isFree(story);
       robot.draw(now);
     },

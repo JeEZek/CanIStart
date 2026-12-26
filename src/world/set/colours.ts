@@ -1,9 +1,3 @@
-import { vec3 } from 'three/tsl';
-import { Color, type Node } from 'three/webgpu';
-
-/** The same colour on the graphics card. */
-export const colourNode = (colour: number): Node<'vec3'> => vec3(...new Color(colour).toArray());
-
 /** The colours of the stage set. */
 export const PALE_SKY = 0xe3eef0;
 export const BLUE_SKY = 0x86b9dd;

@@ -1,6 +1,6 @@
 import { waited } from '../ui/clock.ts';
 import type { Words } from '../ui/panel.ts';
-import type { Chapter } from './story.ts';
+import { BUILD_SECONDS, type Chapter } from './story.ts';
 import * as texts from './texts.ts';
 
 export interface Choices {
@@ -22,6 +22,8 @@ export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): W
           { text: texts.NO, choose: choices.showCv },
         ],
       };
+    case 'builds':
+      return { report: texts.building(Math.min(BUILD_SECONDS, seconds + 1), BUILD_SECONDS) };
     case 'runs':
       return { report: texts.HOW_TO_RUN };
   }
