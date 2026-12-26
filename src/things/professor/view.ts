@@ -1,13 +1,15 @@
 import { Group, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { createNote, createSign } from '../../shared/board.ts';
+import { createNote, createPlate, createSign } from '../../shared/board.ts';
+import { LIGHT_GREY } from '../../shared/colours.ts';
+import { pop } from '../../shared/pop.ts';
 import { buildCardboards } from './cardboard.ts';
-import { type Cardboard, FALL_STEPS, isRepaired } from './logic.ts';
-import { buildBroom, buildPedestal, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
+import { type Cardboard, FALL_STEPS, isRepaired, LEAP } from './logic.ts';
+import { buildBroom, buildLight, buildPedestal, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
 import { createPeople } from './people.ts';
 import { BOOKS, SIGN_AT, TURN } from './spots.ts';
-import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
+import { NOTE, PLATE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;
 const LYING = Math.PI / 2;
@@ -18,6 +20,8 @@ const LIES = { y: 0.16, z: -0.75 };
 const BROOM_FOOT = new Vector3(-1, 0, -2);
 const HELD = { x: -0.55, high: 1.9 };
 const BROOM_FLIGHT = { right: 2, up: 8, back: 5, gravity: 15, turn: 9, seconds: 1 };
+const PLATE_HIGH = 0.44;
+const PLATE_FRONT = 0.56;
 const UP = new Vector3(0, 1, 0);
 
 interface ProfessorView {
@@ -31,9 +35,12 @@ export function createProfessorView(): ProfessorView {
   const famous = new Group();
   famous.add(...cardboards);
   const broom = buildBroom();
+  const plate = createPlate(3.3, PLATE_HIGH, PLATE, LIGHT_GREY);
   const turned = new Group();
   turned.rotation.y = TURN;
-  turned.add(famous, broom);
+  turned.add(famous, broom, plate);
+  const light = buildLight();
+  light.position.y = PEDESTAL_HIGH;
   const people = createPeople();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
@@ -41,7 +48,7 @@ export function createProfessorView(): ProfessorView {
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(BOOKS.x, PILE_HIGH + NOTE_SIZE / 2, BOOKS.z);
   const view = new Group();
-  view.add(buildPedestal(), turned, people.view, sign, note.view);
+  view.add(buildPedestal(), turned, light, people.view, sign, note.view);
   const stick = new Vector3();
 
   /** Says how far he leans back. */
@@ -82,15 +89,26 @@ export function createProfessorView(): ProfessorView {
     broom.scale.setScalar(Math.min(1, Math.max(0, seconds - time) * 4));
   }
 
+  /** The wrong name drops off the pedestal and lies on the ground. */
+  function drawPlate(fallen: number): void {
+    const part = smooth((fallen - LEAP.from) / 22);
+    plate.position.set(0, 0.26 - 0.2 * part, PLATE_FRONT + 0.4 * part);
+    plate.rotation.set(-1.45 * part, 0, 0.12 * part);
+  }
+
   return {
     view,
     draw(card, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);
       const fallen = card.fallen + (isFalling ? share : 0);
+      const since = note.draw(isRepaired(card), now);
       drawBroom(drawFamous(card, fallen, now, share), fallen);
+      drawPlate(fallen);
       people.draw(fallen, now);
-      note.draw(isRepaired(card), now);
+      light.visible = since > 0;
+      const open = pop(since / 0.5);
+      light.scale.set(open, 1, open);
     },
   };
 }

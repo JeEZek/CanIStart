@@ -1,4 +1,4 @@
-import type { Mesh } from 'three/webgpu';
+import { BackSide, CylinderGeometry, Mesh, MeshBasicMaterial } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import {
   BLUE,
@@ -57,3 +57,20 @@ export const buildRealProfessor = (): Mesh =>
     { size: [0.06, 0.75, 0.06], at: [-0.38, 0.6, 0], colour: DARK_GREY },
     { size: [0.06, 0.75, 0.06], at: [0.38, 0.6, 0], colour: DARK_GREY },
   ]);
+
+/**
+ * The light that falls on somebody who deserves it. It stands on its zero point.
+ * Only its far side is drawn, so it does not make him pale.
+ */
+export function buildLight(): Mesh {
+  const high = 6;
+  const shape = new CylinderGeometry(0.2, 1.15, high, 24, 1, true).translate(0, high / 2, 0);
+  const material = new MeshBasicMaterial({
+    color: YELLOW,
+    transparent: true,
+    opacity: 0.45,
+    side: BackSide,
+    depthWrite: false,
+  });
+  return new Mesh(shape, material);
+}
