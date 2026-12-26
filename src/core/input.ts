@@ -47,9 +47,10 @@ function shorten(right: number, ahead: number): { right: number; ahead: number }
 
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
+ * He runs towards the mouse, so say `aside` when he is not in the middle of the picture: 1 is its right edge, -1 its left one.
  * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
  */
-export function listen(canvas: HTMLElement, isPaused: () => boolean): () => Wish {
+export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: number) => Wish {
   const held = new Set<string>();
   const presses = new Map<number, Point & { readonly at: number }>();
   let drag: Drag | null = null;
@@ -96,7 +97,7 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): () => Wish
     if (drag?.id === pointerId) drag = null;
   });
 
-  return () => {
+  return (aside) => {
     if (isPaused()) letGo();
     let right = 0;
     let ahead = 0;
@@ -107,8 +108,7 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): () => Wish
     }
     if (drag && right === 0 && ahead === 0) {
       const { clientWidth, clientHeight } = canvas;
-      // The camera always keeps him in the middle of the picture.
-      const him = { x: clientWidth / 2, y: clientHeight / 2 };
+      const him = { x: ((1 + aside) * clientWidth) / 2, y: clientHeight / 2 };
       const from = drag.start ?? him;
       const fullSpeed = drag.start ? FULL_SPEED_FINGER : FULL_SPEED_MOUSE;
       right = (drag.now.x - from.x) / fullSpeed;
