@@ -52,8 +52,13 @@ test('who comes back in the middle keeps his slice and what he has torn', () => 
   expect(back.worn).toBeCloseTo(half.worn, 5);
 });
 
-test('repaired: it stays so', () => {
+test('repaired: it stays so, and the bottle rolls and can be kicked but not lost', () => {
   const done = play(held, at(0, 6), 60);
   expect(isRepaired(done)).toBe(true);
-  expect(isRepaired(play(done, at(0, 2.1), 300))).toBe(true);
+  const later = play(done, at(0, 2.1), 300);
+  expect(isRepaired(later)).toBe(true);
+  expect(later.bottle.z).toBeGreaterThan(start.bottle.z);
+  const kicked = play(later, at(2.5, later.bottle.z + 0.3), 5);
+  expect(kicked.bottle.z).toBeLessThan(later.bottle.z);
+  expect(play(later, at(2.5, 2), 600).bottle.z).toBeLessThan(5);
 });

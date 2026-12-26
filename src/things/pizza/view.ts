@@ -1,10 +1,11 @@
 import { Group, type Object3D, Vector3 } from 'three/webgpu';
+import { arc } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { createGlue } from './glue.ts';
-import { SIGN_AT } from './layout.ts';
-import { isRepaired, type Pizza, stretch } from './logic.ts';
-import { buildTable } from './parts.ts';
+import { SIGN_AT, TOP } from './layout.ts';
+import { BOTTLE_X, FALL_STEPS, isRepaired, type Pizza, stretch } from './logic.ts';
+import { buildBottle, buildTable } from './parts.ts';
 import { createSlices, type Moment } from './slices.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -15,6 +16,10 @@ const FOLLOWS = { part: 0.24, most: 0.75 };
 const TILTS = 0.17;
 const HOPS = { often: 15, high: 0.16 };
 const FALLS_BACK = { fades: 4, often: 22, tilt: 0.16 };
+const BOTTLE_STANDS = TOP + 0.12;
+const BOTTLE_THICK = 0.45;
+/** How far it turns while it rolls. In the end its label looks up to the camera. */
+const BOTTLE_TURNS = 2.8;
 
 function drawTable(table: Object3D, { pizza, at, now, since }: Moment) {
   if (since > 0) {
@@ -36,6 +41,23 @@ function drawTable(table: Object3D, { pizza, at, now, since }: Moment) {
   table.rotation.set(tiltX, 0, tiltZ);
 }
 
+/** It stands on the table, then it tips over, falls down and rolls away. */
+function drawBottle(bottle: Object3D, table: Object3D, z: number, { since, now, pizza }: Moment) {
+  if (since === 0) {
+    bottle.position.set(0, BOTTLE_STANDS, -0.1).applyMatrix4(table.matrix);
+    bottle.quaternion.copy(table.quaternion);
+    bottle.rotateZ(Math.sin(now * 34) * 0.08 * pizza.jolt);
+    return;
+  }
+  const fallen = Math.min(1, since / (FALL_STEPS * STEP_SECONDS));
+  bottle.position.set(
+    BOTTLE_X.from * fallen,
+    BOTTLE_STANDS + (BOTTLE_THICK - BOTTLE_STANDS) * fallen + arc(fallen) * 1.1,
+    z * fallen,
+  );
+  bottle.rotation.set(z * fallen * BOTTLE_TURNS, 0, (-Math.PI / 2) * fallen);
+}
+
 interface PizzaView {
   readonly view: Group;
   draw(before: Pizza, pizza: Pizza, steps: number, share: number): void;
@@ -45,6 +67,7 @@ interface PizzaView {
 export function createPizzaView(): PizzaView {
   const view = new Group();
   const table = buildTable();
+  const bottle = buildBottle();
   const slices = createSlices(table, view);
   const glue = createGlue(table);
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -52,20 +75,23 @@ export function createPizzaView(): PizzaView {
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(0, 1.85, -0.2);
-  view.add(table, glue.view, sign, note.view);
+  view.add(table, bottle, glue.view, sign, note.view);
   const at = new Vector3();
 
   return {
     view,
     draw(before, pizza, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
-      const since = note.draw(isRepaired(pizza), now);
+      note.draw(isRepaired(pizza), now);
       at.copy(before.at).lerp(pizza.at, share);
+      const since = isRepaired(pizza) ? (pizza.stepsFree + share) * STEP_SECONDS + 0.001 : 0;
       const moment: Moment = { pizza, at, now, since };
       drawTable(table, moment);
       table.updateMatrix();
       slices.draw(moment);
       glue.draw(moment, slices.places);
+      const z = before.bottle.z + (pizza.bottle.z - before.bottle.z) * share;
+      drawBottle(bottle, table, z, moment);
     },
   };
 }
