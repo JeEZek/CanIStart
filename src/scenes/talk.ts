@@ -34,6 +34,7 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
       you: texts.YOU,
     },
     sketch,
+    isPaused,
   );
   let said = { chapter: '', second: 0 };
   let ticked = 0;

@@ -1,3 +1,4 @@
+import { isShortcut } from '../core/input.ts';
 import { createMap, type Sketch } from './map.ts';
 
 interface Words {
@@ -47,9 +48,9 @@ function createTask(text: string): { line: HTMLLIElement; box: HTMLInputElement 
 
 /**
  * The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done.
- * On its back there is a map.
+ * On its back there is a map. The button or the key M turns it over.
  */
-export function createChecklist(words: Words, sketch: Sketch): Checklist {
+export function createChecklist(words: Words, sketch: Sketch, isPaused: () => boolean): Checklist {
   const count = element('span');
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
@@ -85,6 +86,10 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
     // Otherwise Space, which is a jump, would press it again.
     turn.blur();
     turnOver();
+  });
+  addEventListener('keydown', (event) => {
+    const isAsked = event.code === 'KeyM' && !event.repeat && !isShortcut(event);
+    if (isAsked && !note.hidden && !isPaused()) turnOver();
   });
 
   const tick = (done: readonly boolean[]) => {

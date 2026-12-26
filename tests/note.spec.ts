@@ -5,6 +5,7 @@ test('the yellow note has a list on its front and a map on its back', async ({ p
   await open(page);
   const note = page.locator('.checklist');
   const map = page.getByRole('img', { name: 'Map' });
+  await page.keyboard.press('m');
   await expect(note).toBeHidden();
 
   await page.getByRole('button', { name: '1. Yes' }).click();
@@ -26,7 +27,7 @@ test('the yellow note has a list on its front and a map on its back', async ({ p
   await page.keyboard.up('ArrowUp');
   expect(await you.getAttribute('transform')).not.toBe(before);
 
-  await page.getByRole('button', { name: 'List' }).click();
+  await page.keyboard.press('m');
   await expect(map).toBeHidden();
   await expect(page.getByText('Count the fingers')).toBeVisible();
   // It lands from the middle of the screen only once, now it would hide the visitor.
