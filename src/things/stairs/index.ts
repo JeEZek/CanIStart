@@ -13,7 +13,13 @@ const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
   radius: 0.3,
 }));
 
-export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN];
+/** The lady at the picnic and her basket. */
+const PICNIC: readonly Circle[] = [
+  { x: 4.45, z: 1.12, radius: 0.28 },
+  { x: 3.57, z: 0.7, radius: 0.22 },
+];
+
+export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC];
 
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(models: Models): Thing {

@@ -7,6 +7,7 @@ import { createCart } from './cart.ts';
 import { createCheer } from './cheer.ts';
 import { ROOF } from './floor.ts';
 import { doorAt, type Friend } from './friend.ts';
+import { createLady } from './lady.ts';
 import { isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
 import { NOTE, ROOF_SIGN, SIGN, SIGN_SMALL } from './texts.ts';
@@ -41,8 +42,9 @@ interface StairsView {
 export function createStairsView({ stairs: model }: Models): StairsView {
   const { house, door, mat } = model.parts(['house', 'door', 'mat']);
   const cart = createCart(model);
-  const man = createMan();
-  const cheer = createCheer();
+  const man = createMan(model);
+  const lady = createLady(model);
+  const cheer = createCheer(model);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -54,7 +56,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
   roofSign.visible = false;
   let unrolled = 0;
   const view = new Group();
-  view.add(model.view, man.view, cheer.view, sign, roofSign, note.view);
+  view.add(model.view, cheer.view, sign, roofSign, note.view);
 
   return {
     view,
@@ -63,6 +65,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
       const since = note.draw(isRepaired(stairs), now);
       cart.draw(stairs, now, share);
       man.draw(friend, since, now, isOnRoof);
+      lady.draw(man.at, since, now);
       cheer.draw(since);
       door.rotation.y = DOOR_OPEN * doorAt(since);
       mat.quaternion.setFromAxisAngle(ALONG, -doorAt(since) * MAT_LIES);
