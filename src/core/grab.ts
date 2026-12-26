@@ -134,7 +134,13 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
       ? fallOver(grasp, walker)
       : { grasp: EMPTY_HANDS, walker, wish };
   const { at, root } = grip;
-  if (!grasp.isHolding && !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker, wish };
+  if (!grasp.isHolding && !isInReach(grip, walker)) {
+    if (wish.grabs !== 'far') return { grasp: EMPTY_HANDS, walker, wish };
+    // Somebody has pressed on it from far away, so he runs there first.
+    const way = Math.hypot(at.x - walker.x, at.z - walker.z);
+    const there = { right: (at.x - walker.x) / way, ahead: (walker.z - at.z) / way, jump: false };
+    return { grasp: EMPTY_HANDS, walker, wish: there };
+  }
   const far = Math.max(0.01, farFrom(grip, walker));
   const awayX = (walker.x - root.x) / far;
   const awayZ = (walker.z - root.z) / far;

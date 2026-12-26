@@ -20,6 +20,7 @@ import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
+import { createHandle } from './handle.ts';
 import { createHost, TINY } from './host.ts';
 import { createLearning } from './learning.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
@@ -61,7 +62,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const cv = findCv();
   const isReading = () => cv.isOpen;
   const grabbing = createGrabbing(things.all);
-  const askWish = listen(renderer.domElement, isReading);
+  const handle = createHandle(camera, renderer.domElement);
+  const askWish = listen(renderer.domElement, isReading, handle.isAt);
   const asks = {
     start: () => {
       story = tale.sayYes(story);
@@ -156,6 +158,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
+    handle.draw(grabbing.grip);
     set.boast(tale.boasted(story));
     daylight.follow(walker.x, walker.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
