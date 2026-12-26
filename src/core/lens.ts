@@ -41,8 +41,11 @@ const SPREAD = 0.0075;
 /** So many looks around itself make one soft pixel. */
 const LOOKS = 18;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-/** The light of the whole neighbourhood that lies over everything, from a copy that is so many times halved. */
-const GLOW = { part: 0.09, halved: 4.5 };
+/**
+ * The light of the whole neighbourhood that lies over everything, from a copy that is so many times halved.
+ * On white paper there would be too much of it, so there is a limit.
+ */
+const GLOW = { part: 0.08, halved: 4.5, limit: 0.7 };
 const CORNERS = { darker: 0.22, from: 0.4, to: 1 };
 /** A pixel at an edge consists of four samples. */
 const SAMPLES = [0, 1, 2, 3];
@@ -118,10 +121,10 @@ export function createLens(
     min(one, other),
   );
   const seen = mix(picture.sample(uv()).rgb, soft.sample(uv()).rgb, smoothstep(0, 0.25, isSoft));
-  const glow = textureBicubicLevel(soft.sample(uv()), float(GLOW.halved)).rgb;
+  const glow = textureBicubicLevel(soft.sample(uv()), float(GLOW.halved)).rgb.min(GLOW.limit);
   const fromMiddle = length(uv().sub(0.5)).mul(Math.SQRT2);
   const corner = smoothstep(CORNERS.from, CORNERS.to, fromMiddle).mul(CORNERS.darker).oneMinus();
-  const photo = new RenderPipeline(renderer, vec4(mix(seen, glow, GLOW.part).mul(corner), 1));
+  const photo = new RenderPipeline(renderer, vec4(seen.add(glow.mul(GLOW.part)).mul(corner), 1));
   return () => {
     focus.value = 1 / camera.focus;
     renderer.getDrawingBufferSize(size.value);
