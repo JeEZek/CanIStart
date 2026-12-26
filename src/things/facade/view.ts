@@ -53,7 +53,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const props = createProps(model);
   const family = createFamily();
   const sky = createSky(model);
-  const rain = createRain();
+  const rain = createRain(model);
   // The file also holds one drop and one puff. Only their copies are shown.
   for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
   const house = new Group();
@@ -101,7 +101,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
       props.draw(facade, depth, now);
       family.draw(facade, now);
       sky.draw(depth, now, since, raised);
-      rain.draw(facade, now, raised);
+      rain.draw(facade, now, since, raised);
     },
   };
 }
