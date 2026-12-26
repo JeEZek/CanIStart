@@ -13,6 +13,7 @@ import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
 import { drawJerk, drawRing } from './sound.ts';
+import { dressAll } from './stuff.ts';
 import { createSwarm, DROP, SMOKE } from './swarm.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -48,6 +49,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const beds = layBeds(model);
   const puffs = createSwarm(SMOKE, MOST.puffs);
   const drops = createSwarm(DROP, MOST.drops);
+  dressAll(model.view);
+  dressAll(beds);
   const bell = createBell(model);
   const rope = createRope(model);
   const sock = createSock(model);
