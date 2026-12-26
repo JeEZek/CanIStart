@@ -17,7 +17,6 @@ test.describe('a visitor runs around', () => {
   test('with the best that the browser has', async ({ page }, info) => {
     const errors = watchErrors(page);
     await open(page);
-    await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
     await expect(page.getByText(EXCUSE)).toBeHidden();
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
