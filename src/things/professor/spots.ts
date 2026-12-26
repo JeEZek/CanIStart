@@ -1,14 +1,27 @@
 import type { Circle } from '../../core/walk.ts';
 
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
 /** The pedestal and the cardboard are turned, so that everybody sees how thin he is. */
 export const TURN = 0.5;
 
+/** A place in front of the turned pedestal: `across` along it, `before` in front of it. */
+const beside = (across: number, before: number): Spot => ({
+  x: across * Math.cos(TURN) + before * Math.sin(TURN),
+  z: before * Math.cos(TURN) - across * Math.sin(TURN),
+});
+
 /** The distances leave small hollows between the circles. There he stops and pushes instead of sliding off. */
 export const PEDESTAL: readonly Circle[] = [-1.35, -0.45, 0.45, 1.35].map((across) => ({
-  x: across * Math.cos(TURN),
-  z: -across * Math.sin(TURN),
+  ...beside(across, 0),
   radius: 0.45,
 }));
+/** Where the broom stands on the ground. Nobody is stopped by a broom, but he kicks it. */
+export const BROOM: Circle = { ...beside(-1, -2), radius: 0.3 };
+
 export const SIGN_AT = { x: 4.3, z: 1.9, turn: -0.25 };
 
 export const OBSTACLES: readonly Circle[] = [

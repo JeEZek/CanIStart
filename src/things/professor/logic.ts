@@ -1,6 +1,6 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
-import { PEDESTAL, TURN } from './spots.ts';
+import { BROOM, PEDESTAL, TURN } from './spots.ts';
 
 export interface Cardboard {
   /** One more with every bump. */
@@ -69,7 +69,7 @@ function crack(card: Cardboard, side: number): Cardboard {
 /** One step: he rocks, and every bump or every long push cracks him once more until he falls. */
 export function step(card: Cardboard, visitor: Walker): Cardboard {
   if (card.fallen > 0) return isRepaired(card) ? card : { ...card, fallen: card.fallen + 1 };
-  const isPushed = PEDESTAL.some((circle) => pushes(visitor, circle));
+  const isPushed = PEDESTAL.some((circle) => pushes(visitor, circle)) || pushes(visitor, BROOM);
   const side = sideOf(visitor);
   const rocked = rock(card, isPushed ? side * PRESSURE : 0);
   const rest = Math.max(0, card.rest - 1);
