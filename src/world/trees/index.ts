@@ -1,5 +1,4 @@
 import { type BufferGeometry, type Camera, LOD, Quaternion, Vector3 } from 'three/webgpu';
-import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
 import { dice } from '../dice.ts';
@@ -13,15 +12,14 @@ import { buildFir } from './fir.ts';
 import { buildLeafTree } from './leafTree.ts';
 import { createTreeMaterial } from './material.ts';
 import { createSight } from './sight.ts';
-import { createPose, pose, type Tree } from './tree.ts';
+import { createPose, duck, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer have more cards and a shadow. */
 const NEAR = 28;
 /** From so high above one sees the shadows of the far trees too. */
 const HIGH = 24;
-/** So far beside the line from the visitor to the camera a tree still hides him. */
-const ASIDE = 1.7;
+/** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
 export interface Trees {
@@ -122,23 +120,7 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
     },
     clear(from, person) {
       steps++;
-      const toEyeX = from.x - person.x;
-      const toEyeZ = from.z - person.z;
-      const long = Math.hypot(toEyeX, toEyeZ) || 1;
-      for (const tree of all) {
-        const x = tree.at.x - person.x;
-        const z = tree.at.z - person.z;
-        const part = (x * toEyeX + z * toEyeZ) / long ** 2;
-        const aside = (x * toEyeZ - z * toEyeX) / long;
-        const isInTheWay = part > -0.14 && part < 1.15 && Math.abs(aside) < ASIDE;
-        if (isInTheWay) {
-          // It bows away from the visitor, also when he goes over to its other side.
-          const side = aside < 0 ? -1 : 1;
-          tree.sideX = closer(tree.sideX, (side * toEyeZ) / long);
-          tree.sideZ = closer(tree.sideZ, (-side * toEyeX) / long);
-        }
-        tree.duck = closer(tree.duck, isInTheWay ? 1 : 0);
-      }
+      for (const tree of all) duck(tree, from, person);
     },
     fall(push) {
       if (push && !wasPushed) {
