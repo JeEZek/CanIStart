@@ -1,33 +1,6 @@
 import type { Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { BLUE, INK, ORANGE, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
-
-/** Two boxes, one turned by half a corner. From far away they look round. */
-const round = (wide: number, high: number, y: number, colour: number): Block[] =>
-  [0, Math.PI / 4].map((turn) => ({
-    size: [wide, high, wide],
-    at: [0, y, 0],
-    colour,
-    turn: [0, turn, 0],
-  }));
-
-const STRIPE = 0.21;
-/** The leg of the sock is widest where it is stuck in the bell. */
-const LEG = [0.75, 0.8, 1.15, 1.05, 0.9, 0.8, 0.75];
-
-/** From the zero point of the sock down to its sole. */
-export const SOCK_LONG = 1.6;
-
-/** The upper end of the sock is a little above its zero point, its toes look to the right. */
-export const buildSock = (): Mesh =>
-  buildBlocks([
-    ...LEG.flatMap((wide, i) => round(wide, STRIPE, (1 - i) * STRIPE, i % 2 ? WHITE : ORANGE)),
-    { size: [0.84, 0.66, 0.84], at: [0.02, -SOCK_LONG, 0], colour: BLUE },
-    { size: [0.25, 0.62, 0.8], at: [0.55, -SOCK_LONG, 0], colour: WHITE },
-    { size: [0.25, 0.62, 0.8], at: [0.8, -SOCK_LONG, 0], colour: ORANGE },
-    { size: [0.25, 0.62, 0.8], at: [1.05, -SOCK_LONG, 0], colour: WHITE },
-    { size: [0.36, 0.58, 0.76], at: [1.34, 0.01 - SOCK_LONG, 0], colour: BLUE },
-  ]);
+import { INK, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 
 /** A fireman who stands and looks along Z. */
 export const buildFireman = (): Mesh =>

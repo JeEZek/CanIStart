@@ -23,7 +23,6 @@ const NOTE_WAITS = 1.1;
 const LONG_AGO = -100;
 /** The model has these parts as well, but their turn comes later. Most of them are still made of boxes. */
 const NOT_YET = [
-  'sock',
   'dog',
   ...[1, 2].flatMap((n) => [`man${n}`, `man${n}Helmet`, `hose${n}End`, `hose${n}Tail`]),
   ...[1, 2].flatMap((n) => [`quilt${n}`, `boots${n}`]),
@@ -59,7 +58,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const beds = layBeds(model);
   const bell = createBell(model);
   const rope = createRope(model);
-  const sock = createSock();
+  const sock = createSock(model);
   const crew = createCrew();
   const boxes = createBoxes(MOST_BOXES);
   const dogView = buildDog();
@@ -70,7 +69,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   note.view.position.set(-1.6, 0.8, 2.2);
   note.view.rotation.x = -0.15;
   const view = new Group();
-  view.add(model.view, beds, sock.view, crew.view, boxes.view, dogView);
+  view.add(model.view, beds, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
 
   let strokes = 0;
