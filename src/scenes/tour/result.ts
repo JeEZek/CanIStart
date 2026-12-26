@@ -24,6 +24,8 @@ export interface Device {
   readonly density: number;
   readonly drawnWidth: number;
   readonly drawnHeight: number;
+  /** So long the graphics card needed for one picture in full beauty, before the curtain opened. */
+  readonly pictureMs: number;
   /** So long it took from the click on the link until the curtain opened. */
   readonly opensAfterMs: number;
 }

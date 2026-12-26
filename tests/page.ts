@@ -58,9 +58,18 @@ const drawOnlyWhatIsLookedAt = (page: Page) =>
     };
   });
 
+/** The clock of a test stands still while the graphics card draws, so nobody can measure it. Here it is always quick enough. */
+const drawAtOnce = (page: Page) =>
+  page.addInitScript(() => {
+    if ('GPUQueue' in globalThis) GPUQueue.prototype.onSubmittedWorkDone = async () => undefined;
+    const gl = WebGL2RenderingContext.prototype;
+    gl.getSyncParameter = () => gl.SIGNALED;
+  });
+
 /** Opens the site with a clock that only goes on when the test says so. The game is the same every time. */
 export async function open(page: Page, address = '/?speed'): Promise<void> {
   await drawOnlyWhatIsLookedAt(page);
+  await drawAtOnce(page);
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
   await page.goto(address);
