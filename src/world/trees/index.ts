@@ -37,7 +37,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
     turn: new Quaternion().setFromAxisAngle(UP, roll() * 6),
     size: 0.85 + roll() * 0.5,
     wide: 0.88 + roll() * 0.24,
-    colour: isFir ? firColour(roll) : leafColour(roll),
+    colour: isFir ? firColour(roll) : leafColour(x, z, roll),
     distance: fromRobot(x, z),
     share: 0,
     height: 1,
