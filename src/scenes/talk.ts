@@ -17,7 +17,9 @@ export function createTalk(choices: Choices, isPaused: () => boolean): Talk {
       const second = Math.floor(secondsOf(story));
       if (chapter === said.chapter && second === said.second) return;
       const isKnown = chapter === 'runs' && knowsHow;
-      panel.show(isKnown ? null : wordsFor(chapter, second, choices));
+      const words = isKnown ? null : wordsFor(chapter, second, choices);
+      if (words && chapter === said.chapter) panel.report(words.report);
+      else panel.show(words);
       said = { chapter, second };
     },
   };

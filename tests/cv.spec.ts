@@ -54,9 +54,13 @@ test('after the CV the keys belong to the game again', async ({ page }) => {
   await expect(question(page)).toBeHidden();
 });
 
-test('the last answer of the robot opens the CV too', async ({ page }) => {
+test('an answer keeps the focus while the clock of the robot goes on', async ({ page }) => {
   await open(page);
-  await expect(page.getByText(/23h 59m 5\ds/)).toBeVisible();
-  await page.keyboard.press('3');
+  const answer = page.getByRole('button', { name: '3. No, just show me the CV' });
+  await answer.focus();
+  await pass(page, 2);
+  await expect(page.getByText(/23h 59m 5[78]s/)).toBeVisible();
+  await expect(answer).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(cv(page)).toBeVisible();
 });
