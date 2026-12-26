@@ -2,10 +2,12 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } f
 import { dice } from '../dice.ts';
 
 const SIDE = 256;
-/** So many bumps one layer of the picture has from edge to edge: grain and dust. */
-const LAYERS = [28, 92];
+/** So many bumps one layer of the picture has from edge to edge: grain, dust and two directions of ripples. */
+const LAYERS = [28, 92, 8, 8];
 /** The picture lies on the ground again and again, one piece of it is so many units wide. */
 export const NOISE_WIDE = 4;
+/** The ripples have so many bumps in one picture. */
+export const RIPPLES_IN_A_PICTURE = 8;
 /** Most of the hills reach about half of the full height, so they are made higher. */
 const STRONG = 1.48;
 
@@ -34,7 +36,7 @@ export function createNoise(seed: number, period: number): (x: number, y: number
   };
 }
 
-/** Two kinds of noise in one small picture that can be repeated. It is painted once, a formula would run for every pixel. */
+/** Four kinds of noise in one small picture that can be repeated. It is painted once, a formula would run for every pixel. */
 export function paintNoise(): DataTexture {
   const pixels = new Uint8ClampedArray(SIDE * SIDE * 4);
   LAYERS.forEach((bumps, layer) => {

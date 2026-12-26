@@ -1,6 +1,5 @@
 import {
   mix,
-  mx_noise_vec3,
   positionLocal,
   smoothstep,
   texture,
@@ -12,28 +11,37 @@ import { CircleGeometry, type DataTexture, Mesh, MeshStandardNodeMaterial } from
 import { BAY, FLOOR, HALF, LAKE, LAKE_REACH } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 import type { Seconds } from './blade.ts';
+import { RIPPLES_IN_A_PICTURE } from './noise.ts';
 
 /** Where it is flat one sees the sand through the water. */
 const SHALLOW = 0x7fae8c;
 const DEEP = 0x128a96;
 const DEPTH = { flat: 0.01, deep: 0.2 };
-/** Two layers of ripples, large slow ones and small quick ones. The wind makes them long. */
-const RIPPLES = [
-  { size: vec2(0.35, 1.5), speed: 0.3, high: 0.05 },
-  { size: vec2(1.7, 5.5), speed: 0.7, high: 0.07 },
-];
+/** Two layers of ripples move over each other, large slow ones and small quick ones. The wind makes them long. */
+const RIPPLES = {
+  large: { size: vec2(0.35, 1.5), way: vec2(0.05, 0.12), high: 0.05 },
+  small: { size: vec2(1.7, 5.5), way: vec2(-0.16, 0.3), high: 0.07 },
+};
 /** The water comes and goes a little at the shore. */
-const SHORE = { wide: 0.035, speed: 0.35, breath: 0.02, light: 0.4 };
+const SHORE = { wide: 0.035, breath: 0.02, light: 0.4 };
 const HIDDEN = FLOOR - 0.06;
 
 /** The land around it is higher, so a round pond is enough for a long lake. It mirrors the sky. */
-export function createWater(soilMap: DataTexture, wave: Wave, seconds: Seconds): Mesh {
+export function createWater(
+  soilMap: DataTexture,
+  noise: DataTexture,
+  wave: Wave,
+  seconds: Seconds,
+): Mesh {
   const place = positionLocal.xz;
   const high = texture(soilMap, place.div(HALF * 2).add(0.5)).r;
-  const slope = RIPPLES.map(({ size, speed, high: strong }) =>
-    mx_noise_vec3(vec3(place.mul(size), seconds.mul(speed))).xy.mul(strong),
-  ).reduce((one, other) => one.add(other));
-  const breath = mx_noise_vec3(vec3(place.mul(0.8), seconds.mul(SHORE.speed))).z.mul(SHORE.breath);
+  const ripple = ({ size, way, high: strong }: typeof RIPPLES.large) =>
+    texture(noise, place.mul(size).add(way.mul(seconds)).div(RIPPLES_IN_A_PICTURE))
+      .ba.sub(0.5)
+      .mul(strong * 2);
+  const large = ripple(RIPPLES.large);
+  const slope = large.add(ripple(RIPPLES.small));
+  const breath = large.x.mul(SHORE.breath / RIPPLES.large.high);
   const depth = high.negate();
   const colour = mix(
     colourNode(SHALLOW),

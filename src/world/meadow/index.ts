@@ -30,7 +30,7 @@ export function createMeadow(wave: Wave): Meadow {
   return {
     view: new Group().add(
       createGround({ soil: soilMap, noise }, wave),
-      createWater(soilMap, wave, time),
+      createWater(soilMap, noise, wave, time),
       grass.view,
       strewn.view,
     ),
