@@ -11,6 +11,9 @@ export const PANELS = 10;
 export const PANEL = (FULL - BEHIND) / PANELS;
 /** The boards and the tiles stand out so far. The folds turn around this line. */
 export const SKIN = 0.044;
+/** The middle of the door, and how far behind the front the two windows of the side wall are. */
+export const DOOR = -0.75;
+export const WINDOWS = [BEHIND + PANEL * 3, BEHIND + PANEL * 7] as const;
 /** The upper end of the chimney. */
 export const CHIMNEY = { x: 0.72, y: 4.22, z: -2.55 };
 /** It lies on the foot of the beam that holds the front. */
