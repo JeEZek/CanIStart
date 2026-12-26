@@ -1,27 +1,15 @@
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {
-  type BufferGeometry,
-  ConeGeometry,
-  CylinderGeometry,
-  Group,
-  IcosahedronGeometry,
-  type InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  Vector3,
-} from 'three/webgpu';
+import { Group, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three/webgpu';
 import { closer } from '../core/curves.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import { buildBlocks } from '../shared/blocks.ts';
-import { DARK_GREY, FIR, GREY, LEAVES, LIGHT_GREY, RED } from '../shared/colours.ts';
+import { DARK_GREY, GREY, LIGHT_GREY, RED } from '../shared/colours.ts';
 import { repeat } from '../shared/many.ts';
 import { dice } from './dice.ts';
 import { FALL_SECONDS, leanAt } from './fall.ts';
 import { fromRobot, sizeAt } from './growth.ts';
 import { HILL, HOUSES, heightAt, type Spot } from './map.ts';
+import { createFir, createLeafTree } from './trees/shapes.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** A tree in the way of the camera sinks to this part of its height. */
@@ -52,32 +40,6 @@ function createTower(): Mesh {
     { size: [1.2, 0.35, 1.2], at: [0, 5.8, 0], colour: RED },
   ]);
 }
-
-/** One kind of tree: a trunk with this crown on it. */
-function createTree(crown: readonly BufferGeometry[], colour: number): Mesh {
-  const trunk = new CylinderGeometry(0.11, 0.16, 1.1, 5).translate(0, 0.45, 0);
-  const material = new MeshStandardMaterial({ color: colour, flatShading: true });
-  const parts = [trunk, ...crown].map((part) => (part.index ? part.toNonIndexed() : part));
-  return new Mesh(mergeGeometries(parts), material);
-}
-
-const createFir = () =>
-  createTree(
-    [
-      new ConeGeometry(1, 1.7, 6).translate(0, 1.5, 0),
-      new ConeGeometry(0.72, 1.5, 6).translate(0, 2.5, 0),
-    ],
-    FIR,
-  );
-
-const createLeafTree = () =>
-  createTree(
-    [
-      new IcosahedronGeometry(0.95).translate(0, 1.9, 0),
-      new IcosahedronGeometry(0.65).translate(0.55, 1.5, 0.2),
-    ],
-    LEAVES,
-  );
 
 interface Scenery {
   readonly view: Group;
