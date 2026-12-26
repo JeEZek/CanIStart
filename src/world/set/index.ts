@@ -12,6 +12,8 @@ import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
 
+/** The sky is painted in the last two of the ten seconds. */
+const PAINTS_FROM = 0.8;
 /** From so far away nobody can read a sign or see the ladder. */
 const TINY = 34;
 
@@ -50,6 +52,7 @@ export function createStageSet(scene: Scene): StageSet {
     grow(built, grown, { position }) {
       wave.grow(grown);
       floor.grow(grown, position.z);
+      sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
       for (const one of small)
         one.visible = built === 1 && one.position.distanceTo(position) < TINY;
       air.show(1 - built, position.length());
@@ -57,8 +60,7 @@ export function createStageSet(scene: Scene): StageSet {
       wood.sides.visible = isOutside;
       // Whoever walks behind the back wall would be hidden by it.
       wood.back.visible = isOutside && !isBehind;
-      sky.back.visible = built === 1 && !isBehind;
-      sky.sides.visible = built === 1;
+      sky.back.visible = !isBehind;
     },
     step(visitor) {
       const touch = touchSky(visitor);
