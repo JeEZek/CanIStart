@@ -1,5 +1,6 @@
 import type { Circle } from '../core/walk.ts';
 import { createBeach } from '../world/extras/beach.ts';
+import { createBroom } from '../world/extras/broom.ts';
 import { createBush } from '../world/extras/bush.ts';
 import type { Extra } from '../world/extras/contract.ts';
 import { createGoldfish } from '../world/extras/goldfish.ts';
@@ -31,6 +32,7 @@ export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createSheet, x: 27, z: 24, radius: 3.4 },
   { create: createBush, x: 2, z: -17, radius: 2.2 },
   { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
+  { create: createBroom, x: 20, z: -24, radius: 2.2 },
 ];
 
 const ALL = [...AT_THE_LAKE, ...IN_THE_FOREST];
