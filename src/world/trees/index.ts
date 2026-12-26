@@ -17,7 +17,7 @@ import { createPose, duck, pose, type Tree } from './tree.ts';
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer have more cards and a shadow. */
 const NEAR = 28;
-/** From so high above one sees the shadows of the far trees too. */
+/** From so high above all trees are small, and one sees the shadows of all of them. */
 const HIGH = 24;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
@@ -39,6 +39,7 @@ interface Kind {
   readonly tiny: Crowd;
 }
 
+/** The forest. Before every picture it chooses the trees that one can see. `isWindy` lets them sway a little. */
 export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees {
   const roll = dice(5);
   const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
@@ -95,7 +96,7 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
       for (const tree of trees) {
         if (tree.share === 0) continue;
         const isNear = tree.at.distanceTo(eye) < NEAR;
-        if (!sight.sees(tree.at) && !(isNear && sight.seesShadow(tree.at))) continue;
+        if (!sight.sees(tree.at, tree.lean) && !(isNear && sight.seesShadow(tree.at))) continue;
         const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
         const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
         const to = isNear ? near : eye.y < HIGH ? far : tiny;
