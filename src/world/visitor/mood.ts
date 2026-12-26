@@ -5,13 +5,14 @@ import { createPose, mixPose, type Pose } from './pose.ts';
 /** One step of his legs is so long. */
 const STEP_LENGTH = 0.7;
 /** So fast he changes from one movement to another, per second. */
-const HASTE = { flies: 16, lands: 7, wonders: 6 };
+const HASTE = { flies: 16, lands: 7, wonders: 6, leans: 8 };
 /** Who stands still for so long scratches his head for a while. */
 const WONDERS = { after: 1.2, every: 7, seconds: 3.6 };
 /** After a longer pause he does not catch up. */
 const LONGEST_PAUSE = 0.1;
 /** On its way up to his hair the arm goes around his head. */
 const AROUND_HIS_HEAD = 0.9;
+const LEANS = { most: 0.28, perTurn: 2.2 };
 
 /** One picture closer to the goal, equally fast on every screen. */
 const towards = (from: number, to: number, haste: number, passed: number) =>
@@ -32,6 +33,7 @@ export function createMood(): Mood {
   let falls = 0;
   let lands = 0;
   let ponders = 0;
+  let leans = 0;
   return {
     pose(before, now, share, seconds, wonders) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, seconds - last));
@@ -62,6 +64,11 @@ export function createMood(): Mood {
       fly(other, now.rise, seconds);
       mixPose(shown, other, flies);
       land(shown, lands * (1 - 0.6 * speed));
+
+      const turned = Math.atan2(Math.sin(now.turn - before.turn), Math.cos(now.turn - before.turn));
+      const lean = Math.min(LEANS.most, Math.max(-LEANS.most, turned * LEANS.perTurn));
+      leans = towards(leans, lean * speed, HASTE.leans, passed);
+      shown.hips.tip -= leans;
       return shown;
     },
   };
