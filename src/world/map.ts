@@ -42,6 +42,14 @@ export const FLOOR = -0.34;
 /** The upper end of the painted walls. */
 export const WALL_TOP = 22;
 export const WALL_THICK = 0.5;
+/** Outside there is a post for every sheet of the sky, and a prop that reaches so far from the wall. */
+export const POSTS = [-48, -32, -16, 0, 16, 32, 48];
+export const PROP_OUT = 4;
+
+export const SIGN_EDGE: Point = { x: 5.4, z: 45.6 };
+/** Here somebody still paints the sky on the left wall. */
+export const LADDER: Point = { x: -46.7, z: 1 };
+export const SIGN_SKY: Point = { x: 4.2, z: -46.9 };
 
 /** His nose touches the sky before his middle does. */
 const NOSE = 0.42;
@@ -95,5 +103,31 @@ export function heightAt(x: number, z: number): number {
 const EDGE = 1.6;
 export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;
 
-/** Here no tree may stand: before the painted sun at the end of the trail. */
-export const CLEARING: Circle = { x: 8, z: -45, radius: 6 };
+/** Here no tree may stand: around the sign at the front, at the ladder, and before the painted sun at the end of the trail. */
+export const CLEARINGS: readonly Circle[] = [
+  { ...SIGN_EDGE, radius: 5 },
+  { ...LADDER, radius: 2.2 },
+  { x: 8, z: -45, radius: 6 },
+];
+
+const aroundPosts = ({ x, z }: Point) =>
+  [-0.9, 0, 0.9].map((aside) => ({ x: x + aside, z, radius: 0.15 }));
+
+/** The feet of the props are in the way of somebody who walks around outside. */
+const props = POSTS.flatMap((along) =>
+  [1, 2, 3, 4].flatMap((out) => {
+    const away = HALF + WALL_THICK + out;
+    return [
+      { x: along, z: -away, radius: 0.3 },
+      { x: -away, z: along, radius: 0.3 },
+      { x: away, z: along, radius: 0.3 },
+    ];
+  }),
+);
+
+/** What stands in the way at the borders of the world. */
+export const AT_THE_BORDERS: readonly Circle[] = [
+  ...[SIGN_EDGE, SIGN_SKY].flatMap(aroundPosts),
+  { ...LADDER, radius: 0.75 },
+  ...props,
+];

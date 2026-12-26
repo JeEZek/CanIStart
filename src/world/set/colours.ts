@@ -13,5 +13,7 @@ export const RAW_CLOTH = 0xf7f3e9;
 export const THREAD = 0x6f93a8;
 export const PAINTED_SUN = 0xffd95e;
 export const PAINTED_GLOW = 0xf6e7b4;
+export const WOOD = 0xd9b98c;
+export const DARK_WOOD = 0xb08a5c;
 export const EARTH = 0xa07a58;
 export const DARK_EARTH = 0x80604a;
