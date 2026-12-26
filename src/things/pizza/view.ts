@@ -3,7 +3,8 @@ import { arc } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { createGlue } from './glue.ts';
-import { SIGN_AT, TOP } from './layout.ts';
+import { createGuests, heave } from './guests.ts';
+import { GUESTS, SIGN_AT, TOP } from './layout.ts';
 import { BOTTLE_X, FALL_STEPS, isRepaired, type Pizza, stretch } from './logic.ts';
 import { buildBottle, buildTable } from './parts.ts';
 import { createSlices, type Moment } from './slices.ts';
@@ -34,8 +35,10 @@ function drawTable(table: Object3D, { pizza, at, now, since }: Moment) {
   const toZ = at.z / away;
   const far = Math.min(FOLLOWS.most, pull * FOLLOWS.part);
   const effort = Math.min(1, pull);
-  const tiltX = toZ * TILTS * effort + Math.sin(now * 38) * 0.05 * pizza.jolt;
-  const tiltZ = -toX * TILTS * effort + Math.sin(now * 31) * 0.05 * pizza.jolt;
+  let tiltX = toZ * TILTS * effort + Math.sin(now * 38) * 0.05 * pizza.jolt;
+  let tiltZ = -toX * TILTS * effort + Math.sin(now * 31) * 0.05 * pizza.jolt;
+  for (let i = 0; i < GUESTS.length; i++) tiltZ += heave(i, now) * (i === 0 ? -0.05 : 0.03);
+  tiltX -= heave(2, now) * 0.03;
   const hop = Math.abs(Math.sin(now * HOPS.often)) * HOPS.high * effort;
   table.position.set(toX * far, hop + pizza.jolt * 0.06, toZ * far);
   table.rotation.set(tiltX, 0, tiltZ);
@@ -63,19 +66,20 @@ interface PizzaView {
   draw(before: Pizza, pizza: Pizza, steps: number, share: number): void;
 }
 
-/** A pizza as large as a table, full of glue, with its sign and its note. */
+/** A pizza as large as a table, full of glue, with its guests, its sign and its note. */
 export function createPizzaView(): PizzaView {
   const view = new Group();
   const table = buildTable();
   const bottle = buildBottle();
-  const slices = createSlices(table, view);
+  const guests = createGuests();
+  const slices = createSlices(table, guests.places, view);
   const glue = createGlue(table);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(0, 1.85, -0.2);
-  view.add(table, bottle, glue.view, sign, note.view);
+  view.add(table, bottle, guests.view, glue.view, sign, note.view);
   const at = new Vector3();
 
   return {
@@ -88,6 +92,7 @@ export function createPizzaView(): PizzaView {
       const moment: Moment = { pizza, at, now, since };
       drawTable(table, moment);
       table.updateMatrix();
+      guests.draw(moment, table);
       slices.draw(moment);
       glue.draw(moment, slices.places);
       const z = before.bottle.z + (pizza.bottle.z - before.bottle.z) * share;
