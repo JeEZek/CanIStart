@@ -40,7 +40,7 @@ const isShortcut = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean =>
   metaKey || ctrlKey || altKey;
 
 /** Nobody runs faster because he runs diagonally. */
-function shorten(right: number, ahead: number): { right: number; ahead: number } {
+export function shorten(right: number, ahead: number): { right: number; ahead: number } {
   const length = Math.max(1, Math.hypot(right, ahead));
   return { right: right / length, ahead: ahead / length };
 }

@@ -46,7 +46,7 @@ export const WALL_THICK = 0.5;
 /** His nose touches the sky before his middle does. */
 const NOSE = 0.42;
 /** So far his middle comes to a wall from inside. */
-const STOPS_INSIDE = HALF - NOSE;
+export const STOPS_INSIDE = HALF - NOSE;
 const STOPS_OUTSIDE = HALF + WALL_THICK + NOSE;
 
 /** Is he stopped here by the wall at the back or on one of the sides? The front is open. */

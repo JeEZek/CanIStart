@@ -44,7 +44,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     draw(part) {
       if (!isReading()) shown = part;
       const share = shown;
-      set.draw(camera);
+      set.draw(share, camera);
       visitor.draw(before, walker, share);
       daylight.follow(walker.x, walker.z, camera.position.y);
       director.draw(share);
