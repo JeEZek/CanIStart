@@ -6,14 +6,16 @@ import { CELLS, NEEDLES } from './picture.ts';
 const TALL = 3.25;
 const FOOT = 0.1;
 const WIDE = 0.86;
-const CARDS = 270;
+const CARDS = 250;
+/** Nobody ever sees the back of a tree. So far around it to both sides there are branches. */
+const AROUND = 2.8;
 /** The inside begins above the lowest needles. It is much slimmer than the tree. */
 const CORE = { foot: 0.3, wide: 0.42, light: 0.6 };
 /** So far a branch may be turned around itself. */
 const TURNED = 2.2;
 /** The branches stand in rings, each one hangs over the next one below. */
 const RINGS = 9;
-const GOLDEN_ANGLE = 2.4;
+const GOLDEN_RATIO = 0.618;
 
 /** A slender fir. Its branches hang down like the tiles of a roof. */
 export function buildFir(): BufferGeometry {
@@ -23,7 +25,7 @@ export function buildFir(): BufferGeometry {
     const part = 1 - (1 - (i + 0.5) / CARDS) ** 0.62;
     const ring = 1 - ((part * RINGS) % 1);
     const reach = WIDE * (1 - part) ** 0.85 * (0.88 + 0.12 * ring) * (0.86 + roll() * 0.2) + 0.03;
-    const angle = i * GOLDEN_ANGLE + roll() * 0.5;
+    const angle = (((i * GOLDEN_RATIO) % 1) * 2 - 1) * AROUND + roll() * 0.4;
     const out = new Vector3(Math.sin(angle), 0, Math.cos(angle));
     const hangs = 0.75 + (roll() - 0.5) * 0.9;
     const long = 0.2 + 0.4 * (1 - part);
