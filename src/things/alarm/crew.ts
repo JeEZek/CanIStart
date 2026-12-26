@@ -6,15 +6,18 @@ import type { Boxes } from './boxes.ts';
 import { buildFireman } from './parts.ts';
 import { BED_HEIGHT, BEDS } from './places.ts';
 
-/** Here they land. */
-const LANDS = [
+/** Here they land and spray the water. */
+export const HOSES = [
   { x: 1.2, z: -1.3 },
   { x: 2.5, z: -1.4 },
 ] as const;
 const FLIGHT_SECONDS = 0.8;
 /** The second fireman is a little slower. */
 const LATER = 0.12;
+export const HOSES_START = FLIGHT_SECONDS + LATER;
+const SPRAY_SECONDS = 1.7;
 const CHEER_SECONDS = 4;
+const UPRIGHT = new Vector3(0, 1, 0);
 const QUILT_SECONDS = 1.5;
 /** The bars of a Z: how high, how it is turned and how long. */
 const BARS = [
@@ -79,16 +82,18 @@ export function createCrew(): Crew {
 
   function place(i: number, since: number) {
     const bed = BEDS[i];
-    const lands = LANDS[i];
+    const hose = HOSES[i];
     const lies = lying[i];
-    if (!bed || !lands || !lies) return;
+    if (!bed || !hose || !lies) return;
     const time = since - i * LATER;
     const part = smooth(time / FLIGHT_SECONDS);
     const x = bed.x - bed.side * 0.4;
-    man.position.set(x + (lands.x - x) * part, 0, bed.z + (lands.z - bed.z) * part);
+    man.position.set(x + (hose.x - x) * part, 0, bed.z + (hose.z - bed.z) * part);
     man.position.y = (BED_HEIGHT + 0.16) * (1 - part) + 3 * arc(part);
+    const back = smooth((time - FLIGHT_SECONDS - SPRAY_SECONDS) / 0.3);
+    standing.setFromAxisAngle(UPRIGHT, Math.PI * (1 - back));
     man.quaternion.slerpQuaternions(lies, standing, part);
-    const cheer = time - FLIGHT_SECONDS;
+    const cheer = time - FLIGHT_SECONDS - SPRAY_SECONDS;
     if (cheer > 0 && cheer < CHEER_SECONDS) man.position.y = 0.5 * arc((cheer * 2) % 1);
     man.updateMatrix();
     view.setMatrixAt(i, man.matrix);

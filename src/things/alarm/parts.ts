@@ -10,10 +10,11 @@ import {
   RED,
   SAND,
   SKIN,
+  STEEL,
   WHITE,
   YELLOW,
 } from '../../shared/colours.ts';
-import { BED_HEIGHT, BEDS, PIVOT, POST } from './places.ts';
+import { BED_HEIGHT, BEDS, HOUSE, PIVOT, POST } from './places.ts';
 
 /** Two boxes, one turned by half a corner. From far away they look round. */
 const round = (wide: number, high: number, y: number, colour: number): Block[] =>
@@ -31,13 +32,23 @@ const bed = ({ x, z, side }: (typeof BEDS)[number]): Block[] => [
   { size: [0.45, 0.14, 0.8], at: [x + side * 0.8, BED_HEIGHT, z], colour: LIGHT_GREY },
 ];
 
-/** Everything that never moves: the post of the bell and two beds. */
+const house = ({ x, z }: typeof HOUSE): Block[] => [
+  { size: [2.6, 1.7, 1.9], at: [x, 0, z], colour: LIGHT_GREY },
+  { size: [3, 0.35, 2.2], at: [x, 1.7, z], colour: STEEL },
+  { size: [2.1, 0.35, 1.8], at: [x, 2.05, z], colour: STEEL },
+  { size: [1.2, 0.35, 1.4], at: [x, 2.4, z], colour: STEEL },
+  { size: [0.6, 1.1, 0.1], at: [x - 0.65, 0, z + 0.95], colour: DARK_GREY },
+  { size: [0.8, 0.7, 0.1], at: [x + 0.5, 0.7, z + 0.95], colour: INK },
+];
+
+/** Everything that never moves: the post of the bell, two beds and the house. */
 export const buildStill = (): Mesh =>
   buildBlocks([
     { size: [3.6, 0.03, 2.6], at: [0, 0, 0.3], colour: SAND },
     { size: [0.45, PIVOT.y + 0.2, 0.45], at: [POST.x, 0, POST.z], colour: GREY },
     { size: [0.4, 0.25, 1.7], at: [0, PIVOT.y, (POST.z + PIVOT.z) / 2], colour: GREY },
     ...BEDS.flatMap(bed),
+    ...house(HOUSE),
   ]);
 
 /** So far the mouth of the bell is below the point where it hangs. */

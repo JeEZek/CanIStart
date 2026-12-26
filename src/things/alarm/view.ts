@@ -4,6 +4,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
 import { type Dog, heightOf } from './dog.ts';
+import { drawFire } from './fire.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildBell, buildDog, buildStill } from './parts.ts';
 import { PIVOT, SIGN_AT } from './places.ts';
@@ -11,7 +12,7 @@ import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
-const MOST_BOXES = 20;
+const MOST_BOXES = 80;
 const NOTE_SIZE = 1.4;
 const NOTE_WAITS = 1.1;
 /** The heavy bell swings less than the rope. */
@@ -22,7 +23,7 @@ interface AlarmView {
   draw(alarm: Alarm, dog: Dog, steps: number, share: number): void;
 }
 
-/** A fire bell with a sock in it, two sleeping firemen and a worried dog. */
+/** A fire bell with a sock in it, two sleeping firemen, a house on fire and a worried dog. */
 export function createAlarmView(): AlarmView {
   const bell = buildBell();
   bell.position.set(0, PIVOT.y, PIVOT.z);
@@ -53,6 +54,7 @@ export function createAlarmView(): AlarmView {
       boxes.clear();
       rope.draw(boxes, alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       crew.draw(boxes, now, since);
+      drawFire(boxes, now, since);
       dogView.position.set(dog.x, heightOf(dog), dog.z);
       dogView.rotation.y = dog.turn;
     },
