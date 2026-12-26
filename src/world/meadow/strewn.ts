@@ -1,26 +1,12 @@
-import { normalWorldGeometry, positionLocal, vec3 } from 'three/tsl';
-import {
-  type BufferGeometry,
-  Color,
-  DoubleSide,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Quaternion,
-  Vector3,
-} from 'three/webgpu';
+import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
 import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
-import { createMatte } from './matte.ts';
+import { createHeap, type Piece } from './heap.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
-import { type Eye, sideAt } from './sight.ts';
+import type { Eye } from './sight.ts';
 
-/** A piece at the border of the picture still counts. */
-const BORDER = 0.3;
-/** So deep everything lies under the white floor before the wave brings it up. */
-const HIDDEN = 4;
 const STONES = {
   all: 7600,
   most: 700,
@@ -41,12 +27,6 @@ interface Strewn {
   readonly view: Group;
   /** Shows only what lies near the camera. */
   lay(eye: Eye): void;
-}
-
-interface Piece {
-  readonly at: Vector3;
-  readonly place: Matrix4;
-  readonly colour: Color;
 }
 
 const roll = dice(41);
@@ -109,46 +89,6 @@ function plantFlowers(): Piece[] {
   })
     .flat()
     .filter(({ at }) => at.y > 0.6 && fromTrail(at.x, at.z) > 1);
-}
-
-interface Limits {
-  /** Never more are in the picture. */
-  readonly most: number;
-  /** Farther away they are too small. */
-  readonly sight: number;
-}
-
-/** Shows the pieces that are near, all of them in one draw call. */
-function createHeap(shape: BufferGeometry, pieces: readonly Piece[], limits: Limits, wave: Wave) {
-  const material = createMatte(
-    { normal: normalWorldGeometry },
-    { side: DoubleSide, vertexColors: shape.hasAttribute('color') },
-  );
-  const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
-  material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
-  const { most, sight } = limits;
-  const view = new InstancedMesh(shape, material, most);
-  view.receiveShadow = true;
-  view.frustumCulled = false;
-  return {
-    view,
-    lay(eye: Eye) {
-      const { x, y, z, begins } = eye;
-      let count = 0;
-      for (const { at, place, colour } of pieces) {
-        const away = z - at.z;
-        if (count === most || y > sight) break;
-        if (away < begins || away > sight || Math.abs(at.x - x) > sideAt(eye, away) + BORDER)
-          continue;
-        view.setMatrixAt(count, place);
-        view.setColorAt(count++, colour);
-      }
-      view.count = count;
-      view.visible = count > 0;
-      view.instanceMatrix.needsUpdate = true;
-      if (view.instanceColor) view.instanceColor.needsUpdate = true;
-    },
-  };
 }
 
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
