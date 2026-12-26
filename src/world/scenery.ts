@@ -5,13 +5,15 @@ import {
   CylinderGeometry,
   Group,
   IcosahedronGeometry,
+  type InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import type { Circle } from '../core/walk.ts';
+import { closer } from '../core/curves.ts';
+import type { Circle, Walker } from '../core/walk.ts';
 import { buildBlocks } from '../shared/blocks.ts';
 import { DARK_GREY, FIR, GREY, LEAVES, LIGHT_GREY, RED } from '../shared/colours.ts';
 import { repeat } from '../shared/many.ts';
@@ -19,6 +21,9 @@ import { dice } from './dice.ts';
 import { HILL, HOUSES, heightAt, type Spot } from './map.ts';
 
 const UP = new Vector3(0, 1, 0);
+/** A tree in the way of the camera sinks to this part of its height. */
+const LOW = 0.12;
+const WIDTH = 1.7;
 
 function createHouse(): Mesh {
   return buildBlocks([
@@ -68,18 +73,26 @@ const createLeafTree = () =>
     LEAVES,
   );
 
+interface Scenery {
+  readonly view: Group;
+  /** One step: lowers the trees between the camera and the visitor, so that he is always seen. */
+  clear(eye: Vector3, person: Walker): void;
+}
+
 interface Standing {
   readonly at: Vector3;
   readonly turn: Quaternion;
   readonly size: number;
+  height: number;
 }
 
 /** Everything on the land that only stands there: houses, the tower and the forest. */
-export function createScenery(plantedTrees: readonly Circle[]): Group {
+export function createScenery(plantedTrees: readonly Circle[]): Scenery {
   const stand = ({ x, z, turn }: Spot, size: number): Standing => ({
     at: new Vector3(x, heightAt(x, z), z),
     turn: new Quaternion().setFromAxisAngle(UP, turn),
     size,
+    height: 1,
   });
   const roll = dice(5);
   const plant = ({ x, z }: Circle) => stand({ x, z, turn: roll() * 6 }, 0.85 + roll() * 0.5);
@@ -88,9 +101,9 @@ export function createScenery(plantedTrees: readonly Circle[]): Group {
   const leafTrees = plantedTrees.filter((_, i) => !isFir[i]).map(plant);
   const houses = HOUSES.map((spot) => stand(spot, 1));
   const kindOf = (all: readonly Standing[], one: Mesh) => ({ all, mesh: repeat(one, all.length) });
+  const forest = [kindOf(firs, createFir()), kindOf(leafTrees, createLeafTree())];
   const kinds = [
-    kindOf(firs, createFir()),
-    kindOf(leafTrees, createLeafTree()),
+    ...forest,
     kindOf(houses, createHouse()),
     kindOf([stand({ ...HILL, turn: 0.3 }, 1)], createTower()),
   ];
@@ -99,9 +112,32 @@ export function createScenery(plantedTrees: readonly Circle[]): Group {
 
   const place = new Matrix4();
   const scale = new Vector3();
+  const show = (mesh: InstancedMesh, i: number, { at, turn, size, height }: Standing) => {
+    mesh.setMatrixAt(i, place.compose(at, turn, scale.set(size, size * height, size)));
+    mesh.instanceMatrix.needsUpdate = true;
+  };
   for (const { all, mesh } of kinds)
-    all.forEach(({ at, turn, size }, i) => {
-      mesh.setMatrixAt(i, place.compose(at, turn, scale.setScalar(size)));
+    all.forEach((one, i) => {
+      show(mesh, i, one);
     });
-  return view;
+  return {
+    view,
+    clear(eye, person) {
+      const toEyeX = eye.x - person.x;
+      const toEyeZ = eye.z - person.z;
+      const long = Math.hypot(toEyeX, toEyeZ) || 1;
+      for (const { all, mesh } of forest)
+        all.forEach((tree, i) => {
+          const x = tree.at.x - person.x;
+          const z = tree.at.z - person.z;
+          const part = (x * toEyeX + z * toEyeZ) / long ** 2;
+          const aside = Math.abs(x * toEyeZ - z * toEyeX) / long;
+          const isInTheWay = part > -0.14 && part < 1.15 && aside < WIDTH;
+          const height = closer(tree.height, isInTheWay ? LOW : 1);
+          if (Math.abs(height - tree.height) < 0.002) return;
+          tree.height = height;
+          show(mesh, i, tree);
+        });
+    },
+  };
 }

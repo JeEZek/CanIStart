@@ -24,8 +24,9 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
 
   const set = createStageSet(scene);
   const daylight = createDaylight();
+  const scenery = createScenery(forest.trees);
   const visitor = createVisitor();
-  scene.add(daylight.view, createScenery(forest.trees), visitor.view);
+  for (const { view } of [daylight, scenery, visitor]) scene.add(view);
 
   const cv = findCv();
   const isReading = () => cv.isOpen;
@@ -44,6 +45,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       before = walker;
       walker = walk(walker, askWish(), land);
       cameraMan.step(follow(BEHIND, walker, lead, place), HASTE);
+      scenery.clear(cameraMan.eye, walker);
     },
     draw(part) {
       if (!isReading()) shown = part;
