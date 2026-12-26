@@ -20,11 +20,14 @@ test('broken: there are three fingers too many', () => {
   expect(isRepaired(start)).toBe(false);
 });
 
-test('a finger bows to somebody who is near, but it stays where it is', () => {
-  const bowed = play(start, at(2), false, 120);
-  expect(gripOf(bowed)?.at.y).toBeLessThan(1.1);
-  expect(play(start, at(9), false, 120).fingers[1]?.tip.at.y).toBeCloseTo(HOMES[1]?.tip.y ?? 0);
-  expect(left(bowed)).toBe(EXTRA_FINGERS);
+test('a finger beckons to somebody who is near, but it does not come to him by itself', () => {
+  const home = HOMES[1]?.tip ?? { x: 0, y: 0 };
+  const waves = (z: number) =>
+    Array.from({ length: 90 }, (_, i) => play(start, at(z), false, 60 + i).fingers[1]?.tip.at);
+  const near = waves(4);
+  expect(Math.max(...near.map((tip) => (tip?.x ?? 0) - home.x))).toBeGreaterThan(0.12);
+  expect(Math.min(...near.map((tip) => tip?.y ?? 0))).toBeGreaterThan(home.y - 0.3);
+  for (const tip of waves(9)) expect(tip?.x).toBeCloseTo(home.x);
 });
 
 test('jumping in front of it changes nothing', () => {

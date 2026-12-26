@@ -22,11 +22,9 @@ export interface Hand {
 
 /** So far away from the finger he can stand before it stretches, and here it comes off. */
 const LEASH = { free: 1.75, most: 3.9 };
-/** From here a finger notices him and bends down to him. */
-const NOTICES = 3.1;
-/** It comes so close to him, so high above the ground, but not farther than this from its root. */
-const BOWS = { before: 0.42, high: 0.86, far: 1.35 };
-const WAGS = { far: 0.06, haste: 0.13 };
+/** From here a finger notices him and beckons, so that he knows which one to take. */
+const NOTICES = 5.6;
+const BECKONS = { far: 0.24, nods: 0.1, haste: 0.16 };
 /** Another finger must be so much nearer before he takes that one instead. */
 const PREFERS = 0.2;
 /** How a finger moves when it is let go, when it bows, and how the hand rocks. */
@@ -73,16 +71,10 @@ function choose({ fingers, chosen }: Hand, visitor: Walker): number {
   return best;
 }
 
-/** It bends down to him and wags a little. */
-function bowTo(visitor: Walker, i: number, steps: number): Point {
-  const { root } = HOMES[i] ?? { root: REST.at };
-  const far = Math.max(0.01, farFrom(i, visitor));
-  const part = Math.min(BOWS.far, far - BOWS.before) / far;
-  return {
-    x: root.x + (visitor.x - root.x) * part + Math.sin(steps * WAGS.haste) * WAGS.far,
-    y: visitor.y + BOWS.high + Math.sin(steps * WAGS.haste * 2) * WAGS.far * 0.5,
-    z: root.z + (visitor.z - root.z) * part,
-  };
+/** It wags like a finger that says "come here". It stays up there until he takes it. */
+function beckon({ x, y, z }: Point, steps: number): Point {
+  const wave = Math.sin(steps * BECKONS.haste);
+  return { x: x + wave * BECKONS.far, y: y - (1 - wave ** 2) * BECKONS.nods, z };
 }
 
 /** One step of the hand. If he holds a finger, it is always the chosen one. */
@@ -103,7 +95,7 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand {
       return { tip, flight: flyOver(rootOf(i, lean.at), tip.at, away, visitor.y) };
     if (i === chosen && isHeld) return { tip: follow(tip, handsOf(visitor, stretch)), flight };
     if (i === chosen && farFrom(i, visitor) < NOTICES)
-      return { tip: swing(tip, bowTo(visitor, i, steps), BENDS), flight };
+      return { tip: swing(tip, beckon(HOMES[i]?.tip ?? tip.at, steps), BENDS), flight };
     return { tip: swing(tip, HOMES[i]?.tip ?? tip.at, SNAPS), flight };
   });
 

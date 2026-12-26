@@ -12,8 +12,10 @@ export const DONE = '✔ Done! 100% complete. No mistakes.';
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
 
 /** Beside something orange that can be grabbed. */
-export const HOLD_AND_RUN = 'Hold SPACE and run';
-export const PRESS_AND_PULL = 'Press here and pull';
+export const SPACE = 'Space';
+export const HOLD = 'Hold to grab';
+export const PRESS = 'Press and hold';
+export const RUN_AWAY = 'Now run away!';
 export const PULL = 'Pull!';
 
 /** The yellow note in the corner, in the order of the things. */

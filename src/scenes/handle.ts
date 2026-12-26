@@ -15,16 +15,27 @@ interface Handle {
 
 /** Half of the smallest place that a finger surely hits. */
 const GENEROUS = 40;
-/** Whoever has pulled so far needs no more words. */
-const KNOWS = 0.35;
+/** Whoever has stretched it so far has understood that he has to run, and then that he has to pull. */
+const RUNS = 0.45;
+const KNOWS = 0.85;
 
 /** What the page knows about the orange part that is next: where it is in the picture, and what the hint beside it says. */
 export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Handle {
   const hint = createHint();
-  const how = matchMedia('(pointer: coarse)').matches ? texts.PRESS_AND_PULL : texts.HOLD_AND_RUN;
+  const how = matchMedia('(pointer: coarse)').matches
+    ? { text: texts.PRESS }
+    : { text: texts.HOLD, key: texts.SPACE };
   const at = new Vector3();
   const root = new Vector3();
   let isThere = false;
+
+  /** First he has to take it, then to run away from it, then to pull. */
+  function wordsFor(hands: Grabbing, visitor: Walker): { text: string; key?: string } | null {
+    if (!hands.held) return canGrab(hands, visitor) ? how : null;
+    const { stretch } = hands.grasp;
+    if (stretch >= KNOWS) return null;
+    return { text: stretch < RUNS ? texts.RUN_AWAY : texts.PULL };
+  }
 
   /** From the world to the pixels of the page. */
   function project({ x, y, z }: Point, out: Vector3): void {
@@ -35,8 +46,7 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
 
   return {
     step(hands, visitor) {
-      if (hands?.held) hint.step(hands.grasp.stretch < KNOWS ? texts.PULL : null);
-      else hint.step(hands && canGrab(hands, visitor) ? how : null);
+      hint.step(hands && wordsFor(hands, visitor));
     },
     draw(grip) {
       isThere = grip !== null;

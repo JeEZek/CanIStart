@@ -36,6 +36,11 @@ test('near something orange he holds it instead of jumping', () => {
   expect(wish.jump).toBe(false);
 });
 
+test('from a few steps away space makes him go there and take it, not jump', () => {
+  expect(handle(EMPTY_HANDS, at(4.6), { ...HOLD, jump: true }, GRIP).wish.jump).toBe(false);
+  expect(play(HOLD, 80, at(4.6)).grasp.isHolding).toBe(true);
+});
+
 test('without holding it he only looks at it', () => {
   const { grasp } = play(NOTHING, 1);
   expect(grasp.goal).toEqual(GRIP.at);
