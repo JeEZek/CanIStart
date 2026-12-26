@@ -3,6 +3,7 @@ import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
+import { createPointer } from '../ui/pointer.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
@@ -20,6 +21,8 @@ import { createTalk } from './talk.ts';
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
+/** So close he sees a broken thing himself. */
+const SEEN = 11;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
 /** The whole game: the question, the building, the forest. */
@@ -51,6 +54,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     },
     isReading,
   );
+  const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const director = createDirector(camera, wantsLessMotion, set.shots);
 
@@ -77,6 +81,8 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       walker = walk(walker, isFree ? wish : NOBODY_ASKS, land);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
+      const nearest = isFree ? things.nearest(walker) : null;
+      pointer.step(nearest && nearest.distance > SEEN ? nearest : null, walker);
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
       talk.step(story, { walker, done: things.done, knowsHow });
     },
@@ -96,6 +102,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       visitor.draw(before, walker, share);
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
+      pointer.draw(share);
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },

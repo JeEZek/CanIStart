@@ -1,4 +1,4 @@
-import type { Circle } from '../core/walk.ts';
+import type { Circle, Walker } from '../core/walk.ts';
 import { createHand } from '../things/hand/index.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
@@ -15,6 +15,14 @@ export const ROOM: readonly Circle[] = ALL;
 interface Things extends Placed {
   /** Which ones are repaired, in the order of the table. */
   readonly done: readonly boolean[];
+  /** The nearest thing that is still broken, if there is one. */
+  nearest(visitor: Walker): Goal | null;
+}
+
+interface Goal {
+  readonly x: number;
+  readonly z: number;
+  readonly distance: number;
 }
 
 /** Puts every broken thing in its place and knows what is still to do. */
@@ -29,6 +37,16 @@ export function placeThings(): Things {
       placed.all.forEach(({ thing }, i) => {
         done[i] = thing.isRepaired;
       });
+    },
+    nearest(visitor) {
+      let best: Goal | null = null;
+      for (const { thing, place } of placed.all) {
+        const { x, z } = place;
+        const distance = Math.hypot(visitor.x - x, visitor.z - z);
+        if (!thing.isRepaired && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
+          best = { x, z, distance };
+      }
+      return best;
     },
   };
 }
