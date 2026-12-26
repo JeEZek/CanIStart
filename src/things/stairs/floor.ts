@@ -1,4 +1,4 @@
-import type { Circle } from '../../core/walk.ts';
+import type { Circle, Walker } from '../../core/walk.ts';
 import { PLATFORM, STEP, TOP, treadAt } from './friend.ts';
 import { LONG, WIDE } from './touch.ts';
 import { DOOR, DOOR_WALL, HALF, HOUSE, type Point, pointFrom, seenFrom, spotAt } from './track.ts';
@@ -58,3 +58,7 @@ export function floorAt(isRepaired: boolean, point: Point): number {
   const isBed = Math.abs(aside) < FLOWERS.aside && out > FLOWERS.from && out < FLOWERS.to;
   return isBed ? FLOWERS.high : NOTHING;
 }
+
+/** The visitor has made it to the roof. */
+export const isOnRoof = (visitor: Walker): boolean =>
+  visitor.y > ROOF - 0.1 && floorAt(true, visitor) === ROOF;

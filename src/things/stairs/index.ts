@@ -1,7 +1,7 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Circle } from '../../core/walk.ts';
+import { type Circle, STILL, type Walker } from '../../core/walk.ts';
 import type { Thing } from '../contract.ts';
-import { FENCE, floorAt } from './floor.ts';
+import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
 import { finish, isRepaired, start, step } from './logic.ts';
 import { pointFrom } from './track.ts';
@@ -21,13 +21,15 @@ export function createStairs(): Thing {
   let friend: Friend | null = null;
   let steps = 0;
   let since = 0;
+  let visitor: Walker = STILL;
   return {
     view,
     obstacles: OBSTACLES,
     get isRepaired() {
       return isRepaired(stairs);
     },
-    step(visitor) {
+    step(now) {
+      visitor = now;
       steps++;
       stairs = step(stairs, visitor);
       if (isRepaired(stairs)) {
@@ -36,7 +38,7 @@ export function createStairs(): Thing {
       }
     },
     draw(share) {
-      draw({ stairs, friend }, steps, share);
+      draw({ stairs, friend, isOnRoof: isOnRoof(visitor) }, steps, share);
     },
     finish() {
       stairs = finish(stairs);

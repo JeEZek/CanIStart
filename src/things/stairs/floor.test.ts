@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
-import { floorAt, ROOF } from './floor.ts';
+import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { TOP } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
@@ -31,12 +31,14 @@ describe('once the stairs stand at the door', () => {
     (aside) => {
       const up = run(atFoot(aside), -1, 1, 90);
       expect(up.y).toBeCloseTo(TOP);
+      expect(isOnRoof(up)).toBe(false);
     },
   );
 
   test.each([-0.4, 0, 0.4])('from there one jump brings him onto the roof, %d aside', (aside) => {
     const roof = run(run(run(atFoot(aside), -1, 1, 90), -1, 1, 1, true), -1, 1, 45);
     expect(roof.y).toBeCloseTo(ROOF);
+    expect(isOnRoof(roof)).toBe(true);
     const down = run(roof, 0, 1, 90);
     expect(down.y).toBe(0);
   });
