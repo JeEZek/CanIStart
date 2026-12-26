@@ -6,10 +6,10 @@ import type { Model, Models } from '../../shared/model.ts';
 import { createBell, leanOf } from './bell.ts';
 import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
-import { type Dog, heightOf } from './dog.ts';
+import type { Dog } from './dog.ts';
 import { createFire } from './fire.ts';
+import { createHound } from './hound.ts';
 import { type Alarm, isRepaired } from './logic.ts';
-import { buildDog } from './parts.ts';
 import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { show } from './show.ts';
@@ -24,7 +24,6 @@ const NOTE_AT = { x: -2.1, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
 /** The model has these parts as well, but their turn comes later. Most of them are still made of boxes. */
 const NOT_YET = [
-  'dog',
   ...[1, 2].flatMap((n) => [`quilt${n}`, `boots${n}`]),
   ...[0, 1, 2, 3].map((i) => `zed${i}`),
 ];
@@ -62,8 +61,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const sock = createSock(model);
   const crew = createCrew(model);
   const fire = createFire(model);
+  const hound = createHound(model);
   const boxes = createBoxes(MOST.boxes);
-  const dogView = buildDog();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -71,7 +70,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   note.view.rotation.z = 0.05;
   const view = new Group();
-  view.add(model.view, beds, puffs.view, drops.view, boxes.view, dogView, sign, note.view);
+  view.add(model.view, beds, puffs.view, drops.view, boxes.view, sign, note.view);
 
   let strokes = 0;
   let struckAt = LONG_AGO;
@@ -100,8 +99,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       fire.draw(puffs, drops, now, since);
       if (isDone) drawRing(drops, struck, lean);
       else drawJerk(drops, pulled, lean);
-      dogView.position.set(dog.x, heightOf(dog), dog.z);
-      dogView.rotation.y = dog.turn;
+      hound.draw(now, dog);
     },
   };
 }
