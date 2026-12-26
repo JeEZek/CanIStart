@@ -15,12 +15,12 @@ import {
   texture,
   uniform,
   vec2,
+  vec3,
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
-import { WHITE } from '../../shared/colours.ts';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
 import { colourNode } from '../wave.ts';
-import { PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
+import { PAINTED_GLOW, PAINTED_SUN, PAPER_LIGHT, RAW_CLOTH, THREAD } from './colours.ts';
 import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;
@@ -136,7 +136,7 @@ function createCloth() {
   const material = new MeshBasicNodeMaterial();
   material.positionNode = positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep));
   material.colorNode = mix(
-    colourNode(WHITE),
+    vec3(...PAPER_LIGHT),
     sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds)),
     isPainted,
   );

@@ -1,41 +1,85 @@
-import { Color, Fog, type Scene } from 'three/webgpu';
-import { closer } from '../../core/curves.ts';
-import { WHITE } from '../../shared/colours.ts';
-import { BLUE_SKY } from './colours.ts';
+import {
+  abs,
+  cameraPosition,
+  Fn,
+  max,
+  mix,
+  output,
+  positionWorld,
+  renderGroup,
+  smoothstep,
+  step,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import { Color, type Scene, type Vector3 } from 'three/webgpu';
+import { closer, smooth } from '../../core/curves.ts';
+import { HALF, WALL_TOP } from '../map.ts';
+import { BLUE_SKY, GOLDEN_AIR, PAPER_LIGHT } from './colours.ts';
 
 /** In the white nothing one sees so far, and after so many units more everything is white. */
 const NOTHING = { clear: 9, fades: 34 };
 /** The same behind the middle of the world, when it is built. From high above one sees that there are really many. */
 const SIGHT = { clear: 110, fades: 420 };
+/** White paper is much brighter than everything else, so it must not begin at once. */
+const PALES = 1.8;
+/** The haze begins behind the things around the visitor. It is thicker near the ground. */
+const HAZE = { from: 18, to: 110, most: 0.36, bends: 0.8, above: 0.35 };
+/** Whoever looks down from so high above sees no haze any more. */
+const CLEAR_ABOVE = { from: 8, to: 40 };
+/** The haze ends right behind the painted sky, so that the white floor around the world stays white. */
+const INSIDE = HALF + 0.05;
 
 interface Air {
   /** `isBelieved` as long as somebody is inside and may think that this is a real sky. */
   step(isBelieved: boolean): void;
-  /** `white` is 1 in the white nothing and 0 when the world is built. `distance` is the way from the camera to its middle. */
-  show(white: number, distance: number): void;
+  /** `white` is 1 in the white nothing and 0 when the world is built. `eye` is the place of the camera. */
+  show(white: number, eye: Vector3): void;
 }
 
 /**
- * Outside everything is white. But a high window on a phone looks over the walls,
- * so from inside the air above them has the colour of the painted sky.
+ * Outside everything is white, and inside there is a golden haze. But a high window on a phone looks over
+ * the walls, so from inside the air above them has the colour of the painted sky.
  */
 export function createAir(scene: Scene): Air {
-  const nothing = new Color(WHITE);
+  const nothing = new Color(...PAPER_LIGHT);
   const blue = new Color(BLUE_SKY);
-  const air = new Color(WHITE);
-  const fog = new Fog(WHITE);
+  const air = nothing.clone();
+  // One group for the whole picture. Else a thing that stands still would keep the air of an earlier moment.
+  const changing = (start: number) => uniform(start).setGroup(renderGroup);
+  const golden = changing(0);
+  const clear = changing(NOTHING.clear);
+  const fades = changing(NOTHING.fades);
+
+  const fog = Fn(() => {
+    const away = positionWorld.distance(cameraPosition);
+    const isInside = step(max(abs(positionWorld.x), abs(positionWorld.z)), INSIDE);
+    const long = away
+      .sub(HAZE.from)
+      .div(HAZE.to - HAZE.from)
+      .clamp(0, 1)
+      .pow(HAZE.bends);
+    const low = mix(1, HAZE.above, smoothstep(0, WALL_TOP, positionWorld.y));
+    const haze = long.mul(low).mul(isInside).mul(golden);
+    const isWhite = smoothstep(clear, clear.add(fades), away).pow(PALES);
+    const hazy = mix(output.rgb, vec3(...GOLDEN_AIR), haze);
+    return vec4(mix(hazy, vec3(...PAPER_LIGHT), isWhite), output.a);
+  });
   scene.background = air;
-  scene.fog = fog;
+  scene.fogNode = fog();
   let belief = 1;
   return {
     step(isBelieved) {
       belief = closer(belief, isBelieved ? 1 : 0);
     },
-    show(white, distance) {
+    show(white, eye) {
       air.lerpColors(nothing, blue, white > 0 ? 0 : belief);
-      const clear = distance + SIGHT.clear;
-      fog.near = clear + (NOTHING.clear - clear) * white;
-      fog.far = fog.near + SIGHT.fades + (NOTHING.fades - SIGHT.fades) * white;
+      const { from, to } = CLEAR_ABOVE;
+      golden.value = HAZE.most * (1 - white) * (1 - smooth((eye.y - from) / (to - from)));
+      const far = eye.length() + SIGHT.clear;
+      clear.value = far + (NOTHING.clear - far) * white;
+      fades.value = SIGHT.fades + (NOTHING.fades - SIGHT.fades) * white;
     },
   };
 }
