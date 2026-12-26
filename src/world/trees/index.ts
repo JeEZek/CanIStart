@@ -1,18 +1,17 @@
-import { type Camera, Color, LOD, Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, type Camera, LOD, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
-import { LEAVES } from '../../shared/colours.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
 import type { Detail } from './cards.ts';
-import { firColour } from './colours.ts';
+import { firColour, leafColour } from './colours.ts';
 import { createCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
+import { buildLeafTree } from './leafTree.ts';
 import { createTreeMaterial } from './material.ts';
-import { createLeafTree } from './shapes.ts';
 import { createSight } from './sight.ts';
 import { pose, type Tree } from './tree.ts';
 
@@ -38,7 +37,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
     turn: new Quaternion().setFromAxisAngle(UP, roll() * 6),
     size: 0.85 + roll() * 0.5,
     wide: 0.88 + roll() * 0.24,
-    colour: isFir ? firColour(roll) : new Color(LEAVES),
+    colour: isFir ? firColour(roll) : leafColour(roll),
     distance: fromRobot(x, z),
     share: 0,
     height: 1,
@@ -49,14 +48,13 @@ export function createTrees(planted: readonly Circle[]): Trees {
   const firs = planted.filter((_, i) => isFir[i]).map((one) => plant(one, true));
   const leafTrees = planted.filter((_, i) => !isFir[i]).map((one) => plant(one, false));
   const all = [...firs, ...leafTrees];
-  const kindOf = (trees: readonly Tree[], one: Mesh) => ({
+
+  const material = createTreeMaterial();
+  const kindOf = (trees: readonly Tree[], shape: BufferGeometry) => ({
     trees,
-    crowd: createCrowd(one, Math.max(1, trees.length)),
+    crowd: createCrowd(shape, material, Math.max(1, trees.length)),
   });
-  const kinds = [
-    kindOf(firs, new Mesh(buildFir(DETAIL), createTreeMaterial())),
-    kindOf(leafTrees, createLeafTree()),
-  ];
+  const kinds = [kindOf(firs, buildFir(DETAIL)), kindOf(leafTrees, buildLeafTree(DETAIL))];
 
   const sight = createSight();
   const place = new Matrix4();
