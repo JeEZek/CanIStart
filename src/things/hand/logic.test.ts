@@ -42,6 +42,7 @@ test('being repaired: one jump knocks one finger off, not more', () => {
 test('being repaired: pulled a little it holds, pulled far one finger comes off, not more', () => {
   const pulled = play(start, at(3), true, 60);
   expect(left(pulled)).toBe(EXTRA_FINGERS);
+  expect(pulled.lean.at.z).toBeGreaterThan(0.03);
   const off = pullOff(start);
   expect(left(off)).toBe(EXTRA_FINGERS - 1);
   expect(left(step(off, at(4.5), false))).toBe(EXTRA_FINGERS - 1);
