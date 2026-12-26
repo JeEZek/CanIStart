@@ -10,11 +10,11 @@ const AHEAD = new Vector3(0, 0, 1);
 
 interface Rope {
   readonly view: Group;
-  /** `bell` is how the bell hangs. */
-  draw(alarm: Alarm, bell: number): void;
+  /** `bell` is how the bell hangs, `size` is the size of the thick end. */
+  draw(alarm: Alarm, bell: number, size: number): void;
 }
 
-/** The rope goes from the bell to its end. */
+/** The rope goes from the bell to its end, wherever somebody has pulled it. */
 export function createRope(): Rope {
   const cord = buildCord();
   const knot = buildKnot();
@@ -24,7 +24,7 @@ export function createRope(): Rope {
   const way = new Vector3();
   return {
     view,
-    draw({ end }, bell) {
+    draw({ end }, bell, size) {
       tied.copy(TIED).applyAxisAngle(AHEAD, bell);
       tied.y += PIVOT.y;
       tied.z += PIVOT.z;
@@ -33,6 +33,7 @@ export function createRope(): Rope {
       way.subVectors(knot.position, tied);
       const long = way.length();
       knot.quaternion.setFromUnitVectors(DOWN, way.divideScalar(long));
+      knot.scale.setScalar(size);
       cord.quaternion.copy(knot.quaternion);
       cord.scale.y = long;
     },

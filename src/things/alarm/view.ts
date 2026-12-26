@@ -37,11 +37,12 @@ export function createAlarmView(): AlarmView {
     view,
     draw(alarm, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
-      const since = note.draw(isRepaired(alarm), now);
+      const isDone = isRepaired(alarm);
+      const since = note.draw(isDone, now);
       const angle = (alarm.angle + alarm.speed * share * STEP_SECONDS) * HEAVY;
       bell.rotation.z = angle;
       sock.draw(alarm, angle, since);
-      rope.draw(alarm, angle);
+      rope.draw(alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
     },
   };
 }
