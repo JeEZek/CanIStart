@@ -1,8 +1,18 @@
-import { Group } from 'three/webgpu';
+import { Group, type Vector3 } from 'three/webgpu';
+import { smooth } from '../core/curves.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import type { Thing } from '../things/contract.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
 import { heightAt } from '../world/map.ts';
+import { createThrift } from './thrift.ts';
+
+/** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
+const FADES = 8;
+/** How far the camera sees something between the trees, and how much farther for every meter above them. */
+const SIGHT = 18;
+const SIGHT_PER_METER = 4;
+/** How far a shadow matters. */
+const SHADOWS = 24;
 
 interface Point {
   readonly x: number;
@@ -54,13 +64,13 @@ export interface Place extends Circle {
 export interface Placed {
   readonly view: Group;
   readonly obstacles: readonly Circle[];
-  /** Shows what the wave of the building has reached. */
-  grow(grown: number): void;
+  /** Shows what the wave of the building has reached and what is not too far from the camera. */
+  grow(grown: number, eye: Vector3): void;
   step(visitor: Walker): void;
   draw(share: number): void;
 }
 
-/** Puts everything down in its place. */
+/** Puts everything down in its place. Out of sight it is not shown and does nothing. */
 export function putDown(places: readonly Place[]): Placed {
   const view = new Group();
   const all = places.map((place) => {
@@ -72,22 +82,29 @@ export function putDown(places: readonly Place[]): Placed {
     holder.rotation.y = turn;
     holder.add(thing.view);
     view.add(holder);
-    return { place, thing, holder, height };
+    return { place, thing, holder, height, save: createThrift(thing.view, SHADOWS) };
   });
   return {
     view,
     obstacles: all.flatMap(({ thing, place }) =>
       thing.obstacles.map((circle) => ({ ...toWorld(place, circle), radius: circle.radius })),
     ),
-    grow(grown) {
-      for (const { place, holder } of all)
-        holder.scale.setScalar(sizeAt(grown, fromRobot(place.x, place.z)));
+    grow(grown, eye) {
+      const sight = SIGHT + eye.y * SIGHT_PER_METER;
+      for (const { place, holder, save } of all) {
+        const away = holder.position.distanceTo(eye);
+        const size = sizeAt(grown, fromRobot(place.x, place.z)) * smooth((sight - away) / FADES);
+        holder.visible = size > 0;
+        holder.scale.setScalar(size);
+        save(away);
+      }
     },
     step(visitor) {
-      for (const { thing, place, height } of all) thing.step(tellThing(place, height, visitor));
+      for (const { thing, holder, place, height } of all)
+        if (holder.visible) thing.step(tellThing(place, height, visitor));
     },
     draw(share) {
-      for (const { thing } of all) thing.draw(share);
+      for (const { thing, holder } of all) if (holder.visible) thing.draw(share);
     },
   };
 }
