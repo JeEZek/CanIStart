@@ -12,8 +12,8 @@ interface VisitorView {
   readonly view: Group;
   /** The blue paint on his nose. Only visible from the front. */
   readonly nose: Mesh;
-  /** Shows the visitor between two steps of the game. */
-  draw(before: Walker, now: Walker, share: number): void;
+  /** Shows the visitor between two steps of the game. If he `wonders`, he scratches his head, and the seconds move his hand. */
+  draw(before: Walker, now: Walker, share: number, wonders: number | null): void;
 }
 
 function limb(x: number, y: number, long: number, colour: number, end: number): Group {
@@ -54,7 +54,7 @@ export function createVisitor(): VisitorView {
   return {
     view,
     nose,
-    draw(before, now, share) {
+    draw(before, now, share, wonders) {
       const x = before.x + (now.x - before.x) * share;
       const y = before.y + (now.y - before.y) * share;
       const z = before.z + (now.z - before.z) * share;
@@ -73,6 +73,7 @@ export function createVisitor(): VisitorView {
         arm.rotation.x = isInTheAir ? -2.4 : i ? -phase : phase;
         arm.rotation.z = isInTheAir ? (i ? 0.4 : -0.4) : 0;
       });
+      if (wonders !== null) arms[0]?.rotation.set(-2.9, 0, 0.18 + Math.sin(wonders * 14) * 0.12);
     },
   };
 }

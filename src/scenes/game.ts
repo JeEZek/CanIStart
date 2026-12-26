@@ -128,6 +128,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     draw(part) {
       if (!isReading()) shown = part;
       const share = shown;
+      const now = (steps + share) * STEP_SECONDS;
       const eye = camera.position;
       const built = tale.builtPart(story);
       const grown = waveAt(built, FARTHEST);
@@ -136,9 +137,10 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       scenery.grow(grown);
       things.grow(grown, eye);
       things.draw(built === 1 ? share : 0);
-      host.draw(story, (steps + share) * STEP_SECONDS, share, grown, eye);
+      host.draw(story, now, share, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
-      visitor.draw(before, walker, share);
+      const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
+      visitor.draw(before, walker, share, isPuzzled ? now : null);
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
       pointer.draw(share);
