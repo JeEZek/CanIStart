@@ -8,7 +8,6 @@ import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
-import { buildRoom } from './parts.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -25,7 +24,6 @@ const LONG_AGO = -100;
 const BREATH = { speed: 4, deep: 0.1 };
 /** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
 const NOT_YET = [
-  'room',
   'beam',
   'strap',
   'cloud',
@@ -63,7 +61,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, buildRoom(), family.view, rain.view, bits.view);
+  house.add(model.view, family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
