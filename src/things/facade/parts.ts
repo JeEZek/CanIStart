@@ -133,9 +133,28 @@ export const buildEdge = (): Mesh =>
     ]),
   ]);
 
-/** The wall that was missing at the back. */
-export const buildRest = (): Mesh =>
-  buildBlocks([...gable(-FULL, 0.12, PAPER), ...slopes(-FULL, 0.18, 0.4, WHITE)]);
+/** Everything that was missing: the back wall, windows on the side and the chimney. */
+export function buildRest(): Mesh {
+  const sideWindow = (z: number): Block[] => [
+    { size: [0.08, 0.98, 0.98], at: [HALF + 0.02, 0.65, z], colour: WHITE },
+    { size: [0.08, 0.8, 0.8], at: [HALF + 0.05, 0.74, z], colour: YELLOW },
+    { size: [0.08, 0.8, 0.06], at: [HALF + 0.07, 0.74, z], colour: WHITE },
+    { size: [0.24, 0.2, 1.1], at: [HALF + 0.14, 0.42, z], colour: DARK_GREY },
+    { size: [0.18, 0.18, 0.2], at: [HALF + 0.14, 0.6, z - 0.3], colour: RED },
+    { size: [0.18, 0.18, 0.2], at: [HALF + 0.14, 0.6, z + 0.3], colour: YELLOW },
+  ];
+  return buildBlocks([
+    ...gable(-FULL, 0.12, PAPER),
+    ...slopes(-FULL, 0.18, 0.4, WHITE),
+    ...sideWindow(-1.2),
+    ...sideWindow(-3),
+    { size: [0.5, 1.5, 0.5], at: [CHIMNEY.x, CHIMNEY.y - 1.5, CHIMNEY.z], colour: WHITE },
+    { size: [0.62, 0.14, 0.62], at: [CHIMNEY.x, CHIMNEY.y, CHIMNEY.z], colour: INK },
+  ]);
+}
+
+/** The top of the chimney. */
+export const CHIMNEY = { x: 0.8, y: 3.7, z: -2.9 };
 
 /** Somebody who sits on a chair and looks along Z. The arm that is up holds an umbrella, later it cheers. */
 export const buildPerson = (): Mesh =>

@@ -8,7 +8,7 @@ import { SLOPE, TOP } from './parts.ts';
 const DROPS = 100;
 const FROM = 4.3;
 const FALLS = 7;
-/** The way of a drop from the sky, down the roof and to the ground is never longer. */
+/** The way of a drop from the cloud, down the roof and to the ground is never longer. */
 const WAY = 9;
 const EAVES = HALF + 0.3;
 const UMBRELLA = { radius: 0.62, high: 1.6 };

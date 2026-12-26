@@ -2,6 +2,7 @@ import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { pop } from '../../shared/pop.ts';
+import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
 import { type Facade, FULL, HOUSE, isRepaired } from './logic.ts';
 import { buildEdge, buildFolds, buildFront, buildRest, buildRoom } from './parts.ts';
@@ -26,10 +27,12 @@ export function createFacadeView(): FacadeView {
   const rest = buildRest();
   const family = createFamily();
   const rain = createRain();
+  const bits = createBits();
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(buildFront(), buildRoom(), folds, edge, rest, family.view, rain.view);
+  house.add(buildFront(), buildRoom(), folds, edge, rest);
+  house.add(family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -51,6 +54,7 @@ export function createFacadeView(): FacadeView {
       rest.visible = rest.scale.y > 0.05;
       family.draw(facade, now);
       rain.draw(facade, now);
+      bits.draw(facade, now);
     },
   };
 }
