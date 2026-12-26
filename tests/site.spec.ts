@@ -4,6 +4,7 @@ import { look, open, pass, watchErrors, withoutWebGpu } from './page.ts';
 const EXCUSE = 'Your browser cannot show this world in 3D.';
 
 async function expectRunning(page: Page, info: TestInfo): Promise<void> {
+  await expect(page.getByText('use the arrow keys to run')).toBeVisible();
   const standing = await look(page, info.outputPath('standing.png'));
   await page.keyboard.down('ArrowUp');
   await pass(page, 1);
@@ -52,6 +53,7 @@ test.describe('there is a sentence instead of an empty page', () => {
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     });
     await expect(page.getByText(EXCUSE)).toBeVisible();
+    await expect(page.locator('.panel')).toBeHidden();
   });
 
   test('when the code does not arrive', async ({ page }) => {

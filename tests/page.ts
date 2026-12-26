@@ -54,7 +54,7 @@ export async function open(page: Page): Promise<void> {
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
   await page.goto('/?speed');
-  await expect(page.getByRole('status')).toBeAttached();
+  await expect(page.locator('.panel')).toBeAttached();
   await pass(page, 1);
 }
 

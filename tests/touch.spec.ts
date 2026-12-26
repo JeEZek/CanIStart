@@ -3,9 +3,13 @@ import { changed, look, open, pass } from './page.ts';
 
 test.use({ hasTouch: true });
 
-test('a finger runs', async ({ page }, info) => {
+test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
   await open(page);
-  const [x, y] = [200, 500];
+  const hint = await page.getByText('to run. Space to jump.').boundingBox();
+  if (!hint) throw new Error('the hint is missing');
+  const x = hint.x + hint.width / 2;
+  const y = hint.y + hint.height / 2;
+
   const fingers = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: object[]) =>
     fingers.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as [] });
