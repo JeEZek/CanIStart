@@ -1,4 +1,6 @@
 import {
+  abs,
+  float,
   floor,
   fract,
   fwidth,
@@ -28,6 +30,10 @@ const LAYERS = [
   { from: 0.7, wave: 0.05, colour: 0x84523a },
   { from: 0.9, wave: 0.025, colour: 0x583a2a },
 ];
+/** The mat of the grass ends in blades of different length. */
+const MAT = { colour: 0x7f8f38, from: 0.985, blade: 0.035, long: 0.075 };
+/** One root may hang in every piece of this width. */
+const ROOT = { every: 0.42, thick: 0.007, top: 0.97, long: 0.3, zigzag: 0.05, colour: 0xe0cfa8 };
 /** In every field of this size there may lie one stone. The sizes of the stones are parts of the field. */
 const STONES = [
   { field: 0.62, chance: 0.4, small: 0.14, large: 0.34, seed: 0 },
@@ -113,8 +119,30 @@ function addStones(
   };
 }
 
+/** Thin pale roots that hang down from the grass in a zigzag. */
+function rootsAt({ x, y }: Place): Value {
+  const piece = vec2(floor(x.div(ROOT.every)), 0);
+  const roll = (what: number) => chanceOf(piece, 5000 + what);
+  const down = float(ROOT.top).sub(y);
+  const zigzag = abs(fract(down.mul(roll(1).mul(3).add(3)).add(roll(2))).sub(0.5)).mul(
+    ROOT.zigzag * 2,
+  );
+  const middle = roll(3).mul(0.5).add(0.2).mul(ROOT.every).add(zigzag);
+  const aside = abs(fract(x.div(ROOT.every)).mul(ROOT.every).sub(middle));
+  const long = roll(4).mul(ROOT.long);
+  return within(aside, ROOT.thick).mul(within(down, long)).mul(step(0, down));
+}
+
+/** The lower end of the grass, blade by blade. */
+function matAt({ x, y }: Place): Value {
+  const blade = x.div(MAT.blade);
+  const long = chanceOf(vec2(floor(blade), 0), 9000).mul(MAT.long);
+  const tip = abs(fract(blade).sub(0.5)).mul(-2).add(1).mul(long);
+  return within(float(MAT.from).sub(tip).sub(y), 0);
+}
+
 /**
- * The front side of the land, where it is cut off: a dark crust, dark earth, brown earth and clay
+ * The front side of the land, where it is cut off: grass, roots, dark earth, brown earth and clay
  * with stones in it. All of it is painted on one flat wall by the graphics card.
  */
 export function createCut(): Mesh {
@@ -123,7 +151,8 @@ export function createCut(): Mesh {
   let look = paintLayers(place, lumps);
   for (const stones of STONES) look = addStones(place, lumps, look, stones);
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
-  material.colorNode = look.colour;
+  const rooted = mix(look.colour, colourNode(ROOT.colour), rootsAt(place));
+  material.colorNode = mix(rooted, colourNode(MAT.colour), matAt(place));
   material.normalNode = transformNormalToView(vec3(look.slope, 1).normalize());
   const cut = new Mesh(new PlaneGeometry(HALF * 2, HIGH).translate(0, HIGH / 2, HALF), material);
   cut.position.y = FLOOR;
