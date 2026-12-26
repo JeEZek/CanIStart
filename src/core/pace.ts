@@ -11,13 +11,17 @@ export interface Look {
 }
 
 export const FULL_BEAUTY: Look = { pixels: 1, hasLens: true, isPlain: false, work: 1 };
-/** From the most beautiful one to the simplest one. */
+/**
+ * From the most beautiful one to the simplest one. Fewer leaves and blades save the most and are hardly noticed,
+ * so they come first.
+ */
 const LOOKS: readonly Look[] = [
   FULL_BEAUTY,
-  { pixels: 0.7, hasLens: true, isPlain: false, work: 0.77 },
-  { pixels: 0.7, hasLens: false, isPlain: false, work: 0.6 },
-  { pixels: 0.5, hasLens: false, isPlain: true, work: 0.4 },
-  { pixels: 0.33, hasLens: false, isPlain: true, work: 0.3 },
+  { pixels: 1, hasLens: true, isPlain: true, work: 0.66 },
+  { pixels: 0.7, hasLens: true, isPlain: true, work: 0.55 },
+  { pixels: 0.7, hasLens: false, isPlain: true, work: 0.46 },
+  { pixels: 0.45, hasLens: false, isPlain: true, work: 0.36 },
+  { pixels: 0.3, hasLens: false, isPlain: true, work: 0.28 },
 ];
 
 /** So many pictures are watched before anything is decided. */
