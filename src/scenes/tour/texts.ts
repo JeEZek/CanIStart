@@ -1,5 +1,5 @@
 import type { Sheet } from '../../ui/sheet.ts';
-import type { Speed, Speeds } from './result.ts';
+import type { Speed, TourResult } from './result.ts';
 
 const HEAD = ['Frames per second', 'On average', 'Slowest second', 'Slowest 1\u00a0%'];
 /** A part that the tour has not reached. */
@@ -13,7 +13,8 @@ const row = (name: string, { pictures, average, slowestSecond, slowestPercent }:
 ];
 
 /** The result of the tour in words. */
-export function sheetOf({ whole, waits, builds, runs, ends }: Speeds): Sheet {
+export function sheetOf(result: TourResult): Sheet {
+  const { whole, waits, builds, runs, ends } = result;
   return {
     title: `${whole.average.toFixed(0)} frames per second`,
     table: [
@@ -25,5 +26,10 @@ export function sheetOf({ whole, waits, builds, runs, ends }: Speeds): Sheet {
       row('99 more worlds', ends),
     ],
     sum: `Longest single stop: ${whole.longestStopMs} ms`,
+    small: [
+      `${result.system}, ${result.chip}`,
+      `Window ${result.windowWidth} × ${result.windowHeight}, density ${result.density}, drawn ${result.drawnWidth} × ${result.drawnHeight} pixels, ${result.cores} processor cores`,
+      result.browser,
+    ],
   };
 }

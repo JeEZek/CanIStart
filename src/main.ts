@@ -14,7 +14,7 @@ async function open(canvas: HTMLCanvasElement): Promise<void> {
     loadModels(),
     asked.has('tour') ? import('./scenes/tour/index.ts') : null,
   ]);
-  start(stage, openGame(stage, models, tour?.openTour()));
+  start(stage, openGame(stage, models, tour?.openTour(stage)));
   if (asked.has('speed')) showSpeed(stage);
 }
 

@@ -5,6 +5,8 @@ export interface Sheet {
   /** The first row and the first column say what the numbers are. */
   readonly table: readonly (readonly string[])[];
   readonly sum: string;
+  /** Stands below in small letters. */
+  readonly small: readonly string[];
 }
 
 function element<Tag extends keyof HTMLElementTagNameMap>(
@@ -29,6 +31,11 @@ function createTable(rows: Sheet['table']): HTMLTableElement {
 export function showSheet(numbers: Sheet): void {
   const sheet = element('section');
   sheet.className = 'sheet';
-  sheet.append(element('h2', numbers.title), createTable(numbers.table), element('p', numbers.sum));
+  sheet.append(
+    element('h2', numbers.title),
+    createTable(numbers.table),
+    element('p', numbers.sum),
+    ...numbers.small.map((line) => element('small', line)),
+  );
   document.body.append(sheet);
 }

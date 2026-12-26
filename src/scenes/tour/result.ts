@@ -11,3 +11,19 @@ export interface Speed {
 }
 
 export type Speeds = Readonly<Record<'whole' | Part, Speed>>;
+
+/** What drew the pictures. The sizes are those at the end of the tour. */
+export interface Device {
+  /** As the browser calls itself. */
+  readonly browser: string;
+  readonly system: 'WebGPU' | 'WebGL 2';
+  readonly chip: string;
+  readonly cores: number;
+  readonly windowWidth: number;
+  readonly windowHeight: number;
+  readonly density: number;
+  readonly drawnWidth: number;
+  readonly drawnHeight: number;
+}
+
+export type TourResult = Speeds & Device;
