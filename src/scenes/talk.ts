@@ -1,4 +1,5 @@
 import { createChecklist } from '../ui/checklist.ts';
+import type { Sketch } from '../ui/map.ts';
 import { createPanel } from '../ui/panel.ts';
 import { PLACES } from './places.ts';
 import { type Story, secondsOf } from './story.ts';
@@ -18,14 +19,19 @@ interface Moment {
 }
 
 /** Everything that is written over the picture: the dark panel of the robot and the yellow note of Kirill. */
-export function createTalk(choices: Choices, isPaused: () => boolean): Talk {
+export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  const checklist = createChecklist({
-    title: texts.PLEASE_CHECK,
-    tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
-    signature: texts.KIRILL,
-    progress: texts.progress,
-  });
+  const checklist = createChecklist(
+    {
+      title: texts.PLEASE_CHECK,
+      tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
+      signature: texts.KIRILL,
+      progress: texts.progress,
+      map: texts.MAP,
+      list: texts.LIST,
+    },
+    sketch,
+  );
   let said = { chapter: '', second: 0 };
   let ticked = 0;
   return {

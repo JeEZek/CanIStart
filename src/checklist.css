@@ -90,8 +90,95 @@
 }
 
 .checklist footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 6px;
-  text-align: right;
+}
+
+/* The corner of the note that turns it over. */
+.checklist .turn {
+  padding: 6px 14px;
+  border: 2px solid #1f2a30;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.checklist .turn:hover {
+  background: #1f2a3018;
+}
+
+/* The map on the back, drawn with the same pen. */
+.checklist .map {
+  display: none;
+  width: 100%;
+  margin: 4px 0 0;
+  fill: none;
+  stroke: #1f2a30;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.checklist.is-map ul {
+  display: none;
+}
+
+.checklist.is-map .map {
+  display: block;
+}
+
+.checklist.is-map {
+  /* Many leave the map open while they run, so it takes a quarter of the window and no more. */
+  width: clamp(262px, 25vw, 360px);
+  animation: turns-over 0.35s ease-out;
+}
+
+@keyframes turns-over {
+  from {
+    transform: rotate(-1.2deg) scaleX(0);
+  }
+}
+
+/* The way back has its own name, otherwise the note would land from the middle of the screen again. */
+.checklist.is-list {
+  animation: turns-back 0.35s ease-out;
+}
+
+@keyframes turns-back {
+  from {
+    transform: rotate(-1.2deg) scaleX(0);
+  }
+}
+
+.map .land {
+  stroke-width: 1.1;
+}
+
+.map .trail {
+  stroke-dasharray: 2.4 2.2;
+}
+
+.map rect {
+  fill: #ffd84d;
+  stroke-width: 1.1;
+}
+
+.map .tick {
+  display: none;
+  stroke: #1d7a3e;
+  stroke-width: 2;
+}
+
+.map .is-done rect {
+  opacity: 0.45;
+}
+
+.map .is-done .tick {
+  display: inline;
 }
 
 /* Folded it is only a slip with the number. */
@@ -109,6 +196,10 @@
     font-size: 15px;
   }
 
+  .checklist.is-map {
+    width: min(360px, 100vw - 32px);
+  }
+
   .checklist summary {
     font-size: 17px;
   }
@@ -120,6 +211,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .checklist,
+  .checklist.is-map,
+  .checklist.is-list,
   .checklist input:checked::before {
     animation: none;
   }

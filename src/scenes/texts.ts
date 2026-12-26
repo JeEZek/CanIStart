@@ -17,5 +17,8 @@ export const TASKS = {
   hand: 'Count the fingers',
 };
 export const progress = (done: number, all: number) => `${done} of ${all}`;
+/** The two sides of the note. */
+export const MAP = 'Map';
+export const LIST = 'List';
 
 export const KIRILL = 'Kirill';
