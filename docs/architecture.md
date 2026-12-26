@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a robot asks if he can start, and then he builds a world.
+The site is one small game on one page: a start and a world with something broken in it. The first broken thing is a hand with too many fingers.
 The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
@@ -43,6 +43,9 @@ src/
     director.ts    what the camera shows in every chapter
     words.ts       what the panel says, with texts.ts
     host.ts        where the robot is in every chapter
+  things/          broken things, one folder each
+    contract.ts    what every thing must be able to do
+    hand/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
@@ -64,14 +67,55 @@ The robot builds in the empty scene in which he has waited, and what he builds s
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside.
 
-The visitor starts at the front, because the camera always looks to the back, and one trail leads him to the painted sky at the back. The wave of the building begins at the robot.
+The visitor starts at the front, because the camera always looks to the back, and one trail leads him past the broken things to the painted sky at the back. The wave of the building begins at the robot.
 
 ## One frame
 
-1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the story goes on, the visitor moves, and the camera follows.
-2. It draws once. `share` says how far the game is on its way to the next step, so that movement stays smooth.
+1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the story goes on, the visitor moves, the camera follows, and then every thing applies its rules.
+2. It draws once. Every view looks at the state of its thing and shows it. `share` says how far the game is on its way to the next step, so that movement stays smooth.
 
 A slow phone draws fewer frames, but it runs the same game.
+
+## A broken thing
+
+```
+things/hand/
+  index.ts        the only door to the outside
+  logic.ts        the rules, no Three.js here
+  logic.test.ts   broken, being repaired, repaired
+  view.ts         the model and its movement
+  texts.ts        the sign
+```
+
+The rules are ordinary functions. They take a state and return the next one:
+
+```ts
+export const isRepaired = (hand: Hand): boolean => hand.extraFingers === 0;
+
+/** Whoever jumps in front of the hand knocks one finger off that does not belong there. */
+export function touch(hand: Hand, { x, y, z }: Walker): Hand {
+  const isTouched = y > HIGH && Math.hypot(x, z) < REACH;
+  if (isTouched === hand.isTouched) return hand;
+  const knocked = isTouched && !isRepaired(hand) ? 1 : 0;
+  return { extraFingers: hand.extraFingers - knocked, isTouched };
+}
+```
+
+`index.ts` keeps the state and fulfils the contract:
+
+| Part         | What it says                      |
+| ------------ | --------------------------------- |
+| `view`       | the picture                       |
+| `obstacles`  | what nobody can walk through      |
+| `isRepaired` | is it repaired                    |
+| `step`       | applies the rules once            |
+| `draw`       | shows the state between two steps |
+
+A thing stands in the middle of its own small world. `scenes/game.ts` puts it down and tells it in its own coordinates where the visitor is.
+
+A thing does not announce that it is repaired. Whoever wants to know has to ask it. That is why there is no event bus and no global object.
+
+The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a finger that flies away, stands in its own folder.
 
 ## Speed
 
@@ -96,7 +140,7 @@ Whoever asked the system for less motion gets cuts instead of flights of the cam
 - An arrow for somebody who finds nothing.
 - The robot who comes after somebody who leaves the world.
 - The end.
-- Broken things that the visitor repairs.
+- More broken things.
 - The CV as its own page and a picture for browsers without 3D.
 - Sound, final models made in Blender, a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
