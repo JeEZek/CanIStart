@@ -6,7 +6,8 @@ import { DOOR_WALL, HALF, HOUSE, type Point, pointFrom } from './track.ts';
 
 /** The man who could not leave the house. The times are seconds since the repair. */
 export const DIVE = { from: 0.05, to: 0.6 };
-export const OPENS = { from: 0.45, to: 0.75 };
+const HATCH = { opens: 0.25, shuts: 0.3 };
+const OPENS = { from: 0.45, to: 0.75 };
 export const DOWN_AFTER = 2.1;
 const WALK = { from: 0.75, to: DOWN_AFTER };
 /** Behind the door, and in front of the lowest step. */
@@ -47,6 +48,10 @@ export const walkedOut = (since: number): number =>
   INSIDE + (DOWN - INSIDE) * Math.min(1, Math.max(0, (since - WALK.from) / (WALK.to - WALK.from)));
 
 export const isInside = (since: number): boolean => since >= DIVE.to && since < WALK.from;
+
+/** How far the hatch in the roof is open, from 0 to 1. It falls shut behind him. */
+export const hatchAt = (since: number): number =>
+  smooth(since / HATCH.opens) * (1 - smooth((since - DIVE.to) / HATCH.shuts));
 
 /** How far the door is open, from 0 to 1. */
 export const doorAt = (since: number): number =>

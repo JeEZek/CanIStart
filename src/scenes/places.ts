@@ -29,7 +29,13 @@ export const PLACES = {
   pizza: { create: createPizza, x: -13, z: 5.4, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
   professor: { create: createProfessor, x: SQUARE.x, z: SQUARE.z, radius: 6.2 },
-  stairs: { create: createStairs, x: -19.4, z: -11.4, radius: 6.5 },
+  stairs: {
+    create: createStairs,
+    x: -19.4,
+    z: -11.4,
+    radius: 6.5,
+    floors: [{ x: 3.9, z: 1.05, turn: 0.24, wide: 1.4, deep: 1.1 }],
+  },
   alarm: {
     create: createAlarm,
     x: 5.4,

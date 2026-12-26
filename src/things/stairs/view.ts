@@ -6,7 +6,7 @@ import type { Models } from '../../shared/model.ts';
 import { createCart } from './cart.ts';
 import { createCheer } from './cheer.ts';
 import { ROOF } from './floor.ts';
-import { doorAt, type Friend } from './friend.ts';
+import { doorAt, type Friend, hatchAt } from './friend.ts';
 import { createLady } from './lady.ts';
 import { isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
@@ -15,7 +15,7 @@ import { DOOR_WALL } from './track.ts';
 
 export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** It unrolls when he stands up there, so from below nobody can read it. */
-const ROOF_SIGN_AT = { x: 0.52, z: -2.05 };
+const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
 const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
 /** In front of the blank wall, where the stairs stood. */
 const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
@@ -24,6 +24,7 @@ const NOTE_WAITS = 0.35;
 const DOOR_OPEN = 2.1;
 /** The mat hangs in the air until there is something below it. */
 const MAT_LIES = 1.45;
+const HATCH_OPEN = 1.9;
 /** Along the wall with the door. The mat and the hatch turn around lines that run like this. */
 const ALONG = new Vector3(Math.cos(DOOR_WALL), 0, -Math.sin(DOOR_WALL));
 
@@ -40,7 +41,7 @@ interface StairsView {
 
 /** A house with a door that nobody reaches, the stairs, the man on the roof, the sign and the note. */
 export function createStairsView({ stairs: model }: Models): StairsView {
-  const { house, door, mat } = model.parts(['house', 'door', 'mat']);
+  const { house, door, mat, hatch } = model.parts(['house', 'door', 'mat', 'hatch']);
   const cart = createCart(model);
   const man = createMan(model);
   const lady = createLady(model);
@@ -68,7 +69,8 @@ export function createStairsView({ stairs: model }: Models): StairsView {
       lady.draw(man.at, since, now);
       cheer.draw(since);
       door.rotation.y = DOOR_OPEN * doorAt(since);
-      mat.quaternion.setFromAxisAngle(ALONG, -doorAt(since) * MAT_LIES);
+      mat.quaternion.setFromAxisAngle(ALONG, -MAT_LIES * doorAt(since));
+      hatch.quaternion.setFromAxisAngle(ALONG, -HATCH_OPEN * hatchAt(since));
       unrolled = closer(unrolled, isOnRoof ? 1 : 0);
       roofSign.visible = unrolled > 0.01;
       roofSign.scale.x = unrolled;
