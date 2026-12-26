@@ -7,7 +7,7 @@ import { paintNoise } from './noise.ts';
 import { lookFrom } from './sight.ts';
 import { createSoilMap, digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
-import { turfInSight } from './tiles.ts';
+import { SIGHT, turfInSight } from './tiles.ts';
 import { createWater } from './water.ts';
 
 /** After the camera has moved so far, it is time to look again what it sees. */
@@ -40,7 +40,7 @@ export function createMeadow(wave: Wave): Meadow {
       if (aspect !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
         lookedWide = aspect;
         lookedFrom.copy(position);
-        const eye = lookFrom(camera);
+        const eye = lookFrom(camera, SIGHT);
         grass.lay(turfInSight(eye));
         strewn.lay(eye);
       }
