@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { HALF } from '../map.ts';
-import { FAR, NEAR, SIGHT, TURF, turfInSight } from './tiles.ts';
+import { digSoil } from './soil.ts';
+import { FAR, findGreen, NEAR, SIGHT, TURF, turfInSight } from './tiles.ts';
 
 const eye = { x: 3, y: 5, z: 20, wide: 0.56, down: 0.26, begins: 6 };
 
@@ -34,4 +35,10 @@ test('from high above there is none, and there are never too many pieces', () =>
     expect(near).toBeLessThanOrEqual(NEAR.pieces);
     expect(pieces.length - near).toBeLessThanOrEqual(FAR.pieces);
   }
+});
+
+test('turf that nobody can see is left out', () => {
+  const isGreen = findGreen(digSoil());
+  expect(isGreen({ x: 19, z: -7, away: 0 })).toBe(false);
+  expect(isGreen({ x: -11, z: 41, away: 0 })).toBe(true);
 });

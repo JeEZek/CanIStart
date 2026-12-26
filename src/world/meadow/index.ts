@@ -7,7 +7,7 @@ import { paintNoise } from './noise.ts';
 import { lookFrom } from './sight.ts';
 import { createSoilMap, digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
-import { SIGHT, turfInSight } from './tiles.ts';
+import { findGreen, SIGHT, turfInSight } from './tiles.ts';
 import { createWater } from './water.ts';
 
 /** After the camera has moved so far, it is time to look again what it sees. */
@@ -27,6 +27,8 @@ export function createMeadow(wave: Wave): Meadow {
   const time = uniform(0);
   const grass = createGrass(soilMap, wave, time);
   const strewn = createStrewn(soil, wave);
+  /** Turf in the lake or under a house would cost, and nobody would see a blade. */
+  const isGreen = findGreen(soil);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
   let lookedWide = 0;
   return {
@@ -42,7 +44,7 @@ export function createMeadow(wave: Wave): Meadow {
         lookedWide = aspect;
         lookedFrom.copy(position);
         const eye = lookFrom(camera, SIGHT);
-        grass.lay(turfInSight(eye));
+        grass.lay(turfInSight(eye).filter(isGreen));
         strewn.lay(eye);
       }
       grass.draw(position, feet);

@@ -1,5 +1,6 @@
 import { HALF } from '../map.ts';
 import { type Eye, sideAt } from './sight.ts';
+import { placeOf, SIDE, type Soil } from './soil.ts';
 
 /** The land is covered with square pieces of turf that are so wide. */
 export const TURF = 2;
@@ -35,4 +36,16 @@ export function turfInSight(eye: Eye): Piece[] {
     }
   }
   return seen;
+}
+
+/** Tells whether at least one blade grows on a piece of turf. */
+export function findGreen({ grass }: Soil): (piece: Piece) => boolean {
+  const all = (HALF * 2) / TURF;
+  const isGreen = new Uint8Array(all * all);
+  const pieceOf = (x: number, z: number) =>
+    Math.floor((z + HALF) / TURF) * all + Math.floor((x + HALF) / TURF);
+  for (let at = 0; at < grass.length; at++)
+    if ((grass[at] ?? 0) > 0)
+      isGreen[pieceOf(placeOf(at % SIDE), placeOf(Math.floor(at / SIDE)))] = 1;
+  return ({ x, z }) => isGreen[pieceOf(x, z)] === 1;
 }

@@ -36,7 +36,7 @@ export function soilAt(list: Soil[keyof Soil], x: number, z: number): number {
 }
 
 /** Where point number `i` of a row or a column lies. */
-const placeOf = (i: number) => (i + 0.5) * STEP - HALF;
+export const placeOf = (i: number) => (i + 0.5) * STEP - HALF;
 
 /** Goes through all points that are not farther than `reach` from a place. */
 function around(x: number, z: number, reach: number, visit: (at: number, away: number) => void) {
