@@ -31,6 +31,7 @@ export const MODELS = [
   'salmon',
   'sheet',
   'shop',
+  'stairs',
   'stone',
   'uniqueHouse',
   'welcome',
