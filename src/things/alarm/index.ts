@@ -3,7 +3,7 @@ import { finish, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 import { createAlarmView } from './view.ts';
 
-/** A fire bell with a sock in it. The visitor jumps below it and pulls until the sock flies out. */
+/** A fire bell with a sock in it. The visitor pulls the rope until the sock flies out. */
 export function createAlarm(): Thing {
   const { view, draw } = createAlarmView();
   let alarm = start;

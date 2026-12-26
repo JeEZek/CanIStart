@@ -21,6 +21,8 @@ export interface Alarm extends Slip {
   /** So many steps the rope does not stick to him again. */
   readonly rest: number;
   readonly isJumping: boolean;
+  /** This run away with the rope has moved the sock already. The next one begins when he comes back. */
+  readonly isSpent: boolean;
 }
 
 /** From the point where the bell hangs down to the end of the rope. */
@@ -29,6 +31,8 @@ const LONG = 3.4;
 export const ROPE = { x: -0.85, y: PIVOT.y - LONG, z: 0.75 };
 
 const REACH = 1.2;
+/** So far from its place the rope is tight. */
+const TIGHT = 0.5;
 /** Farther than this he cannot pull it, then it slips out of his hands. */
 const FARTHEST = 2.1;
 const HANDS = 0.7;
@@ -57,6 +61,7 @@ export const start: Alarm = {
   idle: 0,
   rest: 0,
   isJumping: false,
+  isSpent: false,
 };
 
 export const isRepaired = (alarm: Alarm): boolean => alarm.slipped >= 1;
@@ -80,26 +85,41 @@ function isAtRope({ end }: Alarm, { x, z }: Walker): boolean {
   return Math.hypot(x - end.x, z - nearest) < REACH;
 }
 
-/** The rope sticks to whoever runs into it. A jump below the bell pulls at the sock. */
+/** The rope sticks to whoever runs into it. A jump next to it is a strong pull. */
 function touch(alarm: Alarm, visitor: Walker): Alarm {
   const { x, z, speedX, speedZ, rise } = visitor;
   const isJumping = rise > 0;
   const isTakingOff = isJumping && !alarm.isJumping;
+  const isNear = isAtRope(alarm, visitor) || isUnderSock(visitor);
   const isRunning = Math.hypot(speedX, speedZ) > RUNS;
   const rest = Math.max(0, alarm.rest - 1);
   const next = { ...alarm, isJumping, rest };
-  if (isTakingOff && isUnderSock(visitor)) {
+  if (isTakingOff && (alarm.isHeld || isNear)) {
     const speed = limit(alarm.speed + JERK * sideOf(alarm, visitor), FASTEST);
     return pull({ ...next, speed, isHeld: false, idle: 0, rest: REST_STEPS });
   }
   if (!alarm.isHeld) {
     const isHeld = isAtRope(alarm, visitor) && isRunning && rest === 0;
-    return { ...next, isHeld };
+    return { ...next, isHeld, isSpent: false };
   }
   const idle = isRunning ? 0 : alarm.idle + 1;
   const isTooFar = Math.hypot(x - ROPE.x, z - ROPE.z) > FARTHEST;
-  const held = { ...next, idle };
-  return isTooFar || idle > IDLE_STEPS ? letGo(held, visitor) : held;
+  const pulled = drag({ ...next, idle }, visitor);
+  if (!isTooFar && idle <= IDLE_STEPS) return pulled;
+  // Whoever has touched the rope sees that it was right, even if he only stopped there.
+  return letGo(pulled.isSpent ? pulled : pull(pulled), visitor);
+}
+
+/** To run away with the tight rope is a pull, on every side. To come back is none. */
+function drag(alarm: Alarm, { x, z, speedX, speedZ }: Walker): Alarm {
+  const awayX = x - ROPE.x;
+  const awayZ = z - ROPE.z;
+  const away = Math.hypot(awayX, awayZ);
+  const pace = (awayX * speedX + awayZ * speedZ) / Math.max(away, TIGHT);
+  if (pace < -RUNS) return { ...alarm, isSpent: false };
+  if (alarm.isSpent || away < TIGHT || pace < RUNS) return alarm;
+  const next = pull(alarm);
+  return { ...next, isSpent: next !== alarm };
 }
 
 function swing(alarm: Alarm): Alarm {
