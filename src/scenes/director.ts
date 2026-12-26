@@ -18,7 +18,7 @@ function at([x, y, z]: Triple, eye: Triple, target: Triple): Shot {
 const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
 const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
 /** Close behind him when he has turned around, so that everybody can read the note. */
-const NOTE = at(HOST, [0.3, 0.95, 1.9], [0, 0.42, 0]);
+const NOTE = at(HOST, [0.42, 1.0, 1.75], [0, 0.68, 0]);
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
 /** The end begins close to both of them at the front edge of the world. Then the camera rises, first slowly. */
