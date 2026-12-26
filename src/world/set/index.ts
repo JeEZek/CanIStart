@@ -2,9 +2,8 @@ import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Shot, shot } from '../camera.ts';
-import { createLand } from '../land.ts';
 import { HALF, isInside, WALL_THICK, WALL_TOP } from '../map.ts';
-import { createWave } from '../wave.ts';
+import type { Wave } from '../wave.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
@@ -55,9 +54,8 @@ interface StageSet {
   boast(part: number): void;
 }
 
-/** The land and everything around it: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
-export function createStageSet(scene: Scene): StageSet {
-  const wave = createWave();
+/** Everything around the land: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
+export function createStageSet(scene: Scene, wave: Wave): StageSet {
   const air = createAir(scene);
   const floor = createFloor(wave);
   const sky = createSky();
@@ -65,7 +63,7 @@ export function createStageSet(scene: Scene): StageSet {
   const small = [...createSigns(), createLadder()];
   const others = createOthers();
   const billboard = createBillboard();
-  scene.add(createLand(wave), floor.view, sky.back, sky.sides);
+  scene.add(floor.view, sky.back, sky.sides);
   scene.add(wood.back, wood.sides);
   scene.add(...small, others.view, billboard);
 
