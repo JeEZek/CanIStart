@@ -1,12 +1,12 @@
 import { CylinderGeometry, Group, TorusGeometry } from 'three/webgpu';
-import { type Block, buildBlocks } from '../../shared/blocks.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
 import { paint, show } from '../../shared/board.ts';
-import { FIR, YELLOW } from '../../shared/colours.ts';
 import { cutOut, layRod } from '../../shared/cut.ts';
 import { createLettered, layLetters, leaveEmpty } from '../../shared/letters.ts';
 import { clearUp } from '../../shared/seeThrough.ts';
 import { carve, glue, NO_WOOD } from '../../shared/wood.ts';
 import type { Extra } from './contract.ts';
+import { createFoliage, createInside } from './foliage.ts';
 import { BUSH } from './texts.ts';
 
 const TAG = { x: 0.95, y: 0.64, z: 1.05, width: 1.9, height: 0.92, tilt: 0.1, lean: -0.08 };
@@ -28,40 +28,6 @@ const STRING = {
     [-0.62, 0.6, -0.3],
   ],
 } as const;
-
-const LEAFY: readonly Block[] = [
-  { size: [2.05, 1, 1.3], at: [-0.1, -0.1, 0], colour: FIR },
-  { size: [1.8, 0.8, 1.6], at: [-0.1, 0, 0], colour: FIR },
-  { size: [2.7, 0.7, 1], at: [-0.1, 0.05, 0], colour: FIR },
-  { size: [1.9, 0.8, 1.2], at: [-0.15, 0.7, 0], colour: FIR },
-  { size: [1.3, 0.7, 1.4], at: [-0.15, 0.6, 0], colour: FIR },
-  { size: [1.2, 0.5, 0.9], at: [-0.1, 1.3, 0], colour: FIR },
-];
-const STARS = [
-  [-1.24, 0.5, 0.52],
-  [-0.88, 0.3, 0.82],
-  [-0.55, 0.62, 0.82],
-  [-0.92, 0.98, 0.62],
-  [-0.1, 0.62, 0.82],
-  [-0.6, 1.15, 0.72],
-  [-0.15, 0.98, 0.72],
-  [0.3, 1.16, 0.72],
-  [0.65, 0.95, 0.62],
-  [0.62, 1.35, 0.62],
-  [-0.85, 1.38, 0.62],
-  [-0.45, 1.58, 0.47],
-  [0.2, 1.62, 0.47],
-  [1.08, 0.66, 0.52],
-] as const;
-
-/** Two squares on top of each other look like a star. */
-const star = ([x, y, z]: (typeof STARS)[number]): Block[] =>
-  [0.2, 0.2 + Math.PI / 4].map((turn) => ({
-    size: [0.15, 0.15, 0.06],
-    at: [x, y - 0.075, z],
-    colour: YELLOW,
-    turn: [0, 0, turn],
-  }));
 
 /** The price tag, with its hole in brass and its string. */
 function buildTag() {
@@ -104,11 +70,11 @@ export function createBush(): Extra {
     TAG,
     BUSH.map((text, i) => paint(text, SIZES[i] ?? 0, i === 0)),
   );
+  const solid = show(glue([buildTag(), ...createInside().map(leaveEmpty)]), clearUp(words));
+  const foliage = createFoliage();
+  let steps = 0;
   return {
-    view: new Group().add(
-      show(buildTag(), clearUp(words)),
-      buildBlocks([...LEAFY, ...STARS.flatMap(star)]),
-    ),
+    view: new Group().add(solid, foliage.view),
     obstacles: [
       { x: -0.75, z: 0, radius: 0.75 },
       { x: 0, z: 0, radius: 0.8 },
@@ -117,5 +83,11 @@ export function createBush(): Extra {
       { x: 0.8, z: TAG.z, radius: 0.35 },
       { x: 1.5, z: TAG.z, radius: 0.35 },
     ],
+    step() {
+      steps++;
+    },
+    draw(share) {
+      foliage.draw((steps + share) * STEP_SECONDS);
+    },
   };
 }
