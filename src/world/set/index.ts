@@ -9,6 +9,8 @@ import { createFloor } from './floor.ts';
 import { touchSky } from './touch.ts';
 
 interface StageSet {
+  /** Has he run into the painted sky? */
+  readonly isNoseBlue: boolean;
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number, camera: PerspectiveCamera): void;
@@ -24,13 +26,18 @@ export function createStageSet(scene: Scene): StageSet {
   const touched = new Vector3();
   let calm = Number.POSITIVE_INFINITY;
   let wasTouching = false;
+  let isNoseBlue = false;
   return {
+    get isNoseBlue() {
+      return isNoseBlue;
+    },
     step(visitor) {
       const touch = touchSky(visitor);
       calm += STEP_SECONDS;
       if (touch && !wasTouching) {
         touched.set(touch.x, touch.y, touch.z);
         calm = 0;
+        isNoseBlue = true;
       }
       wasTouching = touch !== null;
       // Whoever walks behind the back wall would be hidden by it.

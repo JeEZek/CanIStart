@@ -1,13 +1,17 @@
-import { Group } from 'three/webgpu';
+import { Group, type Mesh } from 'three/webgpu';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { buildBlocks } from '../shared/blocks.ts';
 import { BLUE, DARK_GREY, INK, SKIN, WHITE, YELLOW } from '../shared/colours.ts';
 
 const STEP_LENGTH = 0.55;
 const SWING = 0.75;
+/** Brighter than his pullover. */
+const PAINT = 0x35b5ff;
 
 interface VisitorView {
   readonly view: Group;
+  /** The blue paint on his nose. Only visible from the front. */
+  readonly nose: Mesh;
   /** Shows the visitor between two steps of the game. */
   draw(before: Walker, now: Walker, share: number): void;
 }
@@ -41,12 +45,15 @@ export function createVisitor(): VisitorView {
   );
   const legs = [limb(-0.09, 0.32, 0.3, DARK_GREY, WHITE), limb(0.09, 0.32, 0.3, DARK_GREY, WHITE)];
   const arms = [limb(-0.245, 0.62, 0.26, BLUE, SKIN), limb(0.245, 0.62, 0.26, BLUE, SKIN)];
-  body.add(...legs, ...arms);
+  const nose = buildBlocks([{ size: [0.14, 0.11, 0.12], at: [0, 0.69, 0.21], colour: PAINT }]);
+  nose.visible = false;
+  body.add(...legs, ...arms, nose);
   const view = new Group();
   view.add(body);
 
   return {
     view,
+    nose,
     draw(before, now, share) {
       const x = before.x + (now.x - before.x) * share;
       const y = before.y + (now.y - before.y) * share;
