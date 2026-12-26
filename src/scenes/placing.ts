@@ -64,6 +64,8 @@ export interface Place<T extends Standing> extends Circle {
   readonly create: () => T;
   /** Turned around itself, in radians. 0 looks towards the camera. */
   readonly turn?: number;
+  /** So far to its right it stands from the middle of the clearing. */
+  readonly aside?: number;
   /** Leans with the ground, in radians. Plus lifts its right end. */
   readonly slope?: number;
 }
@@ -105,12 +107,12 @@ export function putDown<T extends Standing>(
   const view = new Group();
   const all = places.map((place) => {
     const thing = place.create();
-    const { x, z, turn = 0, slope = 0 } = place;
-    const spot = { x, z, turn };
+    const { turn = 0, slope = 0, aside = 0 } = place;
+    const spot = { ...toWorld({ ...place, turn }, { x: aside, z: 0 }), turn };
     // In the lake it stands on the water, not on the bottom.
-    const height = Math.max(0, heightAt(x, z));
+    const height = Math.max(0, heightAt(place.x, place.z));
     const holder = new Group();
-    holder.position.set(x, height, z);
+    holder.position.set(spot.x, height, spot.z);
     holder.rotation.set(0, turn, slope);
     holder.add(thing.view);
     view.add(holder);
