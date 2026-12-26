@@ -9,5 +9,7 @@ export const PALE_SKY = 0xe3eef0;
 export const BLUE_SKY = 0x86b9dd;
 export const FAR_MOUNTAINS = 0xc6d9e2;
 export const NEAR_MOUNTAINS = 0xb3cbd6;
+export const PAINTED_SUN = 0xffd95e;
+export const PAINTED_GLOW = 0xf6e7b4;
 export const EARTH = 0xa07a58;
 export const DARK_EARTH = 0x80604a;

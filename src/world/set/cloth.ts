@@ -12,10 +12,13 @@ import {
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry } from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
+import { colourNode, PAINTED_GLOW, PAINTED_SUN } from './colours.ts';
 import { CLEAR, paintCloth, SKYLINE } from './painting.ts';
 
 type Value = Node<'float'>;
 
+/** The painted sun hangs low on the back wall. */
+const SUN = { x: 10.1, y: 3.4, radius: 1.25, glow: 1.7 };
 const HIGH = WALL_TOP - FLOOR;
 /**
  * One always looks along a side wall, and that presses everything together. So the picture is wider there,
@@ -51,8 +54,15 @@ function createCloth(): MeshBasicNodeMaterial {
   const isBack = step(0.5, normalLocal.z);
   const along = mix(z, x, isBack);
 
+  const sky = pictureAt(along, y, isBack);
+  const fromSun = vec2(x.sub(SUN.x), y.sub(SUN.y)).length();
+  const disc = (radius: number) =>
+    smoothstep(radius - 0.03, radius + 0.03, fromSun)
+      .oneMinus()
+      .mul(isBack);
+  const glowing = mix(sky, colourNode(PAINTED_GLOW), disc(SUN.glow).mul(0.8));
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = pictureAt(along, y, isBack);
+  material.colorNode = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
   return material;
 }
 

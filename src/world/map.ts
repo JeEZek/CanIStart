@@ -1,4 +1,5 @@
 import { smooth } from '../core/curves.ts';
+import type { Circle } from '../core/walk.ts';
 
 /**
  * The plan of the world. X goes to the right, Z towards the camera, the water lies at height 0.
@@ -93,3 +94,6 @@ export function heightAt(x: number, z: number): number {
 /** Trees keep so far away from the walls and from the front edge. */
 const EDGE = 1.6;
 export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;
+
+/** Here no tree may stand: before the painted sun at the end of the trail. */
+export const CLEARING: Circle = { x: 8, z: -45, radius: 6 };
