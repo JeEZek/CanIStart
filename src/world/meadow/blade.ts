@@ -23,7 +23,7 @@ import { NEAR, SIGHT } from './tiles.ts';
 const BLADE = { short: 0.09, tall: 0.21, wide: 0.0115, wideFar: 0.03, leans: 0.4 };
 /** Under the feet of the visitor the grass lies down. */
 const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
-const TINT = { young: 0x98ad28, fresh: 0x58861e, dry: 0xc2a23c };
+const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
 /** Between the roots it is dark. */
 const LIGHT = { root: 0.1, tip: 1.3 };
 /** Far away the blades become shorter, until only the green ground is left. */
@@ -68,7 +68,7 @@ export function createBlades(soilMap: DataTexture, wave: Wave): Blades {
   const isFar = smoothstep(NEAR.sight * 0.7, NEAR.sight * 1.1, toEye);
   const wide = mix(BLADE.wide, BLADE.wideFar, isFar).mul(smoothstep(0, 0.05, tall));
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
+  const material = new MeshStandardNodeMaterial({ roughness: 1, side: DoubleSide });
   material.positionNode = vec3(
     root.x.add(corner.x.mul(wide)).add(lean.x.mul(corner.y)),
     soil.r.add(tall.mul(corner.y)),
