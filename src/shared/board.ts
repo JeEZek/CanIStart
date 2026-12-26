@@ -1,5 +1,6 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
   Color,
@@ -8,7 +9,8 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three/webgpu';
-import { INK, PAPER } from './colours.ts';
+import { buildBlocks } from './blocks.ts';
+import { DARK_GREY, INK, LIGHT_GREY, PAPER } from './colours.ts';
 
 const PIXELS = 256;
 const LINE_HEIGHT = 1.25;
@@ -72,6 +74,36 @@ function write(sheet: Sheet, lines: readonly Line[]): Paper {
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
   return new Mesh(twoSides(sheet), new MeshStandardMaterial({ map, roughness: 0.9 }));
+}
+
+/** Joins a sheet, where it hangs now, and the blocks around it into one mesh, so that they cost only one draw call. */
+function nail(sheet: Paper, wood: Mesh): Mesh {
+  sheet.updateMatrix();
+  const paper = sheet.geometry.applyMatrix4(sheet.matrix);
+  const white = new Float32Array(paper.getAttribute('position').count * 3).fill(1);
+  paper.setAttribute('color', new BufferAttribute(white, 3));
+  // The wood takes its colour from an empty corner of the paper and from its own points.
+  const corner = wood.geometry.getAttribute('uv');
+  for (let i = 0; i < corner.count; i++) corner.setXY(i, 0.01, 0.01);
+  sheet.material.vertexColors = true;
+  const sign = new Mesh(mergeGeometries([paper, wood.geometry]), sheet.material);
+  sign.castShadow = sign.receiveShadow = true;
+  return sign;
+}
+
+/** The proud sign of the robot, 2.6 wide. It stands on the ground and looks along Z. */
+export function createSign(title: string, text: string): Mesh {
+  const sheet = write({ width: 2.6, height: 1.2, thick: 0.1, colour: PAPER }, [
+    { text: title, size: 0.36, weight: 800 },
+    { text, size: 0.17, weight: 500 },
+  ]);
+  const wood = buildBlocks([
+    { size: [2.7, 1.3, 0.08], at: [0, 0.85, 0], colour: LIGHT_GREY },
+    { size: [0.12, 1, 0.08], at: [-0.95, -0.1, 0], colour: DARK_GREY },
+    { size: [0.12, 1, 0.08], at: [0.95, -0.1, 0], colour: DARK_GREY },
+  ]);
+  sheet.position.set(0, 1.5, 0.05);
+  return nail(sheet, wood);
 }
 
 /** A board with a few words on both sides, all lines equally high. Its middle is the middle of the board, it looks along Z. */

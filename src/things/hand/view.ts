@@ -1,8 +1,10 @@
 import { Group, type Mesh } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
+import { createSign } from '../../shared/board.ts';
 import { GREY, LIGHT_GREY, ORANGE } from '../../shared/colours.ts';
 import { EXTRA_FINGERS, type Hand } from './logic.ts';
+import { SIGN, SIGN_SMALL } from './texts.ts';
 
 const FINGERS = 4 + EXTRA_FINGERS;
 const FAN = 0.24;
@@ -43,7 +45,7 @@ interface HandView {
   draw(hand: Hand, steps: number, share: number): void;
 }
 
-/** A hand that waits for a high five. */
+/** A hand that waits for a high five, with its sign. */
 export function createHandView(): HandView {
   const palm = buildBlocks([
     { size: [0.75, 0.6, 0.45], at: [0, -0.1, 0], colour: GREY },
@@ -57,8 +59,11 @@ export function createHandView(): HandView {
     turn: finger.rotation.z,
     side: SIDES[i] ?? 1,
   }));
+  const sign = createSign(SIGN, SIGN_SMALL);
+  sign.position.set(2.7, 0, 0.7);
+  sign.rotation.y = -0.35;
   const view = new Group();
-  view.add(palm, ...extras);
+  view.add(palm, ...extras, sign);
 
   const since: (number | null)[] = extras.map(() => null);
   return {
