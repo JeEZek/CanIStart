@@ -1,4 +1,4 @@
-import { positionLocal, vec3 } from 'three/tsl';
+import { normalWorldGeometry, positionLocal, vec3 } from 'three/tsl';
 import {
   type BufferGeometry,
   Color,
@@ -6,7 +6,6 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardNodeMaterial,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
@@ -14,6 +13,7 @@ import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
 import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './tiles.ts';
 
@@ -120,11 +120,10 @@ interface Limits {
 
 /** Shows the pieces that are near, all of them in one draw call. */
 function createHeap(shape: BufferGeometry, pieces: readonly Piece[], limits: Limits, wave: Wave) {
-  const material = new MeshStandardNodeMaterial({
-    roughness: 0.85,
-    side: DoubleSide,
-    vertexColors: shape.hasAttribute('color'),
-  });
+  const material = createMatte(
+    { normal: normalWorldGeometry },
+    { side: DoubleSide, vertexColors: shape.hasAttribute('color') },
+  );
   const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
   material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
   const { most, sight } = limits;

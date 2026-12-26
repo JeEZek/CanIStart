@@ -1,4 +1,4 @@
-import { getShIrradianceAt, uniformArray, varying } from 'three/tsl';
+import { diffuseColor, getShIrradianceAt, uniformArray, varying } from 'three/tsl';
 import {
   MeshLambertNodeMaterial,
   type MeshLambertNodeMaterialParameters,
@@ -38,14 +38,15 @@ const sky = uniformArray(addUpSky().coefficients, 'vec3');
 const SHEEN = 0.03;
 
 interface Look {
-  readonly colour: Node<'vec3'>;
+  /** Without it the shape and its instances have their own colours. */
+  readonly colour?: Node<'vec3'>;
   /** Where the surface looks to in the world. */
   readonly normal: Node<'vec3'>;
 }
 
 /**
- * Earth and grass do not shine. So the light of the sky is calculated only at the corners. That is much
- * cheaper than a material that could also be metal or glass.
+ * Earth, grass and stones do not shine. So the light of the sky is calculated only at the corners. That is
+ * much cheaper than a material that could also be metal or glass.
  */
 export function createMatte(
   { colour, normal }: Look,
@@ -53,8 +54,8 @@ export function createMatte(
 ): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial(parameters);
   const light = varying(getShIrradianceAt(normal, sky) as Node<'vec3'>);
-  const own = colour.add(SHEEN);
-  material.colorNode = own;
+  const own = colour ? colour.add(SHEEN) : diffuseColor.rgb;
+  if (colour) material.colorNode = own;
   material.emissiveNode = own.mul(light);
   return material;
 }
