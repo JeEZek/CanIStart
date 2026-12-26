@@ -11,6 +11,15 @@ const TRAIL = { wide: 0.78, soft: 0.3 };
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
+/** These have a floor of their own: the car its road, the bell its square, and the house without a back its rooms. */
+const FLOORS = [
+  { x: 17.5, z: 18, turn: 0, wide: 10.2, deep: 2.3 },
+  { x: -9, z: -25.7, turn: 0, wide: 3.6, deep: 2.6 },
+  { x: 9.22, z: -32.3, turn: -0.96, wide: 3.6, deep: 4.2 },
+  { x: 6.5, z: -31.31, turn: -0.96, wide: 1, deep: 1.3 },
+];
+/** Blades are high and lean, so they keep a little away from a floor. */
+const BESIDE = 0.12;
 /** Dark and light patches of grass, so many of them from one side of the land to the other. */
 const SPOTS = 43;
 
@@ -81,6 +90,14 @@ export function digSoil(): Soil {
   for (const { x, z } of HOUSES)
     around(x, z, HOUSE, (at, away) => {
       if (away < HOUSE) clear(at);
+    });
+  for (const { x, z, turn, wide, deep } of FLOORS)
+    around(x, z, Math.hypot(wide, deep) / 2 + BESIDE, (at) => {
+      const right = placeOf(at % SIDE) - x;
+      const near = placeOf(Math.floor(at / SIDE)) - z;
+      const across = Math.abs(right * Math.cos(turn) - near * Math.sin(turn));
+      const along = Math.abs(right * Math.sin(turn) + near * Math.cos(turn));
+      if (across < wide / 2 + BESIDE && along < deep / 2 + BESIDE) clear(at);
     });
   return soil;
 }
