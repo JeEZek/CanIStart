@@ -1,4 +1,5 @@
 import type { Circle, Walker } from '../core/walk.ts';
+import { createAlarm } from '../things/alarm/index.ts';
 import { createCar } from '../things/car/index.ts';
 import { createHand } from '../things/hand/index.ts';
 import { createPizza } from '../things/pizza/index.ts';
@@ -17,6 +18,7 @@ export const PLACES = {
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
   professor: { create: createProfessor, x: -8, z: -9, radius: 6.2 },
   stairs: { create: createStairs, x: -27, z: -14, radius: 6.5 },
+  alarm: { create: createAlarm, x: -9, z: -26, radius: 6.5 },
 } satisfies Record<string, Place>;
 
 const ALL: readonly Place[] = Object.values(PLACES);

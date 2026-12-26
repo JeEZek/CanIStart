@@ -1,0 +1,49 @@
+import { STEP_SECONDS } from '../../core/steps.ts';
+import type { Walker } from '../../core/walk.ts';
+import { PIVOT } from './places.ts';
+
+/** How far the sock is out. It only ever goes further, never back. */
+export interface Slip {
+  /** So many pulls have moved the sock. */
+  readonly pulls: number;
+  /** From 0 to 1. */
+  readonly slipped: number;
+}
+
+/** After the last pull the sock hangs by its edge, slides the rest alone and shoots away. */
+const PULLS = 4;
+const PER_PULL = 0.31;
+const SLIDES = (1 - PER_PULL * (PULLS - 1)) / (1.65 / STEP_SECONDS);
+/** Torn out at once, the sock needs so many steps to come out of the bell. */
+const TEARS_STEPS = 10;
+
+/** The lowest point of the sock below the point where the bell hangs, and how far it slides. */
+export const SOCK = { tip: 2.25, way: 1.27 };
+/** The leg hangs in the middle, the foot looks to the right. */
+const FOOT = { from: -0.7, to: 1.8, deep: 0.8 };
+
+export const stuck: Slip = { pulls: 0, slipped: 0 };
+
+/** One pull: the sock is out by a clear step, and stays there. */
+export function pull<Kind extends Slip>(alarm: Kind): Kind {
+  if (alarm.pulls === PULLS) return alarm;
+  const pulls = alarm.pulls + 1;
+  const slipped = pulls < PULLS ? pulls * PER_PULL : alarm.slipped;
+  return { ...alarm, pulls, slipped };
+}
+
+export function slide<Kind extends Slip>(alarm: Kind): Kind {
+  const { pulls, slipped } = alarm;
+  return pulls < PULLS ? alarm : { ...alarm, slipped: Math.min(1, slipped + SLIDES) };
+}
+
+/** The sock is torn out: only the last bit is left, and it slides that alone. */
+export function tearOut<Kind extends Slip>(alarm: Kind): Kind {
+  const almost = 1 - SLIDES * TEARS_STEPS;
+  if (alarm.slipped >= almost) return alarm;
+  return { ...alarm, pulls: PULLS, slipped: almost };
+}
+
+/** Is he below the sock? */
+export const isUnderSock = ({ x, z }: Walker): boolean =>
+  x > FOOT.from && x < FOOT.to && Math.abs(z - PIVOT.z) < FOOT.deep;
