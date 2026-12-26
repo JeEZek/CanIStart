@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a visitor runs around on a white floor that never ends.
+The site is one small game on one page: the visitor runs around in a world.
 The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
@@ -39,10 +39,11 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
-  world/           light, camera, visitor
-    set/           the white floor and the white air
+  world/           land, light, camera, visitor
+    map.ts         the plan: where things are, how high the ground is
+    set/           the borders: the white floor and the white air
   ui/              the door to the CV, the speedometer
-  core/            loop, input, walking and jumping
+  core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
@@ -50,6 +51,16 @@ tests/             borders between folders, the whole site in a real browser
 ```
 
 `core` knows nothing about worlds and robots. `things` know nothing about each other.
+
+## The world is a stage set
+
+The world is a square piece of land on an endless white floor.
+
+`world/map.ts` is the plan: where the visitor starts, where the lake lies, how high the ground is. Everything else asks it.
+
+Everybody may jump down to the white floor and look at the world from outside.
+
+The visitor starts at the front, because the camera always looks to the back.
 
 ## One frame
 
@@ -76,7 +87,7 @@ Whoever asked the system for less motion gets a camera that does not hurry ahead
 
 ## Not built yet
 
-- The land with its lake and its trail.
+- The trail.
 - The forest with its houses.
 - The painted sky around the land, the wood behind it, and the small signs.
 - The robot, his question and his dark panel.

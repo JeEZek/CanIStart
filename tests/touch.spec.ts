@@ -17,5 +17,5 @@ test('a finger runs', async ({ page }, info) => {
   await pass(page, 1);
   await touch('touchEnd', []);
   const after = await look(page, info.outputPath('after.png'));
-  expect(await changed(page, standing, after)).toBeGreaterThan(0.05);
+  expect(await changed(page, standing, after)).toBeGreaterThan(0.3);
 });

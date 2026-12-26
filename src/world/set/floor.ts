@@ -10,8 +10,18 @@ import {
   smoothstep,
   vec3,
 } from 'three/tsl';
-import { CircleGeometry, Color, Mesh, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { GRID, WHITE } from '../../shared/colours.ts';
+import {
+  CircleGeometry,
+  Color,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  MeshStandardNodeMaterial,
+  type Node,
+  type Object3D,
+} from 'three/webgpu';
+import { GRID, WATER, WHITE } from '../../shared/colours.ts';
+import { BAY, FLOOR, LAKE, LAKE_REACH } from '../map.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
@@ -33,12 +43,25 @@ function linesOf(size: number): Node<'float'> {
   return isLine.mul(smoothstep(0.08, 0.25, max(pixel.x, pixel.y)).oneMinus());
 }
 
-/** The white floor that never ends. */
-export function createFloor(): Mesh {
+function createWhiteFloor(): Mesh {
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
   const [near, far] = CELLS.map(({ size, strong }) => linesOf(size).mul(strong));
   material.colorNode = mix(colourNode(WHITE), colourNode(GRID), max(near ?? 0, far ?? 0));
   const floor = new Mesh(new CircleGeometry(ENDLESS, 48).rotateX(-Math.PI / 2), material);
+  floor.position.y = FLOOR;
   floor.receiveShadow = true;
   return floor;
 }
+
+/** The land around it is higher, so a round pond is enough for a long lake. */
+function createWater(): Mesh {
+  const reach = LAKE_REACH + Math.hypot(BAY.x - LAKE.x, BAY.z - LAKE.z) / 2;
+  const pond = new CircleGeometry(reach, 24).rotateX(-Math.PI / 2);
+  pond.translate((LAKE.x + BAY.x) / 2, 0, (LAKE.z + BAY.z) / 2);
+  const water = new Mesh(pond, new MeshStandardMaterial({ color: WATER, roughness: 0.95 }));
+  water.receiveShadow = true;
+  return water;
+}
+
+/** The white floor that never ends, and the pond in the land. */
+export const createFloor = (): Object3D => new Group().add(createWhiteFloor(), createWater());

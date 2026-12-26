@@ -1,9 +1,10 @@
 import { listen } from '../core/input.ts';
 import type { Play, Stage } from '../core/stage.ts';
-import { STILL, walk } from '../core/walk.ts';
+import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createCameraMan, follow, shot } from '../world/camera.ts';
 import { createDaylight } from '../world/daylight.ts';
+import { heightAt, START } from '../world/map.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 
@@ -12,9 +13,10 @@ const BEHIND = shot([0, 4.6, 9], [0, 1, -2]);
 /** Which part of the way the camera goes in one step. */
 const HASTE = 0.07;
 
-/** The whole game: the white floor and the visitor who runs around on it. */
+/** The whole game: the land and the visitor who runs around on it. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
-  let walker = { ...STILL, turn: Math.PI };
+  const land: Land = { heightAt };
+  let walker = standAt(START.x, START.z, land);
   let before = walker;
 
   const set = createStageSet(scene);
@@ -37,7 +39,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
       if (isReading()) return void askWish();
       before = walker;
-      walker = walk(walker, askWish());
+      walker = walk(walker, askWish(), land);
       cameraMan.step(follow(BEHIND, walker, lead, place), HASTE);
     },
     draw(part) {
