@@ -16,7 +16,8 @@ const DOWN = LONG + 0.5;
 export const PLATFORM = 0.6;
 export const TOP = 1.5;
 export const STEPS = 4;
-const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
+/** The lowest one has to be low enough for the foot of the visitor, also where the ground leans. */
+export const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
 
 const HOME: Point = { x: 0.7, z: 2.7 };
 const SPEED = 2.6 * STEP_SECONDS;

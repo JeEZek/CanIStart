@@ -13,7 +13,7 @@ import {
   STEEL,
   WHITE,
 } from '../../shared/colours.ts';
-import { ROOF } from './floor.ts';
+import { RAIL, ROOF } from './floor.ts';
 import { PLATFORM, STEPS, TOP, treadAt } from './friend.ts';
 import { LONG, WIDE } from './touch.ts';
 import { HALF } from './track.ts';
@@ -89,7 +89,29 @@ export function buildStairs(): Mesh {
       { size: [WIDE - 0.14, 0.05, deep - 0.06], at: [0, high, out], colour: WHITE },
     ];
   });
-  return buildBlocks(steps.flat());
+  const low = treadAt(LONG - 0.01);
+  const slope = Math.atan2(TOP - low, LONG - PLATFORM);
+  const rails = [-1, 1].flatMap((side): readonly Block[] => {
+    const x = side * (WIDE / 2 - 0.05);
+    const post = (out: number, high: number): Block => ({
+      size: [0.08, RAIL, 0.08],
+      at: [x, high, out],
+      colour: ORANGE,
+    });
+    return [
+      post(0.06, TOP),
+      post(PLATFORM, TOP),
+      post(LONG - 0.06, low),
+      { size: [0.1, 0.09, PLATFORM], at: [x, TOP + RAIL, PLATFORM / 2], colour: ORANGE },
+      {
+        size: [0.1, 0.09, (LONG - PLATFORM) / Math.cos(slope)],
+        at: [x, (TOP + low) / 2 + RAIL, (PLATFORM + LONG) / 2],
+        colour: ORANGE,
+        turn: [slope, 0, 0],
+      },
+    ];
+  });
+  return buildBlocks([...steps.flat(), ...rails]);
 }
 
 /** A wheel around its own middle. It rolls to the side of the stairs. */
