@@ -1,17 +1,9 @@
 import type { BufferGeometry } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { dice } from '../dice.ts';
-import { type Paint, paint } from './paint.ts';
+import { paint } from './paint.ts';
+import { BEAM, DEEP, HIGH, type Part, SUNK, WIDE, WOOD } from './plan.ts';
+import { roof } from './roof.ts';
 
-type Part = Block & { readonly paint?: Paint };
-
-const WIDE = 2.4;
-const DEEP = 2;
-const HIGH = 1.65;
-/** The house stands a little in the ground, because the ground is not flat. */
-const SUNK = 0.3;
-const BEAM = 0x7a5233;
-const WOOD = 0xf3e7cd;
 const STONE = 0xb9a88c;
 const LAMP = 0xff9a2e;
 const PLAIN = 0xffffff;
@@ -20,34 +12,6 @@ const CORNERS_OF_BOX = 24;
 
 const X = WIDE / 2;
 const Z = DEEP / 2;
-
-const ROOF = { rows: 5, boards: 7, thick: 0.05, eaves: 0.3, front: 0.2 };
-
-/** Rows of short boards like the scales of a fish. Every board has its own brightness. */
-function roof(): Part[] {
-  const roll = dice(13);
-  const slope = X * Math.SQRT2 + ROOF.eaves;
-  const long = slope / ROOF.rows;
-  const wide = (DEEP + ROOF.front * 2) / ROOF.boards;
-  return [-1, 1].flatMap((side) =>
-    Array.from({ length: ROOF.rows * ROOF.boards }, (_, i): Part => {
-      const down = (Math.floor(i / ROOF.boards) + 0.5) * long * Math.SQRT1_2;
-      const grey = Math.round(255 * (0.78 + roll() * 0.22));
-      return {
-        size: [long * 1.25, ROOF.thick, wide * 0.96],
-        at: [
-          side * (down + 0.05),
-          HIGH + X - down + 0.03 + roll() * 0.015,
-          ((i % ROOF.boards) - (ROOF.boards - 1) / 2) * wide,
-        ],
-        // A board lies on the next one below.
-        turn: [0, 0, -side * (EIGHTH - 0.05)],
-        colour: grey * 0x010101,
-        paint: 'roof',
-      };
-    }),
-  );
-}
 
 /** Beams around the front or the back, with the slanting ones that hold it together. */
 const frame = (z: number): Part[] => [
