@@ -5,6 +5,7 @@ import {
   DARK_GREY,
   FIR,
   GREY,
+  INK,
   LIGHT_GREY,
   ORANGE,
   RED,
@@ -16,6 +17,9 @@ import { HALF } from './track.ts';
 const ROOF = 2.75;
 const DOOR_WIDE = 0.8;
 const DOOR_HIGH = 1.15;
+/** Below this there are only wheels, so the stairs roll over the flowers. */
+const FLOOR = 0.3;
+export const WHEEL = 0.2;
 
 const PLATFORM = 0.6;
 const TOP = 1.5;
@@ -47,7 +51,7 @@ export function buildHouse(): Mesh {
   ]);
 }
 
-/** The stairs. Their top is at the zero point, they lead down along Z. */
+/** The stairs without wheels. Their top is at the zero point, they lead down along Z. */
 export function buildStairs(): Mesh {
   const long = (LONG - PLATFORM) / STEPS;
   const steps = Array.from({ length: STEPS + 1 }, (_, i): readonly Block[] => {
@@ -55,9 +59,23 @@ export function buildStairs(): Mesh {
     const out = i === 0 ? PLATFORM / 2 : PLATFORM + (i - 0.5) * long;
     const high = treadAt(out);
     return [
-      { size: [WIDE - 0.1, high, deep], at: [0, 0, out], colour: ORANGE },
+      { size: [WIDE - 0.1, high - FLOOR, deep], at: [0, FLOOR, out], colour: ORANGE },
       { size: [WIDE - 0.14, 0.05, deep - 0.06], at: [0, high, out], colour: WHITE },
     ];
   });
   return buildBlocks(steps.flat());
 }
+
+/** A wheel around its own middle. It rolls to the side of the stairs. */
+export const buildWheel = (): Mesh =>
+  buildBlocks([
+    ...[0, 1, 2, 3].map(
+      (i): Block => ({
+        size: [WHEEL * 0.82, WHEEL * 2, 0.12],
+        at: [0, -WHEEL, 0],
+        colour: INK,
+        turn: [0, 0, (i * Math.PI) / 4],
+      }),
+    ),
+    { size: [0.09, WHEEL * 1.6, 0.14], at: [0, -WHEEL * 0.8, 0], colour: LIGHT_GREY },
+  ]);
