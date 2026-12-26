@@ -34,3 +34,13 @@ test('they shout in turn when somebody comes, the crab begins', () => {
   const heard = listen(createQuarrel(), at(6), 300).filter((words) => !words.includes(' '));
   expect(heard.slice(0, 4)).toEqual(['', 'Rust!', 'Python!', 'Rust!']);
 });
+
+test('the python hides again when he leaves', () => {
+  const quarrel = createQuarrel();
+  // Only the python is a chain of equal boxes.
+  const python = () => quarrel.view.getObjectByProperty('isInstancedMesh', true)?.parent;
+  listen(quarrel, at(6), 100);
+  expect(python()?.visible).toBe(true);
+  listen(quarrel, at(20), 100);
+  expect(python()?.visible).toBe(false);
+});

@@ -1,5 +1,5 @@
 import { Group, type Mesh } from 'three/webgpu';
-import { arc } from '../../core/curves.ts';
+import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createBubble } from '../../shared/bubble.ts';
 import type { Extra } from './contract.ts';
@@ -7,8 +7,8 @@ import { buildAnchor, buildClaws, buildCrab } from './crab.ts';
 import { createChain } from './python.ts';
 import { CRAB, PYTHON } from './texts.ts';
 
-/** How near the visitor has to be, so that they begin. */
-const HEARS = 10;
+/** How near the visitor has to be, so that the python comes out. */
+const COMES_OUT = 10;
 /** Half of the way between the two. */
 const APART = 1.3;
 /** How far both turn towards each other. Their faces still show to the camera. */
@@ -18,7 +18,9 @@ const BREATH = 110;
 const SHOUTS = [66, 60, 54, 48, 43, 39, 36, 34];
 /** Who shouts in every step after the breath. */
 const TURNS = SHOUTS.flatMap((length, i) => Array<string[]>(length).fill(i % 2 ? PYTHON : CRAB));
+const RISES = 45;
 const HOP = { steps: 20, high: 0.28 };
+const HIDDEN = 2.3;
 
 /** One of the two: hops when he begins to shout, and has his own bubble. */
 function createVoice(words: readonly string[], x: number, high: number, parts: readonly Mesh[]) {
@@ -37,8 +39,8 @@ function createVoice(words: readonly string[], x: number, high: number, parts: r
       since = isLoud || isHopping ? Math.min(HOP.steps, since + 1) : 0;
       bubble.step(isLoud);
     },
-    draw() {
-      body.position.y = arc(since / HOP.steps) * HOP.high;
+    draw(low: number) {
+      body.position.y = arc(since / HOP.steps) * HOP.high - low;
       bubble.draw();
     },
   };
@@ -54,6 +56,7 @@ export function createQuarrel(): Extra {
   const crab = createVoice(CRAB, -APART, 1.8, [buildCrab(), claws]);
   const python = createVoice(PYTHON, APART, 2.2, chain.parts);
   let steps = 0;
+  let out = 0;
   let pace = BREATH / 2;
   return {
     view: new Group().add(anchor, crab.body, crab.words, python.body, python.words),
@@ -63,8 +66,9 @@ export function createQuarrel(): Extra {
     ],
     step({ x, z }) {
       steps++;
-      const isNear = Math.hypot(x, z) < HEARS;
-      pace = isNear ? (pace + 1) % (BREATH + TURNS.length) : BREATH / 2;
+      const away = Math.hypot(x, z);
+      out = Math.min(1, Math.max(0, out + (away < COMES_OUT ? 1 : -1) / RISES));
+      pace = out < 1 ? BREATH / 2 : (pace + 1) % (BREATH + TURNS.length);
       const loud = TURNS[pace - BREATH];
       crab.step(loud === CRAB);
       python.step(loud === PYTHON);
@@ -72,9 +76,10 @@ export function createQuarrel(): Extra {
     draw(share) {
       const now = (steps + share) * STEP_SECONDS;
       claws.rotation.z = Math.sin(now * 2.2) * 0.07;
-      chain.draw(now);
-      crab.draw();
-      python.draw();
+      python.body.visible = out > 0;
+      if (out > 0) chain.draw(now);
+      crab.draw(0);
+      python.draw((1 - smooth(out)) * HIDDEN);
     },
   };
 }
