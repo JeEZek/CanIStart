@@ -11,6 +11,7 @@ import { FARTHEST, heightAt, START } from '../world/map.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
+import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
@@ -31,6 +32,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
+  let thrownFrom = walker;
 
   const set = createStageSet(scene);
   const daylight = createDaylight();
@@ -49,6 +51,10 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       start: () => {
         story = tale.sayYes(story);
       },
+      sayNotYet: () => {
+        story = tale.sayNotYet(story);
+        thrownFrom = walker;
+      },
       showCv: cv.open,
     },
     isReading,
@@ -59,8 +65,20 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
 
   let steps = 0;
   let unseen = 0;
+  let outside = 0;
   let hasJumped = false;
   let shown = 0;
+
+  /** One step of the visitor. He runs himself, only sometimes the story moves him. */
+  function move(wish: Wish): void {
+    before = walker;
+    // Whoever wants less motion is back at once.
+    const flown = wantsLessMotion ? 1 : tale.partOf(story);
+    if (story.chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
+    else walker = walk(walker, wish, land);
+    outside = wayOutside(outside, before, walker);
+    if (isAstray(outside, walker)) story = tale.goAstray(story);
+  }
 
   function stepThings(): void {
     things.step(walker);
@@ -77,8 +95,8 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       const isFree = tale.isFree(story);
       const wish = askWish(director.aside);
       hasJumped ||= isFree && wish.jump;
-      before = walker;
-      walker = walk(walker, isFree ? wish : NOBODY_ASKS, land);
+      move(isFree ? wish : NOBODY_ASKS);
+      host.step(story, walker);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
       const nearest = isFree ? things.nearest(walker) : null;

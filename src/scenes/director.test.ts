@@ -10,7 +10,15 @@ const SHOTS: Shots = {
   behind: shot([0, 4.6, 9], [0, 1, -2]),
   far: () => shot([0, 60, 90], [0, 0, 0]),
 };
-const CHAPTERS: Chapter[] = ['turns', 'builds', 'shows', 'runs'];
+const CHAPTERS: Chapter[] = [
+  'turns',
+  'builds',
+  'shows',
+  'runs',
+  'asks again',
+  'throws back',
+  'runs',
+];
 
 /** The way of the camera in every single step of a story with one second for each chapter. */
 function waysOf(isCalm: boolean, walker: Walker): number[] {
@@ -26,12 +34,12 @@ function waysOf(isCalm: boolean, walker: Walker): number[] {
 
 test('the camera flies from one chapter to the next', () => {
   const ways = waysOf(false, STILL);
-  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(150);
+  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(200);
 });
 
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
-  expect(ways.filter((way) => way > 1e-9)).toHaveLength(3);
+  expect(ways.filter((way) => way > 1e-9)).toHaveLength(5);
 });
 
 test('the camera does not hurry ahead of somebody who runs against a wall', () => {

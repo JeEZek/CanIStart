@@ -5,8 +5,12 @@ import * as texts from './texts.ts';
 
 export interface Choices {
   readonly start: () => void;
+  readonly sayNotYet: () => void;
   readonly showCv: () => void;
 }
+
+/** After so many seconds he has landed beside the visitor. */
+const LANDS = 1;
 
 /** What the dark panel says in a chapter that has lasted for so many whole seconds. Null is silence. */
 export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): Words | null {
@@ -30,5 +34,14 @@ export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): W
       return { report: texts.DONE };
     case 'runs':
       return { report: texts.HOW_TO_RUN };
+    case 'asks again':
+      if (seconds < LANDS) return null;
+      return {
+        report: texts.EMPTY_HERE,
+        question: texts.START_HERE,
+        answers: [{ text: texts.NOT_YET, choose: choices.sayNotYet }],
+      };
+    case 'throws back':
+      return { report: texts.WAITS };
   }
 }

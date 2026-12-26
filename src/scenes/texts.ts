@@ -21,5 +21,10 @@ export const progress = (done: number, all: number) => `${done} of ${all}`;
 export const MAP = 'Map';
 export const LIST = 'List';
 export const YOU = 'you';
+/** Somebody has run away from the world, and the robot comes after him. */
+export const EMPTY_HERE = '● This place is empty.';
+export const START_HERE = 'Can I start here too?';
+export const NOT_YET = 'Not yet, I am still checking';
+export const WAITS = '● Of course! I will wait.';
 
 export const KIRILL = 'Kirill';

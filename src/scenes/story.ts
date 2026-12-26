@@ -10,7 +10,11 @@ export type Chapter =
   /** Everything looks perfect from far away. */
   | 'shows'
   /** The visitor runs around and repairs. */
-  | 'runs';
+  | 'runs'
+  /** He has run away on the white floor. The robot comes after him: can I start here too? */
+  | 'asks again'
+  /** Not yet. So the robot throws him back to the trail. */
+  | 'throws back';
 
 export interface Story {
   readonly chapter: Chapter;
@@ -23,6 +27,7 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   turns: { seconds: 2.8, next: 'builds' },
   builds: { seconds: BUILD_SECONDS, next: 'shows' },
   shows: { seconds: 2.8, next: 'runs' },
+  'throws back': { seconds: 1.7, next: 'runs' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
@@ -30,6 +35,13 @@ export const beginning: Story = { chapter: 'asks', steps: 0 };
 const open = (chapter: Chapter): Story => ({ chapter, steps: 0 });
 
 export const sayYes = (story: Story): Story => (story.chapter === 'asks' ? open('turns') : story);
+
+/** He has run too far away from the world. */
+export const goAstray = (story: Story): Story =>
+  story.chapter === 'runs' ? open('asks again') : story;
+
+export const sayNotYet = (story: Story): Story =>
+  story.chapter === 'asks again' ? open('throws back') : story;
 
 /** How much of a chapter is over, from 0 to 1. A chapter without an end is always full. */
 export function partOf({ chapter, steps }: Story): number {

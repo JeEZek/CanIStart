@@ -36,7 +36,7 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
     sketch,
     isPaused,
   );
-  let said = { chapter: '', second: 0 };
+  let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
   return {
     step(story, { walker, done, knowsHow }) {
@@ -48,11 +48,15 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
       const second = Math.floor(secondsOf(story));
       if (chapter === said.chapter && second === said.second) return;
       if (chapter === 'builds') checklist.open();
+      // The map is for running. Later it would cover the question of the robot.
+      if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
       const isKnown = chapter === 'runs' && knowsHow;
       const words = isKnown ? null : wordsFor(chapter, second, choices);
-      if (words && chapter === said.chapter) panel.report(words.report);
+      const question = words?.question ?? '';
+      const isSame = chapter === said.chapter && question === said.question;
+      if (words && isSame) panel.report(words.report);
       else panel.show(words);
-      said = { chapter, second };
+      said = { chapter, second, question };
     },
   };
 }

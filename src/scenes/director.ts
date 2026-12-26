@@ -18,6 +18,8 @@ const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
 const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
 /** Close behind him when he has turned around, so that everybody can read the note. */
 const NOTE = at(HOST, [0.3, 0.95, 1.9], [0, 0.42, 0]);
+/** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
+const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
 const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
@@ -98,7 +100,10 @@ export function createDirector(
         case 'shows':
           return go(far(camera), HASTE.grows);
         case 'runs':
+        case 'throws back':
           return go(goAlong(walker), HASTE.follows);
+        case 'asks again':
+          return go(follow(OUTSIDE, walker, lead, here), HASTE.follows);
       }
     },
     draw: cameraMan.draw,
