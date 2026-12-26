@@ -6,7 +6,12 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import { CELLS, FULL } from './picture.ts';
+import { CELLS } from './picture.ts';
+
+/** What a corner belongs to: cards have holes, the inside has none, and wood has its own colour. */
+const CARD = 0;
+const INSIDE = 0.5;
+const WOOD = 1;
 
 /** A small flat piece of a tree with a twig on it. */
 export interface Card {
@@ -32,7 +37,7 @@ const CORNERS = [
 const byDepth = (one: Card, other: Card) => other.middle.z - one.middle.z;
 
 /**
- * `look` says how much light comes to a corner and whether it is wood. The camera never turns around, so the cards
+ * `look` says how much light comes to a corner and what it belongs to. The camera never turns around, so the cards
  * at the front come first. Then the graphics card need not paint what is hidden behind them.
  */
 export function buildCards(cards: readonly Card[]): BufferGeometry {
@@ -52,7 +57,7 @@ export function buildCards(cards: readonly Card[]): BufferGeometry {
       places.push(...at.toArray());
       normals.push(...at.sub(around).normalize().toArray());
       uvs.push(((cell % CELLS) + u) / CELLS, 1 - (row + 1 - v) / CELLS);
-      looks.push(light[v], 0);
+      looks.push(light[v], CARD);
     }
     faces.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
@@ -64,19 +69,30 @@ export function buildCards(cards: readonly Card[]): BufferGeometry {
     .setIndex(faces);
 }
 
-/** The inside of a crown. Without it one would see the sky between the cards. */
-export function buildCore(
-  shape: BufferGeometry,
-  cell: keyof typeof FULL,
-  light: number,
-): BufferGeometry {
-  const count = shape.getAttribute('position').count;
-  const [u, v] = FULL[cell];
-  const uv = [u / CELLS, 1 - (Math.floor(cell / CELLS) + 1 - v) / CELLS];
-  const repeated = (values: readonly number[]) =>
-    new Float32BufferAttribute(Array.from({ length: count }, () => values).flat(), values.length);
-  shape.setAttribute('uv', repeated(uv)).setAttribute('look', repeated([light, 0]));
-  return shape.index ? shape : shape.setIndex(Array.from({ length: count }, (_, i) => i));
+/** Every triangle of the inside shows this part of a twig, turned and moved a little. */
+const PATCH = [
+  [0.12, 0.35],
+  [0.88, 0.35],
+  [0.5, 0.92],
+] as const;
+
+/**
+ * The inside of a crown. Without it one would see through the cards. It has the same leaves on it, only darker,
+ * so nobody notices where the cards leave a gap.
+ */
+export function buildCore(shape: BufferGeometry, kind: number, light: number): BufferGeometry {
+  const core = shape.index ? shape.toNonIndexed() : shape;
+  const count = core.getAttribute('position').count;
+  const uvs = Array.from({ length: count }, (_, i) => {
+    const [u, v] = PATCH[(i + Math.floor(i / 9)) % 3] ?? PATCH[0];
+    const row = Math.floor(kind / CELLS);
+    return [((Math.floor(i / 3) % CELLS) + u) / CELLS, 1 - (row + 1 - v) / CELLS];
+  });
+  const looks = uvs.flatMap(() => [light, INSIDE]);
+  return core
+    .setAttribute('uv', new Float32BufferAttribute(uvs.flat(), 2))
+    .setAttribute('look', new Float32BufferAttribute(looks, 2))
+    .setIndex(Array.from({ length: count }, (_, i) => i));
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -95,7 +111,7 @@ export function buildWood(
   wood.applyQuaternion(new Quaternion().setFromUnitVectors(UP, way.divideScalar(long)));
   wood.translate(from.x, from.y, from.z);
   const count = wood.getAttribute('position').count;
-  const looks = Array.from({ length: count }, () => [0.75, 1]).flat();
+  const looks = Array.from({ length: count }, () => [0.75, WOOD]).flat();
   return wood.setAttribute('look', new Float32BufferAttribute(looks, 2));
 }
 

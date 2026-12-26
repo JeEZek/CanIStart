@@ -6,7 +6,7 @@ import { CELLS, LEAVES } from './picture.ts';
 const CARDS = 300;
 const CLUMPS = 13;
 const BRANCHES = 9;
-const CORE = { size: 0.55, light: 0.75 };
+const CORE = { size: 0.68, light: 0.55 };
 const GOLDEN_ANGLE = 2.4;
 const FORK = new Vector3(0.05, 0.7, 0.02);
 const TOP = new Vector3(-0.08, 1.4, 0.05);
@@ -65,7 +65,7 @@ export function buildLeafTree(): BufferGeometry {
       ),
   ];
   // Its corners look away from its middle, so that it seems to be round.
-  const inside = new IcosahedronGeometry();
+  const inside = new IcosahedronGeometry(1, 1);
   inside.setAttribute('normal', inside.getAttribute('position').clone());
   inside.scale(CORE.size, CORE.size * 0.85, CORE.size).translate(...MIDDLE.toArray());
   return join([buildCore(inside, LEAVES, CORE.light), buildCards(cards), ...wood]);

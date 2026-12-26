@@ -5,6 +5,7 @@ import {
   positionGeometry,
   positionLocal,
   positionWorld,
+  step,
   texture,
   vec3,
   vec4,
@@ -67,8 +68,8 @@ interface CardMaterials {
 export function createCardMaterials(): CardMaterials {
   const twig = texture(paintTwigs());
   const look = attribute<'vec2'>('look', 'vec2');
-  const isWood = look.y;
-  const covers = mix(twig.g, 1, isWood);
+  const isWood = step(0.75, look.y);
+  const covers = twig.g.max(step(0.25, look.y));
   const shade = mix(twig.r.mul(BRIGHT), 1, isWood).mul(look.x);
   const { sun, sky } = lightOnCards();
 

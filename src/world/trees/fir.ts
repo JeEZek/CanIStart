@@ -7,8 +7,8 @@ const TALL = 3.25;
 const FOOT = 0.1;
 const WIDE = 0.86;
 const CARDS = 270;
-/** The inside begins above the lowest needles. */
-const CORE = { foot: 0.25, wide: 0.55, light: 0.75 };
+/** The inside begins above the lowest needles. It is much slimmer than the tree. */
+const CORE = { foot: 0.3, wide: 0.42, light: 0.6 };
 /** So far a branch may be turned around itself. */
 const TURNED = 2.2;
 /** The branches stand in rings, each one hangs over the next one below. */
@@ -49,7 +49,7 @@ export function buildFir(): BufferGeometry {
   });
   const trunk = buildWood(new Vector3(0, -0.2, 0), new Vector3(0, TALL, 0), [0.08, 0.012], 4);
   const high = TALL - FOOT - CORE.foot;
-  const inside = new ConeGeometry(WIDE * CORE.wide, high, 7, 1, true);
+  const inside = new ConeGeometry(WIDE * CORE.wide, high, 7, 5, true);
   inside.translate(0, TALL - high / 2, 0);
   return join([buildCore(inside, NEEDLES, CORE.light), buildCards(cards), trunk]);
 }

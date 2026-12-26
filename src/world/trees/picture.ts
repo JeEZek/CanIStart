@@ -10,8 +10,6 @@ const PIXELS = 512;
 export const CELLS = 2;
 export const NEEDLES = 0;
 export const LEAVES = CELLS;
-/** Here the first cell of each kind is full from edge to edge. What stands inside of a crown takes its colour from this place. */
-export const FULL = { [NEEDLES]: [0.5, 0.15], [LEAVES]: [0.5, 0.5] } as const;
 const NEEDLES_ON_TWIG = 130;
 const LEAVES_ON_TWIG = 34;
 
