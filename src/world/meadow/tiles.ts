@@ -10,7 +10,7 @@ export const FAR = { blades: 800, pieces: 90 };
 /** A piece at the border of the picture still counts, blades are high and lean. */
 const BORDER = 3.2;
 
-interface Eye {
+export interface Eye {
   readonly x: number;
   readonly y: number;
   readonly z: number;
