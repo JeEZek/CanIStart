@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { HALF } from '../map.ts';
 import { FAR, NEAR, SIGHT, TURF, turfInSight } from './tiles.ts';
 
-const eye = { x: 3, y: 5, z: 20, wide: 0.56 };
+const eye = { x: 3, y: 5, z: 20, wide: 0.56, down: 0.26 };
 
 test('there is turf wherever the camera sees the ground from near', () => {
   const seen = turfInSight(eye);
