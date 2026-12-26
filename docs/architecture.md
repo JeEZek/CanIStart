@@ -45,6 +45,7 @@ src/
     placing.ts     puts things down and hides what nobody can see
     words.ts       what the panel says, with texts.ts
     search.ts      notices that somebody finds nothing
+    astray.ts      notices that somebody has left the world, and throws him back
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
@@ -68,7 +69,7 @@ The robot builds in the empty scene in which he has waited, and what he builds s
 
 `world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. In the beginning they are white in front of white, and nobody sees them until the sky is painted. The wood behind them only shows itself to somebody who is outside.
 
-The front is open, so everybody may jump down to the white floor and look at the world from outside.
+The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the trail.
 
 The visitor starts at the front, because the camera always looks to the back, and one trail leads him past the broken things to the painted sky at the back. The wave of the building begins at the robot.
 
@@ -140,7 +141,6 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- The robot who comes after somebody who leaves the world.
 - The end.
 - More broken things.
 - The CV as its own page and a picture for browsers without 3D.
