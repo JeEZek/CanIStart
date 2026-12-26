@@ -10,8 +10,10 @@ import {
 } from 'three/webgpu';
 import { paintGrain } from './grain.ts';
 
-/** How much of the wood one sees: only sawn, or no wood at all. */
+/** How much of the wood one sees: polished, only sawn, under a coat of paint, or no wood at all. */
+export const POLISHED = 1;
 export const SAWN = 0.5;
+export const PAINTED = 0.2;
 export const NO_WOOD = 0;
 
 /** What the dark and the light fibres do to the colour of a piece. */
@@ -69,7 +71,7 @@ export function carve(shape: BufferGeometry, colour: number, shows: number): Buf
 }
 
 /** Many carved pieces as one, so that they cost only one draw call. */
-function glue(parts: readonly BufferGeometry[]): BufferGeometry {
+export function glue(parts: readonly BufferGeometry[]): BufferGeometry {
   const whole = mergeGeometries([...parts]);
   for (const part of parts) part.dispose();
   return whole;
