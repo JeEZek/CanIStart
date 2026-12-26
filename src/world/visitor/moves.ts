@@ -54,6 +54,21 @@ export function stand(pose: Pose, seconds: number): void {
   hang(pose.right, 0.03 * breath);
 }
 
+/** Scratches his head with the left hand and looks up. */
+export function wonder(pose: Pose, seconds: number): void {
+  const rubs = Math.sin(seconds * 13) * Math.max(0, Math.sin(seconds * 1.9) + 0.4);
+  stand(pose, seconds);
+  bend(pose.head, -0.16, -0.12, 0.1 + 0.03 * Math.sin(seconds * 1.1));
+  pose.chest.tip = 0.05;
+  const { left } = pose;
+  left.arm = 4.21;
+  left.out = 0.67;
+  left.twist = -2.02;
+  left.elbow = 1.1 + 0.09 * rubs;
+  left.palm = 1.15;
+  left.fingers = 0.25 + 0.2 * rubs;
+}
+
 /** One leg is high in front when he goes up, and the other one when he falls. */
 function float(side: Side, up: number, paddles: number): void {
   side.thigh = 0.35 + 0.6 * up;
