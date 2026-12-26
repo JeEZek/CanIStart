@@ -1,6 +1,7 @@
 import { type Group, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
+import type { Models } from '../shared/model.ts';
 import { pop } from '../shared/pop.ts';
 import { createDoubter } from '../world/extras/doubter.ts';
 import { landAt } from '../world/growth.ts';
@@ -40,9 +41,9 @@ interface Host {
  * The robot in the story: he asks, turns around, builds and goes away. He leaps after somebody who leaves the world,
  * and at the end he comes back with a parrot on his helmet.
  */
-export function createHost(figure: Figure): Host {
+export function createHost(figure: Figure, models: Models): Host {
   const robot = createRobot(figure);
-  const doubter = createDoubter();
+  const doubter = createDoubter(models);
   robot.wear(doubter.view);
   let beside: Point = ROBOT;
   let isLeaving = false;
