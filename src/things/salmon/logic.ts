@@ -14,10 +14,16 @@ export interface Fish {
 
 export interface Shoal {
   readonly fish: readonly Fish[];
+  /** Steps since the last fillet became a fish. */
+  readonly joy: number;
 }
 
 export const FISH = 6;
+/** When so many swim again, the others want it too. */
+export const ENOUGH = 4;
 export const LEAP_STEPS = 66;
+/** The last fish falls back first, then all of them jump together. */
+export const PARTY = 60;
 const POOL = 4.3;
 const REACH = 0.85;
 const OVER_THE_WATER = 0.35;
@@ -38,9 +44,9 @@ const createFillet = (_: unknown, i: number): Fish => {
   };
 };
 
-export const start: Shoal = { fish: Array.from({ length: FISH }, createFillet) };
+export const start: Shoal = { fish: Array.from({ length: FISH }, createFillet), joy: 0 };
 
-export const isRepaired = (shoal: Shoal): boolean => shoal.fish.every(({ isAlive }) => isAlive);
+export const isRepaired = (shoal: Shoal): boolean => shoal.joy >= PARTY;
 
 function stayInPool(x: number, z: number): { x: number; z: number } {
   const far = Math.max(1, Math.hypot(x, z) / POOL);
@@ -80,7 +86,19 @@ function stepFish(fish: Fish, visitor: Walker): Fish {
   return away < REACH && visitor.y < OVER_THE_WATER ? { ...fish, leap: 0 } : swim(fish);
 }
 
-/** One step: whoever is touched jumps out of the water, the others swim in their circle. */
-export const step = (shoal: Shoal, visitor: Walker): Shoal => ({
-  fish: shoal.fish.map((one) => stepFish(one, visitor)),
-});
+/** One step: whoever is touched jumps out of the water, the others swim in their circle, until most of them are alive. */
+export function step(shoal: Shoal, visitor: Walker): Shoal {
+  const alive = shoal.fish.filter(({ isAlive }) => isAlive).length;
+  const joy = alive === FISH ? shoal.joy + 1 : 0;
+  const wantToo = (one: Fish): Fish =>
+    alive < ENOUGH || one.isAlive ? one : { ...one, leap: one.leap ?? 0 };
+  const fish = shoal.fish.map((one) => wantToo(stepFish(one, visitor)));
+  if (joy !== PARTY) return { fish, joy };
+  // From now on they keep the same distance, however they were caught.
+  const together = (one: Fish, i: number): Fish => ({
+    ...one,
+    angle: (i / FISH) * Math.PI * 2,
+    leap: one.leap ?? 0,
+  });
+  return { fish: fish.map(together), joy };
+}
