@@ -25,7 +25,7 @@ const MIDDLE = 0.55;
 /** Up to `clear` meters around his middle it is quite clear, from `whole` on nothing is missing. */
 const CIRCLE = { clear: 0.65, whole: 1.35 };
 /** What is so much nearer to the camera than he is begins to clear up, and is quite clear. */
-const BEFORE_HIM = { from: 0.3, to: 0.8 };
+const BEFORE_HIM = { from: 0, to: 0.25 };
 /** The camera looks down on him. So what is lower than his feet never hides him, for example the step he stands on. */
 const ABOVE_FEET = { from: 0.05, to: 0.4 };
 /** A pixel consists of so many samples. One of them always stays, so one still sees what stands there. */
