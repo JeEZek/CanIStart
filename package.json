@@ -2,7 +2,7 @@
   "name": "can-i-start",
   "version": "0.0.0",
   "private": true,
-  "description": "A small 3D island where everything is wrong until you repair it",
+  "description": "A small 3D world where everything is wrong until you repair it",
   "type": "module",
   "engines": {
     "node": ">=26"

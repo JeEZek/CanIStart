@@ -1,6 +1,6 @@
 # Can I start?
 
-A small 3D island in your browser. A robot built it in ten seconds and is very proud of it.
+A small 3D world in your browser. A robot built it in ten seconds and is very proud of it.
 
 From far away it looks perfect. Now come closer and count the fingers.
 

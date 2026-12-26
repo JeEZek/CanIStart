@@ -2,7 +2,7 @@
 
 25 December 2026
 
-**Context.** The island will have many broken things, and each one works differently. It must be possible to change one without touching the others.
+**Context.** The world will have many broken things, and each one works differently. It must be possible to change one without touching the others.
 
 **Decision.** Every thing has its own folder. Its rules are plain functions without Three.js, its picture is separate.
 
