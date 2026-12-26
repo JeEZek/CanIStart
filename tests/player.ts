@@ -7,6 +7,9 @@ import { heightAt, START } from '../src/world/map.ts';
 /** One move is so many steps of the game, a tenth of a second. */
 const STEPS = 6;
 const PATIENCE = 400;
+/** He runs back and forth, so far to both sides of the thing. */
+const ASIDE = 3;
+const TURNS_AFTER = 19;
 const JUMPS_EVERY = 4;
 
 const RIGHT = 'ArrowRight';
@@ -29,7 +32,7 @@ function wishFor(keys: Keys) {
 
 /**
  * The keys of a visitor who repairs everything, move by move. He does not know how it works:
- * he runs to every thing and jumps there until it is repaired.
+ * he runs back and forth at every thing and jumps until it is repaired.
  * He plays the same rules in his head, so he finds his way after the map has changed too.
  */
 export function* play(): Generator<Keys> {
@@ -40,11 +43,15 @@ export function* play(): Generator<Keys> {
   const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let visitor = standAt(START.x, START.z, land);
 
-  for (const [i, goal] of ROOM.entries())
+  for (const [i, goal] of ROOM.entries()) {
+    let side = -ASIDE;
+    let movesThere = 0;
     for (let move = 1; !things.done[i]; move++) {
       if (move > PATIENCE) throw new Error(`he cannot repair the thing at ${goal.x}, ${goal.z}`);
+      const isThere = Math.hypot(goal.x - visitor.x, goal.z - visitor.z) < ASIDE + 2;
+      if (isThere && ++movesThere % TURNS_AFTER === 0) side = -side;
       const keys = [
-        ...wayTo(goal.x - visitor.x, goal.z - visitor.z),
+        ...wayTo(goal.x + side - visitor.x, goal.z - visitor.z),
         ...(move % JUMPS_EVERY === 0 ? ['Space'] : []),
       ];
       const wish = wishFor(keys);
@@ -54,4 +61,5 @@ export function* play(): Generator<Keys> {
       }
       yield keys;
     }
+  }
 }
