@@ -4,7 +4,7 @@ A small 3D world in your browser. A robot built it in ten seconds and is very pr
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. The robot asks, builds his world, and the first broken thing in it can be repaired. More of them, the end, the full CV, the final models and the sound are still missing.
+> Work in progress. The robot asks, builds his world, and comes back when the first broken thing in it is repaired. More of them, what he brings at the end, the full CV, the final models and the sound are still missing.
 
 ## Play
 
