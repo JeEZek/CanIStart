@@ -1,11 +1,11 @@
 import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { createNote } from '../../shared/board.ts';
+import { createNote, createSign } from '../../shared/board.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildBell, buildStill } from './parts.ts';
-import { PIVOT } from './places.ts';
+import { PIVOT, SIGN_AT } from './places.ts';
 import { createSock } from './sock.ts';
-import { NOTE } from './texts.ts';
+import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.4;
 const NOTE_WAITS = 1.1;
@@ -15,16 +15,19 @@ interface AlarmView {
   draw(alarm: Alarm, steps: number, share: number): void;
 }
 
-/** A fire bell with a sock in it, and the note that opens when the sock is out. */
+/** A fire bell with a sock in it, its sign, and the note that opens when the sock is out. */
 export function createAlarmView(): AlarmView {
   const bell = buildBell();
   bell.position.set(0, PIVOT.y, PIVOT.z);
   const sock = createSock();
+  const sign = createSign(SIGN, SIGN_SMALL);
+  sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
+  sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(-1.6, 0.8, 2.2);
   note.view.rotation.x = -0.15;
   const view = new Group();
-  view.add(buildStill(), bell, sock.view, note.view);
+  view.add(buildStill(), bell, sock.view, sign, note.view);
 
   return {
     view,
