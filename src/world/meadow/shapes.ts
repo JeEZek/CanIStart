@@ -1,19 +1,26 @@
 import { BufferGeometry, Float32BufferAttribute, IcosahedronGeometry } from 'three/webgpu';
 
-/** A flat shape around a slightly deeper middle, `rays` points far out and as many close to it. */
-export function star(rays: number, close: number, deep: number): BufferGeometry {
-  const rim = Array.from({ length: rays * 2 }, (_, i) => {
-    const angle = (i / rays) * Math.PI;
-    const out = i % 2 ? close : 1;
+const PETALS = 5;
+/** Between two petals the rim is so much nearer to the middle, and the middle lies so deep. */
+const FLOWER = { notch: 0.56, deep: 0.16 };
+const HEART = [1, 0.62, 0.12] as const;
+
+/** Petals around a yellow heart. The petals are white, every flower gives them its own colour. */
+export function createFlower(): BufferGeometry {
+  const rim = Array.from({ length: PETALS * 2 }, (_, i) => {
+    const angle = (i / PETALS) * Math.PI;
+    const out = i % 2 ? FLOWER.notch : 1;
     return [Math.cos(angle) * out * 0.5, 0, Math.sin(angle) * out * 0.5];
   });
-  const corners = rim.flatMap((point, i) => [
-    [0, -deep, 0],
-    rim[(i + 1) % rim.length] ?? point,
-    point,
-  ]);
+  const corners: number[] = [];
+  const colours: number[] = [];
+  rim.forEach((point, i) => {
+    corners.push(0, -FLOWER.deep, 0, ...(rim[(i + 1) % rim.length] ?? point), ...point);
+    colours.push(...HEART, 1, 1, 1, 1, 1, 1);
+  });
   const shape = new BufferGeometry();
-  shape.setAttribute('position', new Float32BufferAttribute(corners.flat(), 3));
+  shape.setAttribute('position', new Float32BufferAttribute(corners, 3));
+  shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
   shape.computeVertexNormals();
   return shape;
 }

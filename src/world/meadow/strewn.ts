@@ -14,7 +14,7 @@ import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
 import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
-import { createLeaf, createPebble, star } from './shapes.ts';
+import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './tiles.ts';
 
 const SIGHT = 26;
@@ -25,10 +25,10 @@ const HIDDEN = 4;
 const STONES = { all: 7600, most: 1100, aside: 0.8, small: 0.024, large: 0.06, sunk: 0.35 };
 const ROCKS = { all: 640, most: 110, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
 const LEAVES = { all: 24000, most: 1700, size: 0.13, high: 0.21 };
-const FLOWERS = { spots: 110, inASpot: 9, most: 260, wide: 0.32, high: 0.2, size: 0.085 };
+const FLOWERS = { spots: 170, inASpot: 9, most: 330, wide: 0.6, high: 0.2, size: 0.19 };
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
 const AUTUMN = [0xd98a1f, 0xc4541d, 0xe8b03a, 0xa8381c, 0xb9772c];
-const PETALS = [0xe2542b, 0xf2c12e, 0xfbf3e2, 0xc86a9a];
+const PETALS = [0xe8431f, 0xf2b52e, 0xfff6e6, 0xd35f9a, 0xe8431f, 0xfff6e6];
 
 interface Strewn {
   readonly view: Group;
@@ -106,7 +106,11 @@ function plantFlowers(): Piece[] {
 
 /** Shows the pieces that are near, all of them in one draw call. */
 function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: number, wave: Wave) {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.85, side: DoubleSide });
+  const material = new MeshStandardNodeMaterial({
+    roughness: 0.85,
+    side: DoubleSide,
+    vertexColors: shape.hasAttribute('color'),
+  });
   const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
   material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
   const view = new InstancedMesh(shape, material, most);
@@ -137,7 +141,7 @@ export function createStrewn(wave: Wave): Strewn {
     createHeap(createPebble(0), strewStones(STONES), STONES.most, wave),
     createHeap(createPebble(1), strewStones(ROCKS), ROCKS.most, wave),
     createHeap(createLeaf(), strewLeaves(), LEAVES.most, wave),
-    createHeap(star(5, 0.4, 0.14), plantFlowers(), FLOWERS.most, wave),
+    createHeap(createFlower(), plantFlowers(), FLOWERS.most, wave),
   ];
   return {
     view: new Group().add(...heaps.map(({ view }) => view)),
