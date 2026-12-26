@@ -19,6 +19,8 @@ export interface Soil {
   readonly high: Float32Array;
   readonly trail: Float32Array;
   readonly grass: Float32Array;
+  /** 1 where something has a floor of its own. */
+  readonly bare: Uint8Array;
 }
 
 /** The number of the point at a place. Outside of the land there is none. */
@@ -53,6 +55,7 @@ export function digSoil(): Soil {
     high: new Float32Array(all),
     trail: new Float32Array(all),
     grass: new Float32Array(all),
+    bare: new Uint8Array(all),
   };
   const fromTrail = new Float32Array(all).fill(Number.POSITIVE_INFINITY);
   const reach = TRAIL.wide + TRAIL.soft + STEP;
@@ -71,9 +74,13 @@ export function digSoil(): Soil {
     soil.trail[at] = trail;
     soil.grass[at] = (1 - trail) * smooth((high - DRY.from) / (DRY.to - DRY.from));
   }
+  const clear = (at: number) => {
+    soil.grass[at] = 0;
+    soil.bare[at] = 1;
+  };
   for (const { x, z } of HOUSES)
     around(x, z, HOUSE, (at, away) => {
-      if (away < HOUSE) soil.grass[at] = 0;
+      if (away < HOUSE) clear(at);
     });
   return soil;
 }
