@@ -18,6 +18,7 @@ export const TASKS = {
   car: 'Drive the car once',
   salmon: 'Look at the salmon',
   pizza: 'Eat the pizza',
+  professor: 'Find a real professor',
 };
 export const progress = (done: number, all: number) => `${done} of ${all}`;
 export const LET_KIRILL = 'Let Kirill do the rest';
