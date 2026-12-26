@@ -1,5 +1,6 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
@@ -9,10 +10,10 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from 'three/webgpu';
-import { buildBlocks } from './blocks.ts';
-import { DARK_GREY, INK, LIGHT_GREY, PAPER, YELLOW } from './colours.ts';
+import { INK, PAPER, YELLOW } from './colours.ts';
 import { pop } from './pop.ts';
 import { SIGNATURE } from './texts.ts';
+import { buildWood, carve, SAWN } from './wood.ts';
 
 const PIXELS = 256;
 const LINE_HEIGHT = 1.25;
@@ -22,6 +23,7 @@ const PRINTED = 'system-ui, sans-serif';
 const BY_HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 const NOTE_LETTERS = { size: 0.17, weight: 700, family: BY_HAND };
 const OPENS_SECONDS = 0.5;
+const PALE_WOOD = 0xfdeedd;
 
 interface Sheet {
   readonly width: number;
@@ -97,19 +99,19 @@ export function nail(sheet: Paper, wood: Mesh): Mesh {
   return sign;
 }
 
-/** The proud sign of the robot, 2.6 wide. It stands on the ground and looks along Z. */
+/** The proud sign of the robot, 2.7 wide: paper on a wooden board. It stands on the ground and looks along Z. */
 export function createSign(title: string, text: string): Mesh {
-  const sheet = write({ width: 2.6, height: 1.2, thick: 0.1, colour: PAPER }, [
+  // The fibres run along the board.
+  const board = carve(new BoxGeometry(1.3, 2.7, 0.08), PALE_WOOD, SAWN).rotateZ(Math.PI / 2);
+  const posts = [-0.95, 0.95].map((x) =>
+    carve(new BoxGeometry(0.12, 1, 0.08), PALE_WOOD, SAWN).translate(x, 0.4, 0),
+  );
+  const paper = write({ width: 2.4, height: 1, thick: 0.1, colour: PAPER }, [
     { text: title, size: 0.36, weight: 800, family: PRINTED },
     { text, size: 0.17, weight: 500, family: PRINTED },
   ]);
-  const wood = buildBlocks([
-    { size: [2.7, 1.3, 0.08], at: [0, 0.85, 0], colour: LIGHT_GREY },
-    { size: [0.12, 1, 0.08], at: [-0.95, -0.1, 0], colour: DARK_GREY },
-    { size: [0.12, 1, 0.08], at: [0.95, -0.1, 0], colour: DARK_GREY },
-  ]);
-  sheet.position.set(0, 1.5, 0.05);
-  return nail(sheet, wood);
+  paper.position.set(0, 1.5, 0.05);
+  return buildWood([board.translate(0, 1.5, 0), ...posts]).add(paper);
 }
 
 interface Note {
