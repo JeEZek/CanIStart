@@ -42,6 +42,9 @@ export const FLOOR = -0.34;
 /** The upper end of the painted walls. */
 export const WALL_TOP = 22;
 export const WALL_THICK = 0.5;
+/** Outside there is a post for every sheet of the sky, and a prop that reaches so far from the wall. */
+export const POSTS = [-48, -32, -16, 0, 16, 32, 48];
+export const PROP_OUT = 4;
 
 /** His nose touches the sky before his middle does. */
 const NOSE = 0.42;
@@ -97,3 +100,15 @@ export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE
 
 /** Here no tree may stand: before the painted sun at the end of the trail. */
 export const CLEARING: Circle = { x: 8, z: -45, radius: 6 };
+
+/** The feet of the props are in the way of somebody who walks around outside. */
+export const PROPS: readonly Circle[] = POSTS.flatMap((along) =>
+  [1, 2, 3, 4].flatMap((out) => {
+    const away = HALF + WALL_THICK + out;
+    return [
+      { x: along, z: -away, radius: 0.3 },
+      { x: -away, z: along, radius: 0.3 },
+      { x: away, z: along, radius: 0.3 },
+    ];
+  }),
+);

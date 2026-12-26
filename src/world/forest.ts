@@ -1,6 +1,6 @@
 import type { Circle } from '../core/walk.ts';
 import { dice } from './dice.ts';
-import { CLEARING, HALF, HILL, HOUSES, heightAt, isMeadow, START } from './map.ts';
+import { CLEARING, HALF, HILL, HOUSES, heightAt, isMeadow, PROPS, START } from './map.ts';
 import { fromTrail } from './trail.ts';
 
 const TREES = 420;
@@ -52,6 +52,6 @@ export function plantForest(): Forest {
   }
   return {
     trees,
-    obstacles: [...houses, { ...HILL, radius: 1.3 }, ...trees],
+    obstacles: [...houses, { ...HILL, radius: 1.3 }, ...PROPS, ...trees],
   };
 }
