@@ -35,7 +35,7 @@ const HANDS = { ahead: 0.25, leans: 0.1, high: 0.63 };
 
 const farFrom = ({ root }: Grip, { x, z }: Walker): number => Math.hypot(x - root.x, z - root.z);
 
-const isInReach = (grip: Grip, walker: Walker): boolean =>
+export const isInReach = (grip: Grip, walker: Walker): boolean =>
   farFrom(grip, walker) < grip.free + REACH;
 
 export const stretchOf = (grip: Grip, walker: Walker): number =>
