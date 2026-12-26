@@ -15,11 +15,22 @@ const LINE_HEIGHT = 1.25;
 /** So much of the width the letters may fill, and how much a line that is too long may be pressed together. */
 const FILLS = 0.9;
 const PRESSED = 0.88;
+const RED_PAINT = 0xd23318;
 const GREEN_PAINT = 0x1c4030;
+/** Paint is thick, so it throws a small shadow on the wood, away from the sun. */
+const SHADOW = { away: 0.035, blur: 0.03, dark: 0.45 };
 /** A point of the picture without a letter, for everything that has no words on it. */
 const EMPTY = 0.002;
 /** Only a surface that looks so much to the front or to the back carries words. */
 const FACES = 0.3;
+
+/**
+ * The picture only says where paint is, not which colour it has, so that its edges stay clean:
+ * red is the red paint, green the dark one, blue the shadow.
+ */
+const RED = '#f00';
+const DARK = '#0f0';
+const SHADE = '#00f';
 
 export interface Line {
   readonly text: string;
@@ -27,6 +38,7 @@ export interface Line {
   readonly size: number;
   readonly weight: number;
   readonly family: string;
+  readonly isRed?: boolean;
 }
 
 export interface Size {
@@ -36,12 +48,12 @@ export interface Size {
 
 const paint = (colour: number): Node<'vec3'> => vec3(...new Color(colour).toArray());
 
-/** The picture only says where paint is, not which colour it has, so that its edges stay clean. */
 const letters = materialReference('map', 'texture') as unknown as Node<'vec4'>;
-/** On paper one writes with ink. */
+/** On paper one writes with ink, and ink is flat. */
 const isWood = showsWood.mul(100).min(1);
+const onWood = woodColour.mul(letters.b.mul(isWood).mul(SHADOW.dark).oneMinus());
 const darkPaint = mix(paint(INK), paint(GREEN_PAINT), isWood);
-const withLetters = mix(woodColour, darkPaint, letters.r);
+const withLetters = mix(mix(onWood, paint(RED_PAINT), letters.r), darkPaint, letters.g);
 
 /** Writes one line and makes it smaller if it is too long. */
 function writeLine(pen: CanvasRenderingContext2D, line: Line, y: number): void {
@@ -52,6 +64,11 @@ function writeLine(pen: CanvasRenderingContext2D, line: Line, y: number): void {
   pen.font = font(size);
   size *= Math.min(1, room / PRESSED / pen.measureText(line.text).width);
   pen.font = font(size);
+  pen.fillStyle = line.isRed ? RED : DARK;
+  pen.shadowColor = SHADE;
+  pen.shadowBlur = size * SHADOW.blur * 2;
+  pen.shadowOffsetX = size * SHADOW.away;
+  pen.shadowOffsetY = size * SHADOW.away;
   pen.fillText(line.text, width / 2, y * height, room);
 }
 
@@ -64,7 +81,7 @@ export function createLettered({ width, height }: Size, lines: readonly Line[]) 
   if (pen) {
     pen.fillStyle = '#000';
     pen.fillRect(0, 0, canvas.width, canvas.height);
-    pen.fillStyle = '#fff';
+    pen.globalCompositeOperation = 'lighter';
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     const all = lines.reduce((sum, { size }) => sum + size * LINE_HEIGHT, 0);
