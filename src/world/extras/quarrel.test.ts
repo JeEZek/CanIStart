@@ -11,7 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const at = (z: number): Walker => ({ ...STILL, z });
+const at = (z: number, rise = 0): Walker => ({ ...STILL, z, rise });
 
 /** Who talks after so many steps: the crab, the python, both or nobody. */
 function listen(extra: Extra, visitor: Walker, steps: number): string[] {
@@ -33,6 +33,14 @@ test('nobody quarrels while nobody is there', () => {
 test('they shout in turn when somebody comes, the crab begins', () => {
   const heard = listen(createQuarrel(), at(6), 300).filter((words) => !words.includes(' '));
   expect(heard.slice(0, 4)).toEqual(['', 'Rust!', 'Python!', 'Rust!']);
+});
+
+test('they fall silent when he stands between them, and both shout when he jumps', () => {
+  const quarrel = createQuarrel();
+  listen(quarrel, at(6), 200);
+  expect(listen(quarrel, at(1), 400).at(-1)).toBe('');
+  listen(quarrel, at(1, 5), 1);
+  expect(listen(quarrel, at(1), 200)).toEqual(['Rust! Python!', '']);
 });
 
 test('the python hides again when he leaves', () => {
