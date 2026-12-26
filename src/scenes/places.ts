@@ -1,6 +1,7 @@
 import type { Circle, Walker } from '../core/walk.ts';
 import { createAlarm } from '../things/alarm/index.ts';
 import { createCar } from '../things/car/index.ts';
+import type { Thing } from '../things/contract.ts';
 import { createFacade } from '../things/facade/index.ts';
 import { createHand } from '../things/hand/index.ts';
 import { createPizza } from '../things/pizza/index.ts';
@@ -21,14 +22,17 @@ export const PLACES = {
   stairs: { create: createStairs, x: -27, z: -14, radius: 6.5 },
   alarm: { create: createAlarm, x: -9, z: -26, radius: 6.5 },
   facade: { create: createFacade, x: 9, z: -32, radius: 6.5 },
-} satisfies Record<string, Place>;
+} satisfies Record<string, Place<Thing>>;
 
-const ALL: readonly Place[] = Object.values(PLACES);
+const ALL: readonly Place<Thing>[] = Object.values(PLACES);
+
+/** From above one sees all of them at once. */
+const SIGHT = { far: 18, perMeter: 4, shadows: 24 };
 
 /** The room that the broken things need. */
 export const ROOM: readonly Circle[] = ALL;
 
-interface Things extends Placed {
+interface Things extends Placed<Thing> {
   /** Which ones are repaired, in the order of the table. */
   readonly done: readonly boolean[];
   /** The nearest thing that is still broken, if there is one. */
@@ -45,7 +49,7 @@ interface Spot {
 
 /** Puts every broken thing in its place and knows what is still to do. */
 export function placeThings(): Things {
-  const placed = putDown(ALL);
+  const placed = putDown(ALL, SIGHT);
   const done = ALL.map(() => false);
   const findNearest = (visitor: Walker) => {
     let best = null;

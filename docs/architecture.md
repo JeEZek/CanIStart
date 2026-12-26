@@ -42,7 +42,8 @@ src/
     story.ts       the chapters, from the question to the 99 other worlds
     director.ts    what the camera shows in every chapter
     places.ts      where every thing stands, in the order of the trail
-    placing.ts     puts things down and hides what nobody can see
+    extras.ts      where the small jokes stand
+    placing.ts     puts things and jokes down and hides what nobody can see
     words.ts       what the panel says, with texts.ts
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
@@ -53,6 +54,7 @@ src/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
+    extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs and notes, small helpers for drawing

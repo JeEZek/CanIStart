@@ -1,0 +1,13 @@
+import type { Object3D } from 'three/webgpu';
+import type { Circle } from '../../core/walk.ts';
+
+/**
+ * A small joke that lives in the forest. Nobody has to repair it.
+ * Like a broken thing it stands in the middle of its own small world.
+ * It is never turned as a whole, so words that look along Z look at the camera.
+ */
+export interface Extra {
+  readonly view: Object3D;
+  /** What nobody can walk through. */
+  readonly obstacles: readonly Circle[];
+}

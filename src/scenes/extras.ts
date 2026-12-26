@@ -1,0 +1,16 @@
+import type { Circle } from '../core/walk.ts';
+import type { Extra } from '../world/extras/contract.ts';
+import { createNorths } from '../world/extras/norths.ts';
+import { type Place, type Placed, putDown } from './placing.ts';
+
+/** From above nobody recognizes a small joke between the trees. */
+const SIGHT = { far: 32, perMeter: 0, shadows: 18 };
+
+/** Between the broken things, so far from them that nobody takes a joke for something to repair. */
+const IN_THE_FOREST: readonly Place<Extra>[] = [{ create: createNorths, x: 7, z: 31, radius: 1.4 }];
+
+/** The room that the small jokes need. */
+export const EXTRAS_ROOM: readonly Circle[] = IN_THE_FOREST;
+
+/** Small jokes that nobody has to repair. Nobody has to find them all. */
+export const placeExtras = (): Placed<Extra> => putDown(IN_THE_FOREST, SIGHT);

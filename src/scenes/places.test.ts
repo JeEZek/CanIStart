@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
 import { HALF, HILL, HOUSES, heightAt, START } from '../world/map.ts';
 import { TRAIL_POINTS } from '../world/trail.ts';
+import { EXTRAS_ROOM } from './extras.ts';
 import { PLACES, ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
@@ -18,14 +19,18 @@ function expectRoom(all: readonly Circle[]): void {
   });
 }
 
-test('things and houses do not stand in each other', () => {
+test('things, jokes and houses do not stand in each other', () => {
   const houses = HOUSES.map(({ x, z }) => ({ x, z, radius: HOUSE_ROOM }));
-  expectRoom([...ROOM, ...houses, { ...HILL, radius: HILL_ROOM }]);
+  expectRoom([...ROOM, ...EXTRAS_ROOM, ...houses, { ...HILL, radius: HILL_ROOM }]);
 });
 
 test('only the salmon stands in the water', () => {
   for (const place of Object.values(PLACES))
     expect(heightAt(place.x, place.z) > 0).toBe(place !== PLACES.salmon);
+});
+
+test('the jokes stand on dry land', () => {
+  for (const { x, z } of EXTRAS_ROOM) expect(heightAt(x, z)).toBeGreaterThan(0.3);
 });
 
 test('it is nearly flat under every thing', () => {
@@ -61,8 +66,14 @@ test('the trail passes all things in the order of the table', () => {
 });
 
 test('everything lies ahead of the visitor and inside of the land', () => {
-  for (const { x, z } of ROOM) {
+  for (const { x, z } of [...ROOM, ...EXTRAS_ROOM]) {
     expect(z).toBeLessThan(START.z);
     expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(HALF - 3);
   }
+});
+
+test('nobody takes a joke for a part of the thing beside it', () => {
+  for (const joke of EXTRAS_ROOM)
+    for (const { x, z } of ROOM)
+      expect(Math.hypot(joke.x - x, joke.z - z), `${joke.x}, ${joke.z}`).toBeGreaterThan(10);
 });

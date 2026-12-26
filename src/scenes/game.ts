@@ -13,6 +13,7 @@ import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
+import { EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
@@ -31,11 +32,12 @@ const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
 /** The whole game: the question, the building, the forest, the end. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
-  const forest = plantForest(ROOM);
+  const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
   const things = placeThings();
+  const extras = placeExtras();
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
-    obstacles: [...forest.obstacles, ...things.obstacles],
+    obstacles: [...forest.obstacles, ...things.obstacles, ...extras.obstacles],
   };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
@@ -46,7 +48,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const scenery = createScenery(forest.trees);
   const host = createHost();
   const visitor = createVisitor();
-  for (const { view } of [daylight, scenery, things, host, visitor]) scene.add(view);
+  for (const { view } of [daylight, scenery, things, extras, host, visitor]) scene.add(view);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
@@ -155,6 +157,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       set.draw(share);
       scenery.grow(grown);
       things.grow(grown, eye);
+      extras.grow(grown, eye);
       things.draw(built === 1 ? share : 0);
       host.draw(story, now, share, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
