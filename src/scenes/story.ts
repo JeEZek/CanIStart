@@ -19,7 +19,7 @@ export type Chapter =
   | 'enjoys'
   /** The robot comes back, very happy. */
   | 'returns'
-  /** He shows 99 more worlds. */
+  /** He shows 99 more worlds and wants them checked too. */
   | 'boasts'
   /** Everything is told. The visitor may run around as long as he likes. */
   | 'is over';
@@ -38,7 +38,6 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   enjoys: { seconds: 5, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
   returns: { seconds: 3, next: 'boasts' },
-  boasts: { seconds: 7, next: 'is over' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
@@ -60,10 +59,13 @@ export const goAstray = (story: Story): Story =>
 export const sayNotYet = (story: Story): Story =>
   story.chapter === 'asks again' ? open('throws back') : story;
 
-/** How much of a chapter is over, from 0 to 1. A chapter without an end is always full. */
-export function partOf({ chapter, steps }: Story): number {
-  const timing = TIMING[chapter];
-  return timing ? Math.min(1, (steps * STEP_SECONDS) / timing.seconds) : 1;
+export const callKirill = (story: Story): Story =>
+  story.chapter === 'boasts' ? open('is over') : story;
+
+/** How much of a chapter is over, from 0 to 1. A chapter without an end is full after `seconds`. */
+export function partOf({ chapter, steps }: Story, seconds = 0): number {
+  const long = TIMING[chapter]?.seconds ?? seconds;
+  return long === 0 ? 1 : Math.min(1, (steps * STEP_SECONDS) / long);
 }
 
 /** One step of the story. */

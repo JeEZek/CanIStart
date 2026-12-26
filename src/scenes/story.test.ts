@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   beginning,
   builtPart,
+  callKirill,
   goAstray,
   isFree,
   type Story,
@@ -50,10 +51,11 @@ test('the robot comes back only when everything is checked, and first the last r
   expect(boasting.chapter).toBe('boasts');
 });
 
-test('after that everything is told, and he may run around', () => {
-  const over = wait(boasting, 10, 8);
+test('after the call everything is told, and he may run around', () => {
+  const over = callKirill(boasting);
   expect(isFree(over)).toBe(true);
   expect(wait(over, 60, 8).chapter).toBe('is over');
+  expect(callKirill(running)).toBe(running);
 });
 
 test('the robot comes after somebody who runs away, and brings him back to his work', () => {
@@ -68,7 +70,7 @@ test('the robot comes after somebody who runs away, and brings him back to his w
 });
 
 test('whoever runs away after the end does not hear the end again', () => {
-  const over = wait(boasting, 10, 8);
+  const over = callKirill(boasting);
   expect(wait(sayNotYet(goAstray(over)), 60, 8).chapter).toBe('is over');
   expect(goAstray(boasting)).toBe(boasting);
 });

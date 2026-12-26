@@ -20,6 +20,8 @@ import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
 
+/** So long it takes until all 99 others are there. */
+const BOASTS_SECONDS = 5;
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
@@ -56,7 +58,11 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
         story = tale.sayNotYet(story);
         thrownFrom = walker;
       },
-      showCv: cv.open,
+      callKirill: () => {
+        cv.open(() => {
+          story = tale.callKirill(story);
+        });
+      },
     },
     isReading,
   );
@@ -136,7 +142,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
       pointer.draw(share);
-      set.boast(story.chapter === 'boasts' ? tale.partOf(story) : 0);
+      set.boast(story.chapter === 'boasts' ? tale.partOf(story, BOASTS_SECONDS) : 0);
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },
