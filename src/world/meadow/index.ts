@@ -1,9 +1,11 @@
 import { uniform } from 'three/tsl';
 import { Group, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import type { Circle } from '../../core/walk.ts';
 import type { Wave } from '../wave.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { paintNoise } from './noise.ts';
+import { createShadeMap, shadeLand } from './shade.ts';
 import { lookFrom } from './sight.ts';
 import { createSoilMap, digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
@@ -21,10 +23,11 @@ interface Meadow {
   simplify(isPlain: boolean): void;
 }
 
-/** The land with its trail and everything that grows on it. */
-export function createMeadow(wave: Wave): Meadow {
+/** The land with its trail and everything that grows on it. `trees` throw their shadows on it. */
+export function createMeadow(wave: Wave, trees: readonly Circle[]): Meadow {
   const soil = digSoil();
   const soilMap = createSoilMap(soil);
+  const shade = createShadeMap(shadeLand(soil, trees));
   const noise = paintNoise();
   const time = uniform(0);
   const grass = createGrass(soilMap, wave, time);
@@ -36,7 +39,7 @@ export function createMeadow(wave: Wave): Meadow {
   let isSimple = false;
   return {
     view: new Group().add(
-      createGround({ soil: soilMap, noise }, wave),
+      createGround({ soil: soilMap, shade, noise }, wave),
       createWater(soilMap, noise, wave, time),
       grass.view,
       strewn.view,

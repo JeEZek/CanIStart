@@ -17,7 +17,7 @@ const EYES = 5;
 /** The camera looks ahead, so nobody sees the shadows behind it. */
 const AHEAD = 8;
 /** The sun stands low behind the left shoulder of the camera, so the shadows are long. */
-const SUN = { x: -25, y: 11.6, z: 12.6, far: 80 };
+export const SUN = { x: -25, y: 11.6, z: 12.6, far: 80 };
 const SUN_STRENGTH = 5.4;
 /** Also for what calculates the light of the sky itself. */
 export const SKY_STRENGTH = 0.85;

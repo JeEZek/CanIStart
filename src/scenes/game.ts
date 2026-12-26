@@ -50,7 +50,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
 
   const wave = createWave();
   const set = createStageSet(scene, assets.sky);
-  const meadow = createMeadow(wave);
+  const meadow = createMeadow(wave, forest.trees);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
   const host = createHost(assets.robot);
