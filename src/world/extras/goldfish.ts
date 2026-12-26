@@ -1,19 +1,30 @@
 import { type BufferGeometry, ExtrudeGeometry, Group, Mesh, Shape } from 'three/webgpu';
+import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { buildBlocks } from '../../shared/blocks.ts';
 import { createPlate } from '../../shared/board.ts';
 import { createBubble } from '../../shared/bubble.ts';
-import { INK, ORANGE, WATER } from '../../shared/colours.ts';
 import { leaveEmpty } from '../../shared/letters.ts';
+import type { Models } from '../../shared/model.ts';
 import { carve, glue, NO_WOOD, POLISHED } from '../../shared/wood.ts';
+import { shortTurn } from './alive.ts';
+import { glaze } from './bowl.ts';
 import type { Extra } from './contract.ts';
 import { GOLDFISH, GOLDFISH_PLATE } from './texts.ts';
 
 const HEARS = 4;
-const SWIMS_AT = 1.45;
 const OAK = 0xb47c48;
 const BRASS = 0xd09a34;
 const CHAMFER = 0.014;
+
+/** She swims in circles, so far from the middle and so fast. */
+const CIRCLE = { radius: 0.09, pace: 0.9 };
+/** For a guest she comes to the glass and looks at him with one eye. */
+const GREETS = { near: 0.07, aside: 0.6 };
+const FLOATS = { high: 0.03, leans: 0.08, pace: 2.1 };
+const TAIL = { angle: 0.35, pace: 7, hasty: 13 };
+const FINS = { open: 0.15, angle: 0.4, pace: 5 };
+const MOUTH = { opens: 0.4, pace: 9 };
+const WEED = { bends: 0.12, pace: 1.1 };
 
 /** A board that lies flat, its middle is in the middle of its lower side. The fibres run along its width. */
 function saw(width: number, high: number, deep: number, y: number): BufferGeometry {
@@ -71,37 +82,50 @@ function buildStand(): Mesh {
 }
 
 /** A goldfish in a glass. You are best friends, but she gets to know you again every time you come. */
-export function createGoldfish(): Extra {
-  const view = new Group();
-  const fish = buildBlocks([
-    { size: [0.42, 0.26, 0.16], at: [0, -0.13, 0], colour: ORANGE },
-    { size: [0.2, 0.2, 0.08], at: [-0.28, -0.1, 0], colour: ORANGE, turn: [0, 0, Math.PI / 4] },
-    { size: [0.06, 0.06, 0.18], at: [0.12, -0.01, 0], colour: INK },
+export function createGoldfish({ goldfish: model }: Models): Extra {
+  const { fish, tail, mouth, finL, finR, weed0, weed1, weed2 } = model.parts([
+    ...(['fish', 'tail', 'mouth', 'finL', 'finR'] as const),
+    ...(['weed0', 'weed1', 'weed2'] as const),
   ]);
+  const weeds = [weed0, weed1, weed2];
+  glaze(model.view);
+  const middle = fish.position.y;
   const bubble = createBubble(GOLDFISH);
   bubble.view.position.set(0, 2, 0);
-  view.add(
-    buildStand(),
-    fish,
-    bubble.view,
-    buildBlocks([
-      // The glass is open at the front, so that everybody sees the fish.
-      { size: [1, 0.8, 0.06], at: [0, 1.02, -0.32], colour: WATER },
-      { size: [1, 0.12, 0.6], at: [0, 1.02, 0], colour: WATER },
-    ]),
-  );
   let steps = 0;
+  /** How far she has swum in her circle, and how much she cares about a guest, from 0 to 1. */
+  let way = 0;
+  let cares = 0;
   return {
-    view,
+    view: new Group().add(buildStand(), model.view, bubble.view),
     obstacles: [{ x: 0, z: 0, radius: 0.75 }],
-    step({ x, z }) {
+    step(visitor) {
       steps++;
-      bubble.step(Math.hypot(x, z) < HEARS);
+      const isNear = Math.hypot(visitor.x, visitor.z) < HEARS;
+      cares = closer(cares, Number(isNear));
+      way += STEP_SECONDS * CIRCLE.pace * (1 - cares);
+      const guest = Math.atan2(visitor.x, visitor.z);
+      const goal = isNear ? guest + GREETS.aside : way + Math.PI / 2;
+      fish.rotation.y += closer(0, shortTurn(goal - fish.rotation.y));
+      const [to, far] = isNear ? [guest, GREETS.near] : [way, CIRCLE.radius];
+      fish.position.x = closer(fish.position.x, Math.sin(to) * far);
+      fish.position.z = closer(fish.position.z, Math.cos(to) * far);
+      bubble.step(isNear);
     },
     draw(share) {
       const now = (steps + share) * STEP_SECONDS;
-      fish.position.set(Math.sin(now * 1.3) * 0.2, SWIMS_AT + Math.sin(now * 2.1) * 0.05, 0);
-      fish.rotation.y = Math.cos(now * 1.3) > 0 ? 0 : Math.PI;
+      fish.position.y = middle + Math.sin(now * FLOATS.pace) * FLOATS.high;
+      fish.rotation.z = Math.sin(now * FLOATS.pace * 0.6) * FLOATS.leans;
+      tail.rotation.y =
+        Math.sin(now * TAIL.pace) * TAIL.angle * (1 - cares) +
+        Math.sin(now * TAIL.hasty) * TAIL.angle * cares;
+      const flap = FINS.open + Math.sin(now * FINS.pace) * FINS.angle;
+      finL.rotation.y = -flap;
+      finR.rotation.y = flap;
+      mouth.scale.setScalar(1 + Math.max(0, Math.sin(now * MOUTH.pace)) * MOUTH.opens * cares);
+      weeds.forEach((weed, i) => {
+        weed.rotation.z = Math.sin(now * WEED.pace + i * 2) * WEED.bends;
+      });
       bubble.draw();
     },
   };
