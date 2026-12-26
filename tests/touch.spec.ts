@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { changed, look, open, pass } from './page.ts';
 
-test.use({ hasTouch: true });
+// Without wind nothing but the visitor moves, so one sees that it is the finger that moves him.
+test.use({ hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
 
 test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
   await open(page);
