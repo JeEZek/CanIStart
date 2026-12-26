@@ -27,7 +27,7 @@ export interface Car {
   readonly move: Move | null;
 }
 
-export const ROUND = 3;
+export const ROUND = 6;
 export const WHEEL = 0.42;
 export const ROAD = 10;
 /** The middle of the car stays inside of this, so that the whole car stays on the road. */
@@ -40,7 +40,9 @@ const QUARTER = (WHEEL * Math.PI) / 2;
 const HOP = { far: 2.6, seconds: 0.6, high: 1.6 };
 /** At the end of the road it turns over in the air and lands behind him. */
 const FLIP = { behind: END + 1.3, seconds: 0.9, high: 2.6 };
-const SHOVE = { far: 1.5, seconds: 0.38, high: 0.5 };
+/** With every grind the wheels are rounder: it goes further and clatters less. */
+const SHOVE = { far: 1.5, farther: 0.12, seconds: 0.38, high: 0.5, lower: 0.06 };
+const ROLL = { far: 3.4, seconds: 0.8 };
 
 export const start: Car = { x: 0, rolled: 0, grinds: 0, move: null };
 
@@ -65,7 +67,12 @@ function push(car: Car, { x, z }: Walker): Car {
     const to = clamp(x - ahead * FLIP.behind, LIMIT);
     return go(car, 'leap', to, FLIP.seconds, FLIP.high, -ahead);
   }
-  return go(car, 'shove', clamp(car.x + ahead * SHOVE.far, LIMIT), SHOVE.seconds, SHOVE.high);
+  if (isRepaired(car)) {
+    return go(car, 'shove', clamp(car.x + ahead * ROLL.far, LIMIT), ROLL.seconds, 0);
+  }
+  const far = SHOVE.far + car.grinds * SHOVE.farther;
+  const high = SHOVE.high - car.grinds * SHOVE.lower;
+  return go(car, 'shove', clamp(car.x + ahead * far, LIMIT), SHOVE.seconds, high);
 }
 
 function land(car: Car, move: Move): Car {
