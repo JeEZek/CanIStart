@@ -5,6 +5,7 @@ const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
 let page: EventTarget;
 let canvas: HTMLElement;
+let isPaused: boolean;
 let ask: () => Wish;
 
 beforeEach(() => {
@@ -12,7 +13,8 @@ beforeEach(() => {
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   const size = { clientWidth: 800, clientHeight: 600, setPointerCapture: () => {} };
   canvas = Object.assign(new EventTarget() as HTMLElement, size);
-  ask = listen(canvas);
+  isPaused = false;
+  ask = listen(canvas, () => isPaused);
 });
 
 const key = (type: string, code: string, more = {}) =>
@@ -81,10 +83,19 @@ test('the mouse: only the left button counts, and only while it is held', () => 
   expect(ask()).toEqual(NOTHING);
 });
 
-test('he stops when the window loses the focus', () => {
-  key('keydown', 'KeyD');
-  touch('pointerdown', 1, 100, 100);
-  touch('pointermove', 1, 200, 100);
+test('he stops when the window loses the focus or something lies over the game', () => {
+  const run = () => {
+    key('keydown', 'KeyD');
+    touch('pointerdown', 1, 100, 100);
+    touch('pointermove', 1, 200, 100);
+  };
+  run();
   page.dispatchEvent(new Event('blur'));
+  expect(ask()).toEqual(NOTHING);
+  run();
+  key('keydown', 'Space');
+  isPaused = true;
+  expect(ask()).toEqual(NOTHING);
+  isPaused = false;
   expect(ask()).toEqual(NOTHING);
 });

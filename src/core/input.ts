@@ -47,8 +47,9 @@ function shorten(right: number, ahead: number): { right: number; ahead: number }
 
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
+ * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
  */
-export function listen(canvas: HTMLElement): () => Wish {
+export function listen(canvas: HTMLElement, isPaused: () => boolean): () => Wish {
   const held = new Set<string>();
   const presses = new Map<number, Point & { readonly at: number }>();
   let drag: Drag | null = null;
@@ -96,6 +97,7 @@ export function listen(canvas: HTMLElement): () => Wish {
   });
 
   return () => {
+    if (isPaused()) letGo();
     let right = 0;
     let ahead = 0;
     for (const code of held) {
