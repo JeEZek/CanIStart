@@ -7,19 +7,21 @@ export const TURF = 2;
 /** Farther away nobody sees single blades. */
 export const SIGHT = 26;
 /** So many blades has a piece of turf near the camera. */
-export const BLADES = 1500;
+export const BLADES = 1200;
 /** Up to here all of them grow. Farther away there are fewer, and each of them is wider. */
-export const FULL = 11;
+export const FULL = 9;
+/** How quickly the blades get fewer. */
+export const THINS = 2.5;
 /** From the middle of a piece to its corner. */
 const CORNER = TURF * Math.SQRT1_2;
 /** A piece at the border of the picture still counts, blades are high and lean. */
 const BORDER = 1;
 
 /** Which part of the blades still grows so far from the camera. The graphics card calculates the same. */
-export const keepsAt = (away: number): number => Math.min(1, (FULL / away) ** 2);
+export const keepsAt = (away: number): number => Math.min(1, (FULL / away) ** THINS);
 
 /** Pieces from this distance on need no more blades than this part. */
-export const LEVELS = [0, 13, 16, 20].map((from) => ({
+export const LEVELS = [0, 12, 14, 17, 21].map((from) => ({
   from,
   part: from === 0 ? 1 : keepsAt(from - CORNER),
 }));

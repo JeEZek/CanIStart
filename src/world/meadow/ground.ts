@@ -26,7 +26,7 @@ const EARTH = 0x6d5a30;
 const TIPS = 0x7a9420;
 const PEAK = { from: 6.4, to: 4.6 };
 /** Between thick blades hardly any light comes down. Where they end, the ground must look like grass itself. */
-const SHADE = { near: 0.3, from: 13, to: 27 };
+const SHADE = { near: 0.36, from: 13, to: 27 };
 /** The real shadows of the trees end somewhere behind the visitor. There the painted ones take over. */
 const PAINTED = { from: 20, to: 27 };
 
