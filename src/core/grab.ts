@@ -1,5 +1,6 @@
 import type { Wish } from './input.ts';
-import type { Walker } from './walk.ts';
+import { STEP_SECONDS } from './steps.ts';
+import { RUN_SPEED, type Walker } from './walk.ts';
 
 export interface Point {
   readonly x: number;
@@ -23,9 +24,13 @@ export interface Grasp {
   /** The orange part that he looks at or holds. */
   readonly goal: Point | null;
   readonly isHolding: boolean;
+  /** How far he has stretched it, from 0 to 1. */
+  readonly stretch: number;
+  /** How far his feet have run, also on the spot. */
+  readonly slipped: number;
 }
 
-export const EMPTY_HANDS: Grasp = { goal: null, isHolding: false };
+export const EMPTY_HANDS: Grasp = { goal: null, isHolding: false, stretch: 0, slipped: 0 };
 
 /** So much farther than its free end he can still take it. */
 const REACH = 0.9;
@@ -94,8 +99,9 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
     const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
     return { grasp: { ...EMPTY_HANDS, goal: at }, walker: looks, wish };
   }
+  const slipped = grasp.slipped + Math.hypot(wish.right, wish.ahead) * RUN_SPEED * STEP_SECONDS;
   return {
-    grasp: { goal: handsOf(walker, stretch), isHolding: true },
+    grasp: { goal: handsOf(walker, stretch), isHolding: true, stretch, slipped },
     walker: turnTo(walker, root.x, root.z),
     wish: strain(wish, stretch, awayX, awayZ),
   };
