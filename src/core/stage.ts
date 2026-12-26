@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { viewAngle } from './angle.ts';
 import { canUseLens, createLens } from './lens.ts';
+import { Pace } from './pace.ts';
 import { maxPixels, pixelRatio } from './pixels.ts';
 import { StepCounter } from './steps.ts';
 
@@ -41,34 +42,40 @@ export function start(stage: Stage, play: Play): void {
   const { scene, camera, renderer } = stage;
   const fit = createFit(stage);
   const counter = new StepCounter();
-  const drawScene = canUseLens(renderer)
-    ? createLens(renderer, scene, camera)
-    : () => renderer.render(scene, camera);
+  const pace = new Pace();
+  const drawPlainly = () => renderer.render(scene, camera);
+  const drawThroughLens = canUseLens(renderer) ? createLens(renderer, scene, camera) : drawPlainly;
   let before = performance.now();
   renderer.setAnimationLoop((now: number) => {
-    fit();
+    const { hasLens, pixels } = pace.take(now - before);
+    fit(pixels);
     for (let left = counter.take((now - before) / 1000); left > 0; left--) play.step();
     before = now;
     play.draw(counter.share);
-    drawScene();
+    if (hasLens) drawThroughLens();
+    else drawPlainly();
   });
 }
 
-/** Follows the size of the canvas. Runs right before drawing, so a resized picture is never empty. */
-function createFit({ camera, renderer }: Stage): () => void {
+/**
+ * Follows the size of the canvas, and draws only a part of the pixels if that is too slow.
+ * Runs right before drawing, so a resized picture is never empty.
+ */
+function createFit({ camera, renderer }: Stage): (part: number) => void {
   const canvas = renderer.domElement;
   const max = maxPixels(matchMedia('(pointer: coarse)').matches);
   let width = 0;
   let height = 0;
-  let density = 0;
-  return () => {
+  let sharpness = 0;
+  return (part) => {
+    const wanted = devicePixelRatio * Math.sqrt(part);
     const { clientWidth, clientHeight } = canvas;
-    if (clientWidth === width && clientHeight === height && devicePixelRatio === density) return;
+    if (clientWidth === width && clientHeight === height && wanted === sharpness) return;
     width = clientWidth;
     height = clientHeight;
-    density = devicePixelRatio;
+    sharpness = wanted;
     if (width === 0 || height === 0) return;
-    const ratio = pixelRatio(width, height, density, max);
+    const ratio = pixelRatio(width, height, devicePixelRatio, max) * Math.sqrt(part);
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     camera.aspect = width / height;
     camera.fov = viewAngle(camera.aspect);
