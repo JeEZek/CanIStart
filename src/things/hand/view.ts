@@ -12,7 +12,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
-/** A finger leaves the hand straight for this part of its length, and for more of it when it bows. */
+/** A finger leaves the hand straight for this part of its length, and for more of it when it is pulled down. */
 const STRAIGHT = { least: 0.33, more: 0.2 };
 /** Thinner than this it would look like a thread. */
 const THINNEST = 0.42;

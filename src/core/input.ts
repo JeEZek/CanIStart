@@ -3,6 +3,8 @@ export interface Wish {
   readonly right: number;
   readonly ahead: number;
   readonly jump: boolean;
+  /** He wants to hold what is orange, if it is near. */
+  readonly grabs?: boolean;
 }
 
 interface Point {
@@ -47,6 +49,7 @@ export function shorten(right: number, ahead: number): { right: number; ahead: n
 
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
+ * As long as space is held he wants to grab what is near.
  * He runs towards the mouse, so say `aside` when he is not in the middle of the picture: 1 is its right edge, -1 its left one.
  * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
  */
@@ -116,6 +119,6 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: nu
     }
     const wish = { ...shorten(right, ahead), jump };
     jump = false;
-    return wish;
+    return held.has('Space') ? { ...wish, grabs: true } : wish;
   };
 }

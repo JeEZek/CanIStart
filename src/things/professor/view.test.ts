@@ -19,14 +19,14 @@ const front: Walker = { ...STILL, x: 0.2, z: 0.85, speedZ: -5 };
 
 function wait(thing: Thing, steps: number): void {
   for (let i = 0; i < steps; i++) {
-    thing.step(far);
+    thing.step(far, false);
     thing.draw(0);
   }
 }
 
 /** Runs into him once and waits until nothing swings any more. */
 function bump(thing: Thing): void {
-  thing.step(front);
+  thing.step(front, false);
   wait(thing, 180);
 }
 

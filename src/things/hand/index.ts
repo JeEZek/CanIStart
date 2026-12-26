@@ -2,7 +2,7 @@ import type { Thing } from '../contract.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { createHandView } from './view.ts';
 
-/** A hand with eight fingers. The visitor jumps and knocks three of them off. */
+/** A hand with eight fingers. The visitor takes the three that do not belong there and pulls them off. */
 export function createHand(): Thing {
   const { view, draw } = createHandView();
   let hand = start;
@@ -16,9 +16,9 @@ export function createHand(): Thing {
     get grip() {
       return gripOf(hand);
     },
-    step(visitor) {
+    step(visitor, isHeld) {
       before = hand;
-      hand = step(hand, visitor);
+      hand = step(hand, visitor, isHeld);
     },
     finish() {
       hand = finish(hand);

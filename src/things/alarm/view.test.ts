@@ -19,7 +19,7 @@ const far = { ...STILL, x: 8, z: 8 };
 
 function pass(alarm: Thing, seconds: number): void {
   for (let i = 0; i < seconds / STEP_SECONDS; i++) {
-    alarm.step(far);
+    alarm.step(far, false);
     alarm.draw(0);
   }
 }
