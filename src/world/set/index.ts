@@ -6,11 +6,12 @@ import { HALF, isInside, WALL_THICK } from '../map.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
+import { createLadder } from './ladder.ts';
 import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
 
-/** From so far away nobody can read a sign. */
+/** From so far away nobody can read a sign or see the ladder. */
 const TINY = 34;
 
 interface StageSet {
@@ -27,10 +28,10 @@ export function createStageSet(scene: Scene): StageSet {
   const floor = createFloor();
   const sky = createSky();
   const wood = createWood();
-  const signs = createSigns();
+  const small = [...createSigns(), createLadder()];
   scene.add(createLand(), floor.view, sky.back, sky.sides);
   scene.add(wood.back, wood.sides);
-  scene.add(...signs);
+  scene.add(...small);
 
   const touched = new Vector3();
   let calm = Number.POSITIVE_INFINITY;
@@ -58,7 +59,7 @@ export function createStageSet(scene: Scene): StageSet {
     draw(share, { position }) {
       sky.tremble(touched, Math.min(60, calm + share * STEP_SECONDS));
       floor.show(position.z);
-      for (const sign of signs) sign.visible = sign.position.distanceTo(position) < TINY;
+      for (const one of small) one.visible = one.position.distanceTo(position) < TINY;
       air.show(position.length());
       // Inside nobody may know that there is wood behind the sky.
       wood.sides.visible = isOutside;

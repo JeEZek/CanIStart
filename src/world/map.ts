@@ -47,6 +47,8 @@ export const POSTS = [-48, -32, -16, 0, 16, 32, 48];
 export const PROP_OUT = 4;
 
 export const SIGN_EDGE: Point = { x: 5.4, z: 45.6 };
+/** Here somebody still paints the sky on the left wall. */
+export const LADDER: Point = { x: -46.7, z: 1 };
 export const SIGN_SKY: Point = { x: 4.2, z: -46.9 };
 
 /** His nose touches the sky before his middle does. */
@@ -101,9 +103,10 @@ export function heightAt(x: number, z: number): number {
 const EDGE = 1.6;
 export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;
 
-/** Here no tree may stand: around the sign at the front and before the painted sun at the end of the trail. */
+/** Here no tree may stand: around the sign at the front, at the ladder, and before the painted sun at the end of the trail. */
 export const CLEARINGS: readonly Circle[] = [
   { ...SIGN_EDGE, radius: 5 },
+  { ...LADDER, radius: 2.2 },
   { x: 8, z: -45, radius: 6 },
 ];
 
@@ -125,5 +128,6 @@ const props = POSTS.flatMap((along) =>
 /** What stands in the way at the borders of the world. */
 export const AT_THE_BORDERS: readonly Circle[] = [
   ...[SIGN_EDGE, SIGN_SKY].flatMap(aroundPosts),
+  { ...LADDER, radius: 0.75 },
   ...props,
 ];
