@@ -1,14 +1,18 @@
 import { dice } from '../dice.ts';
-import { DEEP, HIGH, type Part, WIDE } from './plan.ts';
+import { DEEP, HIGH, type Part, WIDE, WOOD } from './plan.ts';
 
 const EIGHTH = Math.PI / 4;
 const X = WIDE / 2;
 const ROOF = { rows: 5, boards: 7, thick: 0.05, eaves: 0.3, front: 0.2 };
+const SLOPE = X * Math.SQRT2 + ROOF.eaves;
+/** The light boards along the front and the back edge, and the round piece on top. */
+const VERGE = { thick: 0.05, high: 0.12 };
+const RIDGE = 0.13;
 
 /** Rows of short boards like the scales of a fish. Every board has its own brightness. */
-export function roof(): Part[] {
+function scales(): Part[] {
   const roll = dice(13);
-  const slope = X * Math.SQRT2 + ROOF.eaves;
+  const slope = SLOPE;
   const long = slope / ROOF.rows;
   const wide = (DEEP + ROOF.front * 2) / ROOF.boards;
   return [-1, 1].flatMap((side) =>
@@ -30,3 +34,31 @@ export function roof(): Part[] {
     }),
   );
 }
+
+/** Light wood closes the roof at its edges and on its top. */
+function edges(): Part[] {
+  const z = DEEP / 2 + ROOF.front;
+  const middle = (SLOPE / 2) * Math.SQRT1_2;
+  const verges = [-1, 1].flatMap((side) =>
+    [-z, z].map(
+      (at): Part => ({
+        size: [SLOPE, VERGE.high, VERGE.thick],
+        at: [side * middle, HIGH + X - middle - VERGE.high / 2 - 0.02, at],
+        turn: [0, 0, -side * EIGHTH],
+        colour: WOOD,
+      }),
+    ),
+  );
+  // Two beams, one of them on its corner, look like a round one.
+  const ridge = [0, EIGHTH].map(
+    (turn): Part => ({
+      size: [RIDGE, RIDGE, z * 2 + 0.12],
+      at: [0, HIGH + X, 0],
+      turn: [0, 0, turn],
+      colour: WOOD,
+    }),
+  );
+  return [...verges, ...ridge];
+}
+
+export const roof = (): Part[] => [...scales(), ...edges()];
