@@ -1,6 +1,10 @@
-import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace } from 'three/webgpu';
+import { abs, floor, fract, fwidth, hash, sin, smoothstep, vec2 } from 'three/tsl';
+import { CanvasTexture, Color, type Node, RepeatWrapping, SRGBColorSpace } from 'three/webgpu';
 import { WHITE } from '../../shared/colours.ts';
+import { HALF } from '../map.ts';
 import { BLUE_SKY, FAR_MOUNTAINS, NEAR_MOUNTAINS, PALE_SKY } from './colours.ts';
+
+type Value = Node<'float'>;
 
 const PIXELS = 32;
 
@@ -46,6 +50,11 @@ const MOUNTAINS: readonly Mountains[] = [
   { colour: FAR_MOUNTAINS, low: 3.4, high: 2.4, waves: [5, 13, 31] },
   { colour: NEAR_MOUNTAINS, low: 2.1, high: 1.7, waves: [7, 11, 23] },
 ];
+
+/** Here the painter has stopped. The grass before it is 0.7 high. */
+const HEM = { y: 1.3, wave: 0.13 };
+/** Paint that has run down: one drip on every piece of this width, most of them short. */
+const DRIP = { every: 0.62, wide: 0.05, long: 0.7 };
 
 const css = (colour: number) => new Color(colour).getStyle();
 /** A zigzag between 0 and 1 with points at the top. */
@@ -110,4 +119,24 @@ export function paintCloth(wide: number, bottom: number, top: number): CanvasTex
   cloth.wrapS = RepeatWrapping;
   cloth.anisotropy = 8;
   return cloth;
+}
+
+/** 1 up to this distance, then 0, with a soft edge of one pixel. */
+export const within = (distance: Value, reach: Value | number) =>
+  smoothstep(fwidth(distance).negate(), fwidth(distance), distance.sub(reach)).oneMinus();
+
+/** Is there paint? Not on the last strip above the grass, only some drips reach into it. */
+export function paintedAt(along: Value, y: Value): Value {
+  const piece = floor(along.div(DRIP.every)).add(HALF * 2);
+  const middle = hash(piece).mul(0.5).add(0.25);
+  const long = hash(piece.add(500)).pow(2).mul(DRIP.long);
+  const aside = abs(fract(along.div(DRIP.every)).sub(middle)).mul(DRIP.every);
+  const hem = sin(along.mul(0.9))
+    .add(sin(along.mul(2.3)))
+    .mul(HEM.wave / 2)
+    .add(HEM.y);
+  // The end of a drip is round.
+  const below = hem.sub(long).sub(y).max(0);
+  const drip = within(vec2(aside, below).length(), DRIP.wide);
+  return within(hem.sub(y), 0).max(drip);
 }

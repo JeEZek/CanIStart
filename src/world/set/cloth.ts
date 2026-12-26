@@ -1,39 +1,88 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  abs,
+  cameraPosition,
+  exp,
   float,
+  fract,
   mix,
   normalLocal,
   positionLocal,
   sign,
+  sin,
   smoothstep,
   step,
   texture,
+  uniform,
   vec2,
 } from 'three/tsl';
-import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry } from 'three/webgpu';
+import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
-import { colourNode, PAINTED_GLOW, PAINTED_SUN } from './colours.ts';
-import { CLEAR, paintCloth, SKYLINE } from './painting.ts';
+import { colourNode, PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
+import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;
 
 /** The painted sun hangs low on the back wall. */
 const SUN = { x: 10.1, y: 3.4, radius: 1.25, glow: 1.7 };
 const HIGH = WALL_TOP - FLOOR;
+const TREMBLE = { deep: 0.3, far: 0.012, shade: 0.16, near: 0.55, calms: 2.4, waves: 3, quick: 15 };
 /**
  * One always looks along a side wall, and that presses everything together. So the picture is wider there,
  * and its mountains sink down to low hills. Clouds would be thin spikes there, so the sky is clear.
  * At the corner it still fits to the back wall.
  */
 const SIDE = { wider: 3, lower: 1.7, sinksIn: 12, hillsTo: 3, skyFrom: 13 };
+/**
+ * From far away it must be a real sky, and only from near it is cloth. Up to `from` one sees everything,
+ * beyond `to` nothing of it, measured from the camera, which stands 10 behind him.
+ */
+const FOLDS = { below: 0.15, above: 0.04, from: 10, to: 38 };
+const RAW = { from: 15, to: 27 };
+/** The sheets are sewn together by hand: big slanting stitches, and the cloth is darker beside them. */
+const SEAM = {
+  every: 16,
+  line: 0.02,
+  stitch: 0.13,
+  slant: 0.9,
+  thick: 0.03,
+  apart: 0.27,
+  wide: 0.45,
+  from: 12,
+  to: 28,
+};
 
-const sheet = () => new PlaneGeometry(HALF * 2, HIGH).translate(0, FLOOR + HIGH / 2, -HALF);
+const sheet = () => new PlaneGeometry(HALF * 2, HIGH, 96, 22).translate(0, FLOOR + HIGH / 2, -HALF);
 
-/** The picture on the back wall and on the sides. */
-function pictureAt(along: Value, y: Value, isBack: Value) {
+/** 1 near the camera and 0 far away from it. */
+const nearby = ({ from, to }: { readonly from: number; readonly to: number }) =>
+  smoothstep(from, to, positionLocal.distance(cameraPosition)).oneMinus();
+/** How far it is to the nearest line, when there is one on every `piece`. Below 0 on one side of it. */
+const toLine = (at: Value, piece: number) => fract(at.div(piece).add(0.5)).sub(0.5).mul(piece);
+
+/** Light and dark stripes from top to bottom, around 0. A seam pulls the cloth in. */
+function foldsAt(along: Value): Value {
+  const wide = sin(along.mul(1.15).add(sin(along.mul(0.31)).mul(2.4)));
+  const small = sin(along.mul(2.9).add(sin(along.mul(0.73)).mul(1.9)));
+  const pulled = exp(abs(toLine(along, SEAM.every)).div(-SEAM.wide));
+  return wide.mul(0.65).add(small.mul(0.35)).sub(pulled);
+}
+
+/** The thin line between two sheets and the stitches over it. */
+function seamAt(along: Value, y: Value): Value {
+  // Which side of the seam it is decides whether a stitch lies higher or lower here.
+  const beside = toLine(along, SEAM.every);
+  const aside = abs(beside);
+  const row = abs(toLine(y.add(beside.mul(SEAM.slant)), SEAM.apart));
+  const stitch = within(aside, SEAM.stitch).mul(within(row, SEAM.thick));
+  return within(aside, SEAM.line).max(stitch);
+}
+
+/** The picture on the back wall and on the sides. `wave` moves it a little. */
+function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
   const picture = paintCloth(HALF * 2, FLOOR, WALL_TOP);
   const paintAt = (at: Value, high: Value) =>
-    texture(picture, vec2(at, high.sub(FLOOR).div(HIGH))).rgb;
+    texture(picture, vec2(at, high.sub(FLOOR).div(HIGH)).add(wave.mul(TREMBLE.far))).rgb;
 
   const fromCorner = positionLocal.z.add(HALF);
   const side = sign(positionLocal.x)
@@ -48,33 +97,57 @@ function pictureAt(along: Value, y: Value, isBack: Value) {
   return mix(sides, paintAt(along.div(HALF * 2).add(0.5), y), isBack);
 }
 
-/** The painted cloth on the graphics card. */
-function createCloth(): MeshBasicNodeMaterial {
+/** Everything about the cloth that changes, on the graphics card. */
+function createCloth() {
+  const touched = uniform(new Vector3());
+  const seconds = uniform(60);
   const { x, y, z } = positionLocal;
   const isBack = step(0.5, normalLocal.z);
   const along = mix(z, x, isBack);
 
-  const sky = pictureAt(along, y, isBack);
-  const fromSun = vec2(x.sub(SUN.x), y.sub(SUN.y)).length();
+  const near = positionLocal.distance(touched);
+  const calmer = exp(near.mul(-TREMBLE.near)).mul(exp(seconds.mul(-TREMBLE.calms)));
+  const wave = sin(near.mul(TREMBLE.waves).sub(seconds.mul(TREMBLE.quick))).mul(calmer);
+
+  const sky = pictureAt(along, y, isBack, wave);
+  const fromSun = vec2(x.sub(SUN.x), y.sub(SUN.y)).length().add(wave);
   const disc = (radius: number) =>
     smoothstep(radius - 0.03, radius + 0.03, fromSun)
       .oneMinus()
       .mul(isBack);
   const glowing = mix(sky, colourNode(PAINTED_GLOW), disc(SUN.glow).mul(0.8));
+  const picture = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
+
+  const strength = mix(FOLDS.below, FOLDS.above, smoothstep(0, WALL_TOP, y));
+  const folds = foldsAt(along).mul(strength).mul(nearby(FOLDS));
+  const raw = paintedAt(along, y).oneMinus().mul(nearby(RAW));
+  const cloth = mix(picture, colourNode(RAW_CLOTH), raw);
+  const sewn = mix(cloth, colourNode(THREAD), seamAt(along, y).mul(nearby(SEAM)));
+
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
-  return material;
+  material.positionNode = positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep));
+  material.colorNode = sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds));
+  return { material, touched, seconds };
 }
 
 interface Cloth {
   readonly back: Mesh;
   readonly sides: Mesh;
+  /** So many seconds ago somebody ran into it at this place. */
+  tremble(at: Vector3, seconds: number): void;
 }
 
 /** The painted sky on three sides, seen from inside. */
 export function createSky(): Cloth {
-  const material = createCloth();
+  const { material, touched, seconds } = createCloth();
   const quarter = Math.PI / 2;
   const sides = mergeGeometries([sheet().rotateY(quarter), sheet().rotateY(-quarter)]);
-  return { back: new Mesh(sheet(), material), sides: new Mesh(sides, material) };
+  return {
+    back: new Mesh(sheet(), material),
+    sides: new Mesh(sides, material),
+    tremble(at, since) {
+      touched.value.copy(at);
+      seconds.value = since;
+    },
+  };
 }

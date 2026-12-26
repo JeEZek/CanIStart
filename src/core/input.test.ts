@@ -6,7 +6,7 @@ const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 let page: EventTarget;
 let canvas: HTMLElement;
 let isPaused: boolean;
-let ask: () => Wish;
+let ask: (aside?: number) => Wish;
 
 beforeEach(() => {
   page = new EventTarget();
@@ -14,7 +14,8 @@ beforeEach(() => {
   const size = { clientWidth: 800, clientHeight: 600, setPointerCapture: () => {} };
   canvas = Object.assign(new EventTarget() as HTMLElement, size);
   isPaused = false;
-  ask = listen(canvas, () => isPaused);
+  const askWish = listen(canvas, () => isPaused);
+  ask = (aside = 0) => askWish(aside);
 });
 
 const key = (type: string, code: string, more = {}) =>
@@ -81,6 +82,13 @@ test('the mouse: only the left button counts, and only while it is held', () => 
   expect(ask()).toEqual({ ...NOTHING, right: 1 });
   touch('pointermove', 1, 100, 300, { ...mouse, buttons: 0 });
   expect(ask()).toEqual(NOTHING);
+});
+
+test('he runs towards the mouse, also when he is not in the middle of the picture', () => {
+  touch('pointerdown', 1, 300, 300, { pointerType: 'mouse' });
+  expect(ask(0).right).toBeLessThan(0);
+  expect(ask(-0.5).right).toBeGreaterThan(0);
+  expect(ask(-0.25).right).toBeCloseTo(0);
 });
 
 test('he stops when the window loses the focus or something lies over the game', () => {

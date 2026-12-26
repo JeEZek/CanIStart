@@ -39,6 +39,7 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
+    director.ts    what the camera shows
   world/           forest, trail, houses, light, camera, visitor
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky

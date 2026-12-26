@@ -2,7 +2,7 @@ import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Walker } from '../core/walk.ts';
 
 /** Where the camera stands and what it looks at. */
-interface Shot {
+export interface Shot {
   readonly eye: Vector3;
   readonly target: Vector3;
 }
