@@ -12,7 +12,7 @@ import {
 import { clearUp } from './seeThrough.ts';
 
 /** Every name is a file in `world/models`. */
-export const MODELS = ['quarrel', 'salmon', 'whale'] as const;
+export const MODELS = ['quarrel', 'salmon', 'shop', 'whale'] as const;
 export type ModelName = (typeof MODELS)[number];
 export type Models = Readonly<Record<ModelName, Model>>;
 

@@ -14,9 +14,6 @@ export const GOLDFISH_PLATE = ['Best friends', 'since 2024'];
 export const NORTH = ['NORTH'];
 export const NORTH_PLATE = ['100% sure'];
 
-export const SHOP = ['CƆFFƎƎ SHΩP'];
-export const SHOP_SEAL = ['Spell', 'checked'];
-
 export const MONUMENT = ['Sir Example', '1742 – 1690', 'He invented this stone.'];
 
 export const STONE_TITLE = ['What is a stone?', 'Great question!'];
