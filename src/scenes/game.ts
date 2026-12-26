@@ -13,6 +13,7 @@ import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
+import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
 
@@ -41,6 +42,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const isReading = () => cv.isOpen;
   const askWish = listen(renderer.domElement, isReading);
   const talk = createTalk(
+    sketchWorld(ROOM),
     {
       start: () => {
         story = tale.sayYes(story);

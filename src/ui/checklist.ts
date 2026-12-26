@@ -1,7 +1,12 @@
+import { createMap, type Sketch } from './map.ts';
+
 interface Words {
   readonly title: string;
   readonly tasks: readonly string[];
   readonly signature: string;
+  /** The button that turns the note over says what is on the other side. */
+  readonly map: string;
+  readonly list: string;
   readonly progress: (done: number, all: number) => string;
 }
 
@@ -36,8 +41,11 @@ function createTask(text: string): { line: HTMLLIElement; box: HTMLInputElement 
   return { line, box };
 }
 
-/** The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done. */
-export function createChecklist(words: Words): Checklist {
+/**
+ * The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done.
+ * On its back there is a map.
+ */
+export function createChecklist(words: Words, sketch: Sketch): Checklist {
   const count = element('span');
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
@@ -49,13 +57,37 @@ export function createChecklist(words: Words): Checklist {
   note.className = 'checklist';
   note.open = matchMedia(HAS_ROOM).matches;
   note.hidden = true;
-  note.append(title, list, element('footer', words.signature));
+  const map = createMap(sketch, words.map);
+  map.view.classList.add('map');
+  const turn = element('button', words.map);
+  turn.type = 'button';
+  turn.className = 'turn';
+  const foot = element('footer');
+  foot.append(turn, element('span', words.signature));
+  note.append(title, list, map.view, foot);
   document.body.append(note);
+
+  const turnTo = (isMap: boolean) => {
+    note.classList.toggle('is-map', isMap);
+    note.classList.toggle('is-list', !isMap);
+    turn.textContent = isMap ? words.list : words.map;
+  };
+  const isMapUp = () => note.classList.contains('is-map');
+  const turnOver = () => {
+    turnTo(!isMapUp());
+    note.open = true;
+  };
+  turn.addEventListener('click', () => {
+    // Otherwise Space, which is a jump, would press it again.
+    turn.blur();
+    turnOver();
+  });
 
   const tick = (done: readonly boolean[]) => {
     tasks.forEach(({ box }, i) => {
       box.checked = done[i] ?? false;
     });
+    map.tick(done);
     const text = words.progress(done.filter(Boolean).length, tasks.length);
     if (count.textContent !== text) count.textContent = text;
   };
