@@ -11,7 +11,7 @@ const BITES = [1.1, 1.6, 2.1];
 /** How far the loose slice sticks out, so that one sees it. */
 const STICKS_OUT = 0.24;
 
-interface Moment {
+export interface Moment {
   readonly pizza: Pizza;
   /** Where the visitor is in this picture. */
   readonly at: Vector3;
@@ -31,7 +31,7 @@ function pullOut(place: Object3D, end: Vector3): void {
 }
 
 /** All slices: on the table, and the one that sticks to the visitor. */
-export function createSlices(view: Group) {
+export function createSlices(table: Object3D, view: Group) {
   const slices = repeat(buildSlice(), SLICES);
   const crust = buildOrangeCrust();
   crust.matrixAutoUpdate = false;
@@ -46,6 +46,7 @@ export function createSlices(view: Group) {
     place.rotation.set(-up, angle, 0);
     place.scale.setScalar(1);
     place.updateMatrix();
+    place.matrix.premultiply(table.matrix);
   }
 
   function stickToVisitor({ pizza, at, now, since }: Moment) {
