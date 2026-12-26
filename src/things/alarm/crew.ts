@@ -55,14 +55,19 @@ function drawSleep({ box, put }: Boxes, now: number) {
   }
 }
 
-/** The quilts fly up and come down on the empty beds. */
+/** The quilts fly up. One of them comes down on the sock. */
 function drawQuilts({ box, put }: Boxes, now: number, since: number) {
   const part = Math.min(1, since / QUILT_SECONDS);
   for (const { x, z, side } of BEDS) {
     const breath = Math.sin(now * 1.8 + side) * 0.03 * (1 - part);
-    box.position.set(x - side * 0.4, BED_HEIGHT + 0.2 + breath / 2 + 2.6 * arc(part), z);
+    const lands = side > 0 ? 0.62 : 0;
+    box.position.set(
+      x - side * 0.4 + part * lands * 0.75,
+      BED_HEIGHT + 0.2 + breath / 2 + part * lands + 2.6 * arc(part),
+      z,
+    );
     box.rotation.set(part * Math.PI * 2, 0, 0);
-    box.scale.set(1.3, 0.42 + breath - part * 0.2, 1.16);
+    box.scale.set(1.3 - part * lands * 0.75, 0.42 + breath - part * 0.2, 1.16);
     put(blue);
   }
 }
