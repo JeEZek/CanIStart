@@ -1,8 +1,7 @@
 import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { buildBlocks } from '../../shared/blocks.ts';
-import { WHITE } from '../../shared/colours.ts';
 import { createCrowd } from '../../shared/many.ts';
+import type { Model } from '../../shared/model.ts';
 import { FISH, type Shoal } from './logic.ts';
 
 const DROPS = 7;
@@ -14,9 +13,8 @@ interface Splashes {
 }
 
 /** The drops that fly up wherever a fish leaves the water or falls back. */
-export function createSplashes(): Splashes {
-  const drop = buildBlocks([{ size: [0.15, 0.15, 0.15], at: [0, 0, 0], colour: WHITE }]);
-  const drops = createCrowd(drop, FISH * DROPS);
+export function createSplashes(model: Model): Splashes {
+  const drops = createCrowd(model.mesh('drop'), FISH * DROPS);
   // Nobody sees the shadow of a drop.
   drops.view.castShadow = false;
   drops.view.receiveShadow = false;
