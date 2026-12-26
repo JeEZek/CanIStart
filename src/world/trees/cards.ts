@@ -100,6 +100,13 @@ export interface Detail {
   readonly core: { readonly size: number; readonly light: number };
 }
 
+/** For trees close to the camera. */
+export const FINE: Detail = { cards: 300, core: { size: 0.55, light: 0.75 } };
+/** For trees farther away. */
+export const ROUGH: Detail = { cards: 64, core: { size: 0.7, light: 0.7 } };
+/** For the flight over the whole forest. */
+export const TINY: Detail = { cards: 36, core: { size: 0.78, light: 0.9 } };
+
 /** Everything of a tree in one shape. */
 export function join(parts: BufferGeometry[]): BufferGeometry {
   const tree = mergeGeometries(parts);
