@@ -2,6 +2,7 @@ import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
+import { createDriver } from './driver.ts';
 import { type Car, isRepaired, isRound, poseOf } from './logic.ts';
 import { createRubber } from './rubber.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -24,12 +25,10 @@ interface CarView {
 
 /** A tin car on its short road, with its driver, its sign and the note that opens when it is repaired. */
 export function createCarView({ car: model }: Models): CarView {
-  const { car: whole, body } = model.parts(['car', 'body']);
-  const { driverHead: head, lights } = model.parts(['driverHead', 'lights']);
-  const bored = Object.values(model.parts(['driverBored', 'driverArmL', 'driverArmR']));
-  const glad = Object.values(model.parts(['driverGlad', 'driverUpL', 'driverUpR']));
+  const { car: whole, body, lights } = model.parts(['car', 'body', 'lights']);
   const wheels = createWheels(model);
   whole.add(...wheels.views);
+  const driver = createDriver(model);
   const rubber = createRubber(model);
   // The smoke lies beside the car too, but the motor does not run yet.
   model.parts(['puff']).puff.removeFromParent();
@@ -40,6 +39,7 @@ export function createCarView({ car: model }: Models): CarView {
   const low = body.position.y;
 
   let landedAt = LONG_AGO;
+  let roundAt: number | null = null;
   let grinds = 0;
   let wasMoving = false;
 
@@ -52,6 +52,7 @@ export function createCarView({ car: model }: Models): CarView {
     grinds = car.grinds;
     landedAt = now;
     rubber.burst(x, now);
+    if (isRound(car)) roundAt = now;
   }
 
   return {
@@ -60,6 +61,7 @@ export function createCarView({ car: model }: Models): CarView {
       const now = (steps + share) * STEP_SECONDS;
       const { x, y, tilt, rolled } = poseOf(car, share);
       notice(car, x, now);
+      const gladFor = roundAt === null ? -1 : now - roundAt;
 
       const since = (now - landedAt) / SHAKES.seconds;
       const shake = Math.exp(-since) * Math.sin(since * SHAKES.seconds * SHAKES.pace);
@@ -70,14 +72,9 @@ export function createCarView({ car: model }: Models): CarView {
       whole.position.y = y + ROAD_HIGH + (1 - Math.cos(turned)) * MIDDLE;
       body.scale.y = 1 - shake * SHAKES.squeezes;
       body.position.y = low + (STANDS_HIGHER[car.grinds] ?? 0);
+      lights.scale.setScalar(gladFor > 0 ? 1 : 0);
       wheels.show(car.grinds, rolled);
-
-      const isGlad = isRound(car);
-      for (const one of bored) one.scale.setScalar(isGlad ? 0 : 1);
-      for (const one of glad) one.scale.setScalar(isGlad ? 1 : 0);
-      lights.scale.setScalar(isGlad ? 1 : 0);
-      const leans = isGlad ? 0 : 0.24;
-      head.rotation.set(leans * 0.616, 0, leans * -0.788);
+      driver.draw(now, gladFor);
 
       rubber.draw(now);
       note.draw(isRepaired(car), now);
