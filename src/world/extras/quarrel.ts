@@ -1,0 +1,80 @@
+import { Group, type Mesh } from 'three/webgpu';
+import { arc } from '../../core/curves.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
+import { createBubble } from '../../shared/bubble.ts';
+import type { Extra } from './contract.ts';
+import { buildAnchor, buildClaws, buildCrab } from './crab.ts';
+import { createChain } from './python.ts';
+import { CRAB, PYTHON } from './texts.ts';
+
+/** How near the visitor has to be, so that they begin. */
+const HEARS = 10;
+/** Half of the way between the two. */
+const APART = 1.3;
+/** How far both turn towards each other. Their faces still show to the camera. */
+const TURNED = 1;
+/** A round begins with a breath, then they shout in turn, each time a little shorter. All in steps. */
+const BREATH = 110;
+const SHOUTS = [66, 60, 54, 48, 43, 39, 36, 34];
+/** Who shouts in every step after the breath. */
+const TURNS = SHOUTS.flatMap((length, i) => Array<string[]>(length).fill(i % 2 ? PYTHON : CRAB));
+const HOP = { steps: 20, high: 0.28 };
+
+/** One of the two: hops when he begins to shout, and has his own bubble. */
+function createVoice(words: readonly string[], x: number, high: number, parts: readonly Mesh[]) {
+  const body = new Group().add(...parts);
+  const bubble = createBubble(words);
+  bubble.view.name = words.join(' ');
+  bubble.view.position.set(x, high, 0);
+  body.position.x = x;
+  body.rotation.y = -Math.sign(x) * TURNED;
+  let since = 0;
+  return {
+    body,
+    words: bubble.view,
+    step(isLoud: boolean) {
+      const isHopping = since > 0 && since < HOP.steps;
+      since = isLoud || isHopping ? Math.min(HOP.steps, since + 1) : 0;
+      bubble.step(isLoud);
+    },
+    draw() {
+      body.position.y = arc(since / HOP.steps) * HOP.high;
+      bubble.draw();
+    },
+  };
+}
+
+/** A crab and a python quarrel about the best language. */
+export function createQuarrel(): Extra {
+  const claws = buildClaws();
+  claws.position.y = 0.5;
+  const chain = createChain();
+  const anchor = buildAnchor();
+  anchor.position.set(-2.45, 0, -0.75);
+  const crab = createVoice(CRAB, -APART, 1.8, [buildCrab(), claws]);
+  const python = createVoice(PYTHON, APART, 2.2, chain.parts);
+  let steps = 0;
+  let pace = BREATH / 2;
+  return {
+    view: new Group().add(anchor, crab.body, crab.words, python.body, python.words),
+    obstacles: [
+      ...[-APART, APART].map((x) => ({ x, z: 0, radius: 0.6 })),
+      { x: -2.45, z: -0.75, radius: 0.45 },
+    ],
+    step({ x, z }) {
+      steps++;
+      const isNear = Math.hypot(x, z) < HEARS;
+      pace = isNear ? (pace + 1) % (BREATH + TURNS.length) : BREATH / 2;
+      const loud = TURNS[pace - BREATH];
+      crab.step(loud === CRAB);
+      python.step(loud === PYTHON);
+    },
+    draw(share) {
+      const now = (steps + share) * STEP_SECONDS;
+      claws.rotation.z = Math.sin(now * 2.2) * 0.07;
+      chain.draw(now);
+      crab.draw();
+      python.draw();
+    },
+  };
+}
