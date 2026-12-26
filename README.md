@@ -4,11 +4,11 @@ A small 3D world in your browser. A robot built it in ten seconds and is very pr
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. The robot asks and builds his world, and one can run around in it. Everything that is broken in it, the end, the full CV, the final models and the sound are still missing.
+> Work in progress. The robot asks, builds his world, and the first broken thing in it can be repaired. More of them, the end, the full CV, the final models and the sound are still missing.
 
 ## Play
 
-Hold the mouse, use the arrow keys or WASD to run, and press space to jump. On a phone drag to run and tap to jump.
+Hold the mouse, use the arrow keys or WASD to run, and press space to jump. On a phone drag to run and tap to jump. Whatever is orange is broken: jump at it until it is right.
 
 ## Run it
 

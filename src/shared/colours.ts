@@ -1,4 +1,4 @@
-/** The grey version of the world. */
+/** The grey version of the world. Orange is only for things that somebody has to repair. */
 export const WHITE = 0xffffff;
 /** The boards of the robot. */
 export const PAPER = 0xfbfaf5;
@@ -15,6 +15,7 @@ export const LIGHT_GREY = 0xe4e4e0;
 export const GREY = 0xc2c2be;
 export const DARK_GREY = 0x8d8f8e;
 export const INK = 0x1f2a30;
+export const ORANGE = 0xf08a3c;
 export const YELLOW = 0xffd84d;
 export const RED = 0xe0452c;
 export const MINT = 0x8ff0dc;
