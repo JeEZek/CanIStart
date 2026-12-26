@@ -59,7 +59,7 @@ src/
     extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
   core/            loop, input, walking and jumping, soft curves
-  shared/          colours, boxes, signs and notes, small helpers for drawing
+  shared/          colours, boxes, models, signs and notes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
 tests/             borders between folders, the whole site in a real browser
@@ -129,6 +129,18 @@ A thing does not announce that it is repaired. The scene asks before every step 
 
 The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a sheep that hops away, stands in its own rules.
 
+## A model
+
+The animals of the lake come out of our own Blender scripts, one `.glb` for each joke or thing. All of them go the same way:
+
+1. The script builds the parts by hand from simple shapes and gives each one a name and the point around which it turns. Nothing is turned in the file.
+2. The export makes one mesh with bones out of all parts, so a joke costs one draw call and one for its shadow, however many parts move. Something that is there many times, like the salmon, stays a mesh of its own. Colours with soft shadows lie in the corners of the mesh. There are no pictures.
+3. A small script packs the file: positions with 16 bits, everything else with 8 (`KHR_mesh_quantization`, the loader of Three.js reads it).
+4. The file goes to `world/models/`, its name to `MODELS` in `shared/model.ts`. Then `world/assets.ts` loads it before the curtain opens, and every joke and thing gets it as `models.<name>`.
+5. `model.parts([...])` gives the parts by name. `draw` turns them, and what it shows follows only from the state and the time of the game. `model.mesh(name)` gives a mesh for `repeat` or `createCrowd`.
+
+`shared/model.ts` gives all of them one matte material. The tests read the real files, so they notice when a part is missing.
+
 ## Speed
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
@@ -154,7 +166,7 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 ## Not built yet
 
 - The CV as its own page and a picture for browsers without 3D.
-- Sound, final models made in Blender, a loading screen.
+- Sound, final models for the other jokes and things, a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
 - A simpler picture on a weak device: fewer pixels, then shadows, then details.
 
