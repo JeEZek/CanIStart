@@ -4,6 +4,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
 import { buildWood, glue } from '../../shared/wood.ts';
 import { createFinger } from './fingers.ts';
+import { type Flight, placeOf } from './flight.ts';
 import { type Hand, isRepaired } from './logic.ts';
 import { createFoot, createPalm } from './palm.ts';
 import { EXTRA_FINGERS, HOMES, LONG, RIGHT_FINGERS, SIZE, TOP } from './sizes.ts';
@@ -11,12 +12,8 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
-
-/** The extra fingers fly to these sides. The middle one must not fly straight at the camera. */
-const SIDES = [-1, 0.4, 1];
-const FLIGHT = { up: 5, out: 2.2, gravity: 12, turn: 7 };
-/** So high above the ground a finger lies in the grass. */
-const LIES = 0.13;
+/** The longest finger from the hand to its tip. */
+const LONGEST = LONG.reduce((sum, part) => sum + part);
 
 /** The hand and the five fingers that belong there never move, so they are one piece. */
 function buildStill() {
@@ -37,16 +34,10 @@ function buildStill() {
   return still;
 }
 
-/** How many seconds a finger flies from this height until it lies on the ground. */
-function landsAfter(high: number): number {
-  const { up, gravity } = FLIGHT;
-  return (up + Math.sqrt(up ** 2 + 2 * gravity * (high - LIES))) / gravity;
-}
-
 interface Extras {
   readonly view: InstancedMesh;
-  /** Shows a finger so many seconds after somebody has knocked it off. */
-  show(i: number, seconds: number): void;
+  /** Shows a finger that has come off, `share` of the way between two steps. */
+  fly(i: number, flight: Flight, share: number): void;
 }
 
 function createExtras(): Extras {
@@ -55,24 +46,31 @@ function createExtras(): Extras {
     EXTRA_FINGERS,
   );
   const finger = new Object3D();
-  const show = (i: number, seconds: number) => {
-    const home = HOMES[i];
-    if (!home) return;
-    const { root, turn, long } = home;
-    const side = SIDES[i] ?? 1;
-    const time = Math.min(seconds, landsAfter(root.y));
-    const high = root.y + FLIGHT.up * time - (FLIGHT.gravity * time * time) / 2;
-    finger.position.set(root.x + side * FLIGHT.out * time, high, root.z + FLIGHT.out * time);
-    finger.rotation.set(TOP.lean + FLIGHT.turn * time, 0, turn + FLIGHT.turn * time * side);
+  // First it turns over, then it gets its direction.
+  finger.rotation.order = 'YXZ';
+  const put = (i: number, long: number) => {
     finger.scale.set(SIZE, SIZE * long, SIZE);
     finger.updateMatrix();
     view.setMatrixAt(i, finger.matrix);
     view.instanceMatrix.needsUpdate = true;
   };
-  HOMES.forEach((_, i) => {
-    show(i, 0);
+  HOMES.forEach(({ root, turn, long }, i) => {
+    finger.position.set(root.x, root.y, root.z);
+    finger.rotation.set(TOP.lean, 0, turn);
+    put(i, long);
   });
-  return { view, show };
+  return {
+    view,
+    fly(i, flight, share) {
+      const long = HOMES[i]?.long ?? 1;
+      const { x, y, z, tilt, way } = placeOf(flight, flight.age + share);
+      finger.position.set(x, y, z);
+      finger.rotation.set(Math.PI / 2 - tilt, way, 0);
+      // It turns over around its middle.
+      finger.translateY((-LONGEST * SIZE * long) / 2);
+      put(i, long);
+    },
+  };
 }
 
 interface HandView {
@@ -92,16 +90,13 @@ export function createHandView(): HandView {
   const view = new Group();
   view.add(buildStill(), extras.view, sign, note.view);
 
-  const since: (number | null)[] = HOMES.map(() => null);
   return {
     view,
     draw(hand, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
-      for (let i = hand.extraFingers; i < EXTRA_FINGERS; i++) {
-        since[i] ??= now;
-        extras.show(i, now - (since[i] ?? now));
-      }
-      note.draw(isRepaired(hand), now);
+      hand.fingers.forEach(({ flight }, i) => {
+        if (flight) extras.fly(i, flight, share);
+      });
+      note.draw(isRepaired(hand), (steps + share) * STEP_SECONDS);
     },
   };
 }

@@ -117,15 +117,10 @@ things/hand/
 The rules are ordinary functions. They take a state and return the next one:
 
 ```ts
-export const isRepaired = (hand: Hand): boolean => hand.extraFingers === 0;
+export const isRepaired = (hand: Hand): boolean => hand.fingers.every(({ flight }) => flight);
 
-/** Whoever jumps in front of the hand knocks one finger off that does not belong there. */
-export function touch(hand: Hand, { x, y, z }: Walker): Hand {
-  const isTouched = y > HIGH && Math.hypot(x, z) < REACH;
-  if (isTouched === hand.isTouched) return hand;
-  const knocked = isTouched && !isRepaired(hand) ? 1 : 0;
-  return { extraFingers: hand.extraFingers - knocked, isTouched };
-}
+/** One step of the hand. Whoever jumps in front of it knocks one finger off that does not belong there. */
+export function step(hand: Hand, visitor: Walker): Hand;
 ```
 
 `index.ts` keeps the state and fulfils the contract:
