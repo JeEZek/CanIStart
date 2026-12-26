@@ -10,8 +10,8 @@ import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 
-/** Where the camera stands, seen from the visitor. */
-const BEHIND = shot([0, 4.6, 9], [0, 1, -2]);
+/** Where the camera stands, seen from the visitor. It looks a little higher than his head, because the sky is worth it. */
+const BEHIND = shot([0, 4.6, 9], [0, 1.6, -2]);
 /** Which part of the way the camera goes in one step. */
 const HASTE = 0.07;
 
@@ -45,6 +45,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       before = walker;
       walker = walk(walker, askWish(), land);
       cameraMan.step(follow(BEHIND, walker, lead, place), HASTE);
+      set.step(walker);
       scenery.clear(cameraMan.eye, walker);
     },
     draw(part) {
