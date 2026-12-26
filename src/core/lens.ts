@@ -1,5 +1,4 @@
 import {
-  abs,
   float,
   int,
   ivec2,
@@ -30,10 +29,13 @@ type Value = Node<'float'>;
 type Place = Node<'vec2'>;
 
 /**
- * A lens that is near to small things is only sharp around the thing it looks at. Everything is a difference
- * of 1 / distance: up to `sharp` one sees no blur at all, and from `soft` on it does not grow any more.
+ * A lens that is near to small things is only sharp around the thing it looks at. For what is farther away,
+ * all numbers are differences of 1 / distance: up to `sharp` one sees no blur at all, and from `soft` on it
+ * does not grow any more. Very near to the lens the room behind the thing is at least the part `room` of it.
  */
-const DEPTH = { sharp: 0.045, soft: 0.095 };
+const FAR = { sharp: 0.052, soft: 0.105, room: 0.3 };
+/** What is so many times nearer than the thing begins to be soft, and is quite soft. Whoever reads a note is safe. */
+const NEAR = { sharp: 2, soft: 4 };
 /** How far a soft point is spread, as a part of the height of the picture. */
 const SPREAD = 0.0075;
 /** So many looks around itself make one soft pixel. */
@@ -84,7 +86,9 @@ export function createLens(
       .mul(1 - camera.near / camera.far)
       .oneMinus()
       .div(camera.near);
-    return smoothstep(DEPTH.sharp, DEPTH.soft, abs(near.sub(focus)));
+    const behind = focus.sub(near).sub(focus.mul(FAR.room).max(FAR.sharp));
+    const before = smoothstep(NEAR.sharp, NEAR.soft, near.div(focus));
+    return smoothstep(0, FAR.soft - FAR.sharp, behind).max(before);
   };
 
   /** What is sharp does not flow into the soft picture, else it would have a glow around it. */
