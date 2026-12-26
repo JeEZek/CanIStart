@@ -8,6 +8,13 @@ import type { TourResult } from './result.ts';
 import { Stopwatch } from './speed.ts';
 import * as texts from './texts.ts';
 
+/** Otherwise a phone that nobody touches goes to sleep. The function that comes back lets it sleep again. */
+function keepAwake(): () => void {
+  // Some browsers cannot do it and some do not want to. Then the tour goes on without it.
+  const lock = navigator.wakeLock?.request('screen').catch(() => null);
+  return () => void lock?.then((held) => held?.release());
+}
+
 /**
  * The game plays by itself, and in the end a sheet says how smooth it was. Open the page with ?tour to see it.
  * Escape stops it.
@@ -15,6 +22,7 @@ import * as texts from './texts.ts';
 export function openTour(stage: Stage): Guide {
   const plan = createPlan(TRAIL_POINTS);
   const watch = new Stopwatch();
+  const letSleep = keepAwake();
   const ears = new AbortController();
   const { signal } = ears;
   let ended: TourResult['ended'] = 'at the end';
@@ -43,6 +51,7 @@ export function openTour(stage: Stage): Guide {
 
   function finish(): void {
     ears.abort();
+    letSleep();
     const speeds = watch.speeds;
     const device = describeDevice(stage);
     showSheet(texts.sheetOf({ ...speeds, ...device, ended, wasHidden, lostFocus }));
