@@ -23,6 +23,8 @@ const SIGN = { width: 2.7, height: 1.3, middle: 1.5 };
 const STICKS = { count: 5, thick: 0.045 };
 /** The two matches stand so far from the middle, as a part of the width, and so much higher than the board. */
 const MATCH = { thick: 0.09, aside: 0.3, low: -0.1, above: 0.27 };
+/** About as high as this is one stick of a plate, and so far its back is from its front. */
+const PLATE = { stick: 0.24, thick: 0.045 };
 
 /** Something with words on it. */
 type Paper = Mesh<BufferGeometry, MeshStandardNodeMaterial>;
@@ -112,20 +114,36 @@ export function createNote(lines: readonly string[], size: number, delay = 0): N
   };
 }
 
-/** A board with a few words on both sides, all lines equally high. Its middle is the middle of the board, it looks along Z. */
+/** Sticks with a few words. Every line has at least one stick for itself. */
+function layPlate({ width, height }: Size, lines: number): BufferGeometry {
+  const { thick, stick } = PLATE;
+  const count = Math.max(lines, Math.round(height / stick));
+  const row = layRow({ width, height, thick, count, z: 0 });
+  return glue(row.map((one) => layLetters(one, { width, height })));
+}
+
+/**
+ * A board with a few words on both sides, all lines equally high. Its middle is the middle of the board, it looks along Z.
+ * The robot nails it together from sticks. In any other colour it is a smooth sheet.
+ */
 export function createPlate(
   width: number,
   height: number,
   lines: readonly string[],
   colour = PAPER,
 ): Paper {
+  const isWood = colour === PAPER;
   const sheet = { width, height };
-  const size = 0.8 / lines.length;
   return show(
-    cutPaper(sheet, colour, 0.02),
+    isWood ? layPlate(sheet, lines.length) : cutPaper(sheet, colour, 0.02),
     createLettered(
       sheet,
-      lines.map((text) => ({ text, size, weight: 700, family: PRINTED })),
+      lines.map((text) => ({
+        text,
+        size: 0.8 / lines.length,
+        weight: isWood ? 500 : 700,
+        family: PRINTED,
+      })),
     ),
   );
 }
