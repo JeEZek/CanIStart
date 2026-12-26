@@ -16,6 +16,8 @@ export interface Words {
 interface Panel {
   /** Null hides it. */
   show(words: Words | null): void;
+  /** Changes only the report. The answers stay, somebody may be about to press one. */
+  report(text: string): void;
 }
 
 function line(tag: string, className: string, text: string): HTMLElement {
@@ -34,6 +36,7 @@ export function createPanel(isPaused: () => boolean): Panel {
   panel.className = 'panel';
   panel.ariaLive = 'polite';
   document.body.append(panel);
+  let reported = line('p', 'report', '');
   let answers: readonly Answer[] = [];
 
   addEventListener('keydown', (event) => {
@@ -49,7 +52,8 @@ export function createPanel(isPaused: () => boolean): Panel {
       panel.hidden = words === null;
       const { asked, report, question, answers: next = [] } = words ?? { report: '' };
       answers = next;
-      const lines = [line('p', 'report', report)];
+      reported = line('p', 'report', report);
+      const lines = [reported];
       if (asked) lines.unshift(line('p', 'asked', asked));
       if (question) lines.push(line('h1', 'question', question));
       next.forEach(({ text, choose }, i) => {
@@ -58,6 +62,12 @@ export function createPanel(isPaused: () => boolean): Panel {
         lines.push(button);
       });
       panel.replaceChildren(...lines);
+    },
+    report(text) {
+      if (reported.textContent === text) return;
+      // It has been read out once. Nobody wants to hear a clock every second.
+      reported.ariaLive = 'off';
+      reported.textContent = text;
     },
   };
 }

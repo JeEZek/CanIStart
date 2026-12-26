@@ -42,6 +42,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       start: () => {
         story = tale.sayYes(story);
       },
+      showCv: cv.open,
     },
     isReading,
   );
@@ -57,6 +58,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
       if (isReading()) return void askWish(0);
       steps++;
+      story = tale.tell(story);
       const isFree = tale.isFree(story);
       const wish = askWish(director.aside);
       hasJumped ||= isFree && wish.jump;

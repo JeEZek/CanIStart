@@ -1,22 +1,25 @@
+import { waited } from '../ui/clock.ts';
 import type { Words } from '../ui/panel.ts';
 import type { Chapter } from './story.ts';
 import * as texts from './texts.ts';
 
 export interface Choices {
   readonly start: () => void;
+  readonly showCv: () => void;
 }
 
-/** What the dark panel says in a chapter. */
-export function wordsFor(chapter: Chapter, choices: Choices): Words {
+/** What the dark panel says in a chapter that has lasted for so many whole seconds. Null is silence. */
+export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): Words | null {
   switch (chapter) {
     case 'asks':
       return {
         asked: texts.ASKED,
-        report: texts.WAITING,
+        report: texts.WAITING + waited(seconds),
         question: texts.QUESTION,
         answers: [
           { text: texts.YES, choose: choices.start },
           { text: texts.YES_ALWAYS, choose: choices.start },
+          { text: texts.NO, choose: choices.showCv },
         ],
       };
     case 'runs':

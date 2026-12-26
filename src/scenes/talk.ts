@@ -1,5 +1,5 @@
 import { createPanel } from '../ui/panel.ts';
-import type { Story } from './story.ts';
+import { type Story, secondsOf } from './story.ts';
 import { type Choices, wordsFor } from './words.ts';
 
 interface Talk {
@@ -10,13 +10,17 @@ interface Talk {
 /** Everything that is written over the picture: the dark panel of the robot. */
 export function createTalk(choices: Choices, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  let said = { chapter: '', isKnown: false };
+  let said = { chapter: '', second: 0 };
   return {
-    step({ chapter }, knowsHow) {
+    step(story, knowsHow) {
+      const { chapter } = story;
+      const second = Math.floor(secondsOf(story));
+      if (chapter === said.chapter && second === said.second) return;
       const isKnown = chapter === 'runs' && knowsHow;
-      if (chapter === said.chapter && isKnown === said.isKnown) return;
-      panel.show(isKnown ? null : wordsFor(chapter, choices));
-      said = { chapter, isKnown };
+      const words = isKnown ? null : wordsFor(chapter, second, choices);
+      if (words && chapter === said.chapter) panel.report(words.report);
+      else panel.show(words);
+      said = { chapter, second };
     },
   };
 }

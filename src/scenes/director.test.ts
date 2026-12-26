@@ -10,9 +10,9 @@ const CHAPTERS: Chapter[] = ['asks', 'runs'];
 function waysOf(isCalm: boolean, walker: Walker): number[] {
   const director = createDirector(new PerspectiveCamera(), isCalm);
   return CHAPTERS.flatMap((chapter) =>
-    Array.from({ length: 60 }, () => {
+    Array.from({ length: 60 }, (_, steps) => {
       const before = director.eye.clone();
-      director.step({ chapter }, walker);
+      director.step({ chapter, steps }, walker);
       return before.distanceTo(director.eye);
     }),
   );
@@ -33,7 +33,7 @@ test('the camera does not hurry ahead of somebody who runs against a wall', () =
     const director = createDirector(new PerspectiveCamera(), false);
     for (let steps = 0; steps < 200; steps++) {
       const z = getsOn ? steps * -(5 / 60) : 0;
-      director.step({ chapter: 'runs' }, { ...STILL, z, speedZ: -5 });
+      director.step({ chapter: 'runs', steps }, { ...STILL, z, speedZ: -5 });
     }
     return director.eye;
   };
@@ -44,7 +44,8 @@ test('the camera does not hurry ahead of somebody who runs against a wall', () =
 test('the camera stays away from the painted walls, and the visitor stays in the picture', () => {
   const at = (x: number) => {
     const director = createDirector(new PerspectiveCamera(35, 1.6), true);
-    for (let steps = 0; steps < 200; steps++) director.step({ chapter: 'runs' }, { ...STILL, x });
+    for (let steps = 0; steps < 200; steps++)
+      director.step({ chapter: 'runs', steps }, { ...STILL, x });
     return director;
   };
   expect(at(20).eye.x).toBeCloseTo(20);
