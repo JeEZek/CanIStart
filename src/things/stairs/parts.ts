@@ -112,3 +112,6 @@ export const buildArms = (): Mesh =>
       { size: [0.13, 0.13, 0.13], at: [side * 0.36, 0.33, 0], colour: SKIN },
     ]),
   );
+
+export const buildPaper = (): Mesh =>
+  buildBlocks([{ size: [0.16, 0.03, 0.12], at: [0, 0, 0], colour: WHITE }]);
