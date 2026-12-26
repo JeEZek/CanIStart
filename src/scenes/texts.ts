@@ -16,5 +16,6 @@ export const PLEASE_CHECK = 'Please check';
 export const TASKS = {
   hand: 'Count the fingers',
 };
+export const progress = (done: number, all: number) => `${done} of ${all}`;
 
 export const KIRILL = 'Kirill';

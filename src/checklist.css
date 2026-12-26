@@ -31,6 +31,9 @@
 }
 
 .checklist summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
   font-size: 22px;
   line-height: 1.35;
   list-style: none;
@@ -39,6 +42,10 @@
 
 .checklist summary::-webkit-details-marker {
   display: none;
+}
+
+.checklist summary span {
+  font-size: 18px;
 }
 
 .checklist ul {
@@ -58,12 +65,36 @@
   vertical-align: -1px;
 }
 
+.checklist input:checked {
+  border-color: transparent;
+}
+
+.checklist input:checked::before {
+  content: "✓";
+  display: block;
+  margin: -5px 0 0 -3px;
+  color: #1d7a3e;
+  font: 900 20px / 1 system-ui;
+  animation: ticks 0.5s;
+}
+
+@keyframes ticks {
+  from {
+    scale: 3;
+    opacity: 0;
+  }
+}
+
+.checklist li:has(:checked) {
+  opacity: 0.62;
+}
+
 .checklist footer {
   margin-top: 6px;
   text-align: right;
 }
 
-/* Folded it is only a slip. */
+/* Folded it is only a slip with the number. */
 .checklist:not([open]) {
   width: auto;
   padding: 6px 14px;
@@ -81,10 +112,15 @@
   .checklist summary {
     font-size: 17px;
   }
+
+  .checklist summary span {
+    font-size: 15px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .checklist {
+  .checklist,
+  .checklist input:checked::before {
     animation: none;
   }
 }

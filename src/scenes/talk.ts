@@ -6,8 +6,15 @@ import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
 
 interface Talk {
-  /** One step of the game. Whoever `knowsHow` needs no hint any more. */
-  step(story: Story, knowsHow: boolean): void;
+  /** One step of the game. */
+  step(story: Story, now: Moment): void;
+}
+
+/** What the visitor has done until now. */
+interface Moment {
+  readonly done: readonly boolean[];
+  /** He needs no hint any more. */
+  readonly knowsHow: boolean;
 }
 
 /** Everything that is written over the picture: the dark panel of the robot and the yellow note of Kirill. */
@@ -17,11 +24,16 @@ export function createTalk(choices: Choices, isPaused: () => boolean): Talk {
     title: texts.PLEASE_CHECK,
     tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
     signature: texts.KIRILL,
+    progress: texts.progress,
   });
   let said = { chapter: '', second: 0 };
+  let ticked = 0;
   return {
-    step(story, knowsHow) {
+    step(story, { done, knowsHow }) {
       const { chapter } = story;
+      const count = done.filter(Boolean).length;
+      if (count !== ticked) checklist.tick(done);
+      ticked = count;
       const second = Math.floor(secondsOf(story));
       if (chapter === said.chapter && second === said.second) return;
       if (chapter === 'builds') checklist.open();
