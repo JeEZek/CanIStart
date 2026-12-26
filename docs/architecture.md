@@ -40,10 +40,11 @@ src/
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     director.ts    what the camera shows
-  world/           forest, trail, houses, light, camera, visitor
+    texts.ts       what the panel says
+  world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
-  ui/              the door to the CV, the speedometer
+  ui/              the dark panel of the robot, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs, small helpers for drawing
 public/            the icon
@@ -88,7 +89,7 @@ Whoever asked the system for less motion gets a camera that does not hurry ahead
 
 ## Not built yet
 
-- The robot, his question and his dark panel.
+- The question of the robot.
 - The building of the world in front of the eyes of the visitor.
 - The small notes of Kirill, on the back of the robot and on what is repaired.
 - The yellow note of Kirill with a list of what to check and a map.
