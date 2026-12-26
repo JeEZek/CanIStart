@@ -5,6 +5,8 @@ export const ELEPHANT = ['Postgres!'];
 export const PENGUIN = ['Linux!'];
 export const WHALE = ['Docker!'];
 export const PARROT = ['You are', 'absolutely right!'];
+/** At the end he sits on the head of the robot. */
+export const DOUBT = ['Really?'];
 
 export const GOLDFISH = ['Hi!', 'Who are you?'];
 export const GOLDFISH_PLATE = ['Best friends', 'since 2024'];

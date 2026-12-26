@@ -21,7 +21,7 @@ const MOST_TURN = 1.3;
 const MIDDLE = 0.4;
 
 /** The parrot looks along Z, his feet are the zero point. */
-const buildParrot = () =>
+export const buildParrot = () =>
   buildBlocks([
     { size: [0.36, 0.5, 0.4], at: [0, 0.06, 0], colour: RED, turn: [0.25, 0, 0] },
     { size: [0.2, 0.7, 0.08], at: [0, -0.42, -0.36], colour: BLUE, turn: [0.45, 0, 0] },
