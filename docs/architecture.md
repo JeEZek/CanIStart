@@ -77,7 +77,7 @@ The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadow
 
 The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence and the button of the CV.
 
-Whoever asked the system for less motion gets a camera that does not hurry ahead.
+Whoever asked the system for less motion gets cuts instead of flights of the camera.
 
 ## Tests
 

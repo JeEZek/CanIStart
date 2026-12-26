@@ -38,10 +38,12 @@ interface CameraMan {
   readonly eye: Vector3;
   /** Moves the camera towards the shot. `haste` from 0 to 1 says which part of the way it goes in this step. */
   step(to: Shot, haste: number): void;
+  /** Stands at the shot at once. */
+  cut(to: Shot): void;
   draw(share: number): void;
 }
 
-/** Leads the camera softly, so that it never jumps. */
+/** Leads the camera softly, so that it only jumps when it is told to. */
 export function createCameraMan(camera: PerspectiveCamera, first: Shot): CameraMan {
   const now = { eye: first.eye.clone(), target: first.target.clone() };
   const before = { eye: first.eye.clone(), target: first.target.clone() };
@@ -53,6 +55,12 @@ export function createCameraMan(camera: PerspectiveCamera, first: Shot): CameraM
       before.target.copy(now.target);
       now.eye.lerp(to.eye, haste);
       now.target.lerp(to.target, haste);
+    },
+    cut(to) {
+      for (const { eye, target } of [before, now]) {
+        eye.copy(to.eye);
+        target.copy(to.target);
+      }
     },
     draw(share) {
       camera.position.lerpVectors(before.eye, now.eye, share);

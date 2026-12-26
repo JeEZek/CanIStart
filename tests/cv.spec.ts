@@ -3,7 +3,7 @@ import { open, pass } from './page.ts';
 
 const cvButton = (page: Page) => page.getByRole('button', { name: 'Kirill’s CV' });
 const cv = (page: Page) => page.getByRole('dialog', { name: 'The CV of Kirill Pomaskin' });
-const hint = (page: Page) => page.getByText('use the arrow keys to run');
+const question = (page: Page) => page.getByRole('heading', { name: 'Can I start?' });
 
 async function openAndClose(page: Page): Promise<void> {
   await cvButton(page).click();
@@ -35,13 +35,12 @@ test('while somebody reads the CV the keys do nothing in the game', async ({ pag
   await open(page);
   await cvButton(page).click();
   await cv(page).getByRole('heading').click();
-  // After such a long way he would not need the hint any more.
-  await page.keyboard.down('ArrowUp');
-  await pass(page, 20);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('1');
+  await pass(page, 1);
   await page.keyboard.press('Escape');
   await expect(cv(page)).toBeHidden();
-  await expect(hint(page)).toBeVisible();
+  await expect(question(page)).toBeVisible();
 });
 
 test('after the CV the keys belong to the game again', async ({ page }) => {
@@ -50,7 +49,7 @@ test('after the CV the keys belong to the game again', async ({ page }) => {
   await expect(cvButton(page)).not.toBeFocused();
   await page.keyboard.press('Space');
   await expect(cv(page)).toBeHidden();
-  await page.keyboard.down('ArrowUp');
-  await pass(page, 5);
-  await expect(hint(page)).toBeHidden();
+  await page.keyboard.press('1');
+  await pass(page, 1);
+  await expect(question(page)).toBeHidden();
 });

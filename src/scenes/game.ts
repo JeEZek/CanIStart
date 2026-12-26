@@ -1,24 +1,25 @@
-import { listen } from '../core/input.ts';
+import { listen, type Wish } from '../core/input.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
-import { createPanel } from '../ui/panel.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
-import { heightAt, ROBOT, START } from '../world/map.ts';
-import { createRobot } from '../world/robot.ts';
+import { heightAt, START } from '../world/map.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
-import { HOW_TO_RUN } from './texts.ts';
+import { createHost } from './host.ts';
+import * as tale from './story.ts';
+import { createTalk } from './talk.ts';
 
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
+const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
-/** The whole game: the forest and the visitor who runs around in it. */
+/** The whole game: the question and the forest. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest();
   const land: Land = { heightAt, obstacles: forest.obstacles };
@@ -28,17 +29,24 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const set = createStageSet(scene);
   const daylight = createDaylight();
   const scenery = createScenery(forest.trees);
-  const robot = createRobot();
-  robot.view.position.set(ROBOT.x, heightAt(ROBOT.x, ROBOT.z), ROBOT.z);
+  const host = createHost();
   const visitor = createVisitor();
-  for (const { view } of [daylight, scenery, robot, visitor]) scene.add(view);
+  for (const { view } of [daylight, scenery, host, visitor]) scene.add(view);
 
+  let story = tale.beginning;
   const cv = findCv();
   const isReading = () => cv.isOpen;
   const askWish = listen(renderer.domElement, isReading);
-  const panel = createPanel();
+  const talk = createTalk(
+    {
+      start: () => {
+        story = tale.sayYes(story);
+      },
+    },
+    isReading,
+  );
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const director = createDirector(camera, wantsLessMotion, walker);
+  const director = createDirector(camera, wantsLessMotion);
 
   let steps = 0;
   let hasJumped = false;
@@ -49,23 +57,27 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
       if (isReading()) return void askWish(0);
       steps++;
+      const isFree = tale.isFree(story);
       const wish = askWish(director.aside);
-      hasJumped ||= wish.jump;
+      hasJumped ||= isFree && wish.jump;
       before = walker;
-      walker = walk(walker, wish, land);
-      director.step(walker);
-      set.step(walker);
-      scenery.clear(director.eye, walker);
+      walker = walk(walker, isFree ? wish : NOBODY_ASKS, land);
+      director.step(story, walker);
+      if (isFree) {
+        set.step(walker);
+        scenery.clear(director.eye, walker);
+      }
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
-      panel.show(knowsHow ? null : HOW_TO_RUN);
+      talk.step(story, knowsHow);
     },
     draw(part) {
       if (!isReading()) shown = part;
       const share = shown;
       set.draw(share, camera);
-      robot.draw((steps + share) * STEP_SECONDS);
+      host.draw(story, (steps + share) * STEP_SECONDS);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);
+      visitor.view.visible = tale.isFree(story);
       daylight.follow(walker.x, walker.z, camera.position.y);
       director.draw(share);
     },

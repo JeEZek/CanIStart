@@ -2,8 +2,12 @@ import { MathUtils, type PerspectiveCamera, type Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { HALF, isInside } from '../world/map.ts';
+import { HALF, heightAt, isInside, ROBOT } from '../world/map.ts';
+import type { Chapter, Story } from './story.ts';
 
+/** Close to the robot, below him there is room for the question. */
+const FEET = heightAt(ROBOT.x, ROBOT.z);
+const NEAR = shot([ROBOT.x - 0.7, FEET + 1.5, ROBOT.z + 5.4], [ROBOT.x, FEET - 0.16, ROBOT.z]);
 /** A little behind the visitor, seen from him. It looks a little higher than his head, because the sky is worth it. */
 const BEHIND = shot([0, 4.6, 9], [0, 1.6, -2]);
 /** Which part of the way the camera goes in one step. */
@@ -22,19 +26,19 @@ interface Director {
   readonly eye: Vector3;
   /** How far a painted wall pushes the visitor out of the middle of the picture: 1 is its right edge, -1 its left one. */
   readonly aside: number;
-  step(walker: Walker): void;
+  step(story: Story, walker: Walker): void;
   draw(share: number): void;
 }
 
-/** Knows what the camera shows. If it is calm it does not hurry ahead of the visitor. */
-export function createDirector(
-  camera: PerspectiveCamera,
-  isCalm: boolean,
-  start: Walker,
-): Director {
+/**
+ * Knows what the camera shows in every chapter.
+ * If it is calm it never flies, it cuts from one shot to the next and does not hurry ahead of the visitor.
+ */
+export function createDirector(camera: PerspectiveCamera, isCalm: boolean): Director {
+  const cameraMan = createCameraMan(camera, NEAR);
   const here = shot([0, 0, 0], [0, 0, 0]);
-  const cameraMan = createCameraMan(camera, follow(BEHIND, start, 0, here));
   const lead = isCalm ? 0 : 1;
+  let chapter: Chapter = 'asks';
   let beforeX = 0;
   let beforeZ = 0;
   let aside = 0;
@@ -64,8 +68,13 @@ export function createDirector(
     get aside() {
       return aside;
     },
-    step(walker) {
-      cameraMan.step(goAlong(getsOn(walker)), HASTE);
+    step(story, visitor) {
+      const walker = getsOn(visitor);
+      const isNew = story.chapter !== chapter;
+      chapter = story.chapter;
+      const to = chapter === 'runs' ? goAlong(walker) : NEAR;
+      if (isCalm && isNew) cameraMan.cut(to);
+      else cameraMan.step(to, HASTE);
     },
     draw: cameraMan.draw,
   };

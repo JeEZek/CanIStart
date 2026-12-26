@@ -81,27 +81,81 @@ header button {
   border-radius: 14px;
   background: #14171cf2;
   box-shadow: 0 12px 30px #0003;
-  color: #ffc65c;
+  color: #e9eef0;
   font:
     15px / 1.5 ui-monospace,
     Menlo,
     Consolas,
     monospace;
   transform: translateX(-50%);
-  /* It only says something, a finger on it still makes the visitor run. */
+}
+
+.panel:has(.question) {
+  width: 760px;
+}
+
+/* Without a question it only says something, a finger on it still makes the visitor run. */
+.panel:not(:has(.answer)) {
   pointer-events: none;
 }
 
-.panel p {
+.panel p,
+.panel h1 {
   margin: 0;
 }
 
-/* A phone that is held sideways has little room. */
+.panel .asked {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #333a42;
+  white-space: pre-wrap;
+}
+
+.panel .report {
+  color: #ffc65c;
+}
+
+.panel .question {
+  margin: 6px 0 10px;
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+.panel .answer {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+}
+
+.panel .answer:first-of-type,
+.panel .answer:hover {
+  background: #2a3037;
+}
+
+/* A phone that is held sideways: the robot must be seen above the panel. */
 @media (max-height: 430px) {
   .panel {
     bottom: 10px;
     padding: 8px 14px;
     font-size: 13px;
+  }
+
+  .panel .asked {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .panel .question {
+    margin: 2px 0 4px;
+    font-size: 20px;
+  }
+
+  .panel .answer {
+    display: inline-block;
+    width: auto;
   }
 }
 

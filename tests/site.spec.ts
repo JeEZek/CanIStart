@@ -3,16 +3,21 @@ import { look, open, pass, watchErrors, withoutWebGpu } from './page.ts';
 
 const EXCUSE = 'Your browser cannot show this world in 3D.';
 
-async function expectRunning(page: Page, info: TestInfo): Promise<void> {
+async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
+  const empty = await look(page, info.outputPath('question.png'));
+  await page.getByRole('button', { name: '1. Yes' }).click();
+  await pass(page, 2);
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
-  const standing = await look(page, info.outputPath('standing.png'));
+  const standing = await look(page, info.outputPath('standing.png'), empty);
+
   await page.keyboard.down('ArrowUp');
   await pass(page, 1);
   await page.keyboard.up('ArrowUp');
   await look(page, info.outputPath('running.png'), standing);
 }
 
-test.describe('a visitor runs around', () => {
+test.describe('a visitor plays from the question to the forest', () => {
   test.setTimeout(120_000);
 
   test('with the best that the browser has', async ({ page }, info) => {
@@ -21,7 +26,7 @@ test.describe('a visitor runs around', () => {
     await expect(page.getByText(EXCUSE)).toBeHidden();
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
-    await expectRunning(page, info);
+    await playToTheEnd(page, info);
     expect(errors).toEqual([]);
   });
 
@@ -30,7 +35,7 @@ test.describe('a visitor runs around', () => {
     await withoutWebGpu(page);
     await open(page);
     await expect(page.getByRole('status')).toContainText('WebGL 2');
-    await expectRunning(page, info);
+    await playToTheEnd(page, info);
     expect(errors).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@ export interface Spot extends Point {
 }
 
 export const START: Point = { x: 0, z: 40 };
-/** Here the robot waits. */
+/** Here the robot asks. */
 export const ROBOT: Point = { x: 0, z: 36 };
 export const HILL: Point = { x: 31, z: -28 };
 /** The lake is long. This is the middle of its near end, and the bay is its far end. */
