@@ -4,6 +4,7 @@ import * as texts from './texts.ts';
 
 export interface Choices {
   readonly start: () => void;
+  readonly showCv: () => void;
 }
 
 /** What the dark panel says in a chapter. */
@@ -17,6 +18,7 @@ export function wordsFor(chapter: Chapter, choices: Choices): Words {
         answers: [
           { text: texts.YES, choose: choices.start },
           { text: texts.YES_ALWAYS, choose: choices.start },
+          { text: texts.NO, choose: choices.showCv },
         ],
       };
     case 'runs':

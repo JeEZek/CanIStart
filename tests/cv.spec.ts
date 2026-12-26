@@ -53,3 +53,9 @@ test('after the CV the keys belong to the game again', async ({ page }) => {
   await pass(page, 1);
   await expect(question(page)).toBeHidden();
 });
+
+test('the last answer of the robot opens the CV too', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('3');
+  await expect(cv(page)).toBeVisible();
+});

@@ -42,6 +42,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       start: () => {
         story = tale.sayYes(story);
       },
+      showCv: cv.open,
     },
     isReading,
   );
