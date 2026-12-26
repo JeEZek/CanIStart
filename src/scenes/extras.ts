@@ -12,13 +12,16 @@ import { createSheet } from '../world/extras/sheet.ts';
 import { createShop } from '../world/extras/shop.ts';
 import { createUniqueHouses } from '../world/extras/uniqueHouses.ts';
 import { createWelcome } from '../world/extras/welcome.ts';
+import { createWhale } from '../world/extras/whale.ts';
+import { BAY } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** From above nobody recognizes a small joke between the trees. */
 const SIGHT = { far: 32, perMeter: 0, shadows: 18, tooClose: 7.6 };
 
-/** These live on the shore of the lake. */
+/** These live in the lake and on its shore. */
 export const AT_THE_LAKE: readonly Place<Extra>[] = [
+  { create: createWhale, x: BAY.x, z: BAY.z - 0.5, radius: 2.2 },
   { create: createQuarrel, x: 10.5, z: 6.8, radius: 3.3 },
   { create: createBeach, x: 23.2, z: -0.2, radius: 2 },
 ];

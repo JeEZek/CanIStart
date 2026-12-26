@@ -21,7 +21,7 @@ export const START: Point = { x: 0, z: 40 };
 /** Here the robot asks and builds. */
 export const ROBOT: Point = { x: 0, z: 36 };
 export const HILL: Point = { x: 31, z: -28 };
-/** The lake is long. This is the middle of its near end, and the bay is its far end. */
+/** The lake is long. The salmon swims at this end of it and the whale at the other one. */
 export const LAKE: Point = { x: 14, z: -5 };
 export const BAY: Point = { x: 23, z: -10 };
 /** Here the shore of the lake begins. The water reaches about 2.5 less far. */
