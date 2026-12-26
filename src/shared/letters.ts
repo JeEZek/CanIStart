@@ -53,7 +53,8 @@ const letters = materialReference('map', 'texture') as unknown as Node<'vec4'>;
 const isWood = showsWood.mul(100).min(1);
 const onWood = woodColour.mul(letters.b.mul(isWood).mul(SHADOW.dark).oneMinus());
 const darkPaint = mix(paint(INK), paint(GREEN_PAINT), isWood);
-const withLetters = mix(mix(onWood, paint(RED_PAINT), letters.r), darkPaint, letters.g);
+/** The colour of a surface with its letters. */
+export const letteredColour = mix(mix(onWood, paint(RED_PAINT), letters.r), darkPaint, letters.g);
 
 const fontOf = ({ weight, family }: Line, size: number) => `${weight} ${size}px ${family}`;
 
@@ -105,7 +106,7 @@ export function createLettered({ width, height }: Size, lines: readonly Line[]) 
   const map = new CanvasTexture(canvas);
   map.anisotropy = 8;
   const material = new MeshStandardNodeMaterial({ map });
-  material.colorNode = withLetters;
+  material.colorNode = letteredColour;
   material.roughnessNode = woodRoughness;
   return material;
 }

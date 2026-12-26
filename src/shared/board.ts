@@ -49,7 +49,8 @@ export function nail(sheet: Paper, blocks: Mesh): Mesh {
   return show(glue([sheet.geometry.applyMatrix4(sheet.matrix), shape]), sheet.material);
 }
 
-const paint = (text: string, size: number, isRed = false): Line => ({
+/** A line in the printed letters of the robot. */
+export const paint = (text: string, size: number, isRed = false): Line => ({
   text,
   size,
   isRed,
