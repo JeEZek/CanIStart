@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { HALF } from '../map.ts';
 import { digSoil } from './soil.ts';
-import { FAR, findGreen, NEAR, SIGHT, TURF, turfInSight } from './tiles.ts';
+import { findGreen, keepsAt, LEVELS, SIGHT, TURF, turfInSight } from './tiles.ts';
 
 const eye = { x: 3, y: 5, z: 20, wide: 0.56, down: 0.26, begins: 6 };
 
@@ -27,13 +27,18 @@ test('it lies in a fixed pattern, never twice, and not outside of the land', () 
   }
 });
 
-test('from high above there is none, and there are never too many pieces', () => {
+test('from high above there is none', () => {
   expect(turfInSight({ ...eye, y: 40 })).toHaveLength(0);
-  for (let z = -40; z < 60; z += 1.3) {
-    const pieces = turfInSight({ ...eye, z });
-    const near = pieces.filter(({ away }) => away < NEAR.sight).length;
-    expect(near).toBeLessThanOrEqual(NEAR.pieces);
-    expect(pieces.length - near).toBeLessThanOrEqual(FAR.pieces);
+});
+
+test('a piece has all blades that the graphics card wants to show there', () => {
+  for (const { x, z, away } of turfInSight(eye)) {
+    const nearest = Math.hypot(
+      Math.max(0, Math.abs(x - eye.x) - TURF / 2),
+      Math.max(0, Math.abs(z - eye.z) - TURF / 2),
+    );
+    const part = LEVELS.findLast(({ from }) => away >= from)?.part ?? 0;
+    expect(part).toBeGreaterThanOrEqual(keepsAt(nearest));
   }
 });
 
