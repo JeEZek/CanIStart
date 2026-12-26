@@ -10,8 +10,8 @@ const MOVED = 0.5;
 
 interface Meadow {
   readonly view: Group;
-  /** The grass grows where the camera looks. */
-  draw(camera: PerspectiveCamera): void;
+  /** The grass grows where the camera looks and makes way for the visitor. */
+  draw(camera: PerspectiveCamera, feet: Vector3): void;
 }
 
 /** The land with its trail and everything that grows on it. */
@@ -22,14 +22,14 @@ export function createMeadow(wave: Wave): Meadow {
   let lookedWide = 0;
   return {
     view: new Group().add(createGround(soilMap, wave), grass.view),
-    draw({ position, fov, aspect }) {
+    draw({ position, fov, aspect }, feet) {
       const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect;
       if (wide !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
         lookedWide = wide;
         lookedFrom.copy(position);
         grass.lay(turfInSight({ x: position.x, y: position.y, z: position.z, wide }));
       }
-      grass.draw(position);
+      grass.draw(position, feet);
     },
   };
 }

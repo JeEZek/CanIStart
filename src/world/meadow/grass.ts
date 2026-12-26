@@ -23,7 +23,7 @@ interface Grass {
   readonly view: Group;
   /** Puts the turf where the camera sees it. */
   lay(pieces: readonly Piece[]): void;
-  draw(eye: Vector3): void;
+  draw(eye: Vector3, feet: Vector3): void;
 }
 
 /** One piece of turf with so many blades. Each is a single triangle, and its three points stand at its root. */
@@ -69,7 +69,7 @@ function createField(blades: number, most: number, material: MeshStandardNodeMat
 
 /** Grass grows only where the camera sees it from near. It stands still while the camera goes along. */
 export function createGrass(soilMap: DataTexture, wave: Wave): Grass {
-  const { material, eye } = createBlades(soilMap, wave);
+  const { material, feet, eye } = createBlades(soilMap, wave);
   const near = createField(NEAR.blades, NEAR.pieces, material);
   const far = createField(FAR.blades, FAR.pieces, material);
   return {
@@ -78,8 +78,9 @@ export function createGrass(soilMap: DataTexture, wave: Wave): Grass {
       near.lay(pieces.filter(({ away }) => away < NEAR.sight));
       far.lay(pieces.filter(({ away }) => away >= NEAR.sight));
     },
-    draw(from) {
+    draw(from, at) {
       eye.value.copy(from);
+      feet.value.copy(at);
     },
   };
 }
