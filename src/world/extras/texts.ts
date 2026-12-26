@@ -35,5 +35,6 @@ export const UNIQUE = ['Unique', 'design'];
 export const BUSH = ['New!', 'Now with AI'];
 export const WELCOME = ['Welcome, [FIRST NAME]!', 'We love your [HOBBY]!'];
 export const BROOM = ['Only until', 'Monday'];
+export const BRICK = ['Nobody knows why.', 'Please do not move it.'];
 export const BEACH = ['The beach', 'is clean.'];
 export const SHEET = ['I touched', 'nothing.'];
