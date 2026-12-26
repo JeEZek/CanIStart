@@ -12,8 +12,10 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
-/** A finger leaves the hand straight for this part of its length. */
-const STRAIGHT = 0.33;
+/** A finger leaves the hand straight for this part of its length, and for more of it when it bows. */
+const STRAIGHT = { least: 0.33, more: 0.2 };
+/** Thinner than this it would look like a thread. */
+const THINNEST = 0.42;
 /** A finger that has come off is a little crooked. */
 const CROOKED = 0.09;
 
@@ -36,15 +38,31 @@ function buildStill() {
   return still;
 }
 
-/** It grows out of the hand and ends at its tip. */
-function reach({ root, bow, tip }: Curve, i: number): void {
+const thinness = (long: number, far: number) =>
+  Math.max(THINNEST, Math.min(1, Math.sqrt(long / far)));
+
+/** It grows out of the hand and ends at its tip, `share` of the way between two steps. */
+function reach({ root, bow, tip }: Curve, before: Hand, now: Hand, i: number, share: number): void {
   const home = HOMES[i];
-  if (!home) return;
+  const old = before.fingers[i]?.tip.at;
+  const end = now.fingers[i]?.tip.at;
+  if (!home || !old || !end) return;
   const { out, long } = home;
-  const straight = long * STRAIGHT;
   root.set(home.root.x, home.root.y, home.root.z, 1);
-  tip.set(home.tip.x, home.tip.y, home.tip.z, 1);
-  bow.set(root.x + out.x * straight, root.y + out.y * straight, root.z + out.z * straight, 1);
+  tip.set(
+    old.x + (end.x - old.x) * share,
+    old.y + (end.y - old.y) * share,
+    old.z + (end.z - old.z) * share,
+    1,
+  );
+  const lowered = Math.min(1, Math.max(0, (home.tip.y - tip.y) / long));
+  const straight = long * (STRAIGHT.least + STRAIGHT.more * lowered);
+  bow.set(
+    root.x + out.x * straight,
+    root.y + out.y * straight,
+    root.z + out.z * straight,
+    thinness(long, Math.hypot(tip.x - root.x, tip.y - root.y, tip.z - root.z)),
+  );
 }
 
 type Off = NonNullable<Hand['fingers'][number]['flight']>;
@@ -69,7 +87,7 @@ function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number
 
 interface HandView {
   readonly view: Group;
-  draw(hand: Hand, steps: number, share: number): void;
+  draw(before: Hand, now: Hand, share: number): void;
 }
 
 /** A hand that waits for a high five, with its sign and the note that opens when it is repaired. */
@@ -91,13 +109,13 @@ export function createHandView(): HandView {
 
   return {
     view,
-    draw(hand, steps, share) {
+    draw(before, now, share) {
       extras.curves.forEach((curve, i) => {
-        const flight = hand.fingers[i]?.flight;
+        const flight = now.fingers[i]?.flight;
         if (flight) fly(curve, flight, HOMES[i]?.long ?? 1, share);
-        else reach(curve, i);
+        else reach(curve, before, now, i, share);
       });
-      note.draw(isRepaired(hand), (steps + share) * STEP_SECONDS);
+      note.draw(isRepaired(now), (now.steps + share) * STEP_SECONDS);
     },
   };
 }

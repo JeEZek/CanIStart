@@ -6,7 +6,7 @@ import { createHandView } from './view.ts';
 export function createHand(): Thing {
   const { view, draw } = createHandView();
   let hand = start;
-  let steps = 0;
+  let before = hand;
   return {
     view,
     obstacles: [{ x: 0, z: 0, radius: 0.8 }],
@@ -14,14 +14,14 @@ export function createHand(): Thing {
       return isRepaired(hand);
     },
     step(visitor) {
-      steps++;
+      before = hand;
       hand = step(hand, visitor);
     },
     finish() {
       hand = finish(hand);
     },
     draw(share) {
-      draw(hand, steps, share);
+      draw(before, hand, share);
     },
   };
 }
