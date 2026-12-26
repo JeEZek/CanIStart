@@ -1,6 +1,6 @@
 import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import { type Flight, flyAside } from './flight.ts';
+import { type Flight, flyAside, flyOver } from './flight.ts';
 import { HOMES } from './sizes.ts';
 import { follow, REST, type Spring, swing } from './spring.ts';
 
@@ -44,10 +44,13 @@ export const start: Hand = {
 
 export const isRepaired = (hand: Hand): boolean => hand.fingers.every(({ flight }) => flight);
 
+/** Where a finger grows out of the hand. */
+const rootOf = (i: number): Point => HOMES[i]?.root ?? REST.at;
+
 export function gripOf({ fingers, chosen }: Hand): Grip | null {
   const finger = fingers[chosen];
   if (!finger || finger.flight) return null;
-  return { at: finger.tip.at, root: HOMES[chosen]?.root ?? REST.at, ...LEASH };
+  return { at: finger.tip.at, root: rootOf(chosen), ...LEASH };
 }
 
 const farFrom = (i: number, { x, z }: Walker): number => {
@@ -86,13 +89,18 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand {
   const chosen = isHeld ? hand.chosen : choose(hand, visitor);
   const grip = isHeld ? gripOf(hand) : null;
   const stretch = grip ? stretchOf(grip, visitor) : 0;
+  const isOff = stretch >= 1;
+  const far = Math.hypot(visitor.x, visitor.z) || 1;
+  const away = { x: visitor.x / far, y: 0, z: visitor.z / far };
   // Only space can hold something yet. Whoever plays without a keyboard still knocks a finger off with a jump.
   const isTouched = visitor.y > HIGH && Math.hypot(visitor.x, visitor.z) < REACH;
   const isKnocked = isTouched && !hand.isTouched;
+
   const fingers = hand.fingers.map((finger, i): Finger => {
     const { tip, flight } = finger;
     if (flight) return { tip, flight: { ...flight, age: flight.age + 1 } };
-    if (i === chosen && (isKnocked || stretch >= 1)) return flyOff(finger, i);
+    if (i === chosen && isOff) return { tip, flight: flyOver(rootOf(i), tip.at, away, visitor.y) };
+    if (i === chosen && isKnocked) return flyOff(finger, i);
     if (i === chosen && isHeld) return { tip: follow(tip, handsOf(visitor, stretch)), flight };
     if (i === chosen && farFrom(i, visitor) < NOTICES)
       return { tip: swing(tip, bowTo(visitor, i, steps), BENDS), flight };

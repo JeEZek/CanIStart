@@ -69,8 +69,8 @@ type Off = NonNullable<Hand['fingers'][number]['flight']>;
 
 /** It turns over in the air around its middle. */
 function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number): void {
-  const place = placeOf(flight, flight.age + share);
-  const half = long / 2;
+  const place = placeOf(flight, flight.age + share, long);
+  const half = place.long / 2;
   const flat = Math.cos(place.tilt) * half;
   const x = Math.sin(place.way) * flat;
   const y = Math.sin(place.tilt) * half;
@@ -81,7 +81,7 @@ function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number
     place.x - x / 3 + Math.cos(place.way) * CROOKED,
     place.y - y / 3,
     place.z - z / 3 - Math.sin(place.way) * CROOKED,
-    1,
+    thinness(long, place.long),
   );
 }
 
