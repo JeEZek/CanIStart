@@ -1,3 +1,4 @@
+import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 
 export interface Fish {
@@ -27,6 +28,7 @@ export const PARTY = 60;
 const POOL = 4.3;
 const REACH = 0.85;
 const OVER_THE_WATER = 0.35;
+const SHY = { from: 2.2, speed: 3.8 };
 const FILLET = { circle: 2.8, round: 0.006, speed: 0.022 };
 const ALIVE = { circle: 3.4, round: 0.013, speed: 0.055 };
 const FLIGHT_SPEED = 0.025;
@@ -66,7 +68,7 @@ function fly(fish: Fish, leap: number): Fish {
   };
 }
 
-function swim(fish: Fish): Fish {
+function swim(fish: Fish, away: number, visitor: Walker): Fish {
   const { circle, round, speed } = fish.isAlive ? ALIVE : FILLET;
   const angle = fish.angle + round;
   let goX = Math.sin(angle) * circle - fish.x;
@@ -74,6 +76,12 @@ function swim(fish: Fish): Fish {
   const slower = Math.min(1, speed / Math.max(0.001, Math.hypot(goX, goZ)));
   goX *= slower;
   goZ *= slower;
+  if (away < SHY.from) {
+    // Slower than he runs, so that he always catches it.
+    const fear = ((1 - away / SHY.from) * SHY.speed * STEP_SECONDS) / Math.max(0.001, away);
+    goX += (fish.x - visitor.x) * fear;
+    goZ += (fish.z - visitor.z) * fear;
+  }
   const way = Math.atan2(goX, goZ) - fish.turn;
   const turn = fish.turn + Math.atan2(Math.sin(way), Math.cos(way)) * STEERING;
   const place = stayInPool(fish.x + goX, fish.z + goZ);
@@ -83,7 +91,8 @@ function swim(fish: Fish): Fish {
 function stepFish(fish: Fish, visitor: Walker): Fish {
   if (fish.leap !== null) return fly(fish, fish.leap);
   const away = Math.hypot(fish.x - visitor.x, fish.z - visitor.z);
-  return away < REACH && visitor.y < OVER_THE_WATER ? { ...fish, leap: 0 } : swim(fish);
+  if (away < REACH && visitor.y < OVER_THE_WATER) return { ...fish, leap: 0 };
+  return swim(fish, away, visitor);
 }
 
 /** One step: whoever is touched jumps out of the water, the others swim in their circle, until most of them are alive. */
