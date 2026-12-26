@@ -4,12 +4,12 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { pop } from '../../shared/pop.ts';
-import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
 import { createProps } from './prop.ts';
 import { createRain } from './rain.ts';
+import { createSky } from './sky.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 /** So far to the left that one sees the door beside it. */
@@ -25,10 +25,7 @@ const LONG_AGO = -100;
 /** The orange edge breathes, because it wants to be touched. */
 const BREATH = { speed: 4, deep: 0.1 };
 /** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
-const NOT_YET = [
-  'cloud',
-  ...['kid', 'mom', 'dad', 'chair0', 'chair1', 'chair2', 'umbrella0', 'umbrella1'],
-];
+const NOT_YET = ['kid', 'mom', 'dad', 'chair0', 'chair1', 'chair2', 'umbrella0', 'umbrella1'];
 
 interface FacadeView {
   readonly view: Group;
@@ -38,8 +35,6 @@ interface FacadeView {
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
   for (const part of Object.values(model.parts(NOT_YET))) part.scale.setScalar(0);
-  // The file also holds one drop and one puff. Nobody needs them yet.
-  for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
   const { front, door, shell, edge, back } = model.parts([
     'front',
     'door',
@@ -57,12 +52,14 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const folds = createFolds(model);
   const props = createProps(model);
   const family = createFamily();
+  const sky = createSky(model);
   const rain = createRain();
-  const bits = createBits();
+  // The file also holds one drop and one puff. Only their copies are shown.
+  for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, family.view, rain.view, bits.view);
+  house.add(model.view, family.view, rain.view, sky.smoke);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -103,8 +100,8 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
 
       props.draw(facade, depth, now);
       family.draw(facade, now);
+      sky.draw(depth, now, since, raised);
       rain.draw(facade, now, raised);
-      bits.draw(facade, now, raised);
     },
   };
 }
