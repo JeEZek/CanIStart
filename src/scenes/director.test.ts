@@ -1,14 +1,20 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
+import { shot } from '../world/camera.ts';
+import type { Shots } from '../world/set/index.ts';
 import { createDirector } from './director.ts';
 import type { Chapter } from './story.ts';
 
-const CHAPTERS: Chapter[] = ['asks', 'builds', 'runs'];
+const SHOTS: Shots = {
+  behind: shot([0, 4.6, 9], [0, 1, -2]),
+  far: () => shot([0, 60, 90], [0, 0, 0]),
+};
+const CHAPTERS: Chapter[] = ['builds', 'shows', 'runs'];
 
 /** The way of the camera in every single step of a story with one second for each chapter. */
 function waysOf(isCalm: boolean, walker: Walker): number[] {
-  const director = createDirector(new PerspectiveCamera(), isCalm);
+  const director = createDirector(new PerspectiveCamera(), isCalm, SHOTS);
   return CHAPTERS.flatMap((chapter) =>
     Array.from({ length: 60 }, (_, steps) => {
       const before = director.eye.clone();
@@ -20,17 +26,17 @@ function waysOf(isCalm: boolean, walker: Walker): number[] {
 
 test('the camera flies from one chapter to the next', () => {
   const ways = waysOf(false, STILL);
-  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(30);
+  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(100);
 });
 
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
-  expect(ways.filter((way) => way > 1e-9)).toHaveLength(1);
+  expect(ways.filter((way) => way > 1e-9)).toHaveLength(2);
 });
 
 test('the camera does not hurry ahead of somebody who runs against a wall', () => {
   const eyeOf = (getsOn: boolean) => {
-    const director = createDirector(new PerspectiveCamera(), false);
+    const director = createDirector(new PerspectiveCamera(), false, SHOTS);
     for (let steps = 0; steps < 200; steps++) {
       const z = getsOn ? steps * -(5 / 60) : 0;
       director.step({ chapter: 'runs', steps }, { ...STILL, z, speedZ: -5 });
@@ -43,7 +49,7 @@ test('the camera does not hurry ahead of somebody who runs against a wall', () =
 
 test('the camera stays away from the painted walls, and the visitor stays in the picture', () => {
   const at = (x: number) => {
-    const director = createDirector(new PerspectiveCamera(35, 1.6), true);
+    const director = createDirector(new PerspectiveCamera(35, 1.6), true, SHOTS);
     for (let steps = 0; steps < 200; steps++)
       director.step({ chapter: 'runs', steps }, { ...STILL, x });
     return director;

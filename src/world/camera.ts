@@ -1,4 +1,5 @@
 import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 
 /** Where the camera stands and what it looks at. */
@@ -14,6 +15,13 @@ export const shot = (
   eye: new Vector3(...eye),
   target: new Vector3(...target),
 });
+
+/** A shot between two others, `part` from 0 to 1. It starts and ends softly. */
+export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
+  out.eye.lerpVectors(from.eye, to.eye, smooth(part));
+  out.target.lerpVectors(from.target, to.target, smooth(part));
+  return out;
+}
 
 const LEAD_SECONDS = 0.45;
 /** Towards the camera one sees less far, so it hurries further ahead. */

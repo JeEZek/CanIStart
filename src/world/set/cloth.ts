@@ -17,6 +17,7 @@ import {
   vec2,
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
+import { WHITE } from '../../shared/colours.ts';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
 import { colourNode } from '../wave.ts';
 import { PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
@@ -27,6 +28,8 @@ type Value = Node<'float'>;
 /** The painted sun hangs low on the back wall. */
 export const SUN = { x: 10.1, y: 3.4, radius: 1.25, glow: 1.7 };
 const HIGH = WALL_TOP - FLOOR;
+/** The colour runs up the wall with an edge that is not quite straight. */
+const BRUSH = 1.4;
 const TREMBLE = { deep: 0.3, far: 0.012, shade: 0.16, near: 0.55, calms: 2.4, waves: 3, quick: 15 };
 /**
  * One always looks along a side wall, and that presses everything together. So the picture is wider there,
@@ -100,6 +103,7 @@ function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
 
 /** Everything about the cloth that changes, on the graphics card. */
 function createCloth() {
+  const painted = uniform(0);
   const touched = uniform(new Vector3());
   const seconds = uniform(60);
   const { x, y, z } = positionLocal;
@@ -125,27 +129,40 @@ function createCloth() {
   const cloth = mix(picture, colourNode(RAW_CLOTH), raw);
   const sewn = mix(cloth, colourNode(THREAD), seamAt(along, y).mul(nearby(SEAM)));
 
+  const brush = sin(x.add(z).mul(1.3))
+    .add(sin(x.sub(z).mul(0.37)))
+    .mul(0.5);
+  const isPainted = smoothstep(painted.sub(BRUSH), painted, y.add(brush)).oneMinus();
   const material = new MeshBasicNodeMaterial();
   material.positionNode = positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep));
-  material.colorNode = sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds));
-  return { material, touched, seconds };
+  material.colorNode = mix(
+    colourNode(WHITE),
+    sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds)),
+    isPainted,
+  );
+  return { material, painted, touched, seconds };
 }
 
 interface Cloth {
   readonly back: Mesh;
   readonly sides: Mesh;
+  /** From 0, white, to 1: the sky is painted from below to above. */
+  paint(part: number): void;
   /** So many seconds ago somebody ran into it at this place. */
   tremble(at: Vector3, seconds: number): void;
 }
 
 /** The painted sky on three sides, seen from inside. */
 export function createSky(): Cloth {
-  const { material, touched, seconds } = createCloth();
+  const { material, painted, touched, seconds } = createCloth();
   const quarter = Math.PI / 2;
   const sides = mergeGeometries([sheet().rotateY(quarter), sheet().rotateY(-quarter)]);
   return {
     back: new Mesh(sheet(), material),
     sides: new Mesh(sides, material),
+    paint(part) {
+      painted.value = FLOOR - BRUSH + part * (HIGH + BRUSH * 3);
+    },
     tremble(at, since) {
       touched.value.copy(at);
       seconds.value = since;

@@ -10,6 +10,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 1);
   await expect(page.getByText('Building a cool game…')).toBeVisible();
   await pass(page, 10);
+  await expect(page.getByText('✔ Done!')).toBeVisible();
   const built = await look(page, info.outputPath('built.png'), empty);
   await pass(page, 4);
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();

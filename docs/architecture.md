@@ -60,7 +60,7 @@ tests/             borders between folders, the whole site in a real browser
 
 The robot builds in the empty scene in which he has waited, and what he builds stays in it: a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest.
 
-`world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. The wood behind them only shows itself to somebody who is outside.
+`world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. In the beginning they are white in front of white, and nobody sees them until the sky is painted. The wood behind them only shows itself to somebody who is outside.
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside.
 

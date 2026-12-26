@@ -11,7 +11,7 @@ import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
-import { createHost } from './host.ts';
+import { createHost, TINY } from './host.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
 
@@ -48,7 +48,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     isReading,
   );
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const director = createDirector(camera, wantsLessMotion);
+  const director = createDirector(camera, wantsLessMotion, set.shots);
 
   let steps = 0;
   let hasJumped = false;
@@ -76,16 +76,18 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     draw(part) {
       if (!isReading()) shown = part;
       const share = shown;
+      const eye = camera.position;
       const built = tale.builtPart(story);
       const grown = waveAt(built, FARTHEST);
       set.grow(built, grown, camera);
       set.draw(share);
       scenery.grow(grown);
-      host.draw(story, (steps + share) * STEP_SECONDS, grown);
+      host.draw(story, (steps + share) * STEP_SECONDS, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);
-      visitor.view.visible = built === 1;
-      daylight.follow(walker.x, walker.z, camera.position.y);
+      visitor.view.visible =
+        built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
+      daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },
   };

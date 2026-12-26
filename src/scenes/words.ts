@@ -24,6 +24,8 @@ export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): W
       };
     case 'builds':
       return { report: texts.building(Math.min(BUILD_SECONDS, seconds + 1), BUILD_SECONDS) };
+    case 'shows':
+      return { report: texts.DONE };
     case 'runs':
       return { report: texts.HOW_TO_RUN };
   }
