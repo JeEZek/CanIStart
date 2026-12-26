@@ -83,6 +83,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     },
   };
   const talk = createTalk(sketchWorld(ROOM, forest.trees), asks, isReading);
+  const hands = { ...asks, repair: () => things.finishNearest(walker) };
   const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const director = createDirector(camera, wantsLessMotion, set.shots);
@@ -139,7 +140,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
       if (isReading()) return void askWish(0);
       steps++;
       story = tale.tell(story, progress);
-      const wish = guide?.step(story, walker, asks) ?? askWish(director.aside);
+      const wish = guide?.step(story, walker, hands) ?? askWish(director.aside);
       const isFree = tale.isFree(story);
       hasJumped ||= isFree && wish.jump;
       move(isFree ? wish : NOBODY_ASKS);

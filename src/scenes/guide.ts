@@ -2,9 +2,12 @@ import type { Wish } from '../core/input.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Story } from './story.ts';
 
-/** What a guide may do in the story. A person does it with a button. */
+/** What a guide may do in the story. A person does the first two with a button. */
 export interface Hands {
   readonly start: () => void;
+  readonly askHelp: () => void;
+  /** Repairs the nearest thing, as Kirill does when he helps. */
+  readonly repair: () => void;
 }
 
 /** Somebody who plays instead of the person, for example the tour. */
