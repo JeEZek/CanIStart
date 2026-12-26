@@ -13,7 +13,6 @@ import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
 import { photograph, TURNS } from './album.ts';
-import { FINE } from './cards.ts';
 import { firColour, leafColour } from './colours.ts';
 import { type Crowd, createCrowd, createFlatCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
@@ -82,7 +81,7 @@ export function createTrees(
   const leafTrees = plantAll(false);
   const all = [...firs, ...leafTrees];
 
-  const shapes = [buildFir(FINE), buildLeafTree(FINE)];
+  const shapes = [buildFir(), buildLeafTree()];
   const materials = createCardMaterials();
   const album: Texture = photograph(renderer, shapes, materials.picture);
   const flat = createFlatMaterial(album);

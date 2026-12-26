@@ -99,16 +99,6 @@ export function buildWood(
   return wood.setAttribute('look', new Float32BufferAttribute(looks, 2));
 }
 
-/** How a tree is built. The fewer cards it has, the more one sees of the inside of its crown. */
-export interface Detail {
-  readonly cards: number;
-  readonly branches: number;
-  readonly core: { readonly size: number; readonly light: number };
-}
-
-/** For trees close to the camera. */
-export const FINE: Detail = { cards: 300, branches: 9, core: { size: 0.55, light: 0.75 } };
-
 /** Everything of a tree in one shape. */
 export function join(parts: BufferGeometry[]): BufferGeometry {
   const tree = mergeGeometries(parts);

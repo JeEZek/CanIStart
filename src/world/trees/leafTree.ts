@@ -1,9 +1,12 @@
 import { type BufferGeometry, IcosahedronGeometry, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import { buildCards, buildCore, buildWood, type Card, type Detail, join } from './cards.ts';
+import { buildCards, buildCore, buildWood, type Card, join } from './cards.ts';
 import { CELLS, LEAVES } from './picture.ts';
 
+const CARDS = 300;
 const CLUMPS = 13;
+const BRANCHES = 9;
+const CORE = { size: 0.55, light: 0.75 };
 const GOLDEN_ANGLE = 2.4;
 const FORK = new Vector3(0.05, 0.7, 0.02);
 const TOP = new Vector3(-0.08, 1.4, 0.05);
@@ -28,11 +31,10 @@ function createClumps(roll: () => number): Clump[] {
 }
 
 /** A round tree with leaves. */
-export function buildLeafTree({ cards: count, branches, core }: Detail): BufferGeometry {
+export function buildLeafTree(): BufferGeometry {
   const roll = dice(9);
   const clumps = createClumps(roll);
-  const size = Math.min(2.2, Math.sqrt(280 / count));
-  const cards = Array.from({ length: count }, (_, i): Card => {
+  const cards = Array.from({ length: CARDS }, (_, i): Card => {
     const { at, radius } = clumps[i % clumps.length] ?? LARGE;
     // Nobody sees the leaves between the balls, so they grow at the outer sides, most of them towards the camera.
     const out = new Vector3(roll() - 0.5, roll() - 0.4, roll() - 0.4)
@@ -41,7 +43,7 @@ export function buildLeafTree({ cards: count, branches, core }: Detail): BufferG
     const middle = at.clone().addScaledVector(out, radius * (0.7 + roll() * 0.3));
     const looks = out.add(new Vector3(roll() - 0.5, roll() - 0.3, roll() - 0.2)).normalize();
     const right = new Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5).cross(looks).normalize();
-    const wide = size * (0.36 + roll() * 0.14);
+    const wide = 0.36 + roll() * 0.14;
     const deep = middle.distanceTo(MIDDLE);
     const light = Math.min(1.1, 0.25 + deep * 0.85) * Math.min(1.1, 0.72 + (middle.y - 1.4) * 0.3);
     return {
@@ -57,14 +59,14 @@ export function buildLeafTree({ cards: count, branches, core }: Detail): BufferG
     buildWood(new Vector3(0, -0.2, 0), FORK, [0.13, 0.08], 5),
     buildWood(FORK, TOP, [0.08, 0.05], 4),
     ...clumps
-      .slice(0, branches)
+      .slice(0, BRANCHES)
       .map(({ at }, i) =>
-        buildWood(FORK.clone().lerp(TOP, i / branches), at.clone(), [0.035, 0.012], 3),
+        buildWood(FORK.clone().lerp(TOP, i / BRANCHES), at.clone(), [0.035, 0.012], 3),
       ),
   ];
   // Its corners look away from its middle, so that it seems to be round.
   const inside = new IcosahedronGeometry();
   inside.setAttribute('normal', inside.getAttribute('position').clone());
-  inside.scale(core.size, core.size * 0.85, core.size).translate(...MIDDLE.toArray());
-  return join([buildCore(inside, LEAVES, core.light), buildCards(cards), ...wood]);
+  inside.scale(CORE.size, CORE.size * 0.85, CORE.size).translate(...MIDDLE.toArray());
+  return join([buildCore(inside, LEAVES, CORE.light), buildCards(cards), ...wood]);
 }
