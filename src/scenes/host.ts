@@ -20,7 +20,7 @@ export function createHost(): Host {
       // The land under his feet has grown so far.
       robot.view.position.set(ROBOT.x, FLOOR + (ground - FLOOR) * landAt(grown, 0), ROBOT.z);
       robot.view.visible = !isFree(story);
-      robot.draw(now);
+      robot.draw(now, story.chapter === 'builds' ? 1 : 0);
     },
   };
 }

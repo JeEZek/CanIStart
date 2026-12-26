@@ -4,8 +4,8 @@ import { DARK_GREY, INK, LIGHT_GREY, MINT, RED, WHITE } from '../shared/colours.
 
 interface Robot {
   readonly view: Group;
-  /** `seconds` moves him a little. */
-  draw(seconds: number): void;
+  /** `seconds` moves him a little, `joy` from 0 to 1 lifts both arms. */
+  draw(seconds: number, joy: number): void;
 }
 
 function arm(x: number): Group {
@@ -46,16 +46,18 @@ export function createRobot(): Robot {
     ]),
   );
   const left = arm(-0.25);
-  left.rotation.z = -0.15;
   const right = arm(0.25);
   const view = new Group();
   view.add(body, head, left, right);
   return {
     view,
-    draw(seconds) {
+    draw(seconds, joy) {
       head.rotation.z = Math.sin(seconds * 0.9) * 0.05;
       head.rotation.y = Math.sin(seconds * 0.5) * 0.08;
       right.rotation.z = 2.35 + Math.sin(seconds * 3) * 0.12;
+      left.rotation.z = -0.15 - joy * (2.2 + Math.sin(seconds * 9) * 0.2);
+      body.position.y = joy * Math.abs(Math.sin(seconds * 7)) * 0.12;
+      head.position.y = 0.6 + body.position.y;
     },
   };
 }
