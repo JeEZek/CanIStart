@@ -2,7 +2,16 @@ import { expect, test } from 'vitest';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { FRONT, GUESTS, OBSTACLES } from './layout.ts';
-import { isRepaired, type Pizza, start, step, stretch, THREADS, threadsLeft } from './logic.ts';
+import {
+  finish,
+  isRepaired,
+  type Pizza,
+  start,
+  step,
+  stretch,
+  THREADS,
+  threadsLeft,
+} from './logic.ts';
 
 const at = (x: number, z: number, y = 0): Walker => ({ ...STILL, x, y, z });
 const play = (pizza: Pizza, visitor: Walker, steps = 1): Pizza =>
@@ -110,5 +119,18 @@ test('who runs back and forth across it repairs it by chance, from every side', 
     const along = (time: number) => [0, Math.floor(time / 1.9) % 2 ? 3 : -3];
     expect(secondsUntilRepaired(from, across)).toBeLessThan(40);
     expect(secondsUntilRepaired(from, along)).toBeLessThan(40);
+  }
+});
+
+test('finished: from every state all threads tear and the bottle falls, twice is like once', () => {
+  for (const pizza of [start, held, play(held, at(0, 4), 50)]) {
+    const done = finish(pizza);
+    expect(isRepaired(done)).toBe(true);
+    expect(threadsLeft(done)).toBe(0);
+    expect(done.isHeld).toBe(pizza.isHeld);
+    expect(finish(done)).toBe(done);
+    const later = play(done, at(0, 9), 300);
+    expect(later.bottle.z).toBeGreaterThan(start.bottle.z);
+    expect(finish(later)).toBe(later);
   }
 });

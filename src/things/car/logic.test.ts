@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { type Car, isRepaired, isRound, LIMIT, poseOf, ROUND, start, step } from './logic.ts';
+import {
+  type Car,
+  finish,
+  isRepaired,
+  isRound,
+  LIMIT,
+  poseOf,
+  ROUND,
+  start,
+  step,
+} from './logic.ts';
 
 const at = (x: number, z = 0): Walker => ({ ...STILL, x, z });
 const away = at(0, 9);
@@ -59,4 +69,20 @@ test('repaired: it drives happily, stops in the middle and stays round', () => {
   expect(repaired.x).toBe(0);
   expect(shove(repaired, 1).grinds).toBe(ROUND);
   expect(isRepaired(shove(repaired, 1))).toBe(true);
+});
+
+test('finished: from every state it is round at once and drives happily, twice is like once', () => {
+  const moving = step(shoves(2), at(shoves(2).x + 1.6));
+  const riding = wait(shoves(ROUND), away, 5);
+  for (const car of [start, shoves(3), moving, riding]) {
+    const done = finish(car);
+    expect(isRepaired(done)).toBe(true);
+    expect(poseOf(done)).toEqual(poseOf(car));
+    expect(finish(done)).toBe(done);
+    expect(poseOf(wait(done, away, 30)).x).not.toBeCloseTo(poseOf(done).x);
+    const later = wait(done);
+    expect(isRepaired(later)).toBe(true);
+    expect(later.x).toBe(0);
+    expect(finish(later)).toBe(later);
+  }
 });

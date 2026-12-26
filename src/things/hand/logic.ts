@@ -21,3 +21,7 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
   const knocked = isTouched && !isRepaired(hand) ? 1 : 0;
   return { extraFingers: hand.extraFingers - knocked, isTouched };
 }
+
+/** All fingers that do not belong there fly off at once. */
+export const finish = (hand: Hand): Hand =>
+  isRepaired(hand) ? hand : { ...hand, extraFingers: 0 };

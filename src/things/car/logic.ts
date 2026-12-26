@@ -27,6 +27,8 @@ export interface Car {
   readonly move: Move | null;
   /** Happy drives that are still to come. */
   readonly rides: number;
+  /** Kirill has done it himself, so nobody has to wait for the happy drives. */
+  readonly isFinished: boolean;
   /** How high it jumps because the visitor stands in the way of a happy drive. */
   readonly lift: number;
 }
@@ -53,10 +55,19 @@ const LAST_RIDE = { seconds: 0.9, high: 2.4 };
 /** Over somebody on the road it begins to rise so far before him. */
 const OVER_HIM = { high: 1.5, before: END + 1.8, rises: 1.6, beside: SIDE + 0.8, falls: 0.8 };
 
-export const start: Car = { x: 0, rolled: 0, grinds: 0, move: null, rides: 0, lift: 0 };
+export const start: Car = {
+  x: 0,
+  rolled: 0,
+  grinds: 0,
+  move: null,
+  rides: 0,
+  isFinished: false,
+  lift: 0,
+};
 
 export const isRound = (car: Car): boolean => car.grinds === ROUND;
-export const isRepaired = (car: Car): boolean => isRound(car) && car.rides === 0;
+export const isRepaired = (car: Car): boolean =>
+  isRound(car) && (car.rides === 0 || car.isFinished);
 
 const clamp = (value: number, most: number) => Math.min(most, Math.max(-most, value));
 
@@ -145,4 +156,10 @@ export function step(car: Car, visitor: Walker): Car {
   if (car.rides > 0) return ride(car);
   const isHit = Math.abs(visitor.x - car.x) < END && Math.abs(visitor.z) < SIDE;
   return isHit ? push(car, visitor) : car;
+}
+
+/** The wheels are round at once. It ends the move it is in, and then it drives happily. */
+export function finish(car: Car): Car {
+  if (isRepaired(car)) return car;
+  return { ...car, grinds: ROUND, rides: isRound(car) ? car.rides : RIDES, isFinished: true };
 }

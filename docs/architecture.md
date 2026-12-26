@@ -107,13 +107,14 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
 
 `index.ts` keeps the state and fulfils the contract:
 
-| Part         | What it says                      |
-| ------------ | --------------------------------- |
-| `view`       | the picture                       |
-| `obstacles`  | what nobody can walk through      |
-| `isRepaired` | is it repaired                    |
-| `step`       | applies the rules once            |
-| `draw`       | shows the state between two steps |
+| Part         | What it says                                    |
+| ------------ | ----------------------------------------------- |
+| `view`       | the picture                                     |
+| `obstacles`  | what nobody can walk through                    |
+| `isRepaired` | is it repaired                                  |
+| `step`       | applies the rules once                          |
+| `draw`       | shows the state between two steps               |
+| `finish`     | goes right at once, when Kirill does it himself |
 
 A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world, how it is turned and how the ground leans there, and tells the thing in its own coordinates where the visitor is.
 

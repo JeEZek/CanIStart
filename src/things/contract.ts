@@ -13,4 +13,6 @@ export interface Thing {
   /** Applies the rules for one step of the game. */
   step(visitor: Walker): void;
   draw(share: number): void;
+  /** Kirill does it himself: it goes right at once, with the same happy moment. */
+  finish(): void;
 }

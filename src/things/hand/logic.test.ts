@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { EXTRA_FINGERS, type Hand, isRepaired, start, touch } from './logic.ts';
+import { EXTRA_FINGERS, finish, type Hand, isRepaired, start, touch } from './logic.ts';
 
 const at = (x: number, y: number, z: number): Walker => ({ ...STILL, x, y, z });
 const ground = at(0, 0, 1.5);
@@ -27,4 +27,13 @@ test('repaired: five fingers stay, whatever happens', () => {
   const repaired = jump(jump(jump(start)));
   expect(isRepaired(repaired)).toBe(true);
   expect(jump(repaired).extraFingers).toBe(0);
+});
+
+test('finished: from the start or in the middle all extra fingers are gone, twice is like once', () => {
+  for (const hand of [start, touch(start, air), jump(jump(start))]) {
+    const done = finish(hand);
+    expect(isRepaired(done)).toBe(true);
+    expect(finish(done)).toBe(done);
+    expect(jump(done).extraFingers).toBe(0);
+  }
 });
