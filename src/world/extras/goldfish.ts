@@ -1,0 +1,52 @@
+import { Group } from 'three/webgpu';
+import { STEP_SECONDS } from '../../core/steps.ts';
+import { buildBlocks } from '../../shared/blocks.ts';
+import { createPlate } from '../../shared/board.ts';
+import { createBubble } from '../../shared/bubble.ts';
+import { GREY, INK, LIGHT_GREY, ORANGE, WATER } from '../../shared/colours.ts';
+import type { Extra } from './contract.ts';
+import { GOLDFISH, GOLDFISH_PLATE } from './texts.ts';
+
+const HEARS = 4;
+const SWIMS_AT = 1.45;
+
+/** A goldfish in a glass. You are best friends, but she gets to know you again every time you come. */
+export function createGoldfish(): Extra {
+  const view = new Group();
+  const plate = createPlate(1.2, 0.5, GOLDFISH_PLATE);
+  plate.position.set(0, 0.52, 0.48);
+  const fish = buildBlocks([
+    { size: [0.42, 0.26, 0.16], at: [0, -0.13, 0], colour: ORANGE },
+    { size: [0.2, 0.2, 0.08], at: [-0.28, -0.1, 0], colour: ORANGE, turn: [0, 0, Math.PI / 4] },
+    { size: [0.06, 0.06, 0.18], at: [0.12, -0.01, 0], colour: INK },
+  ]);
+  const bubble = createBubble(GOLDFISH);
+  bubble.view.position.set(0, 2, 0);
+  view.add(
+    plate,
+    fish,
+    bubble.view,
+    buildBlocks([
+      { size: [1.3, 1, 0.9], at: [0, -0.1, 0], colour: GREY },
+      { size: [1.1, 0.12, 0.8], at: [0, 0.9, 0], colour: LIGHT_GREY },
+      // The glass is open at the front, so that everybody sees the fish.
+      { size: [1, 0.8, 0.06], at: [0, 1.02, -0.32], colour: WATER },
+      { size: [1, 0.12, 0.6], at: [0, 1.02, 0], colour: WATER },
+    ]),
+  );
+  let steps = 0;
+  return {
+    view,
+    obstacles: [{ x: 0, z: 0, radius: 0.75 }],
+    step({ x, z }) {
+      steps++;
+      bubble.step(Math.hypot(x, z) < HEARS);
+    },
+    draw(share) {
+      const now = (steps + share) * STEP_SECONDS;
+      fish.position.set(Math.sin(now * 1.3) * 0.2, SWIMS_AT + Math.sin(now * 2.1) * 0.05, 0);
+      fish.rotation.y = Math.cos(now * 1.3) > 0 ? 0 : Math.PI;
+      bubble.draw();
+    },
+  };
+}

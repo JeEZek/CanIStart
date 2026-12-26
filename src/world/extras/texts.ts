@@ -1,4 +1,7 @@
 /** What the small jokes of the forest say. */
+export const GOLDFISH = ['Hi!', 'Who are you?'];
+export const GOLDFISH_PLATE = ['Best friends', 'since 2024'];
+
 export const NORTH = ['NORTH'];
 export const NORTH_PLATE = ['100% sure'];
 

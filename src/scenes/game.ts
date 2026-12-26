@@ -113,6 +113,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
 
   function stepThings(): void {
     things.step(walker);
+    extras.step(walker);
     set.step(walker);
     if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
     const done = things.done.filter(Boolean).length;
@@ -159,6 +160,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       things.grow(grown, eye);
       extras.grow(grown, eye);
       things.draw(built === 1 ? share : 0);
+      extras.draw(built === 1 ? share : 0);
       host.draw(story, now, share, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
       const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
