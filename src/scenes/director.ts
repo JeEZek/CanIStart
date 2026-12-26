@@ -1,10 +1,11 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
+import { seeHim } from '../shared/seeThrough.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
 import { FLOOR, groundAt, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
-import { builtPart, type Chapter, partOf, type Story } from './story.ts';
+import { builtPart, type Chapter, isAboutHim, partOf, type Story } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -51,6 +52,9 @@ export function liftOverHill({ x, y, z }: Vector3, person: Walker): number {
   );
 }
 
+/** So many steps it takes until one sees him through everything, a third of a second. */
+const CLEARS_STEPS = 20;
+
 /** Slower than this he does not get on, whatever he wishes. */
 const STUCK = RUN_SPEED * STEP_SECONDS * 0.1;
 
@@ -61,11 +65,13 @@ interface Director {
   readonly aside: number;
   /** `isAtOnce` does not fly there, it stands there right away. */
   step(story: Story, walker: Walker, isAtOnce?: boolean): void;
-  draw(share: number): void;
+  /** `visitor` is where one sees him in this picture. */
+  draw(share: number, visitor: Vector3): void;
 }
 
 /**
  * Knows what the camera shows in every chapter and on whom its lens is sharp.
+ * When it goes along with the visitor, one sees him through everything that hides him.
  * If it is calm it never flies, it cuts from one shot to the next and does not hurry ahead of the visitor.
  */
 export function createDirector(
@@ -82,6 +88,7 @@ export function createDirector(
   let beforeX = 0;
   let beforeZ = 0;
   let aside = 0;
+  let clear = 0;
   /** Whoever runs against a wall does not get on, so the camera must not hurry ahead of him. */
   function getsOn(walker: Walker): Walker {
     const speedX = Math.abs(walker.x - beforeX) < STUCK ? 0 : walker.speedX;
@@ -115,6 +122,7 @@ export function createDirector(
       chapter = story.chapter;
       if (builtPart(story) === 1) person.set(visitor.x, visitor.y, visitor.z);
       else person.set(...HOST);
+      clear = MathUtils.clamp(clear + (isAboutHim(story) ? 1 : -1) / CLEARS_STEPS, 0, 1);
       const go = (to: Shot, haste: number, cuts = isCalm) =>
         isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
@@ -150,10 +158,12 @@ export function createDirector(
           return go(veryFar, HASTE.rises);
       }
     },
-    draw(share) {
+    draw(share, visitor) {
       cameraMan.draw(share);
       // The lens is sharp at this distance.
       camera.focus = camera.position.distanceTo(person);
+      camera.updateMatrixWorld();
+      seeHim(camera, visitor, clear);
     },
   };
 }

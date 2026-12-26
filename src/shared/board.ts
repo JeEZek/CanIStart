@@ -8,6 +8,7 @@ import {
 import { PAPER, YELLOW } from './colours.ts';
 import { createLettered, type Line, layLetters, leaveEmpty, type Size } from './letters.ts';
 import { pop } from './pop.ts';
+import { clearUp } from './seeThrough.ts';
 import { createMatch, layRow } from './sticks.ts';
 import { SIGNATURE } from './texts.ts';
 import { carve, glue, NO_WOOD } from './wood.ts';
@@ -79,7 +80,7 @@ function buildSign(board: Board, lines: readonly Line[]): Mesh {
       leaveEmpty(part.translate(x * MATCH.aside, MATCH.low, 0)),
     ),
   );
-  return show(glue([...sticks, ...matches]), createLettered(board, lines));
+  return show(glue([...sticks, ...matches]), clearUp(createLettered(board, lines)));
 }
 
 /** The proud sign of the robot, 2.7 wide. It stands on the ground and looks along Z. */
@@ -118,7 +119,7 @@ function curl(note: BufferGeometry): BufferGeometry {
   return note;
 }
 
-/** A yellow note of Kirill, `size` wide and high. It looks along Z and opens `delay` seconds after the repair. */
+/** A yellow note of Kirill, `size` wide and high. One never sees through it. It looks along Z and opens `delay` seconds after the repair. */
 export function createNote(lines: readonly string[], size: number, delay = 0): Note {
   const sheet = { width: 1, height: 1 };
   const view = show(
@@ -167,9 +168,11 @@ export function createPlate(
   const isRed = isWood && height / lines.length >= RED_FROM;
   return show(
     isWood ? layPlate(sheet, lines.length) : cutPaper(sheet, colour, 0.02),
-    createLettered(
-      sheet,
-      lines.map((text) => paint(text, 0.8 / lines.length, isRed)),
+    clearUp(
+      createLettered(
+        sheet,
+        lines.map((text) => paint(text, 0.8 / lines.length, isRed)),
+      ),
     ),
   );
 }

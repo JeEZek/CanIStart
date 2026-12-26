@@ -111,6 +111,10 @@ export const secondsOf = ({ steps }: Story): number => steps * STEP_SECONDS;
 export const isFree = ({ chapter }: Story): boolean =>
   chapter === 'runs' || chapter === 'enjoys' || chapter === 'is over';
 
+/** Is the visitor the one whom the picture is about? Then nothing may hide him. */
+export const isAboutHim = (story: Story): boolean =>
+  isFree(story) || story.chapter === 'asks again' || story.chapter === 'throws back';
+
 /** So long it takes until all 99 others are there. */
 const BOASTS_SECONDS = 5;
 

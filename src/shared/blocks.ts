@@ -4,8 +4,9 @@ import {
   Color,
   Float32BufferAttribute,
   Mesh,
-  MeshStandardMaterial,
+  MeshStandardNodeMaterial,
 } from 'three/webgpu';
+import { clearUp } from './seeThrough.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -18,7 +19,7 @@ export interface Block {
   readonly turn?: Triple;
 }
 
-const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+const material = clearUp(new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9 }));
 
 function shape({ size, at, colour, turn = [0, 0, 0] }: Block): BoxGeometry {
   const box = new BoxGeometry(...size);

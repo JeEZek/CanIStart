@@ -1,11 +1,12 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
+import { him } from '../shared/seeThrough.ts';
 import { shot } from '../world/camera.ts';
 import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createDirector, liftOverHill } from './director.ts';
-import type { Chapter } from './story.ts';
+import { type Chapter, isAboutHim } from './story.ts';
 
 const SHOTS: Shots = {
   behind: shot([0, 4.6, 9], [0, 1, -2]),
@@ -106,4 +107,37 @@ test('no hill stands between the camera and the visitor, wherever he is', () => 
         expect(at.y, `${x}, ${z}`).toBeGreaterThan(groundAt(at.x, at.z));
       }
     }
+});
+
+/** How clear everything before him is after so many steps of this chapter. */
+function clearAfter(chapter: Chapter, count: number, at = new Vector3()): number {
+  const camera = new PerspectiveCamera(35, 1.6);
+  const director = createDirector(camera, true, SHOTS);
+  const walker = { ...STILL, x: at.x, y: at.y, z: at.z };
+  for (let steps = 0; steps < count; steps++) director.step({ chapter, steps }, walker);
+  director.draw(1, at);
+  return him.share.value;
+}
+
+test('one sees through what hides him, softly and only while the picture is about him', () => {
+  for (const chapter of CHAPTERS)
+    expect(clearAfter(chapter, 60), chapter).toBe(isAboutHim({ chapter, steps: 0 }) ? 1 : 0);
+  expect(CHAPTERS.filter((chapter) => clearAfter(chapter, 60) === 0)).toEqual(
+    expect.arrayContaining(['turns', 'builds', 'shows', 'returns', 'boasts', 'makes more', 'begs']),
+  );
+  expect(clearAfter('runs', 10)).toBeCloseTo(0.5);
+});
+
+test('the clear circle follows him', () => {
+  const camera = new PerspectiveCamera(35, 1.6);
+  const director = createDirector(camera, false, SHOTS);
+  for (let steps = 0; steps < 90; steps++) {
+    const at = new Vector3(steps / 12, Math.sin(steps / 9) + 1, -steps / 20);
+    director.step({ chapter: 'runs', steps }, { ...STILL, x: at.x, y: at.y, z: at.z });
+    director.draw(1, at);
+    const seen = camera.localToWorld(him.middle.value.clone());
+    expect(seen.distanceTo(at)).toBeCloseTo(0.55);
+    expect(seen.y).toBeGreaterThan(at.y);
+    expect(him.feet.value).toBe(at.y);
+  }
 });
