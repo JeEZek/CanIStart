@@ -80,3 +80,22 @@ export async function look(page: Page, path: string, before?: Buffer): Promise<B
   if (before) expect(picture.equals(before)).toBe(false);
   return picture;
 }
+
+/** How much of the picture is different, from 0 to 1. */
+export const changed = (page: Page, before: Buffer, after: Buffer): Promise<number> =>
+  page.evaluate(
+    async (pictures) => {
+      const read = async (picture: string) => {
+        const file = await fetch(`data:image/png;base64,${picture}`);
+        const image = await createImageBitmap(await file.blob());
+        const pen = new OffscreenCanvas(image.width, image.height).getContext('2d');
+        if (!pen) throw new Error('no canvas');
+        pen.drawImage(image, 0, 0);
+        return new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer);
+      };
+      const [one, other] = await Promise.all(pictures.map(read));
+      if (!one || !other) throw new Error('no pictures');
+      return one.reduce((sum, pixel, i) => sum + Number(pixel !== other[i]), 0) / one.length;
+    },
+    [before.toString('base64'), after.toString('base64')],
+  );
