@@ -29,7 +29,7 @@ export interface Sightline {
   readonly from: Point;
   readonly to: Point;
 }
-/** The camera is so far behind the visitor. Trees between the two of them duck anyway. */
+/** The camera is so far behind the visitor. Through trees between the two of them one sees anyway. */
 const BEHIND = 9;
 /** On both sides of such a look a tree has room for its branches. */
 const BRANCHES = 1.7;

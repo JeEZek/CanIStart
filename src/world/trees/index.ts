@@ -7,7 +7,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Circle, Walker } from '../../core/walk.ts';
+import type { Circle } from '../../core/walk.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
@@ -20,7 +20,7 @@ import { createFlatMaterial, cutOut } from './flat.ts';
 import { buildLeafTree } from './leafTree.ts';
 import { createCardMaterials } from './material.ts';
 import { createSight } from './sight.ts';
-import { createPose, duck, pose, type Tree } from './tree.ts';
+import { createPose, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer to the camera are built of cards, all others are flat. */
@@ -35,8 +35,8 @@ export interface Trees {
   /** On a slow computer the trees are flat much sooner. */
   simplify(isPlain: boolean): void;
   grow(grown: number): void;
-  /** One step: the trees between the camera and the visitor duck, so that he is always seen. */
-  clear(eye: Vector3, person: Walker): void;
+  /** One step of the wind. */
+  sway(): void;
   /** One step: a new `push` fells all trees away from it, then they stand up again. */
   fall(push: Point | null): void;
   /** Chooses the trees for the next picture of this camera. */
@@ -70,7 +70,6 @@ export function createTrees(
       share: 0,
       lean: 0,
       axis: new Vector3(),
-      duck: 0,
     };
   };
   const isFir = planted.map(() => roll() < 0.6);
@@ -122,9 +121,8 @@ export function createTrees(
       before = grown;
       for (const tree of all) tree.share = sizeAt(grown, tree.distance);
     },
-    clear(from, person) {
+    sway() {
       steps++;
-      for (const tree of all) duck(tree, from, person);
     },
     fall(push) {
       if (push && !wasPushed) {
