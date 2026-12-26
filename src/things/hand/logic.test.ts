@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { EXTRA_FINGERS, finish, type Hand, isRepaired, start, touch } from './logic.ts';
+import { finish, type Hand, isRepaired, start, touch } from './logic.ts';
+import { EXTRA_FINGERS } from './sizes.ts';
 
 const at = (x: number, y: number, z: number): Walker => ({ ...STILL, x, y, z });
 const ground = at(0, 0, 1.5);

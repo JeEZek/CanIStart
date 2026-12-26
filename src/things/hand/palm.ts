@@ -1,9 +1,8 @@
 import { type BufferGeometry, SphereGeometry } from 'three/webgpu';
 import { carve, glue, POLISHED } from '../../shared/wood.ts';
 import { DARK_WOOD, HONEY, turnWood } from './fingers.ts';
+import { PALM } from './sizes.ts';
 
-/** Half of the palm: at the fingers, at the wrist, and to the front. */
-export const PALM = { half: 0.63, narrow: 0.24, deep: 0.17, high: 0.9 };
 const ROWS = 14;
 const SIDES = 28;
 /** Up to here the palm gets wider, above it gets round. Both are parts of its height. */

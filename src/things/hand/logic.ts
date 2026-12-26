@@ -1,4 +1,5 @@
 import type { Walker } from '../../core/walk.ts';
+import { EXTRA_FINGERS } from './sizes.ts';
 
 export interface Hand {
   readonly extraFingers: number;
@@ -6,7 +7,6 @@ export interface Hand {
   readonly isTouched: boolean;
 }
 
-export const EXTRA_FINGERS = 3;
 const REACH = 2.1;
 const HIGH = 0.4;
 
