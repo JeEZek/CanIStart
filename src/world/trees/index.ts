@@ -25,11 +25,15 @@ import { createPose, duck, pose, type Tree } from './tree.ts';
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer to the camera are built of cards, all others are flat. */
 const NEAR = 15;
+/** On a slow computer only the trees right beside the visitor are not flat. */
+const NEAR_IF_PLAIN = 9;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
 export interface Trees {
   readonly view: Group;
+  /** On a slow computer the trees are flat much sooner. */
+  simplify(isPlain: boolean): void;
   grow(grown: number): void;
   /** One step: the trees between the camera and the visitor duck, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
@@ -103,12 +107,16 @@ export function createTrees(
   const eye = new Vector3();
   const now = createPose();
   let steps = 0;
+  let nearUntil = NEAR;
   let before = -1;
   let pushed: Point | null = null;
   let wasPushed = false;
   let fallen = 0;
   return {
     view,
+    simplify(isPlain) {
+      nearUntil = isPlain ? NEAR_IF_PLAIN : NEAR;
+    },
     grow(grown) {
       if (grown === before) return;
       before = grown;
@@ -145,7 +153,7 @@ export function createTrees(
           if (tree.share === 0) continue;
           const isSeen = sight.sees(tree.at, tree.lean);
           if (!isSeen && !sight.seesShadow(tree.at)) continue;
-          const isNear = tree.at.distanceTo(eye) < NEAR;
+          const isNear = tree.at.distanceTo(eye) < nearUntil;
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
           pose(tree, WIND.x * wind, WIND.z * wind, now);

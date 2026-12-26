@@ -21,14 +21,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LIMIT = { calls: 6, triangles: 25_000 };
+const LIMIT = { calls: 6, triangles: 25_000, plain: 14_000 };
 
 const countOf = ({ geometry }: Mesh) =>
   geometry instanceof InstancedBufferGeometry ? geometry.instanceCount : 1;
 
 /** What the forest costs when somebody looks from `eye` to `target`, shadows included. */
-function createMeter() {
+function createMeter(isPlain: boolean) {
   const trees = createTrees(plantForest([], []).trees, true, renderer);
+  trees.simplify(isPlain);
   trees.grow(1000);
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   return (eye: readonly [number, number, number], target: readonly [number, number, number]) => {
@@ -49,8 +50,9 @@ function createMeter() {
   };
 }
 
-test('the forest never costs too much, wherever the visitor stands', () => {
-  const measure = createMeter();
+/** The dearest place on the land. */
+function findMost(isPlain: boolean): number {
+  const measure = createMeter(isPlain);
   let most = 0;
   for (let x = -42; x <= 42; x += 6)
     for (let z = -44; z <= 46; z += 6) {
@@ -59,11 +61,16 @@ test('the forest never costs too much, wherever the visitor stands', () => {
       expect(calls).toBeLessThanOrEqual(LIMIT.calls);
       most = Math.max(most, triangles);
     }
-  expect(most).toBeLessThan(LIMIT.triangles);
+  return most;
+}
+
+test('the forest never costs too much, wherever the visitor stands', () => {
+  expect(findMost(false)).toBeLessThan(LIMIT.triangles);
+  expect(findMost(true)).toBeLessThan(LIMIT.plain);
 });
 
 test('the flight over the whole forest does not cost too much', () => {
-  const measure = createMeter();
+  const measure = createMeter(false);
   for (let part = 0; part <= 1; part += 0.02) {
     const eye = [3 - 45 * part, 2 + 116 * part, 53 + 185 * part] as const;
     const target = [3 + 21 * part, 1 - 13 * part, 46.7 * (1 - part)] as const;
