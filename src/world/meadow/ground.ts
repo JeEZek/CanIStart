@@ -19,8 +19,6 @@ import { NOISE_WIDE } from './noise.ts';
 const PIECE = 1.2;
 /** Before the wave comes the land hides right under the white floor. */
 const HIDDEN = FLOOR - 0.06;
-/** The trail lies a little lower than the grass. */
-const DEEP = 0.05;
 /** Around the lake there is sand. */
 const SHORE = { wet: 0.24, dry: 0.4 };
 const EARTH = 0x6d5a30;
@@ -72,7 +70,7 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const isThere = varying(wave.isThere);
   const colour = mix(colourNode(WHITE), mix(land, trail, isTrail), isThere);
   const material = createMatte({ colour, normal: normalLocal });
-  material.positionNode = vec3(x, mix(HIDDEN, y.sub(soil.g.mul(DEEP)), wave.isThere), z);
+  material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
   return ground;
