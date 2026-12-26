@@ -53,7 +53,7 @@ src/
     set/           the borders: the white floor, the painted sky, the wood behind it
   ui/              the dark panel of the robot, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
-  shared/          colours, boxes, signs, small helpers for drawing
+  shared/          colours, boxes, signs and notes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
 tests/             borders between folders, the whole site in a real browser
@@ -86,7 +86,7 @@ things/hand/
   logic.ts        the rules, no Three.js here
   logic.test.ts   broken, being repaired, repaired
   view.ts         the model and its movement
-  texts.ts        the sign
+  texts.ts        the sign and the note
 ```
 
 The rules are ordinary functions. They take a state and return the next one:
@@ -139,7 +139,6 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- The small notes of Kirill, on the back of the robot and on what is repaired.
 - The yellow note of Kirill with a list of what to check and a map.
 - An arrow for somebody who finds nothing.
 - The robot who comes after somebody who leaves the world.

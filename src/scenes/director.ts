@@ -6,9 +6,19 @@ import { FLOOR, HALF, isInside, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { type Chapter, partOf, type Story } from './story.ts';
 
-/** Close to the robot, below him there is room for the question. */
-const NEAR = shot([ROBOT.x - 0.7, FLOOR + 1.5, ROBOT.z + 5.4], [ROBOT.x, FLOOR - 0.16, ROBOT.z]);
-const HASTE = { grows: 0.2, follows: 0.07 };
+type Triple = readonly [x: number, y: number, z: number];
+
+/** A shot of somebody, told from his feet. */
+function at([x, y, z]: Triple, eye: Triple, target: Triple): Shot {
+  const put = (from: Triple): Triple => [x + from[0], y + from[1], z + from[2]];
+  return shot(put(eye), put(target));
+}
+
+const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
+const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
+/** Close behind him when he has turned around, so that everybody can read the note. */
+const NOTE = at(HOST, [0.3, 0.95, 1.9], [0, 0.42, 0]);
+const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
 const FROM_WALL = 6;
@@ -78,9 +88,11 @@ export function createDirector(
       switch (chapter) {
         case 'asks':
           return go(NEAR, HASTE.grows);
+        case 'turns':
+          return go(NOTE, HASTE.nears);
         case 'builds':
           return go(
-            isCalm ? far(camera) : between(NEAR, far(camera), partOf(story), here),
+            isCalm ? far(camera) : between(NOTE, far(camera), partOf(story), here),
             HASTE.grows,
           );
         case 'shows':

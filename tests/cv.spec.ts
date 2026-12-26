@@ -51,7 +51,7 @@ test('after the CV the keys belong to the game again', async ({ page }) => {
   await expect(cv(page)).toBeHidden();
   await page.keyboard.press('1');
   await pass(page, 1);
-  await expect(page.getByText('Building a cool game…')).toBeVisible();
+  await expect(page.getByText('I start at once.')).toBeVisible();
 });
 
 test('an answer keeps the focus while the clock of the robot goes on', async ({ page }) => {
