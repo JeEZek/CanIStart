@@ -80,7 +80,8 @@ export function putDown(places: readonly Place[]): Placed {
     const thing = place.create();
     const { x, z, turn = 0, slope = 0 } = place;
     const spot = { x, z, turn };
-    const height = heightAt(x, z);
+    // In the lake it stands on the water, not on the bottom.
+    const height = Math.max(0, heightAt(x, z));
     const holder = new Group();
     holder.position.set(x, height, z);
     holder.rotation.set(0, turn, slope);
