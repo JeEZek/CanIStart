@@ -49,19 +49,22 @@ export function createVisitor(): VisitorView {
     view,
     draw(before, now, share) {
       const x = before.x + (now.x - before.x) * share;
+      const y = before.y + (now.y - before.y) * share;
       const z = before.z + (now.z - before.z) * share;
       const way = before.way + (now.way - before.way) * share;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
+      const isInTheAir = now.rise !== 0;
       const phase = Math.sin((way / STEP_LENGTH) * Math.PI) * SWING * speed;
-      view.position.set(x, 0, z);
+      view.position.set(x, y, z);
       view.rotation.y = now.turn;
       body.rotation.x = 0.16 * speed;
       body.position.y = Math.abs(phase) * 0.06;
       legs.forEach((leg, i) => {
-        leg.rotation.x = i ? phase : -phase;
+        leg.rotation.x = isInTheAir ? (i ? 0.7 : -0.5) : i ? phase : -phase;
       });
       arms.forEach((arm, i) => {
-        arm.rotation.x = i ? -phase : phase;
+        arm.rotation.x = isInTheAir ? -2.4 : i ? -phase : phase;
+        arm.rotation.z = isInTheAir ? (i ? 0.4 : -0.4) : 0;
       });
     },
   };

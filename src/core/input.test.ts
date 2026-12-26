@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { listen, type Wish } from './input.ts';
 
-const NOTHING: Wish = { right: 0, ahead: 0 };
+const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
 let page: EventTarget;
 let ask: () => Wish;
@@ -24,6 +24,13 @@ test('keys: he runs while they are held, and diagonally not faster', () => {
   key('keyup', 'KeyD');
   key('keyup', 'ArrowUp');
   expect(ask()).toEqual(NOTHING);
+});
+
+test('space: one press is one jump', () => {
+  key('keydown', 'Space');
+  expect(ask().jump).toBe(true);
+  key('keydown', 'Space', { repeat: true });
+  expect(ask().jump).toBe(false);
 });
 
 test('a shortcut of the browser stops him', () => {
