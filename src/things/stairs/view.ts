@@ -2,6 +2,7 @@ import { Group, Object3D } from 'three/webgpu';
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createPlate, createSign } from '../../shared/board.ts';
+import { createGlass } from '../../shared/glass.ts';
 import { repeat } from '../../shared/many.ts';
 import { createCheer } from './cheer.ts';
 import { ROOF } from './floor.ts';
@@ -29,6 +30,7 @@ const WHEELS = [-1, 1].flatMap((side) =>
 interface Scene {
   readonly stairs: Stairs;
   readonly friend: Friend | null;
+  readonly isBehindHouse: boolean;
   readonly isOnRoof: boolean;
 }
 
@@ -75,6 +77,8 @@ export function createStairsView(): StairsView {
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = DOOR_WALL;
   const door = buildDoor();
+  const walls = createGlass();
+  walls.add(house, door);
   const hinge = pointFrom(HOUSE, DOOR_WALL, DOOR_WIDE / 2, HALF + 0.1);
   door.position.set(hinge.x, TOP, hinge.z);
   const rolling = createRolling();
@@ -95,13 +99,14 @@ export function createStairsView(): StairsView {
 
   return {
     view,
-    draw({ stairs, friend, isOnRoof }, steps, share) {
+    draw({ stairs, friend, isBehindHouse, isOnRoof }, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
       rolling.draw(stairs, now, share);
       man.draw(friend, since, now, isOnRoof);
       cheer.draw(since);
       door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
+      walls.draw(isBehindHouse);
       unrolled = closer(unrolled, isOnRoof ? 1 : 0);
       roofSign.visible = unrolled > 0.01;
       roofSign.scale.x = unrolled;
