@@ -189,6 +189,19 @@ header button {
   clip-path: polygon(0 36%, 48% 36%, 48% 0, 100% 50%, 48% 100%, 48% 64%, 0 64%);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .pointer::before,
+  .pointer::after {
+    animation: bob 0.55s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes bob {
+  to {
+    translate: 5px 0;
+  }
+}
+
 dialog {
   padding: 28px 32px;
   border: 0;
