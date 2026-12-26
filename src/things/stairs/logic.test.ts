@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { OBSTACLES } from './index.ts';
-import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
+import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { LONG, touch } from './touch.ts';
 import { DOOR, pointFrom, ROUND, spotAt, wayToDoor } from './track.ts';
 
@@ -63,7 +63,7 @@ test('being repaired: a push from the left rolls them to the door, from the righ
 
 test('whoever runs into them from the front makes them roll to the door', () => {
   const [x, z] = pointOf(spotAt(0), 0, LONG);
-  expect(touch(0, { ...STILL, x, z })).toBeGreaterThan(0);
+  expect(touch(0, { ...STILL, x, z }).push).toBeGreaterThan(0);
 });
 
 test('near the door they click into place, and repaired they stay there', () => {
@@ -78,6 +78,24 @@ test('near the door they click into place, and repaired they stay there', () => 
 test('the short way takes seconds, the wrong way around the house works too', () => {
   expect(play([-4, 0], pushFrom(-1))).toBeLessThan(6);
   expect(play([0, 6], pushFrom(1))).toBeLessThan(20);
+});
+
+test('on the way back they hop over him, and he does not touch them in the air', () => {
+  const [x, z] = pointOf(spotAt(-1), 0.9, 1);
+  const inTheWay = { ...STILL, x, z };
+  let stairs: Stairs = { ...start, way: -1.3, calm: 100, speed: 1 };
+  while (!stairs.hop) stairs = step(stairs, inTheWay);
+  expect(stairs.hop.isLast).toBe(false);
+  expect(wait(stairs, inTheWay, 11).way).toBeGreaterThan(-1);
+  expect(heightOf(wait(stairs, inTheWay, 11))).toBeGreaterThan(1);
+  expect(wait(stairs, inTheWay, 40).way).toBeGreaterThan(0.4);
+});
+
+test('a jump beside them shakes them a little towards the door, far away it does not', () => {
+  const jumpAt = (z: number) =>
+    wait(step(step(start, { ...STILL, y: 0.5, z }), { ...STILL, z }), { ...STILL, z }, 60).way;
+  expect(jumpAt(2.5)).toBeGreaterThan(0.2);
+  expect(jumpAt(9)).toBe(0);
 });
 
 test('Kirill does it himself: from everywhere they get to the door, twice is like once', () => {
