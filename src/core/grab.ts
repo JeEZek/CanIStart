@@ -31,7 +31,7 @@ export const EMPTY_HANDS: Grasp = { goal: null, isHolding: false };
 const REACH = 0.9;
 const TURNING = 0.22;
 /** Where his hands are when he holds something, seen from his feet. The more he leans back, the nearer they are. */
-const HANDS = { ahead: 0.23, leans: 0.11, high: 0.59 };
+const HANDS = { ahead: 0.25, leans: 0.1, high: 0.63 };
 
 const farFrom = ({ root }: Grip, { x, z }: Walker): number => Math.hypot(x - root.x, z - root.z);
 

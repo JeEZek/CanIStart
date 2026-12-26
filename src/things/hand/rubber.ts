@@ -33,7 +33,7 @@ const POINTS = 3;
 
 /** The graphics card bends them, so a finger that stretches costs no more than one that stands still. */
 function createRubber(points: Vector4[]): MeshStandardNodeMaterial {
-  // Which finger it is and how long it was made.
+  // Which finger it is and how high its shape is.
   const made = attribute<'vec2'>('finger', 'vec2');
   const all = uniformArray<'vec4'>(points, 'vec4');
   const at = (i: number) => all.element(int(made.x).mul(POINTS).add(i));
@@ -80,18 +80,19 @@ interface RubberFingers {
 }
 
 /** Straight fingers of different lengths as one mesh. Each of them follows its own curve. */
-export function createRubberFingers(
-  fingers: readonly { readonly shape: BufferGeometry; readonly long: number }[],
-): RubberFingers {
+export function createRubberFingers(fingers: readonly BufferGeometry[]): RubberFingers {
   const curves = fingers.map(() => ({
     root: new Vector4(),
     bow: new Vector4(),
     tip: new Vector4(),
   }));
-  const shapes = fingers.map(({ shape, long }, i) => {
+  const shapes = fingers.map((shape, i) => {
+    shape.computeBoundingBox();
+    // A little shorter than its parts. Stretched with their length it would not reach his hands.
+    const high = shape.boundingBox?.max.y ?? 1;
     const count = shape.getAttribute('position').count;
     const made = new Float32Array(count * 2);
-    for (let k = 0; k < count; k++) made.set([i, long], k * 2);
+    for (let k = 0; k < count; k++) made.set([i, high], k * 2);
     return shape.setAttribute('finger', new BufferAttribute(made, 2));
   });
   const points = curves.flatMap(({ root, bow, tip }) => [root, bow, tip]);
