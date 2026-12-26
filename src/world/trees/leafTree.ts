@@ -28,7 +28,7 @@ function createClumps(roll: () => number): Clump[] {
 }
 
 /** A round tree with leaves. */
-export function buildLeafTree({ cards: count, core }: Detail): BufferGeometry {
+export function buildLeafTree({ cards: count, branches, core }: Detail): BufferGeometry {
   const roll = dice(9);
   const clumps = createClumps(roll);
   const size = Math.min(2.2, Math.sqrt(280 / count));
@@ -56,6 +56,11 @@ export function buildLeafTree({ cards: count, core }: Detail): BufferGeometry {
   const wood = [
     buildWood(new Vector3(0, -0.2, 0), FORK, [0.13, 0.08], 5),
     buildWood(FORK, TOP, [0.08, 0.05], 4),
+    ...clumps
+      .slice(0, branches)
+      .map(({ at }, i) =>
+        buildWood(FORK.clone().lerp(TOP, i / branches), at.clone(), [0.035, 0.012], 3),
+      ),
   ];
   // Its corners look away from its middle, so that it seems to be round.
   const inside = new IcosahedronGeometry();
