@@ -19,6 +19,7 @@ export const TASKS = {
   salmon: 'Look at the salmon',
   pizza: 'Eat the pizza',
   professor: 'Find a real professor',
+  facade: 'See the back of the house',
   stairs: 'Use the stairs',
   alarm: 'Ring the fire bell',
 };
