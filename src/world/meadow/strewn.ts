@@ -3,6 +3,7 @@ import {
   type BufferGeometry,
   Color,
   DoubleSide,
+  Group,
   InstancedMesh,
   Matrix4,
   MeshStandardNodeMaterial,
@@ -10,10 +11,10 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import { groundAt } from '../map.ts';
-import { TRAIL_POINTS } from '../trail.ts';
+import { groundAt, HALF } from '../map.ts';
+import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
-import { createPebble } from './shapes.ts';
+import { createPebble, star } from './shapes.ts';
 import type { Eye } from './tiles.ts';
 
 const SIGHT = 26;
@@ -22,10 +23,12 @@ const UNDER = 4;
 /** So deep everything lies under the white floor before the wave brings it up. */
 const HIDDEN = 4;
 const STONES = { all: 5200, most: 760, aside: 0.8, small: 0.024, large: 0.1, sunk: 0.3 };
+const LEAVES = { all: 8200, most: 900, size: 0.1, high: 0.2 };
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
+const AUTUMN = [0xd98a1f, 0xc4541d, 0xe8b03a, 0xa8381c, 0xb9772c];
 
 interface Strewn {
-  readonly view: InstancedMesh;
+  readonly view: Group;
   /** Shows only what lies near the camera. */
   lay(eye: Eye): void;
 }
@@ -63,6 +66,17 @@ function strewStones(): Piece[] {
   });
 }
 
+/** Fallen leaves on the tips of the grass and on the trail. */
+function strewLeaves(): Piece[] {
+  return Array.from({ length: LEAVES.all }, () => {
+    const at = new Vector3((roll() - 0.5) * 2 * HALF, 0, (roll() - 0.5) * 2 * HALF);
+    const isOnTrail = fromTrail(at.x, at.z) < STONES.aside;
+    at.y = groundAt(at.x, at.z) + (isOnTrail ? -0.03 : LEAVES.high * (0.4 + roll() * 0.6));
+    const size = LEAVES.size * (0.7 + roll() * 0.6);
+    return lay(at, isOnTrail ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
+  }).filter(({ at }) => at.y > 0.2);
+}
+
 /** Shows the pieces that are near, all of them in one draw call. */
 function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: number, wave: Wave) {
   const material = new MeshStandardNodeMaterial({ roughness: 0.85, side: DoubleSide });
@@ -90,6 +104,16 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: numbe
   };
 }
 
-/** What lies between the blades: little stones. */
-export const createStrewn = (wave: Wave): Strewn =>
-  createHeap(createPebble(), strewStones(), STONES.most, wave);
+/** What lies between the blades: stones and fallen leaves. */
+export function createStrewn(wave: Wave): Strewn {
+  const heaps = [
+    createHeap(createPebble(), strewStones(), STONES.most, wave),
+    createHeap(star(3, 0.62, 0.06), strewLeaves(), LEAVES.most, wave),
+  ];
+  return {
+    view: new Group().add(...heaps.map(({ view }) => view)),
+    lay(eye) {
+      for (const heap of heaps) heap.lay(eye);
+    },
+  };
+}
