@@ -19,12 +19,16 @@ const CORNERS = [
 ] as const;
 /** So many pieces of one level are never in sight, also on the widest screen. */
 const MOST = 200;
+/** On a slow computer only this part of the blades grows. */
+const PLAIN = 0.5;
 
 interface Grass {
   readonly view: Group;
   /** Puts the turf where the camera sees it. */
   lay(pieces: readonly Piece[]): void;
   draw(eye: Vector3, feet: Vector3): void;
+  /** Fewer and wider blades for a slow computer. */
+  simplify(isPlain: boolean): void;
 }
 
 /**
@@ -55,33 +59,39 @@ const place = new Matrix4();
 
 /** Grass grows only where the camera sees it from near. It stands still while the camera goes along. */
 export function createGrass(soilMap: DataTexture, wave: Wave, seconds: Seconds): Grass {
-  const { material, feet, eye } = createBlades(soilMap, wave, seconds);
+  const { material, feet, eye, share } = createBlades(soilMap, wave, seconds);
   const turf = cutTurf();
   // Far away most blades are gone. So there only the first ones of the same turf are drawn.
   const fields = LEVELS.map(({ part }) => {
     const mesh = new InstancedMesh(new BufferGeometry().copy(turf), material, MOST);
-    mesh.geometry.setDrawRange(0, Math.ceil(BLADES * part) * CORNERS.length);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    return mesh;
+    return { mesh, part };
   });
+  const simplify = (isPlain: boolean) => {
+    share.value = isPlain ? PLAIN : 1;
+    for (const { mesh, part } of fields)
+      mesh.geometry.setDrawRange(0, Math.ceil(BLADES * part * share.value) * CORNERS.length);
+  };
+  simplify(false);
   return {
-    view: new Group().add(...fields),
+    view: new Group().add(...fields.map(({ mesh }) => mesh)),
     lay(pieces) {
-      for (const field of fields) field.count = 0;
+      for (const { mesh } of fields) mesh.count = 0;
       for (const { x, z, away } of pieces) {
         const field = fields.findLast((_, i) => away >= (LEVELS[i]?.from ?? 0));
-        if (field && field.count < MOST)
-          field.setMatrixAt(field.count++, place.makeTranslation(x, 0, z));
+        if (field && field.mesh.count < MOST)
+          field.mesh.setMatrixAt(field.mesh.count++, place.makeTranslation(x, 0, z));
       }
-      for (const field of fields) {
-        field.visible = field.count > 0;
-        field.instanceMatrix.needsUpdate = true;
+      for (const { mesh } of fields) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
       }
     },
     draw(from, at) {
       eye.value.copy(from);
       feet.value.copy(at);
     },
+    simplify,
   };
 }

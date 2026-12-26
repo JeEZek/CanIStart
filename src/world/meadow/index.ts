@@ -17,6 +17,8 @@ interface Meadow {
   readonly view: Group;
   /** The grass grows where the camera looks and makes way for the visitor. */
   draw(camera: PerspectiveCamera, feet: Vector3, seconds: number): void;
+  /** Half of the blades and fewer stones for a slow computer, or everything again. */
+  simplify(isPlain: boolean): void;
 }
 
 /** The land with its trail and everything that grows on it. */
@@ -31,6 +33,7 @@ export function createMeadow(wave: Wave): Meadow {
   const isGreen = findGreen(soil);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
   let lookedWide = 0;
+  let isSimple = false;
   return {
     view: new Group().add(
       createGround({ soil: soilMap, noise }, wave),
@@ -45,10 +48,16 @@ export function createMeadow(wave: Wave): Meadow {
         lookedFrom.copy(position);
         const eye = lookFrom(camera, SIGHT);
         grass.lay(turfInSight(eye).filter(isGreen));
-        strewn.lay(eye);
+        strewn.lay(eye, isSimple);
       }
       grass.draw(position, feet);
       time.value = seconds;
+    },
+    simplify(isPlain) {
+      isSimple = isPlain;
+      grass.simplify(isPlain);
+      // Then the next picture looks again.
+      lookedWide = 0;
     },
   };
 }

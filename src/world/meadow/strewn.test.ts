@@ -19,7 +19,7 @@ test('nothing vanishes in the middle of the picture: there is always room for ev
       camera.position.set(x, y + 4.6, z + 9);
       camera.lookAt(x, y + 1.6, z - 2);
       camera.updateMatrixWorld();
-      lay(lookFrom(camera, 26));
+      lay(lookFrom(camera, 26), false);
       heaps.forEach(({ count }, i) => {
         most[i] = Math.max(most[i] ?? 0, count);
       });

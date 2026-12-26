@@ -45,6 +45,8 @@ interface Blades {
   readonly material: MeshLambertNodeMaterial;
   readonly feet: { value: Vector3 };
   readonly eye: { value: Vector3 };
+  /** Which part of the blades grows. The others are wider then. */
+  readonly share: { value: number };
 }
 
 /**
@@ -54,6 +56,7 @@ interface Blades {
 export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds): Blades {
   const feet = uniform(new Vector3());
   const eye = uniform(new Vector3());
+  const share = uniform(1);
   const root = positionLocal;
   const corner = attribute<'vec2'>('corner', 'vec2');
   const chance = attribute<'vec2'>('chance', 'vec2');
@@ -64,7 +67,7 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const isNear = smoothstep(FADES.from, FADES.to, toEye).oneMinus();
   // The same as `keepsAt`: farther away fewer blades grow, but together they cover as much.
   const wider = toEye.div(FULL).max(1);
-  const keeps = float(1).div(wider.mul(wider));
+  const keeps = share.div(wider.mul(wider));
   const stays = keeps.div(root.y).sub(1).div(GOES).clamp(0, 1);
   const patch = soil.a;
   const away = root.xz.sub(feet.xz);
@@ -84,7 +87,10 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     .mul(tall)
     .add(away.normalize().mul(isTrodden).mul(FEET.aside));
   // The camera never turns, so every blade shows it its flat side.
-  const wide = wider.mul(BLADE.wide).mul(smoothstep(0, 0.05, tall));
+  const wide = wider
+    .div(share)
+    .mul(BLADE.wide)
+    .mul(smoothstep(0, 0.05, tall));
 
   // Some blades catch the low sun and some do not, that makes the meadow sparkle.
   const facing = varying(vec3(cos(turn), 0.75, sin(turn)).normalize());
@@ -103,5 +109,5 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     soil.r.add(tall.mul(corner.y)),
     root.z.add(lean.y.mul(corner.y)),
   );
-  return { material, feet, eye };
+  return { material, feet, eye, share };
 }

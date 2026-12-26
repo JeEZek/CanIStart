@@ -32,7 +32,8 @@ export interface Limits {
 /** Many small pieces of the same shape. Only the ones that the camera sees are drawn, all of them at once. */
 export interface Heap {
   readonly view: InstancedMesh;
-  lay(eye: Eye): void;
+  /** On a slow computer they are only drawn up to the part `near` of the way. */
+  lay(eye: Eye, near: number): void;
 }
 
 /**
@@ -68,9 +69,9 @@ export function createHeap(
   }
   return {
     view,
-    lay(eye) {
+    lay(eye, near) {
       const { x, y, z, begins } = eye;
-      const end = z - sight;
+      const end = z - sight * near;
       let count = 0;
       if (y < sight)
         for (let i = firstBehind(z - begins); i < pieces.length && count < most; i++) {
