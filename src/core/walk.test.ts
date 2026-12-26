@@ -22,6 +22,11 @@ test('he looks where he runs', () => {
   expect(steps(60, right).turn).toBeCloseTo(Math.PI / 2, 1);
 });
 
+test('his legs know how far he has run', () => {
+  const walker = steps(60, right);
+  expect(walker.way).toBeCloseTo(walker.x);
+});
+
 test('he stops when nobody asks him to run', () => {
   const running = steps(60, right);
   expect(steps(60, still, running).speedX).toBeCloseTo(0, 2);

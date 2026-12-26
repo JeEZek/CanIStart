@@ -8,10 +8,12 @@ export interface Walker {
   readonly turn: number;
   readonly speedX: number;
   readonly speedZ: number;
+  /** How far he has run. His legs follow it. */
+  readonly way: number;
 }
 
 /** Somebody who stands still in the middle of the world. */
-export const STILL: Walker = { x: 0, z: 0, turn: 0, speedX: 0, speedZ: 0 };
+export const STILL: Walker = { x: 0, z: 0, turn: 0, speedX: 0, speedZ: 0, way: 0 };
 
 export const RUN_SPEED = 5;
 const GRIP = 0.16;
@@ -34,5 +36,6 @@ export function walk(walker: Walker, wish: Wish): Walker {
 
   const isAsked = wish.right !== 0 || wish.ahead !== 0;
   const turn = isAsked ? turnTowards(walker.turn, Math.atan2(wishX, wishZ)) : walker.turn;
-  return { x, z, turn, speedX, speedZ };
+  const way = walker.way + Math.hypot(x - walker.x, z - walker.z);
+  return { x, z, turn, speedX, speedZ, way };
 }

@@ -1,12 +1,28 @@
 import { Group } from 'three/webgpu';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { buildBlocks } from '../shared/blocks.ts';
-import { BLUE, INK, SKIN, YELLOW } from '../shared/colours.ts';
+import { BLUE, DARK_GREY, INK, SKIN, WHITE, YELLOW } from '../shared/colours.ts';
+
+const STEP_LENGTH = 0.55;
+const SWING = 0.75;
 
 interface VisitorView {
   readonly view: Group;
   /** Shows the visitor between two steps of the game. */
   draw(before: Walker, now: Walker, share: number): void;
+}
+
+function limb(x: number, y: number, long: number, colour: number, end: number): Group {
+  const group = new Group();
+  group.position.set(x, y, 0);
+  const blocks = buildBlocks([
+    { size: [0.13, long, 0.14], at: [0, -long, 0], colour },
+    { size: [0.15, 0.09, 0.24], at: [0, -long - 0.02, 0.04], colour: end },
+  ]);
+  // Nobody misses the shadow of an arm, but it would be one more draw call.
+  blocks.castShadow = false;
+  group.add(blocks);
+  return group;
 }
 
 /** The person who came to the site: a few boxes about 1 high, he looks along Z. */
@@ -23,6 +39,9 @@ export function createVisitor(): VisitorView {
       { size: [0.28, 0.28, 0.14], at: [0, 0.34, -0.19], colour: YELLOW },
     ]),
   );
+  const legs = [limb(-0.09, 0.32, 0.3, DARK_GREY, WHITE), limb(0.09, 0.32, 0.3, DARK_GREY, WHITE)];
+  const arms = [limb(-0.245, 0.62, 0.26, BLUE, SKIN), limb(0.245, 0.62, 0.26, BLUE, SKIN)];
+  body.add(...legs, ...arms);
   const view = new Group();
   view.add(body);
 
@@ -31,10 +50,19 @@ export function createVisitor(): VisitorView {
     draw(before, now, share) {
       const x = before.x + (now.x - before.x) * share;
       const z = before.z + (now.z - before.z) * share;
+      const way = before.way + (now.way - before.way) * share;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
+      const phase = Math.sin((way / STEP_LENGTH) * Math.PI) * SWING * speed;
       view.position.set(x, 0, z);
       view.rotation.y = now.turn;
       body.rotation.x = 0.16 * speed;
+      body.position.y = Math.abs(phase) * 0.06;
+      legs.forEach((leg, i) => {
+        leg.rotation.x = i ? phase : -phase;
+      });
+      arms.forEach((arm, i) => {
+        arm.rotation.x = i ? -phase : phase;
+      });
     },
   };
 }
