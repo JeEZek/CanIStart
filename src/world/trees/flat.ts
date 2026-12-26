@@ -5,6 +5,8 @@ import {
   positionGeometry,
   positionWorld,
   texture,
+  uv,
+  vec2,
   vec3,
 } from 'three/tsl';
 import {
@@ -14,7 +16,7 @@ import {
   type Node,
   type Texture,
 } from 'three/webgpu';
-import { BELOW, LOOKS_DOWN, PIECE } from './album.ts';
+import { BELOW, LOOKS_DOWN, PIECE, TURNS } from './album.ts';
 import { paint, SKY, TO_SUN } from './light.ts';
 import { createSunny, DARKER, MIDDLE_LEAF } from './material.ts';
 
@@ -32,7 +34,7 @@ export function cutOut(row: number, rows: number): InstancedBufferGeometry {
   for (const high of [0, PIECE])
     for (const x of [-PIECE / 2, PIECE / 2]) {
       places.push(x, (high - BELOW) / Math.cos(LOOKS_DOWN), 0);
-      uvs.push(x / PIECE + 0.5, 1 - (row + high / PIECE) / rows);
+      uvs.push((x / PIECE + 0.5) / TURNS.length, 1 - (row + high / PIECE) / rows);
     }
   const piece = new InstancedBufferGeometry();
   piece.setAttribute('position', new Float32BufferAttribute(places, 3));
@@ -45,16 +47,17 @@ export function createFlatMaterial(album: Texture): MeshLambertNodeMaterial {
   const foot = attribute<'vec3'>('foot', 'vec3');
   const up = attribute<'vec4'>('up', 'vec4');
   const wide = up.w;
-  const tint = attribute<'vec3'>('tint', 'vec3');
+  const tint = attribute<'vec4'>('tint', 'vec4');
+  const turn = tint.w;
   const facing = (way: Node<'vec3'>) =>
     foot
       .add(cross(up.xyz, way).normalize().mul(positionGeometry.x).mul(wide))
       .add(up.xyz.mul(positionGeometry.y));
 
-  const picture = texture(album);
+  const picture = texture(album, uv().add(vec2(turn.div(TURNS.length), 0)));
   // At the edges the picture is mixed with nothing.
   const { r: sun, g: sky, b: isWood } = picture.div(picture.a.max(0.01));
-  const colour = paint(tint.mul(MIDDLE_LEAF), isWood).div(DARKER * TOO_BRIGHT);
+  const colour = paint(tint.xyz.mul(MIDDLE_LEAF), isWood).div(DARKER * TOO_BRIGHT);
   const front = positionWorld.add(vec3(0, 0, wide.mul(FRONT)));
   const material = createSunny(
     colour.mul(sun),

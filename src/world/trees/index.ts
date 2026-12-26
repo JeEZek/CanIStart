@@ -12,7 +12,7 @@ import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
-import { photograph } from './album.ts';
+import { photograph, TURNS } from './album.ts';
 import { FINE, ROUGH } from './cards.ts';
 import { firColour, leafColour } from './colours.ts';
 import { type Crowd, createCrowd, createFlatCrowd } from './crowd.ts';
@@ -57,18 +57,22 @@ export function createTrees(
   renderer: WebGPURenderer,
 ): Trees {
   const roll = dice(5);
-  const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
-    at: new Vector3(x, heightAt(x, z), z),
-    turn: new Quaternion().setFromAxisAngle(UP, (roll() - 0.5) * 1.4),
-    size: 0.85 + roll() * 0.5,
-    wide: 0.88 + roll() * 0.24,
-    colour: isFir ? firColour(roll) : leafColour(x, z, roll),
-    distance: fromRobot(x, z),
-    share: 0,
-    lean: 0,
-    axis: new Vector3(),
-    duck: 0,
-  });
+  const plant = ({ x, z }: Circle, isFir: boolean): Tree => {
+    const turn = Math.floor(roll() * TURNS.length);
+    return {
+      at: new Vector3(x, heightAt(x, z), z),
+      turn,
+      turned: new Quaternion().setFromAxisAngle(UP, TURNS[turn] ?? 0),
+      size: 0.85 + roll() * 0.5,
+      wide: 0.88 + roll() * 0.24,
+      colour: isFir ? firColour(roll) : leafColour(x, z, roll),
+      distance: fromRobot(x, z),
+      share: 0,
+      lean: 0,
+      axis: new Vector3(),
+      duck: 0,
+    };
+  };
   const isFir = planted.map(() => roll() < 0.6);
   // The first trees hide the others. The camera never turns around, so the order stays the same.
   const fromTheFront = (one: Tree, other: Tree) => other.at.z - one.at.z;
@@ -151,7 +155,7 @@ export function createTrees(
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
           const to = isNear ? near : eye.y < HIGH ? far : flat;
-          to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
+          to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour, tree.turn);
         }
       for (const one of crowds) one.finish();
     },

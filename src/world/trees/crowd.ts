@@ -17,7 +17,7 @@ const LEANS = 1.6;
 export interface Crowd {
   readonly mesh: Mesh;
   clear(): void;
-  add(pose: Pose, colour: Color): void;
+  add(pose: Pose, colour: Color, turn: number): void;
   /** Sends the trees to the graphics card. */
   finish(): void;
 }
@@ -62,7 +62,7 @@ export function createFlatCrowd(
 ): Crowd {
   const foot = createRow(most, 3);
   const up = createRow(most, 4);
-  const tint = createRow(most, 3);
+  const tint = createRow(most, 4);
   piece.setAttribute('foot', foot).setAttribute('up', up).setAttribute('tint', tint);
   const mesh = new Mesh(piece, material);
   mesh.castShadow = true;
@@ -73,11 +73,11 @@ export function createFlatCrowd(
     clear() {
       piece.instanceCount = 0;
     },
-    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour) {
+    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour, turn) {
       const i = piece.instanceCount++;
       foot.setXYZ(i, at.x, at.y, at.z);
       up.setXYZW(i, x + bowX * LEANS, y, z + bowZ * LEANS, wide);
-      tint.setXYZ(i, colour.r, colour.g, colour.b);
+      tint.setXYZW(i, colour.r, colour.g, colour.b, turn);
     },
     finish() {
       mesh.visible = piece.instanceCount > 0;

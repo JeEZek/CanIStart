@@ -7,7 +7,8 @@ const PERSON = { x: 0, z: 0 };
 
 const treeAt = (x: number, z: number): Tree => ({
   at: new Vector3(x, 0, z),
-  turn: new Quaternion(),
+  turn: 0,
+  turned: new Quaternion(),
   size: 1,
   wide: 1,
   colour: new Color(),

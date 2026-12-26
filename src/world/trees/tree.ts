@@ -11,7 +11,9 @@ const DUCKS = 0.88;
 /** One tree of the forest and what happens to it. */
 export interface Tree {
   readonly at: Vector3;
-  readonly turn: Quaternion;
+  /** Its number in `TURNS`. */
+  readonly turn: number;
+  readonly turned: Quaternion;
   readonly size: number;
   /** Some are slender, some are stout. */
   readonly wide: number;
@@ -81,7 +83,7 @@ export function pose(tree: Tree, windX: number, windZ: number, out: Pose): Pose 
   turned.setFromAxisAngle(tree.axis, tree.lean * LYING);
   out.up.set(0, now, 0).applyQuaternion(turned);
   out.wide = now * tree.wide;
-  turned.multiply(tree.turn);
+  turned.multiply(tree.turned);
   out.place.compose(out.foot, turned, scale.set(out.wide, now, out.wide));
   const stands = now * (1 - tree.lean);
   out.bowX = windX * stands;
