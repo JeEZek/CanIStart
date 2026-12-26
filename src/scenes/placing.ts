@@ -7,6 +7,8 @@ import { createThrift } from './thrift.ts';
 
 /** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
 const FADES = 8;
+/** And on this way it makes room for the camera. */
+const MAKES_ROOM = 1.5;
 
 interface Point {
   readonly x: number;
@@ -85,12 +87,20 @@ interface Sight {
   readonly perMeter: number;
   /** How far a shadow matters. */
   readonly shadows: number;
+  /** Whatever comes so close to the camera makes room, so that it does not hide the visitor. */
+  readonly tooClose?: number;
+}
+
+/** How much of something is left, from 0 to 1, when it stands right between the camera and the visitor. */
+export function leftAt(place: Circle, eye: Point, tooClose: number): number {
+  const isAside = Math.abs(eye.x - place.x) > place.radius + MAKES_ROOM;
+  return isAside ? 1 : smooth((eye.z - place.z - tooClose) / MAKES_ROOM + 1);
 }
 
 /** Puts everything down in its place. Out of sight it is not shown and does nothing. */
 export function putDown<T extends Standing>(
   places: readonly Place<T>[],
-  { far, perMeter, shadows }: Sight,
+  { far, perMeter, shadows, tooClose }: Sight,
 ): Placed<T> {
   const view = new Group();
   const all = places.map((place) => {
@@ -104,7 +114,7 @@ export function putDown<T extends Standing>(
     holder.rotation.set(0, turn, slope);
     holder.add(thing.view);
     view.add(holder);
-    return { thing, holder, spot, height, save: createThrift(thing.view, shadows) };
+    return { place, thing, holder, spot, height, save: createThrift(thing.view, shadows) };
   });
   return {
     view,
@@ -123,9 +133,11 @@ export function putDown<T extends Standing>(
     },
     grow(grown, eye) {
       const sight = far + eye.y * perMeter;
-      for (const { holder, spot, save } of all) {
+      for (const { place, holder, spot, save } of all) {
         const away = holder.position.distanceTo(eye);
-        const size = sizeAt(grown, fromRobot(spot.x, spot.z)) * smooth((sight - away) / FADES);
+        const near = tooClose ? leftAt(place, eye, tooClose) : 1;
+        const size =
+          sizeAt(grown, fromRobot(spot.x, spot.z)) * smooth((sight - away) / FADES) * near;
         holder.visible = size > 0;
         holder.scale.setScalar(size);
         save(away);
