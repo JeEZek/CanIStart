@@ -21,7 +21,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LIMIT = { calls: 8, triangles: 120_000 };
+const LIMIT = { calls: 8, triangles: 40_000 };
 
 const countOf = ({ geometry }: Mesh) =>
   geometry instanceof InstancedBufferGeometry ? geometry.instanceCount : 1;

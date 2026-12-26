@@ -108,8 +108,6 @@ export interface Detail {
 
 /** For trees close to the camera. */
 export const FINE: Detail = { cards: 300, branches: 9, core: { size: 0.55, light: 0.75 } };
-/** For trees farther away. */
-export const ROUGH: Detail = { cards: 64, branches: 0, core: { size: 0.7, light: 0.7 } };
 
 /** Everything of a tree in one shape. */
 export function join(parts: BufferGeometry[]): BufferGeometry {
