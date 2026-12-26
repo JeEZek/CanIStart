@@ -1,11 +1,13 @@
 import { Group } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
+import type { Models } from '../../shared/model.ts';
 import { pop } from '../../shared/pop.ts';
 import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
 import { type Facade, FULL, foldsOf, HOUSE, isRepaired } from './logic.ts';
-import { buildEdge, buildFolds, buildFront, buildRest, buildRoom } from './parts.ts';
+import { buildEdge, buildFolds, buildRest, buildRoom } from './parts.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -14,11 +16,21 @@ const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 const REST_POPS = 0.6;
+const DOOR = { waits: 0.8, seconds: 0.4, opens: -1.9 };
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
 const LONG_AGO = -100;
 /** The orange edge breathes, because it wants to be touched. */
 const BREATH = { speed: 4, deep: 0.1 };
+/** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
+const NOT_YET = [
+  'shell',
+  'room',
+  'beam',
+  'strap',
+  'cloud',
+  ...['kid', 'mom', 'dad', 'chair0', 'chair1', 'chair2', 'umbrella0', 'umbrella1'],
+];
 
 interface FacadeView {
   readonly view: Group;
@@ -26,8 +38,11 @@ interface FacadeView {
 }
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
-export function createFacadeView(): FacadeView {
-  const front = buildFront();
+export function createFacadeView({ facade: model }: Models): FacadeView {
+  for (const part of Object.values(model.parts(NOT_YET))) part.scale.setScalar(0);
+  // The file also holds one drop and one puff. Nobody needs them yet.
+  for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
+  const { front, door } = model.parts(['front', 'door']);
   const folds = buildFolds();
   const edge = buildEdge();
   const rest = buildRest();
@@ -39,7 +54,7 @@ export function createFacadeView(): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(front, buildRoom(), shell, family.view, rain.view, bits.view);
+  house.add(model.view, buildRoom(), shell, family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -66,6 +81,7 @@ export function createFacadeView(): FacadeView {
 
       const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
       front.rotation.x = -facade.lean;
+      door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
       shell.rotation.x = -facade.lean;
       shell.position.y = facade.lift * LIFTS;
       shell.scale.set(1 + shake, 1 - shake, 1);

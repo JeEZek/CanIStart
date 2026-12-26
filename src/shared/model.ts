@@ -20,6 +20,7 @@ export const MODELS = [
   'broom',
   'car',
   'elephant',
+  'facade',
   'goldfish',
   'monument',
   'norths',

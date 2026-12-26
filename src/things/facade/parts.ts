@@ -48,47 +48,10 @@ function gable(z: number, thick: number, colour: number): Block[] {
   return [{ size: [HALF * 2, WALL, thick], at: [0, 0, z], colour }, ...rows];
 }
 
-/** A window that looks along Z. */
-const window = (x: number, y: number, z: number, wide: number, high: number): Block[] => [
-  { size: [wide + 0.18, high + 0.18, 0.06], at: [x, y - 0.09, z], colour: WHITE },
-  { size: [wide, high, 0.06], at: [x, y, z + 0.03], colour: STEEL },
-  { size: [0.06, high, 0.06], at: [x, y, z + 0.05], colour: WHITE },
-  { size: [wide, 0.06, 0.06], at: [x, y + high / 2, z + 0.05], colour: WHITE },
-];
-
-const flowers = (x: number, y: number, z: number): Block[] => [
-  { size: [1.2, 0.2, 0.22], at: [x, y, z], colour: DARK_GREY },
-  ...[-0.42, -0.14, 0.14, 0.42].map(
-    (side, i): Block => ({
-      size: [0.18, 0.18, 0.18],
-      at: [x + side, y + 0.18, z],
-      colour: i % 2 ? YELLOW : RED,
-    }),
-  ),
-];
-
-/** The proud front. Its back is bare board. */
-export const buildFront = (): Mesh =>
-  buildBlocks([
-    ...gable(0, 0.1, PAPER),
-    ...gable(-0.08, 0.06, GREY),
-    ...slopes(0.08, 0.16, 0.36, STEEL),
-    { size: [0.18, WALL, 0.1], at: [-HALF + 0.09, 0, 0.08], colour: WHITE },
-    { size: [0.18, WALL, 0.1], at: [HALF - 0.09, 0, 0.08], colour: WHITE },
-    { size: [0.98, 1.5, 0.06], at: [-0.75, 0, 0.07], colour: WHITE },
-    { size: [0.8, 1.4, 0.08], at: [-0.75, 0, 0.09], colour: RED },
-    { size: [0.1, 0.1, 0.08], at: [-0.47, 0.65, 0.15], colour: YELLOW },
-    { size: [1.2, 0.12, 0.3], at: [-0.75, 1.5, 0.16], colour: STEEL },
-    ...window(0.75, 0.8, 0.07, 0.8, 0.75),
-    ...flowers(0.75, 0.5, 0.2),
-    ...window(0, 2.1, 0.07, 0.45, 0.45),
-  ]);
-
 /** What should stand in a house stands on a bare floor: the table, three chairs and wet spots. */
 export const buildRoom = (): Mesh =>
   buildBlocks([
     { size: [HALF * 2, 0.04, FULL], at: [0, 0, -FULL / 2], colour: LIGHT_GREY },
-    { size: [1, 0.05, 1.3], at: [-0.75, 0, 0.7], colour: LIGHT_GREY },
     { size: [0.95, 0.09, 0.95], at: [TABLE.x, 0.52, -TABLE.deep], colour: WHITE },
     { size: [0.16, 0.52, 0.16], at: [TABLE.x, 0, -TABLE.deep], colour: DARK_GREY },
     ...[-0.25, 0, 0.25].map(
