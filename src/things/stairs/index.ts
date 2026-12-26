@@ -19,7 +19,13 @@ const PICNIC: readonly Circle[] = [
   { x: 3.57, z: 0.7, radius: 0.22 },
 ];
 
-export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC];
+/** On the roof stand a chimney and a cactus. Below them is the house, so from the ground nobody touches them. */
+const ON_THE_ROOF: readonly Circle[] = [
+  { x: 1.4, z: -1.96, radius: 0.22 },
+  { x: -1.39, z: -1.8, radius: 0.22 },
+];
+
+export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC, ...ON_THE_ROOF];
 
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(models: Models): Thing {
