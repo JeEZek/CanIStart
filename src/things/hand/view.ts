@@ -14,9 +14,9 @@ const FAN = 0.65;
 const CIRCLE = (PALM.half - 0.09) / Math.sin(FAN);
 const RADIUS = 0.09;
 /** The long finger in the middle, from the hand to the tip. The others are a part of it. */
-const LONG = 0.98;
+const LONG = [0.41, 0.32, 0.25];
 const SHORTER = 0.2;
-const THUMB = { long: 0.68, radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
+const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
 /** The whole hand is built in small. It leans back on the ball in its foot. */
 const SIZE = 1.16;
 const TOP = { ball: 0.7, palm: 0.12, lean: -0.12 };
@@ -49,7 +49,7 @@ const ALL_FINGERS = Array.from({ length: FINGERS }, (_, slot): Finger => {
 /** The hand and the five fingers that belong there never move, so they are one piece. */
 function buildStill() {
   const right = ALL_FINGERS.filter((_, slot) => slot % 2 === 0).map(({ x, y, turn, long }) =>
-    createFinger({ long: LONG * long, radius: RADIUS, isExtra: false })
+    createFinger({ parts: LONG.map((part) => part * long), radius: RADIUS, isExtra: false })
       .rotateZ(turn)
       .translate(x, y, 0),
   );
@@ -94,7 +94,7 @@ interface Extras {
 
 function createExtras(): Extras {
   const view = repeat(
-    buildWood([createFinger({ long: LONG, radius: RADIUS, isExtra: true })]),
+    buildWood([createFinger({ parts: LONG, radius: RADIUS, isExtra: true })]),
     EXTRA_FINGERS,
   );
   const finger = new Object3D();
