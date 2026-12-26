@@ -1,12 +1,4 @@
-import {
-  cameraPosition,
-  mix,
-  mx_noise_float,
-  positionLocal,
-  smoothstep,
-  texture,
-  vec3,
-} from 'three/tsl';
+import { cameraPosition, mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
 import { type DataTexture, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
@@ -46,7 +38,7 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const { x, y, z } = positionLocal;
   const soil = texture(pictures.soil, positionLocal.xz.div(HALF * 2).add(0.5));
   const { r: grain, g: dust } = texture(pictures.noise, positionLocal.xz.div(NOISE_WIDE));
-  const spots = mx_noise_float(positionLocal.xz.mul(0.45)).mul(0.5).add(0.5);
+  const spots = soil.a;
 
   const isFar = smoothstep(SHADE.from, SHADE.to, positionLocal.distance(cameraPosition));
   const grass = mix(colourNode(GRASS), colourNode(TIPS), isFar);
