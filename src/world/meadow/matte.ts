@@ -1,4 +1,11 @@
-import { diffuseColor, getShIrradianceAt, uniformArray, varying } from 'three/tsl';
+import {
+  BasicShadowFilter,
+  context,
+  diffuseColor,
+  getShIrradianceAt,
+  uniformArray,
+  varying,
+} from 'three/tsl';
 import {
   MeshLambertNodeMaterial,
   type MeshLambertNodeMaterialParameters,
@@ -45,8 +52,8 @@ interface Look {
 }
 
 /**
- * Earth, grass and stones do not shine. So the light of the sky is calculated only at the corners. That is
- * much cheaper than a material that could also be metal or glass.
+ * Earth, grass and stones do not shine. So the light of the sky is calculated only at the corners, and one
+ * look at the shadow is enough. That is much cheaper than a material that could also be metal or glass.
  */
 export function createMatte(
   { colour, normal }: Look,
@@ -57,5 +64,6 @@ export function createMatte(
   const own = colour ? colour.add(SHEEN) : diffuseColor.rgb;
   if (colour) material.colorNode = own;
   material.emissiveNode = own.mul(light);
+  material.contextNode = context({ shadowFilter: BasicShadowFilter });
   return material;
 }
