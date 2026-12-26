@@ -1,60 +1,38 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { look, open, pass, watchErrors, withoutWebGpu } from './page.ts';
 
-const MAX_DRAW_CALLS = 100;
-const MAX_TRIANGLES = 300_000;
 const EXCUSE = 'Your browser cannot show this world in 3D.';
 
-const watchErrors = (page: Page) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  return errors;
-};
-
-const withoutWebGpu = (page: Page) =>
-  page.addInitScript(() => {
-    Object.defineProperty(navigator, 'gpu', { value: undefined });
-  });
-
-async function expectRunning(page: Page, picture: string): Promise<void> {
-  const speed = page.getByRole('status');
-  await expect(speed).toContainText('frames per second');
-  const text = (await speed.textContent()) ?? '';
-  const count = (what: string) => Number(new RegExp(`(\\d+) ${what}`).exec(text)?.[1]);
-  expect(count('draw calls')).toBeGreaterThan(0);
-  expect(count('draw calls')).toBeLessThanOrEqual(MAX_DRAW_CALLS);
-  expect(count('triangles')).toBeLessThanOrEqual(MAX_TRIANGLES);
-
-  const canvas = page.locator('canvas');
-  const before = await canvas.screenshot();
+async function expectRunning(page: Page, info: TestInfo): Promise<void> {
+  const standing = await look(page, info.outputPath('standing.png'));
   await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(500);
+  await pass(page, 1);
   await page.keyboard.up('ArrowUp');
-  const after = await canvas.screenshot({ path: picture });
-  expect(after.equals(before)).toBe(false);
+  await look(page, info.outputPath('running.png'), standing);
 }
 
-test('the site opens and the visitor runs', async ({ page }, info) => {
-  const errors = watchErrors(page);
-  await page.goto('/?speed');
-  await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
-  await expect(page.getByText(EXCUSE)).toBeHidden();
-  await expectRunning(page, info.outputPath('first-scene.png'));
+test.describe('a visitor runs around', () => {
+  test.setTimeout(120_000);
 
-  const hasWebGpu = await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()));
-  await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
-  expect(errors).toEqual([]);
-});
+  test('with the best that the browser has', async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
+    await expect(page.getByText(EXCUSE)).toBeHidden();
+    const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
+    await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
+    await expectRunning(page, info);
+    expect(errors).toEqual([]);
+  });
 
-test('a browser without WebGPU shows the same with WebGL 2', async ({ page }, info) => {
-  const errors = watchErrors(page);
-  await withoutWebGpu(page);
-  await page.goto('/?speed');
-  await expectRunning(page, info.outputPath('webgl.png'));
-  await expect(page.getByRole('status')).toContainText('WebGL 2');
-  expect(errors).toEqual([]);
+  test('with WebGL 2 where the browser has no WebGPU', async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await withoutWebGpu(page);
+    await open(page);
+    await expect(page.getByRole('status')).toContainText('WebGL 2');
+    await expectRunning(page, info);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('there is a sentence instead of an empty page', () => {

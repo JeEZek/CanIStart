@@ -6,7 +6,7 @@ import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 
 /** The whole game: the white floor and the visitor who runs around on it. */
-export function openGame({ scene, camera }: Stage): Play {
+export function openGame({ scene, camera, renderer }: Stage): Play {
   let walker = { ...STILL, turn: Math.PI };
   let before = walker;
 
@@ -15,7 +15,7 @@ export function openGame({ scene, camera }: Stage): Play {
   const visitor = createVisitor();
   scene.add(daylight, visitor.view);
 
-  const askWish = listen();
+  const askWish = listen(renderer.domElement);
   return {
     step() {
       before = walker;

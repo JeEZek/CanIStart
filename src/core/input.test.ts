@@ -1,19 +1,29 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { listen, type Wish } from './input.ts';
 
-const NOTHING: Wish = { right: 0, ahead: 0 };
+const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
 let page: EventTarget;
+let canvas: HTMLElement;
 let ask: () => Wish;
 
 beforeEach(() => {
   page = new EventTarget();
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
-  ask = listen();
+  const size = { clientWidth: 800, clientHeight: 600, setPointerCapture: () => {} };
+  canvas = Object.assign(new EventTarget() as HTMLElement, size);
+  ask = listen(canvas);
 });
 
 const key = (type: string, code: string, more = {}) =>
   page.dispatchEvent(Object.assign(new Event(type), { code, ...more }));
+
+function touch(type: string, pointerId: number, clientX: number, clientY: number, more = {}): void {
+  const buttons = type === 'pointerup' ? 0 : 1;
+  const where = { pointerId, clientX, clientY, pointerType: 'touch', button: 0, buttons };
+  canvas.dispatchEvent(Object.assign(new Event(type), where, more));
+  if (type === 'pointerup') touch('lostpointercapture', pointerId, clientX, clientY);
+}
 
 test('keys: he runs while they are held, and diagonally not faster', () => {
   key('keydown', 'KeyD');
@@ -26,14 +36,55 @@ test('keys: he runs while they are held, and diagonally not faster', () => {
   expect(ask()).toEqual(NOTHING);
 });
 
+test('space: one press is one jump', () => {
+  key('keydown', 'Space');
+  expect(ask().jump).toBe(true);
+  key('keydown', 'Space', { repeat: true });
+  expect(ask().jump).toBe(false);
+});
+
 test('a shortcut of the browser stops him', () => {
   key('keydown', 'KeyD');
   key('keydown', 'KeyA', { metaKey: true });
   expect(ask()).toEqual(NOTHING);
 });
 
+test('a finger: he runs where it is pulled, a tap makes him jump', () => {
+  touch('pointerdown', 1, 100, 100);
+  touch('pointermove', 1, 200, 100);
+  expect(ask()).toEqual({ ...NOTHING, right: 1 });
+  touch('pointerup', 1, 200, 100);
+  expect(ask()).toEqual(NOTHING);
+  touch('pointerdown', 1, 100, 100);
+  touch('pointerup', 1, 102, 100);
+  expect(ask().jump).toBe(true);
+});
+
+test('a second finger makes him jump while he runs on', () => {
+  touch('pointerdown', 1, 100, 100);
+  touch('pointermove', 1, 200, 100);
+  touch('pointerdown', 2, 500, 100);
+  touch('pointermove', 1, 201, 100);
+  expect(ask()).toEqual({ ...NOTHING, right: 1 });
+  touch('pointerup', 2, 500, 100);
+  expect(ask()).toEqual({ right: 1, ahead: 0, jump: true });
+  expect(ask()).toEqual({ ...NOTHING, right: 1 });
+});
+
+test('the mouse: only the left button counts, and only while it is held', () => {
+  const mouse = { pointerType: 'mouse' };
+  touch('pointerdown', 1, 700, 300, { ...mouse, button: 2 });
+  expect(ask()).toEqual(NOTHING);
+  touch('pointerdown', 1, 700, 300, mouse);
+  expect(ask()).toEqual({ ...NOTHING, right: 1 });
+  touch('pointermove', 1, 100, 300, { ...mouse, buttons: 0 });
+  expect(ask()).toEqual(NOTHING);
+});
+
 test('he stops when the window loses the focus', () => {
   key('keydown', 'KeyD');
+  touch('pointerdown', 1, 100, 100);
+  touch('pointermove', 1, 200, 100);
   page.dispatchEvent(new Event('blur'));
   expect(ask()).toEqual(NOTHING);
 });

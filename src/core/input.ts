@@ -2,6 +2,20 @@
 export interface Wish {
   readonly right: number;
   readonly ahead: number;
+  readonly jump: boolean;
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The mouse or the finger that makes him run. */
+interface Drag {
+  readonly id: number;
+  /** From here a finger pulls him. Without it he runs towards the mouse. */
+  readonly start: Point | null;
+  now: Point;
 }
 
 const DIRECTIONS: Readonly<Record<string, readonly [right: number, ahead: number]>> = {
@@ -15,27 +29,71 @@ const DIRECTIONS: Readonly<Record<string, readonly [right: number, ahead: number
   KeyD: [1, 0],
 };
 
+/** So many pixels away from the start of the drag he runs at full speed. */
+const FULL_SPEED_FINGER = 75;
+const FULL_SPEED_MOUSE = 200;
+const TAP_MS = 250;
+const TAP_PIXELS = 10;
+
 /** Cmd+S belongs to the browser, not to the game. */
 const isShortcut = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean =>
   metaKey || ctrlKey || altKey;
 
 /** Nobody runs faster because he runs diagonally. */
-function shorten(right: number, ahead: number): Wish {
+function shorten(right: number, ahead: number): { right: number; ahead: number } {
   const length = Math.max(1, Math.hypot(right, ahead));
   return { right: right / length, ahead: ahead / length };
 }
 
-/** Listens to the keys: hold to run. Ask once per step. */
-export function listen(): () => Wish {
+/**
+ * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
+ */
+export function listen(canvas: HTMLElement): () => Wish {
   const held = new Set<string>();
+  const presses = new Map<number, Point & { readonly at: number }>();
+  let drag: Drag | null = null;
+  let jump = false;
+
+  function letGo(): void {
+    held.clear();
+    presses.clear();
+    drag = null;
+    jump = false;
+  }
 
   addEventListener('keydown', (event) => {
     // While Cmd is held a Mac does not say when a letter is released.
     if (isShortcut(event)) return held.clear();
     held.add(event.code);
+    if (event.code === 'Space' && !event.repeat) jump = true;
   });
   addEventListener('keyup', ({ code }) => held.delete(code));
-  addEventListener('blur', () => held.clear());
+  addEventListener('blur', letGo);
+
+  canvas.addEventListener('pointerdown', (event) => {
+    // The other buttons open the menu of the browser, and then nobody hears when they are released.
+    if (event.button !== 0 || event.ctrlKey) return;
+    const { pointerId: id, clientX: x, clientY: y, timeStamp: at } = event;
+    canvas.setPointerCapture(id);
+    presses.set(id, { x, y, at });
+    if (drag) return;
+    drag = { id, start: event.pointerType === 'mouse' ? null : { x, y }, now: { x, y } };
+  });
+  canvas.addEventListener('pointermove', ({ pointerId, clientX, clientY, buttons }) => {
+    if (drag?.id !== pointerId) return;
+    if (buttons === 0) drag = null;
+    else drag.now = { x: clientX, y: clientY };
+  });
+  canvas.addEventListener('pointerup', ({ pointerId, timeStamp, clientX, clientY }) => {
+    const press = presses.get(pointerId);
+    if (!press || timeStamp - press.at >= TAP_MS) return;
+    if (Math.hypot(clientX - press.x, clientY - press.y) < TAP_PIXELS) jump = true;
+  });
+  // The browser says this after every release and after everything that interrupts a press.
+  canvas.addEventListener('lostpointercapture', ({ pointerId }) => {
+    presses.delete(pointerId);
+    if (drag?.id === pointerId) drag = null;
+  });
 
   return () => {
     let right = 0;
@@ -45,6 +103,17 @@ export function listen(): () => Wish {
       right += x;
       ahead += y;
     }
-    return shorten(right, ahead);
+    if (drag && right === 0 && ahead === 0) {
+      const { clientWidth, clientHeight } = canvas;
+      // The camera always keeps him in the middle of the picture.
+      const him = { x: clientWidth / 2, y: clientHeight / 2 };
+      const from = drag.start ?? him;
+      const fullSpeed = drag.start ? FULL_SPEED_FINGER : FULL_SPEED_MOUSE;
+      right = (drag.now.x - from.x) / fullSpeed;
+      ahead = (from.y - drag.now.y) / fullSpeed;
+    }
+    const wish = { ...shorten(right, ahead), jump };
+    jump = false;
+    return wish;
   };
 }
