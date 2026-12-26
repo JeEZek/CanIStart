@@ -14,7 +14,7 @@ export function createCrowd({ geometry, material }: Mesh, most: number): Crowd {
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  // They stand everywhere, their common border would be wrong.
+  // Somebody else has already chosen the trees that one can see.
   mesh.frustumCulled = false;
   mesh.count = 0;
   return {

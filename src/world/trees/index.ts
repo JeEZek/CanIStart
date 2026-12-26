@@ -1,4 +1,4 @@
-import { LOD, Matrix4, type Mesh, Quaternion, Vector3 } from 'three/webgpu';
+import { type Camera, LOD, Matrix4, type Mesh, Quaternion, Vector3 } from 'three/webgpu';
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
@@ -8,6 +8,7 @@ import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
 import { createCrowd } from './crowd.ts';
 import { createFir, createLeafTree } from './shapes.ts';
+import { createSight } from './sight.ts';
 import { pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -46,13 +47,16 @@ export function createTrees(planted: readonly Circle[]): Trees {
   });
   const kinds = [kindOf(firs, createFir()), kindOf(leafTrees, createLeafTree())];
 
+  const sight = createSight();
   const place = new Matrix4();
   /** Chooses the trees for the next picture. */
-  function choose(): void {
+  function choose(camera: Camera): void {
+    sight.look(camera);
     for (const { trees, crowd } of kinds) {
       crowd.clear();
       for (const tree of trees) {
         if (tree.share === 0) continue;
+        if (!sight.sees(tree.at) && !sight.seesShadow(tree.at)) continue;
         crowd.add(pose(tree, place));
       }
       crowd.finish();
