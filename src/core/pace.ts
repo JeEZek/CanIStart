@@ -14,7 +14,7 @@ export const LOOKS = [
   { hasLens: false, pixels: 0.6 },
   { hasLens: false, pixels: 0.35 },
 ] as const;
-type Look = (typeof LOOKS)[number];
+export type Look = (typeof LOOKS)[number];
 
 /** Watches how long the pictures take. On a slow computer it makes them simpler, step by step. */
 export class Pace {

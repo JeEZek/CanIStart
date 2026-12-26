@@ -1,0 +1,53 @@
+import { viewAngle } from './angle.ts';
+import { canUseLens, createLens } from './lens.ts';
+import type { Look } from './pace.ts';
+import { maxPixels, pixelRatio } from './pixels.ts';
+import type { Stage } from './stage.ts';
+
+interface Painter {
+  /** Draws the scene once. */
+  paint(look: Look): void;
+}
+
+/**
+ * Follows the size of the canvas and draws only a part of its pixels if there is no time for more.
+ * Runs right before drawing, so a resized picture is never empty.
+ */
+function createFit({ camera, renderer }: Stage): (part: number) => void {
+  const canvas = renderer.domElement;
+  const max = maxPixels(matchMedia('(pointer: coarse)').matches);
+  let width = 0;
+  let height = 0;
+  let sharpness = 0;
+  return (part) => {
+    const wanted = devicePixelRatio * Math.sqrt(part);
+    const { clientWidth, clientHeight } = canvas;
+    if (clientWidth === width && clientHeight === height && wanted === sharpness) return;
+    width = clientWidth;
+    height = clientHeight;
+    sharpness = wanted;
+    if (width === 0 || height === 0) return;
+    const ratio = pixelRatio(width, height, devicePixelRatio, max) * Math.sqrt(part);
+    renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
+    camera.aspect = width / height;
+    camera.fov = viewAngle(camera.aspect);
+    camera.updateProjectionMatrix();
+  };
+}
+
+/** Draws the scene as beautiful as the look allows and the browser can. */
+export function createPainter(stage: Stage): Painter {
+  const { renderer, scene, camera } = stage;
+  const fit = createFit(stage);
+  const paintPlainly = () => renderer.render(scene, camera);
+  const paintThroughLens = canUseLens(renderer)
+    ? createLens(renderer, scene, camera)
+    : paintPlainly;
+  return {
+    paint({ pixels, hasLens }) {
+      fit(pixels);
+      if (hasLens) paintThroughLens();
+      else paintPlainly();
+    },
+  };
+}
