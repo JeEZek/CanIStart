@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 const MAX_DRAW_CALLS = 100;
 const MAX_TRIANGLES = 300_000;
 /** The game draws at least ten pictures a second, a longer pause would slow it down. */
-const PICTURE_MS = 100;
+export const PICTURE_MS = 100;
 
 /** Three.js says this wherever a browser has no WebGPU. It is not a mistake. */
 const IS_WEBGL = 'WebGPU is not available';

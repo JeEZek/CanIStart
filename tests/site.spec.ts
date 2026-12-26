@@ -1,8 +1,16 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
-import { look, open, pass, watchErrors, withoutWebGpu } from './page.ts';
+import { look, open, PICTURE_MS, pass, watchErrors, withoutWebGpu } from './page.ts';
+import { play } from './player.ts';
 
 const EXCUSE = 'Your browser cannot show this world in 3D.';
 
+/** Holds these keys and no others. */
+async function hold(page: Page, before: readonly string[], now: readonly string[]): Promise<void> {
+  for (const key of before) if (!now.includes(key)) await page.keyboard.up(key);
+  for (const key of now) if (!before.includes(key)) await page.keyboard.down(key);
+}
+
+/** The visitor only gets so far if he can run, jump and repair. */
 async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   const empty = await look(page, info.outputPath('question.png'));
@@ -15,13 +23,18 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 4);
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 
-  await page.keyboard.down('ArrowUp');
+  let held: readonly string[] = [];
+  for (const keys of play()) {
+    await hold(page, held, keys);
+    await pass(page, PICTURE_MS / 1000);
+    held = keys;
+  }
+  await hold(page, held, []);
   await pass(page, 1);
-  await page.keyboard.up('ArrowUp');
-  await look(page, info.outputPath('running.png'), built);
+  await look(page, info.outputPath('repaired.png'), built);
 }
 
-test.describe('a visitor plays from the question to the forest', () => {
+test.describe('a visitor plays from the question to the repair', () => {
   test.setTimeout(120_000);
 
   test('with the best that the browser has', async ({ page }, info) => {
