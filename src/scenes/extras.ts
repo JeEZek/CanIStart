@@ -1,5 +1,6 @@
 import type { Circle } from '../core/walk.ts';
 import type { Extra } from '../world/extras/contract.ts';
+import { createMonument } from '../world/extras/monument.ts';
 import { createNorths } from '../world/extras/norths.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
@@ -7,7 +8,10 @@ import { type Place, type Placed, putDown } from './placing.ts';
 const SIGHT = { far: 32, perMeter: 0, shadows: 18 };
 
 /** Between the broken things, so far from them that nobody takes a joke for something to repair. */
-const IN_THE_FOREST: readonly Place<Extra>[] = [{ create: createNorths, x: 7, z: 31, radius: 1.4 }];
+const IN_THE_FOREST: readonly Place<Extra>[] = [
+  { create: createNorths, x: 7, z: 31, radius: 1.4 },
+  { create: createMonument, x: 7.3, z: 12.3, radius: 1.8 },
+];
 
 /** The room that the small jokes need. */
 export const EXTRAS_ROOM: readonly Circle[] = IN_THE_FOREST;
