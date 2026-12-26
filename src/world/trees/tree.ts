@@ -1,4 +1,4 @@
-import { type Color, type Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { type Color, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** A fallen tree lies on its crown: its top touches the ground and its foot hangs a little above it. */
 const LYING = 1.62;
@@ -22,16 +22,34 @@ export interface Tree {
   readonly axis: Vector3;
 }
 
-const foot = new Vector3();
+/** Where a tree is in this moment. The same one is used again and again. */
+export interface Pose {
+  readonly place: Matrix4;
+  readonly foot: Vector3;
+  bowX: number;
+  bowZ: number;
+}
+
+export const createPose = (): Pose => ({
+  place: new Matrix4(),
+  foot: new Vector3(),
+  bowX: 0,
+  bowZ: 0,
+});
+
 const scale = new Vector3();
 const turned = new Quaternion();
 
-/** Where a tree is in this moment. */
-export function pose(tree: Tree, place: Matrix4): Matrix4 {
+/** `windX` and `windZ` say how far the wind bends a tree. */
+export function pose(tree: Tree, windX: number, windZ: number, out: Pose): Pose {
   const now = tree.size * tree.share;
   // Whatever lies hides nobody, so a lowered tree gets its full height while it falls.
   const high = now * (tree.height + (1 - tree.height) * tree.lean);
-  foot.copy(tree.at).y += tree.lean * LIFT * now;
+  out.foot.copy(tree.at).y += tree.lean * LIFT * now;
   turned.setFromAxisAngle(tree.axis, tree.lean * LYING).multiply(tree.turn);
-  return place.compose(foot, turned, scale.set(now * tree.wide, high, now * tree.wide));
+  out.place.compose(out.foot, turned, scale.set(now * tree.wide, high, now * tree.wide));
+  const stands = 1 - tree.lean;
+  out.bowX = windX * stands;
+  out.bowZ = windZ * stands;
+  return out;
 }

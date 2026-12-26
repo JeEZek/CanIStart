@@ -1,4 +1,4 @@
-import { type BufferGeometry, type Camera, LOD, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, type Camera, LOD, Quaternion, Vector3 } from 'three/webgpu';
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
@@ -13,7 +13,7 @@ import { buildFir } from './fir.ts';
 import { buildLeafTree } from './leafTree.ts';
 import { createTreeMaterial } from './material.ts';
 import { createSight } from './sight.ts';
-import { pose, type Tree } from './tree.ts';
+import { createPose, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer have more cards and a shadow. */
@@ -23,6 +23,7 @@ const HIGH = 24;
 /** A tree in the way of the camera sinks to this part of its height. */
 const LOW = 0.12;
 const WIDTH = 1.7;
+const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
 export interface Trees {
   readonly view: LOD;
@@ -41,7 +42,7 @@ interface Kind {
   readonly tiny: Crowd;
 }
 
-export function createTrees(planted: readonly Circle[]): Trees {
+export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees {
   const roll = dice(5);
   const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
     at: new Vector3(x, heightAt(x, z), z),
@@ -83,19 +84,23 @@ export function createTrees(planted: readonly Circle[]): Trees {
 
   const sight = createSight();
   const eye = new Vector3();
-  const place = new Matrix4();
+  const now = createPose();
+  let steps = 0;
   /** Chooses the trees for the next picture and how many cards they get. */
   function choose(camera: Camera): void {
     sight.look(camera);
     eye.setFromMatrixPosition(camera.matrixWorld);
     for (const one of crowds) one.clear();
+    const seconds = isWindy ? steps * STEP_SECONDS : 0;
     for (const { trees, near, far, tiny } of kinds)
       for (const tree of trees) {
         if (tree.share === 0) continue;
         const isNear = tree.at.distanceTo(eye) < NEAR;
         if (!sight.sees(tree.at) && !(isNear && sight.seesShadow(tree.at))) continue;
+        const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
+        const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
         const to = isNear ? near : eye.y < HIGH ? far : tiny;
-        to.add(pose(tree, place), tree.colour);
+        to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
       }
     for (const one of crowds) one.finish();
   }
@@ -106,7 +111,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
   let before = -1;
   let pushed: Point | null = null;
   let wasPushed = false;
-  let steps = 0;
+  let fallen = 0;
   return {
     view,
     grow(grown) {
@@ -115,6 +120,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
       for (const tree of all) tree.share = sizeAt(grown, tree.distance);
     },
     clear(from, person) {
+      steps++;
       const toEyeX = from.x - person.x;
       const toEyeZ = from.z - person.z;
       const long = Math.hypot(toEyeX, toEyeZ) || 1;
@@ -130,12 +136,12 @@ export function createTrees(planted: readonly Circle[]): Trees {
     fall(push) {
       if (push && !wasPushed) {
         pushed = push;
-        steps = 0;
+        fallen = 0;
       }
       wasPushed = push !== null;
       if (!pushed) return;
       const { x, z } = pushed;
-      const seconds = steps++ * STEP_SECONDS;
+      const seconds = fallen++ * STEP_SECONDS;
       for (const tree of all) {
         const away = Math.hypot(tree.at.x - x, tree.at.z - z) || 1;
         tree.axis.set((tree.at.z - z) / away, 0, (x - tree.at.x) / away);
