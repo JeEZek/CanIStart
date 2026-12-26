@@ -53,8 +53,6 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
     lean: 0,
     axis: new Vector3(),
     duck: 0,
-    sideX: 0,
-    sideZ: 0,
   });
   const isFir = planted.map(() => roll() < 0.6);
   const firs = planted.filter((_, i) => isFir[i]).map((one) => plant(one, true));

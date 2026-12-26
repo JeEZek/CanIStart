@@ -19,11 +19,10 @@ export interface Crowd {
 
 export function createCrowd(shape: BufferGeometry, material: Material, most: number): Crowd {
   const mesh = new InstancedMesh(shape, material, most);
-  const foot = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
   const bow = new InstancedBufferAttribute(new Float32Array(most * 2), 2);
   const tint = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
-  shape.setAttribute('foot', foot).setAttribute('bow', bow).setAttribute('tint', tint);
-  const changing = [mesh.instanceMatrix, foot, bow, tint];
+  shape.setAttribute('bow', bow).setAttribute('tint', tint);
+  const changing = [mesh.instanceMatrix, bow, tint];
   for (const one of changing) one.setUsage(DynamicDrawUsage);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -35,10 +34,9 @@ export function createCrowd(shape: BufferGeometry, material: Material, most: num
     clear() {
       mesh.count = 0;
     },
-    add({ place, foot: at, bowX, bowZ }, colour) {
+    add({ place, bowX, bowZ }, colour) {
       const i = mesh.count++;
       mesh.setMatrixAt(i, place);
-      foot.setXYZ(i, at.x, at.y, at.z);
       bow.setXY(i, bowX, bowZ);
       tint.setXYZ(i, colour.r, colour.g, colour.b);
     },
