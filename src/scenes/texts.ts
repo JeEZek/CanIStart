@@ -37,4 +37,6 @@ export const KIRILL = 'Kirill';
 const minutes = (seconds: number) =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 export const returned = (seconds: number) =>
-  `● You checked one world in ${minutes(seconds)}. I made it in 10 seconds.`;
+  `● You checked one world in ${minutes(seconds)}. I made 99 more in 10 seconds.`;
+export const RETURN_QUESTION = 'Can you check them too?';
+export const CALL_KIRILL = 'Better call Kirill';

@@ -44,7 +44,7 @@ export function createHost(): Host {
   let isLeaving = false;
   const place = new Vector3();
   const edge = new Vector3();
-  const isBack = ({ chapter }: Story) => chapter === 'returns';
+  const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
   const isAtEdge = ({ chapter }: Story) => chapter === 'asks again' || chapter === 'throws back';
 
   /** Where he stands now. The land under his feet has grown so far. */

@@ -7,7 +7,7 @@ export interface Choices {
   readonly start: () => void;
   readonly sayNotYet: () => void;
   readonly sayNever: () => void;
-  readonly showCv: () => void;
+  readonly callKirill: () => void;
 }
 
 /** What the robot remembers. */
@@ -21,6 +21,8 @@ interface Memory {
 
 /** After so many seconds he has landed beside the visitor. */
 const LANDS = 1;
+/** After so many seconds everybody has seen the 99 others. */
+const SEEN = 4;
 
 /** What the dark panel says in a chapter that has lasted for so many whole seconds. Null is silence. */
 export function wordsFor(
@@ -38,7 +40,7 @@ export function wordsFor(
         answers: [
           { text: texts.YES, choose: choices.start },
           { text: texts.YES_ALWAYS, choose: choices.start },
-          { text: texts.NO, choose: choices.showCv },
+          { text: texts.NO, choose: choices.callKirill },
         ],
       };
     case 'turns':
@@ -66,5 +68,12 @@ export function wordsFor(
       return { report: hasPromised ? texts.PROMISES : texts.WAITS };
     case 'returns':
       return { report: texts.returned(time) };
+    case 'boasts':
+      if (seconds < SEEN) return { report: texts.returned(time) };
+      return {
+        report: texts.returned(time),
+        question: texts.RETURN_QUESTION,
+        answers: [{ text: texts.CALL_KIRILL, choose: choices.callKirill }],
+      };
   }
 }

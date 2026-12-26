@@ -20,12 +20,13 @@ const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
 const NOTE = at(HOST, [0.3, 0.95, 1.9], [0, 0.42, 0]);
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
-/** At the end it shows both of them at the front edge of the world. */
+/** The end begins close to both of them at the front edge of the world. Then the camera rises, first slowly. */
 const LAST = at(
   [LAST_PLACE.x, heightAt(LAST_PLACE.x, LAST_PLACE.z), LAST_PLACE.z],
   [2.2, 1.6, 6.6],
   [2.2, 0.5, 0],
 );
+const RISES_SECONDS = 5;
 const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
@@ -52,7 +53,7 @@ interface Director {
 export function createDirector(
   camera: PerspectiveCamera,
   isCalm: boolean,
-  { behind, far }: Shots,
+  { behind, far, veryFar }: Shots,
 ): Director {
   const cameraMan = createCameraMan(camera, NEAR);
   const here = shot([0, 0, 0], [0, 0, 0]);
@@ -114,6 +115,11 @@ export function createDirector(
           return go(follow(OUTSIDE, walker, lead, here), HASTE.follows);
         case 'returns':
           return go(LAST, HASTE.grows, true);
+        case 'boasts':
+          return go(
+            isCalm ? veryFar : between(LAST, veryFar, partOf(story, RISES_SECONDS), here),
+            HASTE.grows,
+          );
       }
     },
     draw: cameraMan.draw,

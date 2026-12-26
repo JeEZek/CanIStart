@@ -9,6 +9,7 @@ import type { Chapter } from './story.ts';
 const SHOTS: Shots = {
   behind: shot([0, 4.6, 9], [0, 1, -2]),
   far: () => shot([0, 60, 90], [0, 0, 0]),
+  veryFar: shot([0, 120, 210], [0, 0, 0]),
 };
 const CHAPTERS: Chapter[] = [
   'turns',
@@ -20,6 +21,7 @@ const CHAPTERS: Chapter[] = [
   'runs',
   'enjoys',
   'returns',
+  'boasts',
   'is over',
 ];
 
@@ -42,13 +44,20 @@ test('the camera flies from one chapter to the next', () => {
 
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
-  expect(ways.filter((way) => way > 1e-9)).toHaveLength(7);
+  expect(ways.filter((way) => way > 1e-9)).toHaveLength(8);
 });
 
-test('the end is close to both of them', () => {
+test('the end begins close to both of them, and then the camera rises more and more quickly', () => {
   const director = createDirector(new PerspectiveCamera(), false, SHOTS);
-  director.step({ chapter: 'returns', steps: 0 }, STILL);
-  expect(director.eye.y).toBeLessThan(4);
+  const highAfter = (chapter: Chapter, steps: number) => {
+    for (let i = 0; i < steps; i++) director.step({ chapter, steps: i }, STILL);
+    return director.eye.y;
+  };
+  const near = highAfter('returns', 1);
+  expect(near).toBeLessThan(4);
+  expect(highAfter('returns', 60)).toBeCloseTo(near);
+  expect(highAfter('boasts', 30)).toBeLessThan(near + 5);
+  expect(highAfter('boasts', 400)).toBeGreaterThan(110);
 });
 
 test('the camera does not hurry ahead of somebody who runs against a wall', () => {

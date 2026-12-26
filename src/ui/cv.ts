@@ -1,5 +1,6 @@
 interface Cv {
-  open(): void;
+  /** `whenClosed` is what happens after somebody has read it. */
+  open(whenClosed: () => void): void;
   readonly isOpen: boolean;
 }
 
@@ -11,7 +12,8 @@ export function findCv(): Cv {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
   return {
-    open() {
+    open(whenClosed) {
+      dialog?.addEventListener('close', whenClosed, { once: true });
       dialog?.showModal();
     },
     get isOpen() {

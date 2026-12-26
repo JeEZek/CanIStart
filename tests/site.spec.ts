@@ -41,11 +41,13 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(map).toBeVisible();
   await pass(page, 5);
   await expect(map).toBeHidden();
-  await expect(page.getByText(/You checked one world in \d+ s\./)).toBeVisible();
-  await look(page, info.outputPath('end.png'), built);
+  await expect(page.getByText(/You checked one world in \d+ s\. I made 99 more/)).toBeVisible();
+  await pass(page, 8);
+  await expect(page.getByRole('heading', { name: 'Can you check them too?' })).toBeVisible();
+  await look(page, info.outputPath('others.png'), built);
 }
 
-test.describe('a visitor plays from the question to the end', () => {
+test.describe('a visitor plays from the question to the 99 other worlds', () => {
   test.setTimeout(120_000);
 
   test('with the best that the browser has', async ({ page }, info) => {
@@ -55,7 +57,10 @@ test.describe('a visitor plays from the question to the end', () => {
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
     await playToTheEnd(page, info);
-    await pass(page, 6);
+    await page.getByRole('button', { name: 'Better call Kirill' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to the game' }).click();
+    await pass(page, 1);
     await expect(page.locator('.panel')).toBeHidden();
     expect(errors).toEqual([]);
   });

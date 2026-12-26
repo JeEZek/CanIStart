@@ -9,6 +9,7 @@ import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
 import { createLadder } from './ladder.ts';
+import { createOthers } from './others.ts';
 import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
@@ -37,6 +38,8 @@ export interface Shots {
   readonly behind: Shot;
   /** The proud picture after the building. The visitor must not see anything that is wrong. */
   far(camera: PerspectiveCamera): Shot;
+  /** The end: this world and the 99 others. */
+  readonly veryFar: Shot;
 }
 
 interface StageSet {
@@ -48,9 +51,11 @@ interface StageSet {
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
+  /** The 99 others jump up one after the other, `part` from 0 to 1. */
+  boast(part: number): void;
 }
 
-/** The land and everything around it: the white floor, the painted sky and the wood behind it. */
+/** The land and everything around it: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
 export function createStageSet(scene: Scene): StageSet {
   const wave = createWave();
   const air = createAir(scene);
@@ -58,9 +63,10 @@ export function createStageSet(scene: Scene): StageSet {
   const sky = createSky();
   const wood = createWood();
   const small = [...createSigns(), createLadder()];
+  const others = createOthers();
   scene.add(createLand(wave), floor.view, sky.back, sky.sides);
   scene.add(wood.back, wood.sides);
-  scene.add(...small);
+  scene.add(...small, others.view);
 
   let angle = 0;
   let far = farShot(angle);
@@ -70,6 +76,7 @@ export function createStageSet(scene: Scene): StageSet {
   let isNoseBlue = false;
   let isOutside = false;
   let isBehind = false;
+  let isOver = false;
   return {
     shots: {
       // It looks a little higher than his head, because the sky is worth it.
@@ -79,6 +86,7 @@ export function createStageSet(scene: Scene): StageSet {
         angle = fov;
         return far;
       },
+      veryFar: shot([-42, 118, 238], [24, -12, 0]),
     },
     get isNoseBlue() {
       return isNoseBlue;
@@ -91,10 +99,12 @@ export function createStageSet(scene: Scene): StageSet {
         one.visible = built === 1 && one.position.distanceTo(position) < TINY;
       air.show(1 - built, position.length());
       // Inside nobody may know that there is wood behind the sky.
-      wood.sides.visible = isOutside;
+      const isKnown = isOutside || isOver;
       // Whoever walks behind the back wall would be hidden by it.
-      wood.back.visible = isOutside && !isBehind;
-      sky.back.visible = !isBehind;
+      const isInTheWay = isBehind && !isOver;
+      wood.sides.visible = isKnown;
+      wood.back.visible = isKnown && !isInTheWay;
+      sky.back.visible = !isInTheWay;
     },
     step(visitor) {
       const touch = touchSky(visitor);
@@ -107,10 +117,14 @@ export function createStageSet(scene: Scene): StageSet {
       wasTouching = touch !== null;
       isOutside = !isInside(visitor.x, visitor.z);
       isBehind = visitor.z < -HALF - WALL_THICK;
-      air.step(!isOutside);
+      air.step(!isOutside && !isOver);
     },
     draw(share) {
       sky.tremble(touched, Math.min(60, calm + share * STEP_SECONDS));
+    },
+    boast(part) {
+      isOver = part > 0;
+      others.show(part);
     },
   };
 }
