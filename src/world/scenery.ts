@@ -14,6 +14,8 @@ const COATS: readonly Coat[] = [
   { wall: 0xefe6d4, roof: 0xc9852e, door: 0x3d5f92 },
 ];
 
+const IN_THE_TOWER = 3.2;
+
 /** Everything on the land that only stands there: houses, the tower and the forest. */
 export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPURenderer): Trees {
   // In a test there is no window that could be asked.
@@ -27,10 +29,8 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
       spots.flatMap((_, i) => COATS[i % COATS.length] ?? []),
     ),
   });
-  const buildings = [
-    rowOf(buildHouse(), HOUSES),
-    rowOf(buildLighthouse(), [{ ...HILL, turn: 0.3 }]),
-  ];
+  const lighthouse = rowOf(buildLighthouse(), [{ ...HILL, turn: 0.3 }]);
+  const buildings = [rowOf(buildHouse(), HOUSES), lighthouse];
   const view = new Group();
   view.add(trees.view, ...buildings.map(({ mesh }) => mesh));
 
@@ -39,6 +39,12 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
   return {
     ...trees,
     view,
+    draw(camera) {
+      trees.draw(camera);
+      const { x, z } = camera.position;
+      // Behind the hill the camera would stand in the tower, and one would see nothing but its walls.
+      lighthouse.mesh.visible = Math.hypot(x - HILL.x, z - HILL.z) > IN_THE_TOWER;
+    },
     grow(grown) {
       if (grown === before) return;
       before = grown;
