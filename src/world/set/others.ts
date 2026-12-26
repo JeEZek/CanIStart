@@ -83,8 +83,8 @@ function places(): Vector3[] {
   const all: Vector3[] = [];
   for (let row = -ROWS.back; row <= 1; row++)
     for (let column = -ROWS.columns; column <= ROWS.columns; column++) {
-      // Nobody may hide ours.
-      const isTaken = row >= 0 && column === 0;
+      // Nobody may hide ours, and to its right stands the billboard.
+      const isTaken = row >= 0 && (column === 0 || (column === 1 && row === 0));
       const z = row > 0 ? ROWS.front : row * ROWS.deep;
       if (!isTaken) all.push(new Vector3(column * ROWS.wide, FLOOR, z));
     }
@@ -118,17 +118,21 @@ function spoil(at: Vector3, roll: () => number): Omit<Crooked, 'start'> {
   return { at, turn, size, ...tint };
 }
 
-/** The 99 others. */
+/** The 99 others, and 99 more: there is no room any more, so they are put on top of the first ones. */
 export function createOthers(): Crowd {
   const roll = dice(88);
-  const all = places().map(
-    (at, i): Crooked => ({ ...spoil(at, roll), start: (i / COUNT) * JUMPS_WITHIN }),
-  );
-  // Some of them stand on another one.
+  const start = (i: number) => (i / COUNT) * JUMPS_WITHIN;
+  const first = places().map((at, i): Crooked => ({ ...spoil(at, roll), start: start(i) }));
+  // Some of the first ones stand on another one too.
   for (const i of [3, 8, 14, 21, 33, 47, 60]) {
-    const [below, above] = [all[i - 1], all[i]];
+    const [below, above] = [first[i - 1], first[i]];
     if (!below || !above) continue;
     above.at.copy(below.at).y += (WALL + 1) * below.size.y;
   }
-  return createCrowd(createSmallBox(), all);
+  const second = first.map((below, i): Crooked => {
+    const at = below.at.clone();
+    at.y = Math.max(at.y, FLOOR) + (WALL + 3) * 1.1;
+    return { ...spoil(at, roll), start: 1 + start(i) };
+  });
+  return createCrowd(createSmallBox(), [...first, ...second]);
 }

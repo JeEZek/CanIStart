@@ -18,7 +18,7 @@ export interface Crooked {
   readonly at: Vector3;
   readonly turn: Quaternion;
   readonly size: Vector3;
-  /** When it jumps up, from 0 to 0.7. */
+  /** When it jumps up: from 0 to 0.7, and the second 99 from 1 to 1.7. */
   readonly start: number;
   /** Colours it all over. */
   readonly tint?: number;
@@ -26,7 +26,7 @@ export interface Crooked {
 
 export interface Crowd {
   readonly view: InstancedMesh;
-  /** They jump up one after the other, `part` from 0 to 1. */
+  /** Up to 1 the first 99 jump up one after the other, up to 2 the second 99. */
   show(part: number): void;
 }
 

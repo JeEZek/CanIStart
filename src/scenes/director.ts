@@ -27,7 +27,7 @@ const LAST = at(
   [2.2, 0.5, 0],
 );
 const RISES_SECONDS = 5;
-const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07 };
+const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07, rises: 0.022 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
 const FROM_WALL = 6;
@@ -120,6 +120,9 @@ export function createDirector(
             isCalm ? veryFar : between(LAST, veryFar, partOf(story, RISES_SECONDS), here),
             HASTE.grows,
           );
+        case 'makes more':
+        case 'begs':
+          return go(veryFar, HASTE.rises);
       }
     },
     draw: cameraMan.draw,

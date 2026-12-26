@@ -3,6 +3,7 @@ import {
   beginning,
   builtPart,
   callKirill,
+  checkAll,
   goAstray,
   isFree,
   type Story,
@@ -51,10 +52,21 @@ test('the robot comes back only when everything is checked, and first the last r
   expect(boasting.chapter).toBe('boasts');
 });
 
+test('whoever wants to check them all gets 99 more and only one answer', () => {
+  const more = checkAll(boasting);
+  expect(more.chapter).toBe('makes more');
+  const begging = wait(more, 5, 8);
+  expect(begging.chapter).toBe('begs');
+  expect(checkAll(begging)).toBe(begging);
+  expect(wait(begging, 60, 8).chapter).toBe('begs');
+});
+
 test('after the call everything is told, and he may run around', () => {
-  const over = callKirill(boasting);
-  expect(isFree(over)).toBe(true);
-  expect(wait(over, 60, 8).chapter).toBe('is over');
+  for (const story of [boasting, wait(checkAll(boasting), 5, 8)]) {
+    const over = callKirill(story);
+    expect(isFree(over)).toBe(true);
+    expect(wait(over, 60, 8).chapter).toBe('is over');
+  }
   expect(callKirill(running)).toBe(running);
 });
 

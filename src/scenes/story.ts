@@ -21,6 +21,10 @@ export type Chapter =
   | 'returns'
   /** He shows 99 more worlds and wants them checked too. */
   | 'boasts'
+  /** The visitor wants to check them all, so the robot makes 99 more. */
+  | 'makes more'
+  /** Now there is only one answer left. */
+  | 'begs'
   /** Everything is told. The visitor may run around as long as he likes. */
   | 'is over';
 
@@ -38,6 +42,7 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   enjoys: { seconds: 5, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
   returns: { seconds: 3, next: 'boasts' },
+  'makes more': { seconds: 4, next: 'begs' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
@@ -59,8 +64,11 @@ export const goAstray = (story: Story): Story =>
 export const sayNotYet = (story: Story): Story =>
   story.chapter === 'asks again' ? open('throws back') : story;
 
+export const checkAll = (story: Story): Story =>
+  story.chapter === 'boasts' ? open('makes more') : story;
+
 export const callKirill = (story: Story): Story =>
-  story.chapter === 'boasts' ? open('is over') : story;
+  story.chapter === 'boasts' || story.chapter === 'begs' ? open('is over') : story;
 
 /** How much of a chapter is over, from 0 to 1. A chapter without an end is full after `seconds`. */
 export function partOf({ chapter, steps }: Story, seconds = 0): number {

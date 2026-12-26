@@ -83,7 +83,7 @@ function write(sheet: Sheet, lines: readonly Line[]): Paper {
 }
 
 /** Joins a sheet, where it hangs now, and the blocks around it into one mesh, so that they cost only one draw call. */
-function nail(sheet: Paper, wood: Mesh): Mesh {
+export function nail(sheet: Paper, wood: Mesh): Mesh {
   sheet.updateMatrix();
   const paper = sheet.geometry.applyMatrix4(sheet.matrix);
   const white = new Float32Array(paper.getAttribute('position').count * 3).fill(1);
@@ -139,10 +139,15 @@ export function createNote(lines: readonly string[], size: number): Note {
 }
 
 /** A board with a few words on both sides, all lines equally high. Its middle is the middle of the board, it looks along Z. */
-export function createPlate(width: number, height: number, lines: readonly string[]): Paper {
+export function createPlate(
+  width: number,
+  height: number,
+  lines: readonly string[],
+  colour = PAPER,
+): Paper {
   const size = 0.72 / lines.length;
   return write(
-    { width, height, thick: 0.02, colour: PAPER },
+    { width, height, thick: 0.02, colour },
     lines.map((text) => ({ text, size, weight: 700, family: PRINTED })),
   );
 }
