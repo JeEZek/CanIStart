@@ -22,7 +22,7 @@ import { BAY, type Point, START } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** From above nobody recognizes a small joke between the trees. */
-const SIGHT = { far: 32, perMeter: 0, shadows: 18, tooClose: 7.6 };
+const SIGHT = { far: 32, perMeter: 0, shadows: 18 };
 
 /** These live in the lake and on its shore. */
 export const AT_THE_LAKE: readonly Place<Extra>[] = [
