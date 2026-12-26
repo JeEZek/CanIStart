@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { beginning, builtPart, isFree, type Story, sayYes, tell } from './story.ts';
+import {
+  beginning,
+  builtPart,
+  goAstray,
+  isFree,
+  type Story,
+  sayNotYet,
+  sayYes,
+  tell,
+} from './story.ts';
 
 function wait(story: Story, seconds: number): Story {
   for (let i = 0; i < seconds * 60; i++) story = tell(story);
@@ -27,4 +36,15 @@ test('then the world is built in ten seconds', () => {
   expect(wait(story, 11).chapter).toBe('shows');
   expect(builtPart(wait(story, 11))).toBe(1);
   expect(isFree(running)).toBe(true);
+});
+
+test('the robot comes after somebody who runs away, and brings him back to his work', () => {
+  const asking = goAstray(running);
+  expect(asking.chapter).toBe('asks again');
+  expect(isFree(asking)).toBe(false);
+  expect(wait(asking, 60).chapter).toBe('asks again');
+  const thrown = sayNotYet(asking);
+  expect(isFree(thrown)).toBe(false);
+  expect(wait(thrown, 3).chapter).toBe('runs');
+  expect(sayNotYet(running)).toBe(running);
 });

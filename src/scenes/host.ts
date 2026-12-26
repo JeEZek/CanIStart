@@ -1,36 +1,71 @@
-import type { Group, Vector3 } from 'three/webgpu';
-import { smooth } from '../core/curves.ts';
+import { type Group, Vector3 } from 'three/webgpu';
+import { arc, smooth } from '../core/curves.ts';
+import type { Walker } from '../core/walk.ts';
 import { pop } from '../shared/pop.ts';
 import { landAt } from '../world/growth.ts';
-import { FLOOR, heightAt, ROBOT } from '../world/map.ts';
+import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
 import { createRobot } from '../world/robot.ts';
 import { isFree, type Story, secondsOf } from './story.ts';
 
+/** He stands on the right of the visitor and a step behind him, or before him if there is a wall. */
+const BESIDE = [
+  { x: 1.4, z: -0.7 },
+  { x: 1.4, z: 0.7 },
+] as const;
 const POPS_SECONDS = 0.6;
 const TURNS_SECONDS = 0.7;
+/** One leap from the front edge of the world to somebody who has run away. */
+const LEAP = { seconds: 0.7, high: 1.8 };
 /** From farther away nobody sees a person or a robot. */
 export const TINY = 60;
+
+/** Where the robot stands when he is with the visitor. */
+export function besideOf({ x, z }: Point): Point {
+  const [behind, before] = BESIDE.map((step) => ({ x: x + step.x, z: z + step.z }));
+  const isFree = behind && heightAt(behind.x, behind.z) < WALL_TOP;
+  return (isFree ? behind : before) ?? ROBOT;
+}
 
 interface Host {
   readonly view: Group;
   /** He is still here after the building, but nobody can ask him any more. */
   readonly isLeaving: boolean;
+  step(story: Story, walker: Walker): void;
   draw(story: Story, now: number, grown: number, eye: Vector3): void;
 }
 
-/** The robot in the story: he asks, turns around, builds and goes away. */
+/**
+ * The robot in the story: he asks, turns around, builds and goes away.
+ * But he leaps after somebody who leaves the world.
+ */
 export function createHost(): Host {
   const robot = createRobot();
+  let beside: Point = ROBOT;
   let isLeaving = false;
-  const ground = heightAt(ROBOT.x, ROBOT.z);
+  const place = new Vector3();
+  const edge = new Vector3();
+  const isAtEdge = ({ chapter }: Story) => chapter === 'asks again' || chapter === 'throws back';
+
+  /** Where he stands now. The land under his feet has grown so far. */
+  function placeAt(story: Story, grown: number): Vector3 {
+    const { x, z } = isAtEdge(story) ? beside : ROBOT;
+    place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * landAt(grown, 0), z);
+    if (story.chapter !== 'asks again') return place;
+    const part = Math.min(1, secondsOf(story) / LEAP.seconds);
+    edge.set(Math.min(HALF, Math.max(-HALF, x)), heightAt(0, HALF), HALF);
+    place.lerpVectors(edge, place, part).y += LEAP.high * arc(part);
+    return place;
+  }
 
   function turnAt(story: Story): number {
     if (story.chapter === 'turns') return smooth(secondsOf(story) / TURNS_SECONDS);
-    return story.chapter === 'asks' ? 0 : 1;
+    return isAtEdge(story) || story.chapter === 'asks' ? 0 : 1;
   }
 
   function sizeAt(story: Story): number {
-    return story.chapter === 'shows' ? Math.max(0, 1 - pop(secondsOf(story) / POPS_SECONDS)) : 1;
+    const popped = pop(secondsOf(story) / POPS_SECONDS);
+    if (story.chapter === 'shows') return Math.max(0, 1 - popped);
+    return story.chapter === 'asks again' ? popped : 1;
   }
 
   return {
@@ -38,15 +73,19 @@ export function createHost(): Host {
     get isLeaving() {
       return isLeaving;
     },
+    step(story, visitor) {
+      // He stays where he is when he throws the visitor back.
+      if (story.chapter !== 'throws back') beside = besideOf(visitor);
+    },
     draw(story, now, grown, eye) {
       const size = sizeAt(story);
       isLeaving = story.chapter === 'shows' && size > 0;
-      // The land under his feet has grown so far.
-      robot.view.position.set(ROBOT.x, FLOOR + (ground - FLOOR) * landAt(grown, 0), ROBOT.z);
+      robot.view.position.copy(placeAt(story, grown));
       robot.view.visible = !isFree(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
       robot.view.scale.setScalar(size);
       robot.view.rotation.y = Math.PI * turnAt(story);
-      robot.draw(now, story.chapter === 'builds' ? 1 : 0);
+      const isHappy = story.chapter === 'builds' || story.chapter === 'throws back';
+      robot.draw(now, isHappy ? 1 : 0);
     },
   };
 }

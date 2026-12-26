@@ -16,6 +16,8 @@ interface Words {
 interface Checklist {
   /** Lays the note into the corner. */
   open(): void;
+  /** Puts the map away, if it is up. */
+  showList(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
   /** Where the visitor is, for the map on the back. */
@@ -104,6 +106,9 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
   return {
     open() {
       note.hidden = false;
+    },
+    showList() {
+      if (isMapUp()) turnTo(false);
     },
     tick,
     locate(visitor) {

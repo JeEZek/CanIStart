@@ -4,6 +4,9 @@ export function smooth(part: number): number {
   return inside * inside * (3 - 2 * inside);
 }
 
+/** The height of a jump: 0 when it begins, 1 in the middle, 0 when it lands. */
+export const arc = (part: number): number => 4 * part * (1 - part);
+
 const HASTE = 0.12;
 
 /** One step of the game closer to the goal, fast at first and slower at the end. */
