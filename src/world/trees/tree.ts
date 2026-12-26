@@ -9,6 +9,8 @@ export interface Tree {
   readonly at: Vector3;
   readonly turn: Quaternion;
   readonly size: number;
+  /** Some are slender, some are stout. */
+  readonly wide: number;
   readonly colour: Color;
   /** How far it is from the robot. */
   readonly distance: number;
@@ -31,5 +33,5 @@ export function pose(tree: Tree, place: Matrix4): Matrix4 {
   const high = now * (tree.height + (1 - tree.height) * tree.lean);
   foot.copy(tree.at).y += tree.lean * LIFT * now;
   turned.setFromAxisAngle(tree.axis, tree.lean * LYING).multiply(tree.turn);
-  return place.compose(foot, turned, scale.set(now, high, now));
+  return place.compose(foot, turned, scale.set(now * tree.wide, high, now * tree.wide));
 }
