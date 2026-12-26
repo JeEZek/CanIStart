@@ -19,6 +19,8 @@ export type Chapter =
   | 'enjoys'
   /** The robot comes back, very happy. */
   | 'returns'
+  /** He shows 99 more worlds. */
+  | 'boasts'
   /** Everything is told. The visitor may run around as long as he likes. */
   | 'is over';
 
@@ -35,7 +37,8 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   shows: { seconds: 2.8, next: 'runs' },
   enjoys: { seconds: 5, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
-  returns: { seconds: 6, next: 'is over' },
+  returns: { seconds: 3, next: 'boasts' },
+  boasts: { seconds: 7, next: 'is over' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };

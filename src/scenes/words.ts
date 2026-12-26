@@ -65,6 +65,7 @@ export function wordsFor(
     case 'throws back':
       return { report: hasPromised ? texts.PROMISES : texts.WAITS };
     case 'returns':
+    case 'boasts':
       return { report: texts.returned(time) };
   }
 }

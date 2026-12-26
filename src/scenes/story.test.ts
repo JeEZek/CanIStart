@@ -16,7 +16,7 @@ function wait(story: Story, seconds: number, done = 0): Story {
 }
 
 const running = wait(sayYes(beginning), 18);
-const over = wait(running, 13, 8);
+const boasting = wait(running, 10, 8);
 
 test('nothing happens until somebody says yes', () => {
   const story = wait(beginning, 60);
@@ -47,9 +47,11 @@ test('the robot comes back only when everything is checked, and first the last r
   const back = wait(happy, 5, 8);
   expect(back.chapter).toBe('returns');
   expect(isFree(back)).toBe(false);
+  expect(boasting.chapter).toBe('boasts');
 });
 
 test('after that everything is told, and he may run around', () => {
+  const over = wait(boasting, 10, 8);
   expect(isFree(over)).toBe(true);
   expect(wait(over, 60, 8).chapter).toBe('is over');
 });
@@ -66,5 +68,7 @@ test('the robot comes after somebody who runs away, and brings him back to his w
 });
 
 test('whoever runs away after the end does not hear the end again', () => {
+  const over = wait(boasting, 10, 8);
   expect(wait(sayNotYet(goAstray(over)), 60, 8).chapter).toBe('is over');
+  expect(goAstray(boasting)).toBe(boasting);
 });

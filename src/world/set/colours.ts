@@ -11,3 +11,4 @@ export const WOOD = 0xd9b98c;
 export const DARK_WOOD = 0xb08a5c;
 export const EARTH = 0xa07a58;
 export const DARK_EARTH = 0x80604a;
+export const PURPLE = 0xb58cff;

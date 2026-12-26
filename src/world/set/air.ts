@@ -5,7 +5,7 @@ import { BLUE_SKY } from './colours.ts';
 
 /** In the white nothing one sees so far, and after so many units more everything is white. */
 const NOTHING = { clear: 9, fades: 34 };
-/** The same behind the middle of the world, when it is built. */
+/** The same behind the middle of the world, when it is built. From high above one sees that there are really many. */
 const SIGHT = { clear: 110, fades: 420 };
 
 interface Air {

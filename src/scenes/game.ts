@@ -136,6 +136,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
       pointer.draw(share);
+      set.boast(story.chapter === 'boasts' ? tale.partOf(story) : 0);
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },
