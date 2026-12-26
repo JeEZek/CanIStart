@@ -44,6 +44,7 @@ src/
     places.ts      where every thing stands, in the order of the trail
     placing.ts     puts things down and hides what nobody can see
     words.ts       what the panel says, with texts.ts
+    search.ts      notices that somebody finds nothing
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
@@ -51,7 +52,7 @@ src/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
-  ui/              the dark panel of the robot, the yellow note with its list and its map, the door to the CV, the speedometer
+  ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs and notes, small helpers for drawing
 public/            the icon
@@ -139,7 +140,6 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- An arrow for somebody who finds nothing.
 - The robot who comes after somebody who leaves the world.
 - The end.
 - More broken things.

@@ -63,7 +63,7 @@ export interface Place extends Circle {
 
 export interface Placed {
   readonly view: Group;
-  readonly all: readonly { readonly thing: Thing }[];
+  readonly all: readonly { readonly thing: Thing; readonly place: Place }[];
   readonly obstacles: readonly Circle[];
   /** Shows what the wave of the building has reached and what is not too far from the camera. */
   grow(grown: number, eye: Vector3): void;

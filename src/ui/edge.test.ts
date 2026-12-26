@@ -1,0 +1,79 @@
+import { describe, expect, test } from 'vitest';
+import { CLEAR, edgeSpot, nearTurn, type Page, turnTo } from './edge.ts';
+
+const RIGHT = 0;
+const DOWN = Math.PI / 2;
+const LEFT = Math.PI;
+const UP = -Math.PI / 2;
+const BADGE = 23;
+const HEADER = { left: 0, nameRight: 180, headerBottom: 71 };
+
+const monitor: Page = { ...HEADER, width: 1440, floor: 900, cvLeft: 1300 };
+const monitorWithPanel: Page = { ...monitor, floor: 835 };
+const monitorWithNote: Page = { ...monitor, left: 285 };
+const phone: Page = { ...HEADER, width: 390, floor: 780, cvLeft: 255 };
+const smallPhone: Page = { ...HEADER, width: 320, floor: 500, cvLeft: 185 };
+const phoneSideways: Page = { ...HEADER, width: 844, floor: 340, cvLeft: 710 };
+
+const around = Array.from({ length: 3600 }, (_, i) => (i / 1800) * Math.PI);
+
+test('up on the screen is away from the camera', () => {
+  const he = { x: 5, z: 5 };
+  expect(turnTo(he, { x: 9, z: 5 })).toBeCloseTo(RIGHT);
+  expect(turnTo(he, { x: 5, z: 9 })).toBeCloseTo(DOWN);
+  expect(turnTo(he, { x: 5, z: 1 })).toBeCloseTo(UP);
+});
+
+test('it goes around the shorter way', () => {
+  expect(nearTurn(3, -3)).toBeCloseTo(2 * Math.PI - 3);
+  expect(nearTurn(0.5, 1)).toBeCloseTo(1);
+});
+
+test('on a monitor it stands at the edge', () => {
+  expect(edgeSpot(monitor, RIGHT).x).toBeCloseTo(1440 - CLEAR);
+  expect(edgeSpot(monitor, LEFT).x).toBeCloseTo(CLEAR);
+  expect(edgeSpot(monitor, UP).y).toBeCloseTo(CLEAR);
+  expect(edgeSpot(monitor, DOWN).y).toBeCloseTo(900 - CLEAR);
+});
+
+test('it stands beside the yellow note, not on it', () => {
+  for (const turn of around)
+    expect(edgeSpot(monitorWithNote, turn).x).toBeGreaterThanOrEqual(285 + CLEAR - 0.001);
+});
+
+test('on a phone there is no room between the name and the button', () => {
+  expect(edgeSpot(phone, UP).y).toBeCloseTo(71 + CLEAR);
+});
+
+describe.each([
+  ['a monitor', monitor],
+  ['a monitor with the panel', monitorWithPanel],
+  ['a phone', phone],
+  ['a small phone', smallPhone],
+  ['a phone held sideways', phoneSideways],
+])('%s', (_, page) => {
+  test('it covers nothing and never leaves the window', () => {
+    for (const { x, y } of around.map((turn) => edgeSpot(page, turn))) {
+      expect(Math.min(x, page.width - x, y, page.floor - y)).toBeGreaterThan(BADGE);
+      const isBetween = x - BADGE > page.nameRight && x + BADGE < page.cvLeft;
+      expect(isBetween || y - BADGE > page.headerBottom).toBe(true);
+    }
+  });
+
+  test('it stands where it points, seen from one point', () => {
+    const middle = { x: page.width / 2, z: edgeSpot(page, RIGHT).y };
+    for (const turn of around) {
+      const { x, y } = edgeSpot(page, turn);
+      expect(Math.cos(turnTo(middle, { x, z: y }) - turn)).toBeCloseTo(1);
+    }
+  });
+
+  test('it moves along the edge without a jump', () => {
+    let before = edgeSpot(page, around.at(-1) ?? 0);
+    for (const turn of around) {
+      const now = edgeSpot(page, turn);
+      expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(12);
+      before = now;
+    }
+  });
+});

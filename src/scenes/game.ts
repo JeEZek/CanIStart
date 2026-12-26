@@ -3,6 +3,7 @@ import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
+import { createPointer } from '../ui/pointer.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
@@ -13,6 +14,7 @@ import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
+import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
@@ -51,10 +53,12 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     },
     isReading,
   );
+  const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const director = createDirector(camera, wantsLessMotion, set.shots);
 
   let steps = 0;
+  let unseen = 0;
   let hasJumped = false;
   let shown = 0;
 
@@ -77,6 +81,9 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       walker = walk(walker, isFree ? wish : NOBODY_ASKS, land);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
+      const nearest = isFree ? things.nearest(walker) : null;
+      if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
+      pointer.step(isLost(unseen) ? nearest : null, walker);
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
       talk.step(story, { walker, done: things.done, knowsHow });
     },
@@ -96,6 +103,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       visitor.draw(before, walker, share);
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
+      pointer.draw(share);
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },
