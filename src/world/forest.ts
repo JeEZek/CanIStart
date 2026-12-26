@@ -1,6 +1,6 @@
 import type { Circle } from '../core/walk.ts';
 import { dice } from './dice.ts';
-import { HALF, HILL, heightAt, isMeadow, START } from './map.ts';
+import { HALF, HILL, HOUSES, heightAt, isMeadow, START } from './map.ts';
 import { fromTrail } from './trail.ts';
 
 const TREES = 420;
@@ -10,9 +10,16 @@ const TRAIL = 1.9;
 /** No trees in the wet. */
 const DRY = 0.45;
 
+interface Forest {
+  readonly trees: readonly Circle[];
+  readonly obstacles: readonly Circle[];
+}
+
 /** Fills the land with trees. */
-export function plantForest(): readonly Circle[] {
+export function plantForest(): Forest {
+  const houses = HOUSES.map(({ x, z }) => ({ x, z, radius: 1.8 }));
   const free: Circle[] = [
+    ...houses.map((house) => ({ ...house, radius: 3.4 })),
     { ...HILL, radius: 4.5 },
     { ...START, radius: 6 },
   ];
@@ -29,5 +36,8 @@ export function plantForest(): readonly Circle[] {
   const roll = dice(11);
   for (let tries = 0; trees.length < TREES && tries < TREES * 40; tries++)
     plant((roll() - 0.5) * 2 * HALF, (roll() - 0.5) * 2 * HALF);
-  return trees;
+  return {
+    trees,
+    obstacles: [...houses, { ...HILL, radius: 1.3 }, ...trees],
+  };
 }

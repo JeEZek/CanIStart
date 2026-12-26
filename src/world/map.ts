@@ -11,6 +11,10 @@ export interface Point {
   readonly z: number;
 }
 
+export interface Spot extends Point {
+  readonly turn: number;
+}
+
 export const START: Point = { x: 0, z: 40 };
 export const HILL: Point = { x: 31, z: -28 };
 /** The lake is long. This is the middle of its near end, and the bay is its far end. */
@@ -18,6 +22,16 @@ export const LAKE: Point = { x: 14, z: -5 };
 export const BAY: Point = { x: 23, z: -10 };
 /** Here the shore of the lake begins. The water reaches about 2.5 less far. */
 export const LAKE_REACH = 10;
+
+export const HOUSES: readonly Spot[] = [
+  { x: 14, z: 36, turn: -0.5 },
+  { x: -17, z: 37, turn: 0.6 },
+  { x: -28, z: 12, turn: 0.9 },
+  { x: 29, z: 12, turn: -0.7 },
+  { x: -36, z: 0, turn: 1.1 },
+  { x: -21, z: -35, turn: 0.4 },
+  { x: 21, z: -40, turn: -0.4 },
+];
 
 /** The land reaches so far to every side. */
 export const HALF = 48;

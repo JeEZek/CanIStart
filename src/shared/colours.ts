@@ -14,5 +14,6 @@ export const GREY = 0xc2c2be;
 export const DARK_GREY = 0x8d8f8e;
 export const INK = 0x1f2a30;
 export const YELLOW = 0xffd84d;
+export const RED = 0xe0452c;
 export const SKIN = 0xf0c8a4;
 export const BLUE = 0x4d86c4;

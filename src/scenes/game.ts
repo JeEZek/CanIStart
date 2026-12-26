@@ -18,14 +18,14 @@ const HASTE = 0.07;
 /** The whole game: the forest and the visitor who runs around in it. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest();
-  const land: Land = { heightAt, obstacles: forest };
+  const land: Land = { heightAt, obstacles: forest.obstacles };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
 
   const set = createStageSet(scene);
   const daylight = createDaylight();
   const visitor = createVisitor();
-  scene.add(daylight.view, createScenery(forest), visitor.view);
+  scene.add(daylight.view, createScenery(forest.trees), visitor.view);
 
   const cv = findCv();
   const isReading = () => cv.isOpen;
