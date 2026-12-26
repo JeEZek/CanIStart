@@ -1,16 +1,22 @@
 import {
+  BufferGeometry,
   Color,
   Float32BufferAttribute,
+  Group,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
 } from 'three/webgpu';
-import { GRASS, ROCK, SAND } from '../shared/colours.ts';
+import { GRASS, ROCK, SAND, TRAIL } from '../shared/colours.ts';
+import { dice } from './dice.ts';
 import { groundAt, HALF, HILL } from './map.ts';
+import { TRAIL_POINTS } from './trail.ts';
 
 const PIECE = 0.8;
 /** Lower than this the ground is wet. */
 const WET = 0.3;
+const TRAIL_WIDE = 0.75;
+const TRAIL_HIGH = 0.04;
 
 function colourAt(x: number, y: number, z: number): number {
   if (y < WET) return SAND;
@@ -34,12 +40,48 @@ function createGround(): PlaneGeometry {
   return shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
-/** The square of ground. */
-export function createLand(): Mesh {
-  const land = new Mesh(
-    createGround(),
-    new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
+/** Between two points of the ground the trail must not sink into it. */
+const highestAround = (x: number, z: number) =>
+  Math.max(
+    ...[-1, 0, 1].flatMap((right) =>
+      [-1, 0, 1].map((near) => groundAt(x + (right * PIECE) / 2, z + (near * PIECE) / 2)),
+    ),
   );
-  land.receiveShadow = true;
+
+/** A ribbon that lies on the ground. Its edges are not quite straight. */
+function createTrail(): BufferGeometry {
+  const roll = dice(3);
+  const corners: number[] = [];
+  const faces: number[] = [];
+  TRAIL_POINTS.forEach(({ x, z }, i) => {
+    const from = TRAIL_POINTS[Math.max(0, i - 1)] ?? { x, z };
+    const to = TRAIL_POINTS[i + 1] ?? { x, z };
+    const long = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+    for (const side of [-1, 0, 1]) {
+      const wide = side * TRAIL_WIDE * (0.85 + roll() * 0.3);
+      const atX = x - ((to.z - from.z) / long) * wide;
+      const atZ = z + ((to.x - from.x) / long) * wide;
+      corners.push(atX, highestAround(atX, atZ) + TRAIL_HIGH, atZ);
+    }
+    if (i === 0) return;
+    const now = i * 3;
+    for (const a of [now, now + 1]) faces.push(a - 3, a - 2, a, a - 2, a + 1, a);
+  });
+  const ribbon = new BufferGeometry();
+  ribbon.setAttribute('position', new Float32BufferAttribute(corners, 3)).setIndex(faces);
+  ribbon.computeVertexNormals();
+  return ribbon;
+}
+
+/** The square of ground with the trail on it. */
+export function createLand(): Group {
+  const look = { roughness: 0.95, flatShading: true };
+  const ground = new Mesh(
+    createGround(),
+    new MeshStandardMaterial({ vertexColors: true, ...look }),
+  );
+  const trail = new Mesh(createTrail(), new MeshStandardMaterial({ color: TRAIL, ...look }));
+  const land = new Group().add(ground, trail);
+  for (const part of [ground, trail]) part.receiveShadow = true;
   return land;
 }

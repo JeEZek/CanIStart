@@ -10,10 +10,12 @@ interface StageSet {
 /** The land and the white floor around it. */
 export function createStageSet(scene: Scene): StageSet {
   const air = createAir(scene);
-  scene.add(createLand(), createFloor());
+  const floor = createFloor();
+  scene.add(createLand(), floor.view);
 
   return {
     draw({ position }) {
+      floor.show(position.z);
       air.show(position.length());
     },
   };

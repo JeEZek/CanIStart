@@ -10,17 +10,20 @@ import {
 type Triple = readonly [x: number, y: number, z: number];
 
 /** A plain box. `at` is the middle of its lower side. */
-interface Block {
+export interface Block {
   readonly size: Triple;
   readonly at: Triple;
   readonly colour: number;
+  /** Turned around its own middle, in radians. */
+  readonly turn?: Triple;
 }
 
 const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
 
-function shape({ size, at, colour }: Block): BoxGeometry {
+function shape({ size, at, colour, turn = [0, 0, 0] }: Block): BoxGeometry {
   const box = new BoxGeometry(...size);
   const [x, y, z] = at;
+  box.rotateX(turn[0]).rotateY(turn[1]).rotateZ(turn[2]);
   box.translate(x, y + size[1] / 2, z);
   const { r, g, b } = new Color(colour);
   const count = box.getAttribute('position').count;
