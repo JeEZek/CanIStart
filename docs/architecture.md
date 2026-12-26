@@ -39,7 +39,7 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
-  world/           light, visitor
+  world/           light, camera, visitor
     set/           the white floor and the white air
   ui/              the speedometer
   core/            loop, input, walking and jumping
@@ -53,7 +53,7 @@ tests/             borders between folders, the whole site in a real browser
 
 ## One frame
 
-1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the visitor moves.
+1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the visitor moves, and the camera follows.
 2. It draws once. `share` says how far the game is on its way to the next step, so that movement stays smooth.
 
 A slow phone draws fewer frames, but it runs the same game.
@@ -63,6 +63,8 @@ A slow phone draws fewer frames, but it runs the same game.
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
 
 The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence.
+
+Whoever asked the system for less motion gets a camera that does not hurry ahead.
 
 ## Tests
 
@@ -86,7 +88,6 @@ The size of the picture has a limit, a smaller one for phones. Without 3D the vi
 - The end.
 - Broken things that the visitor repairs.
 - The CV and a picture for browsers without 3D.
-- A calm camera for people who asked their system for less motion.
 - Sound, final models made in Blender, a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
 - A simpler picture on a weak device: fewer pixels, then shadows, then details.
