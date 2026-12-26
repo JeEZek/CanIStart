@@ -1,5 +1,5 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
-import { Pace } from './pace.ts';
+import { type Look, Pace } from './pace.ts';
 import { createPainter } from './painter.ts';
 import { rehearse } from './rehearsal.ts';
 import { StepCounter } from './steps.ts';
@@ -16,9 +16,9 @@ export interface Play {
   /** Moves the game one step forward. */
   step(): void;
   /** Shows the game. `share` says how far it is on its way to the next step. */
-  draw(share: number): void;
+  draw(share: number, look: Look): void;
   /** Shows how the game will look when everything is there. The next `draw` puts it right again. */
-  rehearse(): void;
+  rehearse(look: Look): void;
 }
 
 /**
@@ -54,7 +54,7 @@ export async function start(stage: Stage, play: Play): Promise<void> {
     const look = pace.take(now - before);
     for (let left = counter.take((now - before) / 1000); left > 0; left--) play.step();
     before = now;
-    play.draw(counter.share);
+    play.draw(counter.share, look);
     painter.paint(look);
   });
 }

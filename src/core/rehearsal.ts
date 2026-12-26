@@ -25,7 +25,7 @@ function showAll(scene: Object3D): () => void {
  * and nothing stops when something appears for the first time.
  */
 export async function rehearse({ scene }: Stage, play: Play, painter: Painter): Promise<void> {
-  play.rehearse();
+  play.rehearse(FULL_BEAUTY);
   const hideAgain = showAll(scene);
   await painter.prepare();
   // Shadows and lens are only ready after they have been used once.

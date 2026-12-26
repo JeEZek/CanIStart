@@ -1,4 +1,5 @@
 import type { Wish } from '../../core/input.ts';
+import type { Look } from '../../core/pace.ts';
 import type { Guide } from '../guide.ts';
 import { type Chapter, secondsOf } from '../story.ts';
 import type { Part } from './result.ts';
@@ -31,10 +32,15 @@ const PARTS: Record<Chapter, Part> = {
 
 interface Plan extends Guide {
   readonly part: Part;
+  /** How the look of the pictures has changed on the way. */
+  readonly looks: readonly string[];
   readonly isOver: boolean;
   /** From now on the person plays himself. */
   stop(): void;
 }
+
+const describe = ({ pixels, hasLens }: Look) =>
+  [`${Math.round(pixels * 100)} % of the pixels`, hasLens && 'lens'].filter(Boolean).join(', ');
 
 /** What the tour does in every chapter. It takes the same way through the story as a person. */
 export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {
@@ -42,9 +48,16 @@ export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {
   let part: Part = 'waits';
   let isOver = false;
   let atTheEnd = 0;
+  let seen: Look | null = null;
+  const looks: string[] = [];
   return {
     get part() {
       return part;
+    },
+    looks,
+    see(look) {
+      if (look !== seen) looks.push(`${part}: ${describe(look)}`);
+      seen = look;
     },
     get isOver() {
       return isOver;

@@ -34,4 +34,6 @@ export interface TourResult extends Speeds, Device {
   /** If one of these two is true, the numbers are worth nothing. */
   readonly wasHidden: boolean;
   readonly lostFocus: boolean;
+  /** How the look of the pictures has changed on the way, the first one is the one it began with. */
+  readonly looks: readonly string[];
 }

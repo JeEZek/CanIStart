@@ -66,7 +66,14 @@ export function openTour(stage: Stage, isSending: boolean): Guide {
     letSleep();
     const speeds = watch.speeds;
     const device = describeDevice(stage);
-    const result: TourResult = { ...speeds, ...device, ended, wasHidden, lostFocus };
+    const result: TourResult = {
+      ...speeds,
+      ...device,
+      ended,
+      wasHidden,
+      lostFocus,
+      looks: plan.looks,
+    };
     const say = showSheet(texts.sheetOf(result));
     if (!isSending) return;
     say(texts.SENDING);
