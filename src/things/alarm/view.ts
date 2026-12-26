@@ -23,8 +23,6 @@ const NOTE_WAITS = 1.1;
 const LONG_AGO = -100;
 /** The model has these parts as well, but their turn comes later. Most of them are still made of boxes. */
 const NOT_YET = [
-  'rope',
-  'handle',
   'sock',
   'dog',
   ...[1, 2].flatMap((n) => [`man${n}`, `man${n}Helmet`, `hose${n}End`, `hose${n}Tail`]),
@@ -60,7 +58,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   for (const part of Object.values(model.parts(NOT_YET))) show(part, 0);
   const beds = layBeds(model);
   const bell = createBell(model);
-  const rope = createRope();
+  const rope = createRope(model);
   const sock = createSock();
   const crew = createCrew();
   const boxes = createBoxes(MOST_BOXES);
@@ -72,7 +70,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   note.view.position.set(-1.6, 0.8, 2.2);
   note.view.rotation.x = -0.15;
   const view = new Group();
-  view.add(model.view, beds, rope.view, sock.view, crew.view, boxes.view, dogView);
+  view.add(model.view, beds, sock.view, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
 
   let strokes = 0;
@@ -94,8 +92,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
 
       bell.draw(lean, isDone, struck);
       sock.draw(alarm, lean, now, since, jerk);
+      rope.draw(alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
       boxes.clear();
-      rope.draw(boxes, alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       crew.draw(boxes, now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
       if (!isDone) drawJerk(boxes, pulled, lean);
       drawFire(boxes, { now, since, angle: lean, rang: isDone ? struck : 1 });

@@ -29,13 +29,6 @@ export const buildSock = (): Mesh =>
     { size: [0.36, 0.58, 0.76], at: [1.34, 0.01 - SOCK_LONG, 0], colour: BLUE },
   ]);
 
-/** The thick end of the rope, for his hands. */
-export const buildKnot = (): Mesh =>
-  buildBlocks([
-    { size: [0.36, 0.3, 0.36], at: [0, -0.1, 0], colour: ORANGE },
-    { size: [0.24, 0.3, 0.24], at: [0, -0.38, 0], colour: ORANGE },
-  ]);
-
 /** A fireman who stands and looks along Z. */
 export const buildFireman = (): Mesh =>
   buildBlocks([
