@@ -1,6 +1,7 @@
 import { type BufferGeometry, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { buildCards, buildWood, type Card, join } from './cards.ts';
+import { CELLS } from './picture.ts';
 
 const TALL = 3.25;
 const FOOT = 0.1;
@@ -30,7 +31,7 @@ export function buildFir(count: number): BufferGeometry {
       .multiplyScalar(long);
     const tip = out.clone().multiplyScalar(reach);
     tip.y = FOOT + part * (TALL - FOOT);
-    // A branch is turned around itself, so that it sticks out to all sides.
+    // A branch is turned around itself, so that the needles stick out to all sides.
     const right = new Vector3(Math.cos(angle), 0, -Math.sin(angle))
       .applyAxisAngle(up.clone().normalize(), (roll() - 0.5) * TURNED)
       .multiplyScalar(size * (0.12 + 0.5 * (1 - part)));
@@ -39,6 +40,7 @@ export function buildFir(count: number): BufferGeometry {
       right,
       up,
       around: new Vector3(0, tip.y - 0.25, 0),
+      cell: i % CELLS ** 2,
       light: [0.8, 1 + roll() * 0.4],
     };
   });
