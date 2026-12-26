@@ -1,4 +1,5 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { createCardClock } from './card.ts';
 import { type Look, Pace } from './pace.ts';
 import { createPainter } from './painter.ts';
 import { rehearse } from './rehearsal.ts';
@@ -45,16 +46,16 @@ export async function start(stage: Stage, play: Play): Promise<void> {
   const painter = createPainter(stage);
   // The first words stand on the page while everything else gets ready.
   play.step();
-  await rehearse(stage, play, painter);
+  const pace = new Pace(await rehearse(stage, play, painter));
   document.body.classList.add('is-open');
+  const timeOf = createCardClock(renderer);
   const counter = new StepCounter();
-  const pace = new Pace();
   let before = performance.now();
   renderer.setAnimationLoop((now: number) => {
-    const look = pace.take(now - before);
     for (let left = counter.take((now - before) / 1000); left > 0; left--) play.step();
     before = now;
-    play.draw(counter.share, look);
-    painter.paint(look);
+    play.draw(counter.share, pace.look);
+    painter.paint(pace.look);
+    timeOf().then((milliseconds) => pace.take(milliseconds));
   });
 }

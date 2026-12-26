@@ -27,9 +27,9 @@ function showAll(scene: Object3D): () => void {
 
 /**
  * Before the curtain opens the finished world is drawn a few times where nobody sees it. So everything is ready
- * and nothing stops when something appears for the first time.
+ * and nothing stops when something appears for the first time. Returns how many milliseconds one picture needs.
  */
-export async function rehearse(stage: Stage, play: Play, painter: Painter): Promise<void> {
+export async function rehearse(stage: Stage, play: Play, painter: Painter): Promise<number> {
   const { renderer, scene } = stage;
   play.rehearse(FULL_BEAUTY);
   const hideAgain = showAll(scene);
@@ -50,4 +50,5 @@ export async function rehearse(stage: Stage, play: Play, painter: Painter): Prom
   }
   performance.measure(ONE_PICTURE, { start, duration: quickest });
   performance.mark(CURTAIN);
+  return quickest;
 }
