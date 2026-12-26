@@ -6,7 +6,7 @@ import {
   max,
   min,
   mix,
-  pass,
+  type pass,
   rtt,
   smoothstep,
   textureBicubicLevel,
@@ -20,7 +20,6 @@ import {
   type Node,
   type PerspectiveCamera,
   RenderPipeline,
-  type Scene,
   Vector2,
   type WebGPURenderer,
 } from 'three/webgpu';
@@ -75,10 +74,9 @@ export const canUseLens = (renderer: WebGPURenderer): boolean =>
  */
 export function createLens(
   renderer: WebGPURenderer,
-  scene: Scene,
+  scenePass: ReturnType<typeof pass>,
   camera: PerspectiveCamera,
 ): () => void {
-  const scenePass = pass(scene, camera);
   const picture = scenePass.getTextureNode();
   const depth = scenePass.getTextureNode('depth');
   const size = uniform(new Vector2());

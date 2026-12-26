@@ -1,3 +1,5 @@
+import { pass } from 'three/tsl';
+import { RenderPipeline } from 'three/webgpu';
 import { viewAngle } from './angle.ts';
 import { canUseLens, createLens } from './lens.ts';
 import type { Look } from './pace.ts';
@@ -39,15 +41,23 @@ function createFit({ camera, renderer }: Stage): (part: number) => void {
 export function createPainter(stage: Stage): Painter {
   const { renderer, scene, camera } = stage;
   const fit = createFit(stage);
-  const paintPlainly = () => renderer.render(scene, camera);
-  const paintThroughLens = canUseLens(renderer)
-    ? createLens(renderer, scene, camera)
-    : paintPlainly;
+  if (!canUseLens(renderer)) {
+    return {
+      paint({ pixels }) {
+        fit(pixels);
+        renderer.render(scene, camera);
+      },
+    };
+  }
+  // With and without the lens the scene is drawn in the same way, so nothing has to be prepared twice.
+  const scenePass = pass(scene, camera);
+  const paintThroughLens = createLens(renderer, scenePass, camera);
+  const plainly = new RenderPipeline(renderer, scenePass);
   return {
     paint({ pixels, hasLens }) {
       fit(pixels);
       if (hasLens) paintThroughLens();
-      else paintPlainly();
+      else plainly.render();
     },
   };
 }
