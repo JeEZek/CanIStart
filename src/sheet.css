@@ -59,6 +59,15 @@
   font-weight: 700;
 }
 
+.sheet button {
+  margin: 6px 14px 10px 0;
+  padding: 13px 26px;
+  border-radius: 10px;
+  background: #1f2a30;
+  color: #fff;
+  font-weight: 700;
+}
+
 .sheet small {
   display: block;
   margin-top: 6px;

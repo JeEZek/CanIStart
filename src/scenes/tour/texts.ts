@@ -42,5 +42,7 @@ export function sheetOf(result: TourResult): Sheet {
       `Window ${result.windowWidth} × ${result.windowHeight}, density ${result.density}, drawn ${result.drawnWidth} × ${result.drawnHeight} pixels, ${result.cores} processor cores`,
       result.browser,
     ],
+    copy: 'Copy',
+    copied: 'Copied',
   };
 }
