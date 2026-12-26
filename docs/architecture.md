@@ -6,7 +6,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 ## The site in short
 
 The site is one small game on one page: a visitor runs around on a white floor that never ends.
-The CV is not there yet. It will be plain HTML, open at once and not need the game.
+The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
 
@@ -41,7 +41,7 @@ src/
     game.ts        puts everything together, one step and one picture
   world/           light, camera, visitor
     set/           the white floor and the white air
-  ui/              the speedometer
+  ui/              the door to the CV, the speedometer
   core/            loop, input, walking and jumping
   shared/          colours, boxes, small helpers for drawing
 public/            the icon
@@ -62,7 +62,7 @@ A slow phone draws fewer frames, but it runs the same game.
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
 
-The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence.
+The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence and the button of the CV.
 
 Whoever asked the system for less motion gets a camera that does not hurry ahead.
 
@@ -87,7 +87,7 @@ Whoever asked the system for less motion gets a camera that does not hurry ahead
 - The robot who comes after somebody who leaves the world.
 - The end.
 - Broken things that the visitor repairs.
-- The CV and a picture for browsers without 3D.
+- The CV as its own page and a picture for browsers without 3D.
 - Sound, final models made in Blender, a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
 - A simpler picture on a weak device: fewer pixels, then shadows, then details.

@@ -1,6 +1,7 @@
 import { listen } from '../core/input.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STILL, walk } from '../core/walk.ts';
+import { findCv } from '../ui/cv.ts';
 import { createCameraMan, follow, shot } from '../world/camera.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { createStageSet } from '../world/set/index.ts';
@@ -21,19 +22,27 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const visitor = createVisitor();
   scene.add(daylight.view, visitor.view);
 
-  const askWish = listen(renderer.domElement);
+  const cv = findCv();
+  const isReading = () => cv.isOpen;
+  const askWish = listen(renderer.domElement, isReading);
   // For somebody who wants less motion the camera does not hurry ahead.
   const lead = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
   const place = shot([0, 0, 0], [0, 0, 0]);
   const cameraMan = createCameraMan(camera, follow(BEHIND, walker, 0, place));
 
+  let shown = 0;
+
   return {
     step() {
+      // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
+      if (isReading()) return void askWish();
       before = walker;
       walker = walk(walker, askWish());
       cameraMan.step(follow(BEHIND, walker, lead, place), HASTE);
     },
-    draw(share) {
+    draw(part) {
+      if (!isReading()) shown = part;
+      const share = shown;
       set.draw(camera);
       visitor.draw(before, walker, share);
       daylight.follow(walker.x, walker.z, camera.position.y);

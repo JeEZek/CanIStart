@@ -10,7 +10,15 @@
   </head>
   <body>
     <canvas></canvas>
-    <h1>Can I start?</h1>
+    <header>
+      <p><b>Kirill Pomaskin</b> Software Engineer</p>
+      <button type="button" commandfor="cv" command="show-modal">Kirill’s CV</button>
+    </header>
+    <dialog id="cv" aria-label="The CV of Kirill Pomaskin">
+      <h2>Kirill Pomaskin</h2>
+      <p>Software Engineer. The whole CV will be here soon.</p>
+      <form method="dialog"><button type="submit">Back to the game</button></form>
+    </dialog>
     <p class="excuse">Your browser cannot show this world in 3D.</p>
     <noscript><p>This site needs JavaScript to show its world.</p></noscript>
     <script>
@@ -24,6 +32,12 @@
         },
         true,
       );
+      // An older browser does not understand the button of the CV yet.
+      if (!('commandForElement' in HTMLButtonElement.prototype)) {
+        document.querySelector('header button').addEventListener('click', () => {
+          document.querySelector('#cv').showModal();
+        });
+      }
     </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
