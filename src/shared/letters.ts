@@ -11,7 +11,8 @@ import { INK } from './colours.ts';
 import { showsWood, woodColour, woodRoughness } from './wood.ts';
 
 const PIXELS = 256;
-const LINE_HEIGHT = 1.25;
+/** How high a line is, compared with its letters. */
+export const LINE_HEIGHT = 1.25;
 /** So much of the width the letters may fill, and how much a line that is too long may be pressed together. */
 const FILLS = 0.9;
 const PRESSED = 0.75;
