@@ -3,6 +3,7 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
 import { heightOf, isRepaired, type Stairs } from './logic.ts';
+import { createMan } from './man.ts';
 import { buildHouse, buildStairs, buildWheel, WHEEL } from './parts.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { LONG, WIDE } from './touch.ts';
@@ -53,25 +54,27 @@ function createRolling() {
   };
 }
 
-/** A house with a door that nobody reaches, the stairs, the sign and the note. */
+/** A house with a door that nobody reaches, the stairs, the man on the roof, the sign and the note. */
 export function createStairsView(): StairsView {
   const house = buildHouse();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = DOOR_WALL;
   const rolling = createRolling();
+  const man = createMan();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const view = new Group();
-  view.add(house, rolling.view, sign, note.view);
+  view.add(house, rolling.view, man.view, sign, note.view);
 
   return {
     view,
     draw(stairs, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       rolling.draw(stairs, now, share);
+      man.draw(now);
       note.draw(isRepaired(stairs), now);
     },
   };
