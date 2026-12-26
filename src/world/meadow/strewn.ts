@@ -17,15 +17,22 @@ import type { Wave } from '../wave.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './tiles.ts';
 
-const SIGHT = 26;
 /** Closer than this the ground is under the picture. */
 const UNDER = 4;
 /** So deep everything lies under the white floor before the wave brings it up. */
 const HIDDEN = 4;
-const STONES = { all: 7600, most: 1100, aside: 0.8, small: 0.024, large: 0.06, sunk: 0.35 };
-const ROCKS = { all: 640, most: 110, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
-const LEAVES = { all: 24000, most: 1700, size: 0.13, high: 0.21 };
-const FLOWERS = { spots: 170, inASpot: 9, most: 330, wide: 0.6, high: 0.2, size: 0.19 };
+const STONES = {
+  all: 7600,
+  most: 700,
+  sight: 17,
+  aside: 0.8,
+  small: 0.024,
+  large: 0.06,
+  sunk: 0.35,
+};
+const ROCKS = { all: 640, most: 110, sight: 26, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
+const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
+const FLOWERS = { spots: 170, inASpot: 9, most: 330, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
 const AUTUMN = [0xd98a1f, 0xc4541d, 0xe8b03a, 0xa8381c, 0xb9772c];
 const PETALS = [0xe8431f, 0xf2b52e, 0xfff6e6, 0xd35f9a, 0xe8431f, 0xfff6e6];
@@ -104,8 +111,15 @@ function plantFlowers(): Piece[] {
     .filter(({ at }) => at.y > 0.6 && fromTrail(at.x, at.z) > 1);
 }
 
+interface Limits {
+  /** Never more are in the picture. */
+  readonly most: number;
+  /** Farther away they are too small. */
+  readonly sight: number;
+}
+
 /** Shows the pieces that are near, all of them in one draw call. */
-function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: number, wave: Wave) {
+function createHeap(shape: BufferGeometry, pieces: readonly Piece[], limits: Limits, wave: Wave) {
   const material = new MeshStandardNodeMaterial({
     roughness: 0.85,
     side: DoubleSide,
@@ -113,6 +127,7 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: numbe
   });
   const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
   material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
+  const { most, sight } = limits;
   const view = new InstancedMesh(shape, material, most);
   view.receiveShadow = true;
   view.frustumCulled = false;
@@ -122,8 +137,8 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: numbe
       let count = 0;
       for (const { at, place, colour } of pieces) {
         const away = z - at.z;
-        if (count === most || y > SIGHT) break;
-        if (away < UNDER || away > SIGHT || Math.abs(at.x - x) > away * wide + 1) continue;
+        if (count === most || y > sight) break;
+        if (away < UNDER || away > sight || Math.abs(at.x - x) > away * wide + 1) continue;
         view.setMatrixAt(count, place);
         view.setColorAt(count++, colour);
       }
@@ -138,10 +153,10 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], most: numbe
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
 export function createStrewn(wave: Wave): Strewn {
   const heaps = [
-    createHeap(createPebble(0), strewStones(STONES), STONES.most, wave),
-    createHeap(createPebble(1), strewStones(ROCKS), ROCKS.most, wave),
-    createHeap(createLeaf(), strewLeaves(), LEAVES.most, wave),
-    createHeap(createFlower(), plantFlowers(), FLOWERS.most, wave),
+    createHeap(createPebble(0), strewStones(STONES), STONES, wave),
+    createHeap(createPebble(1), strewStones(ROCKS), ROCKS, wave),
+    createHeap(createLeaf(), strewLeaves(), LEAVES, wave),
+    createHeap(createFlower(), plantFlowers(), FLOWERS, wave),
   ];
   return {
     view: new Group().add(...heaps.map(({ view }) => view)),

@@ -3,7 +3,7 @@ import { HALF } from '../map.ts';
 /** The land is covered with square pieces of turf that are so wide. */
 export const TURF = 2;
 /** Farther away nobody sees single blades. */
-export const SIGHT = 30;
+export const SIGHT = 26;
 /** Near the camera the grass is thick. `pieces` is how many are in sight at most. */
 export const NEAR = { sight: 14, blades: 1500, pieces: 70 };
 export const FAR = { blades: 260, pieces: 260 };

@@ -12,7 +12,7 @@ import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 
-const PIECE = 0.8;
+const PIECE = 1.2;
 /** Before the wave comes the land hides right under the white floor. */
 const HIDDEN = FLOOR - 0.06;
 /** The trail lies a little lower than the grass. */
