@@ -14,7 +14,7 @@ type Value = Node<'float'>;
 /** The picture is this many times darker than the sky, because a file cannot hold more light than 1. */
 export const SKY_LIGHT = 4;
 /** Here no cloud is above the mountains, from their highest point to the top. */
-export const CLEAR = 52;
+export const CLEAR = 48;
 export const SKYLINE = 8;
 
 /** Here the painter has stopped. The grass before it is 0.7 high. */

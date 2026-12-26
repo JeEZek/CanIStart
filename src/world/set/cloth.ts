@@ -95,12 +95,11 @@ function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
   const side = sign(positionLocal.x)
     .mul(fromCorner)
     .div(HALF * 2 * SIDE.wider);
-  const sinks = smoothstep(0, SIDE.sinksIn, fromCorner)
-    .mul(smoothstep(SIDE.hillsTo, SIDE.skyFrom, y).oneMinus())
-    .mul(SIDE.lower);
+  const isAway = smoothstep(0, SIDE.sinksIn, fromCorner);
+  const sinks = isAway.mul(smoothstep(SIDE.hillsTo, SIDE.skyFrom, y).oneMinus()).mul(SIDE.lower);
   const high = y.add(sinks);
   const clear = paintAt(float(CLEAR / (HALF * 2)), high);
-  const sides = mix(paintAt(side, high), clear, smoothstep(SKYLINE, SKYLINE + 2, high));
+  const sides = mix(paintAt(side, high), clear, smoothstep(SKYLINE, SKYLINE + 2, high).mul(isAway));
   return mix(sides, paintAt(along.div(HALF * 2).add(0.5), y), isBack);
 }
 
