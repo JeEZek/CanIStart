@@ -58,6 +58,9 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
         story = tale.sayNotYet(story);
         thrownFrom = walker;
       },
+      checkAll: () => {
+        story = tale.checkAll(story);
+      },
       callKirill: () => {
         cv.open(() => {
           story = tale.callKirill(story);
@@ -106,6 +109,13 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     scenery.clear(director.eye, walker);
   }
 
+  function boast(): void {
+    const part = tale.partOf(story, BOASTS_SECONDS);
+    if (story.chapter === 'boasts') set.boast(part);
+    else if (story.chapter === 'makes more') set.boast(1 + part);
+    else if (story.chapter !== 'begs') set.boast(0);
+  }
+
   return {
     step() {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
@@ -144,7 +154,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
       pointer.draw(share);
-      set.boast(story.chapter === 'boasts' ? tale.partOf(story, BOASTS_SECONDS) : 0);
+      boast();
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
     },

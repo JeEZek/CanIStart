@@ -22,6 +22,8 @@ const CHAPTERS: Chapter[] = [
   'enjoys',
   'returns',
   'boasts',
+  'makes more',
+  'begs',
   'is over',
 ];
 

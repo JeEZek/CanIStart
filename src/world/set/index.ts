@@ -51,7 +51,7 @@ interface StageSet {
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
-  /** The 99 others jump up one after the other, `part` from 0 to 1. */
+  /** Up to 1 the 99 others jump up one after the other, up to 2 there come 99 more. */
   boast(part: number): void;
 }
 
