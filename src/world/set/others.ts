@@ -83,8 +83,8 @@ function places(): Vector3[] {
   const all: Vector3[] = [];
   for (let row = -ROWS.back; row <= 1; row++)
     for (let column = -ROWS.columns; column <= ROWS.columns; column++) {
-      // Nobody may hide ours.
-      const isTaken = row >= 0 && column === 0;
+      // Nobody may hide ours, and to its right stands the billboard.
+      const isTaken = row >= 0 && (column === 0 || (column === 1 && row === 0));
       const z = row > 0 ? ROWS.front : row * ROWS.deep;
       if (!isTaken) all.push(new Vector3(column * ROWS.wide, FLOOR, z));
     }
