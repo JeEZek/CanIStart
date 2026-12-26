@@ -1,18 +1,20 @@
-import { type BufferGeometry, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, ConeGeometry, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import { buildCards, buildWood, type Card, join } from './cards.ts';
+import { buildCards, buildCore, buildWood, type Card, type Detail, join } from './cards.ts';
 import { CELLS } from './picture.ts';
 
 const TALL = 3.25;
 const FOOT = 0.1;
 const WIDE = 0.86;
+/** The inside begins above the lowest needles. */
+const CORE_FOOT = 0.25;
 /** The branches stand in rings, each one hangs over the next one below. */
 const TURNED = 2.2;
 const RINGS = 9;
 const GOLDEN_ANGLE = 2.4;
 
-/** A slender fir. Its branches hang down like the tiles of a roof. `count` is the number of its cards. */
-export function buildFir(count: number): BufferGeometry {
+/** A slender fir. Its branches hang down like the tiles of a roof. */
+export function buildFir({ cards: count, core }: Detail): BufferGeometry {
   const roll = dice(7);
   const size = Math.sqrt(270 / count);
   const cards = Array.from({ length: count }, (_, i): Card => {
@@ -45,5 +47,8 @@ export function buildFir(count: number): BufferGeometry {
     };
   });
   const trunk = buildWood(new Vector3(0, -0.2, 0), new Vector3(0, TALL, 0), [0.08, 0.012], 4);
-  return join([buildCards(cards), trunk]);
+  const high = TALL - FOOT - CORE_FOOT;
+  const inside = new ConeGeometry(WIDE * core.size, high, 7, 1, true);
+  inside.translate(0, TALL - high / 2, 0);
+  return join([buildCards(cards), buildCore(inside, core.light), trunk]);
 }

@@ -6,7 +6,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import { CELLS } from './picture.ts';
+import { CELLS, FULL } from './picture.ts';
 
 /** A small flat piece of a tree with a twig on it. */
 export interface Card {
@@ -59,6 +59,16 @@ export function buildCards(cards: readonly Card[]): BufferGeometry {
     .setIndex(faces);
 }
 
+/** The inside of a crown. Without it one would see the sky between the cards. */
+export function buildCore(shape: BufferGeometry, light: number): BufferGeometry {
+  const count = shape.getAttribute('position').count;
+  const [u, v] = FULL;
+  const uv = [u / CELLS, 1 - (1 - v) / CELLS];
+  const repeated = (values: readonly number[]) =>
+    new Float32BufferAttribute(Array.from({ length: count }, () => values).flat(), values.length);
+  return shape.setAttribute('uv', repeated(uv)).setAttribute('look', repeated([light, 0]));
+}
+
 const UP = new Vector3(0, 1, 0);
 
 /** A piece of a trunk or of a branch. */
@@ -77,6 +87,12 @@ export function buildWood(
   const count = wood.getAttribute('position').count;
   const looks = Array.from({ length: count }, () => [0.75, 1]).flat();
   return wood.setAttribute('look', new Float32BufferAttribute(looks, 2));
+}
+
+/** How a tree is built. The fewer cards it has, the more one sees of the inside of its crown. */
+export interface Detail {
+  readonly cards: number;
+  readonly core: { readonly size: number; readonly light: number };
 }
 
 /** Everything of a tree in one shape. */

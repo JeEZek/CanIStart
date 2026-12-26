@@ -8,6 +8,8 @@ import { dice } from '../dice.ts';
  */
 const PIXELS = 512;
 export const CELLS = 2;
+/** Here the first cell is full from edge to edge. What stands inside of a crown takes its colour from this place. */
+export const FULL = [0.5, 0.15] as const;
 const NEEDLES_ON_TWIG = 130;
 
 type Pen = CanvasRenderingContext2D;

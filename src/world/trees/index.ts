@@ -6,6 +6,7 @@ import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
+import type { Detail } from './cards.ts';
 import { createCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
 import { createTreeMaterial } from './material.ts';
@@ -14,8 +15,7 @@ import { createSight } from './sight.ts';
 import { pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
-/** A fir is made of so many cards. */
-const CARDS = 36;
+const DETAIL: Detail = { cards: 36, core: { size: 0.78, light: 0.9 } };
 /** A tree in the way of the camera sinks to this part of its height. */
 const LOW = 0.12;
 const WIDTH = 1.7;
@@ -50,7 +50,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
     crowd: createCrowd(one, Math.max(1, trees.length)),
   });
   const kinds = [
-    kindOf(firs, new Mesh(buildFir(CARDS), createTreeMaterial())),
+    kindOf(firs, new Mesh(buildFir(DETAIL), createTreeMaterial())),
     kindOf(leafTrees, createLeafTree()),
   ];
 
