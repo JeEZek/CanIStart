@@ -7,6 +7,8 @@ interface Words {
   /** The button that turns the note over says what is on the other side. */
   readonly map: string;
   readonly list: string;
+  /** Stands on the map beside the visitor. */
+  readonly you: string;
   readonly progress: (done: number, all: number) => string;
 }
 
@@ -15,6 +17,8 @@ interface Checklist {
   open(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
+  /** Where the visitor is, for the map on the back. */
+  locate(visitor: { readonly x: number; readonly z: number; readonly turn: number }): void;
 }
 
 /** On a small screen the note begins folded, one tap opens it. */
@@ -57,7 +61,7 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
   note.className = 'checklist';
   note.open = matchMedia(HAS_ROOM).matches;
   note.hidden = true;
-  const map = createMap(sketch, words.map);
+  const map = createMap(sketch, words.map, words.you);
   map.view.classList.add('map');
   const turn = element('button', words.map);
   turn.type = 'button';
@@ -97,5 +101,8 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
       note.hidden = false;
     },
     tick,
+    locate(visitor) {
+      if (note.open && isMapUp()) map.locate(visitor);
+    },
   };
 }

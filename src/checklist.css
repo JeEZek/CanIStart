@@ -190,6 +190,19 @@
   display: inline;
 }
 
+.map .you {
+  fill: #e0452c;
+  stroke: #ffd84d;
+  stroke-width: 0.5;
+}
+
+.map .you text {
+  stroke-width: 2;
+  font-size: 7.5px;
+  text-anchor: middle;
+  paint-order: stroke;
+}
+
 /* Folded it is only a slip with the number. */
 .checklist:not([open]) {
   width: auto;

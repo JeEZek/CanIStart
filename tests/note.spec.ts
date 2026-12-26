@@ -19,6 +19,12 @@ test('the yellow note has a list on its front and a map on its back', async ({ p
   await page.getByRole('button', { name: 'Map' }).click();
   await expect(map).toBeVisible();
   await expect(page.getByText('Count the fingers')).toBeHidden();
+  const you = map.locator('.you');
+  const before = await you.getAttribute('transform');
+  await page.keyboard.down('ArrowUp');
+  await pass(page, 1);
+  await page.keyboard.up('ArrowUp');
+  expect(await you.getAttribute('transform')).not.toBe(before);
 
   await page.getByRole('button', { name: 'List' }).click();
   await expect(map).toBeHidden();
