@@ -1,11 +1,12 @@
 import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { createNote } from '../../shared/board.ts';
+import { createNote, createSign } from '../../shared/board.ts';
 import { pop } from '../../shared/pop.ts';
 import { type Facade, FULL, HOUSE, isRepaired } from './logic.ts';
 import { buildEdge, buildFolds, buildFront, buildRest, buildRoom } from './parts.ts';
-import { NOTE } from './texts.ts';
+import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
+export const SIGN_AT = { x: -3.4, z: 3, turn: 0.12 };
 const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
@@ -16,7 +17,7 @@ interface FacadeView {
   draw(facade: Facade, depth: number, steps: number, share: number): void;
 }
 
-/** The front with everything behind it, and the note that opens when the house is whole. */
+/** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView(): FacadeView {
   const folds = buildFolds();
   const edge = buildEdge();
@@ -25,10 +26,13 @@ export function createFacadeView(): FacadeView {
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
   house.add(buildFront(), buildRoom(), folds, edge, rest);
+  const sign = createSign(SIGN, SIGN_SMALL);
+  sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
+  sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const view = new Group();
-  view.add(house, note.view);
+  view.add(house, sign, note.view);
 
   return {
     view,
