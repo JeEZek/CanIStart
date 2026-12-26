@@ -1,8 +1,8 @@
-import { Group, TorusGeometry } from 'three/webgpu';
+import { Color, Euler, Group, Matrix4, Quaternion, TorusGeometry, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { BLUE, DARK_GREY, RED, YELLOW } from '../../shared/colours.ts';
 import { layRod } from '../../shared/cut.ts';
+import { repeat } from '../../shared/many.ts';
+import type { Models } from '../../shared/model.ts';
 import { carve, NO_WOOD, SAWN } from '../../shared/wood.ts';
 import { createBanner } from './banner.ts';
 import type { Extra } from './contract.ts';
@@ -16,28 +16,14 @@ const BANNER = { width: 4.55, height: 1.1 };
 const FRONT = 0.09;
 const ROPE = { wide: [0.017, 0.017], colour: 0xb08a55 } as const;
 const RING = { radius: 0.045, thick: 0.014, colour: 0xc8902e };
+/** On the left and on the right pole, how they lean and how long their strings are. */
 const BALLOONS = [
-  { right: -0.36, up: 0.2, colour: YELLOW },
-  { right: 0, up: 0.5, colour: RED },
-  { right: 0.36, up: 0.12, colour: BLUE },
-];
-
-/** Three balloons on strings at the top of one pole. */
-const balloons = (pole: number): Block[] =>
-  BALLOONS.flatMap(({ right, up, colour }): Block[] => {
-    const x = pole + right;
-    const y = LOWER + BANNER.height + up;
-    return [
-      { size: [0.32, 0.4, 0.32], at: [x, y, 0.12], colour },
-      { size: [0.24, 0.5, 0.24], at: [x, y - 0.05, 0.12], colour },
-      {
-        size: [0.03, Math.hypot(right, up), 0.03],
-        at: [pole + right / 2, y - up / 2 - Math.hypot(right, up) / 2, 0.1],
-        colour: DARK_GREY,
-        turn: [0, 0, -Math.atan2(right, up)],
-      },
-    ];
-  });
+  { colour: 0xf2ae22, lean: 0.62, near: 0.1, size: 0.96 },
+  { colour: 0xd9331f, lean: 0.02, near: 0.02, size: 1.16 },
+  { colour: 0x2f7fb0, lean: -0.6, near: 0.22, size: 0.92 },
+].flatMap((balloon) => [-1, 1].map((side) => ({ ...balloon, side })));
+/** They swing in the wind: how far and how fast, and each of them a little later than the one before. */
+const SWING = { angle: 0.07, pace: 1.7, later: 1.9 };
 
 /** A pole and what ties the cloth to it, seen from the middle of the banner. */
 function buildPole(side: number) {
@@ -64,21 +50,42 @@ function buildPole(side: number) {
 }
 
 /** A warm welcome in which nobody has filled in the name. The visitor runs through below it. */
-export function createWelcome(): Extra {
+export function createWelcome({ welcome }: Models): Extra {
   const banner = createBanner(BANNER, WELCOME, [-1, 1].flatMap(buildPole));
   banner.view.position.set(0, LOWER + BANNER.height / 2, FRONT);
+  const balloons = repeat(welcome.mesh('balloon'), BALLOONS.length);
+  // Their shadows fall so far away that nobody knows whose they are.
+  balloons.castShadow = false;
+  BALLOONS.forEach(({ colour }, i) => {
+    balloons.setColorAt(i, new Color(colour));
+  });
+  const place = new Matrix4();
+  const at = new Vector3();
+  const lean = new Euler();
+  const turn = new Quaternion();
+  const size = new Vector3();
   let steps = 0;
   return {
-    view: new Group().add(
-      banner.view,
-      buildBlocks([...balloons(-POLE.aside), ...balloons(POLE.aside)]),
-    ),
+    view: new Group().add(banner.view, balloons),
     obstacles: [-POLE.aside, POLE.aside].map((x) => ({ x, z: 0, radius: 0.18 })),
     step() {
       steps++;
     },
     draw(share) {
-      banner.draw((steps + share) * STEP_SECONDS);
+      const now = (steps + share) * STEP_SECONDS;
+      banner.draw(now);
+      BALLOONS.forEach((balloon, i) => {
+        const swing = now * SWING.pace + i * SWING.later;
+        lean.set(
+          balloon.near + Math.sin(swing * 0.8) * SWING.angle,
+          0,
+          balloon.lean + Math.sin(swing) * SWING.angle,
+        );
+        at.set(balloon.side * POLE.aside, POLE.high - 0.06, 0);
+        place.compose(at, turn.setFromEuler(lean), size.setScalar(balloon.size));
+        balloons.setMatrixAt(i, place);
+      });
+      balloons.instanceMatrix.needsUpdate = true;
     },
   };
 }
