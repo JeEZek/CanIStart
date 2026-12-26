@@ -7,8 +7,9 @@ export interface Slip {
   /** So many pulls have moved the sock, and so many steps ago was the last one. */
   readonly pulls: number;
   readonly sincePull: number;
-  /** From 0 to 1. */
+  /** From 0 to 1. `shown` follows it with a jerk. */
   readonly slipped: number;
+  readonly shown: number;
 }
 
 /** After the last pull the sock hangs by its edge, slides the rest alone and shoots away. */
@@ -17,6 +18,7 @@ const PER_PULL = 0.31;
 const SLIDES = (1 - PER_PULL * (PULLS - 1)) / (1.65 / STEP_SECONDS);
 /** Two pulls at once would look like one. */
 const GAP_STEPS = 36;
+const JERKS = 0.3;
 const LONG_AGO = 1000;
 /** Torn out at once, the sock needs so many steps to come out of the bell. */
 const TEARS_STEPS = 10;
@@ -27,7 +29,7 @@ export const SOCK = { tip: 2.25, way: 1.27 };
 const FOOT = { from: -0.7, to: 1.8, deep: 0.8 };
 const TALL = 1.03;
 
-export const stuck: Slip = { pulls: 0, sincePull: LONG_AGO, slipped: 0 };
+export const stuck: Slip = { pulls: 0, sincePull: LONG_AGO, slipped: 0, shown: 0 };
 
 export const canPull = ({ pulls, sincePull }: Slip): boolean =>
   pulls < PULLS && sincePull >= GAP_STEPS;
@@ -41,9 +43,14 @@ export function pull<Kind extends Slip>(alarm: Kind): Kind {
 }
 
 export function slide<Kind extends Slip>(alarm: Kind): Kind {
-  const { pulls, slipped } = alarm;
+  const { pulls, slipped, shown } = alarm;
   const next = pulls < PULLS ? slipped : Math.min(1, slipped + SLIDES);
-  return { ...alarm, slipped: next, sincePull: alarm.sincePull + 1 };
+  return {
+    ...alarm,
+    slipped: next,
+    shown: shown + (next - shown) * JERKS,
+    sincePull: alarm.sincePull + 1,
+  };
 }
 
 /** The sock is torn out: only the last bit is left, and it slides that alone. */

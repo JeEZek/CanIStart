@@ -5,6 +5,7 @@ import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
 import { type Dog, heightOf } from './dog.ts';
 import { drawFire } from './fire.ts';
+import { drawJerk } from './jerk.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildBell, buildDog, buildStill } from './parts.ts';
 import { PIVOT, SIGN_AT } from './places.ts';
@@ -18,6 +19,9 @@ const NOTE_WAITS = 1.1;
 /** The heavy bell swings less than the rope. */
 const HEAVY = 0.75;
 const LONG_AGO = -100;
+
+/** Trembles from 1 to 0, so many seconds after a blow. */
+const fade = (age: number) => Math.exp(-6 * age) * Math.cos(24 * age);
 
 interface AlarmView {
   readonly view: Group;
@@ -56,12 +60,16 @@ export function createAlarmView(): AlarmView {
         struckAt = now;
       }
       const struck = now - struckAt;
+      const pulled = (alarm.sincePull + share) * STEP_SECONDS;
+      const jerk = fade(pulled);
       const angle = (alarm.angle + alarm.speed * share * STEP_SECONDS) * HEAVY;
+
       bell.rotation.z = angle;
-      sock.draw(alarm, angle, since);
+      sock.draw(alarm, angle, now, since, jerk);
       boxes.clear();
       rope.draw(boxes, alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
-      crew.draw(boxes, now, since);
+      crew.draw(boxes, now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
+      if (!isDone) drawJerk(boxes, pulled, angle);
       drawFire(boxes, { now, since, angle, rang: isDone ? struck : 1 });
       dogView.position.set(dog.x, heightOf(dog), dog.z);
       dogView.rotation.y = dog.turn;
