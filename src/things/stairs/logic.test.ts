@@ -1,16 +1,45 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
+import { shorten } from '../../core/input.ts';
+import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { OBSTACLES } from './index.ts';
 import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
 import { LONG, touch } from './touch.ts';
 import { DOOR, pointFrom, ROUND, spotAt, wayToDoor } from './track.ts';
 
+const LAND: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const AWAY: Walker = { ...STILL, x: 0, z: 9 };
+const A_MINUTE = 3600;
 
 function wait(stairs: Stairs, visitor = AWAY, steps = 300): Stairs {
   for (let i = 0; i < steps; i++) stairs = step(stairs, visitor);
   return stairs;
 }
 
+type Aim = (visitor: Walker, stairs: Stairs) => readonly [x: number, z: number];
+
+/** Runs with the real rules to where he wants to be. Says after how many seconds it is repaired. */
+function play(from: readonly [number, number], aim: Aim): number {
+  let visitor = standAt(from[0], from[1], LAND);
+  let stairs = start;
+  for (let i = 0; i < A_MINUTE; i++) {
+    const [x, z] = aim(visitor, stairs);
+    // Like with the keys: only eight directions.
+    const right = Math.abs(x - visitor.x) < 0.25 ? 0 : Math.sign(x - visitor.x);
+    const ahead = Math.abs(z - visitor.z) < 0.25 ? 0 : Math.sign(visitor.z - z);
+    visitor = walk(visitor, { ...shorten(right, ahead), jump: false }, LAND);
+    stairs = step(stairs, visitor);
+    if (isRepaired(stairs)) return i / 60;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/** Wants to be where the stairs are and pushes them from behind. `side` -1 is the short way to the door. */
+const pushFrom =
+  (side: number): Aim =>
+  (_visitor, { way }) => {
+    const spot = spotAt(way);
+    return pointOf(spot, side * 0.5, LONG / 2);
+  };
 const pointOf = (spot: ReturnType<typeof spotAt>, aside: number, out: number) => {
   const { x, z } = pointFrom(spot, spot.turn, aside, out);
   return [x, z] as const;
@@ -44,6 +73,11 @@ test('near the door they click into place, and repaired they stay there', () => 
   const [x, z] = pointOf(spotAt(DOOR), 0.6, 1);
   expect(wait(done, { ...STILL, x, z }).way).toBeCloseTo(DOOR);
   expect(wait({ ...start, way: DOOR - ROUND + 1.2 }).way).toBeCloseTo(DOOR - ROUND);
+});
+
+test('the short way takes seconds, the wrong way around the house works too', () => {
+  expect(play([-4, 0], pushFrom(-1))).toBeLessThan(6);
+  expect(play([0, 6], pushFrom(1))).toBeLessThan(20);
 });
 
 test('Kirill does it himself: from everywhere they get to the door, twice is like once', () => {

@@ -23,13 +23,15 @@ const FLOWERS: readonly Circle[] = [0.5, 1.05, 1.6].map((out) => ({
   radius: 0.58,
 }));
 
+export const OBSTACLES: readonly Circle[] = [...WALLS, ...FLOWERS];
+
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(): Thing {
   const { view, draw } = createStairsView();
   let stairs = start;
   return {
     view,
-    obstacles: [...WALLS, ...FLOWERS],
+    obstacles: OBSTACLES,
     get isRepaired() {
       return isRepaired(stairs);
     },
