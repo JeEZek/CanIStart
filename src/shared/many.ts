@@ -35,3 +35,29 @@ export function createChanging(wrong: Mesh, right: Mesh, count: number): Changin
     },
   };
 }
+
+export interface Crowd {
+  readonly view: InstancedMesh;
+  /** Before every picture: nobody is there. */
+  clear(): void;
+  add(place: Matrix4): void;
+}
+
+/** The same thing sometimes more often and sometimes less, for example the drops of a splash. Who is not there costs nothing. */
+export function createCrowd(one: Mesh, most: number): Crowd {
+  const view = repeat(one, most);
+  const clear = () => {
+    view.count = 0;
+    view.visible = false;
+  };
+  clear();
+  return {
+    view,
+    clear,
+    add(place) {
+      view.setMatrixAt(view.count++, place);
+      view.visible = true;
+      view.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
