@@ -14,6 +14,7 @@ import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
+import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
@@ -21,8 +22,6 @@ import { createTalk } from './talk.ts';
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
-/** So close he sees a broken thing himself. */
-const SEEN = 11;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
 /** The whole game: the question, the building, the forest. */
@@ -59,6 +58,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const director = createDirector(camera, wantsLessMotion, set.shots);
 
   let steps = 0;
+  let unseen = 0;
   let hasJumped = false;
   let shown = 0;
 
@@ -82,7 +82,8 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
       const nearest = isFree ? things.nearest(walker) : null;
-      pointer.step(nearest && nearest.distance > SEEN ? nearest : null, walker);
+      if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
+      pointer.step(isLost(unseen) ? nearest : null, walker);
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
       talk.step(story, { walker, done: things.done, knowsHow });
     },
