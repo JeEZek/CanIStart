@@ -1,4 +1,4 @@
-import { type Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { type Color, type Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** A fallen tree lies on its crown: its top touches the ground and its foot hangs a little above it. */
 const LYING = 1.62;
@@ -9,6 +9,7 @@ export interface Tree {
   readonly at: Vector3;
   readonly turn: Quaternion;
   readonly size: number;
+  readonly colour: Color;
   /** How far it is from the robot. */
   readonly distance: number;
   /** How far the wave has let it grow, 1 is its full size. */

@@ -6,7 +6,6 @@ import {
   OneFactor,
   ZeroFactor,
 } from 'three/webgpu';
-import { FIR } from '../../shared/colours.ts';
 import { colourNode } from '../wave.ts';
 import { paintTwigs } from './picture.ts';
 
@@ -16,15 +15,14 @@ const CUT = 0.32;
 const REDDER = vec3(1.1, 0.86, 0.75);
 const YELLOWER = vec3(0.92, 1.14, 1.1);
 
-/** The material of the firs, for their cards and for their wood. */
+/** The material of the firs. Every one brings its own colour. */
 export function createTreeMaterial(): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
   const twig = texture(paintTwigs());
   const look = attribute<'vec2'>('look', 'vec2');
   const isWood = look.y;
-  const leaf = colourNode(FIR)
-    .mul(mix(REDDER, YELLOWER, twig.b))
-    .mul(twig.r.mul(1.7));
+  const tint = attribute<'vec3'>('tint', 'vec3');
+  const leaf = tint.mul(mix(REDDER, YELLOWER, twig.b)).mul(twig.r.mul(1.7));
   const colour = mix(leaf, colourNode(BARK), isWood).mul(look.x);
   material.colorNode = vec4(colour, mix(twig.g, float(1), isWood));
   material.aoNode = look.x.clamp(0, 1);
