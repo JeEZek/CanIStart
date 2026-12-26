@@ -1,6 +1,5 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
@@ -12,8 +11,9 @@ import {
 } from 'three/webgpu';
 import { INK, PAPER, YELLOW } from './colours.ts';
 import { pop } from './pop.ts';
+import { createMatch, layRow } from './sticks.ts';
 import { SIGNATURE } from './texts.ts';
-import { buildWood, carve, SAWN } from './wood.ts';
+import { buildWood } from './wood.ts';
 
 const PIXELS = 256;
 const LINE_HEIGHT = 1.25;
@@ -23,7 +23,15 @@ const PRINTED = 'system-ui, sans-serif';
 const BY_HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 const NOTE_LETTERS = { size: 0.17, weight: 700, family: BY_HAND };
 const OPENS_SECONDS = 0.5;
-const PALE_WOOD = 0xfdeedd;
+
+/** The board of a sign, and how far up its middle is. */
+const SIGN = { width: 2.7, height: 1.3, middle: 1.5 };
+/** Sticks in front of the matches and behind them. */
+const STICKS = { count: 5, thick: 0.045 };
+/** The two matches stand so far from the middle, as a part of the width, and so much higher than the board. */
+const MATCH = { thick: 0.09, aside: 0.3, low: -0.1, above: 0.27 };
+/** The paper hangs so far from the middle, right before the sticks. */
+const PAPER_AWAY = 0.105;
 
 interface Sheet {
   readonly width: number;
@@ -99,19 +107,31 @@ export function nail(sheet: Paper, wood: Mesh): Mesh {
   return sign;
 }
 
-/** The proud sign of the robot, 2.7 wide: paper on a wooden board. It stands on the ground and looks along Z. */
-export function createSign(title: string, text: string): Mesh {
-  // The fibres run along the board.
-  const board = carve(new BoxGeometry(1.3, 2.7, 0.08), PALE_WOOD, SAWN).rotateZ(Math.PI / 2);
-  const posts = [-0.95, 0.95].map((x) =>
-    carve(new BoxGeometry(0.12, 1, 0.08), PALE_WOOD, SAWN).translate(x, 0.4, 0),
+/** Sticks on two matches. */
+function buildSign(): Mesh {
+  const { width, height, middle } = SIGN;
+  const { count, thick } = STICKS;
+  const away = (MATCH.thick + thick) / 2;
+  const sticks = [away, -away].flatMap((z) =>
+    layRow({ width, height, thick, count, z }).map((stick) => stick.translate(0, middle, 0)),
   );
-  const paper = write({ width: 2.4, height: 1, thick: 0.1, colour: PAPER }, [
+  const top = middle + height / 2 + MATCH.above;
+  const matches = [-width, width].flatMap((x) =>
+    createMatch(top - MATCH.low, MATCH.thick).map((part) =>
+      part.translate(x * MATCH.aside, MATCH.low, 0),
+    ),
+  );
+  return buildWood([...sticks, ...matches]);
+}
+
+/** The proud sign of the robot, 2.7 wide, with paper on both sides. It stands on the ground and looks along Z. */
+export function createSign(title: string, text: string): Mesh {
+  const paper = write({ width: 2.4, height: 1, thick: PAPER_AWAY * 2, colour: PAPER }, [
     { text: title, size: 0.36, weight: 800, family: PRINTED },
     { text, size: 0.17, weight: 500, family: PRINTED },
   ]);
-  paper.position.set(0, 1.5, 0.05);
-  return buildWood([board.translate(0, 1.5, 0), ...posts]).add(paper);
+  paper.position.set(0, SIGN.middle, PAPER_AWAY);
+  return buildSign().add(paper);
 }
 
 interface Note {

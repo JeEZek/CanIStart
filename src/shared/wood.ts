@@ -10,8 +10,9 @@ import {
 } from 'three/webgpu';
 import { paintGrain } from './grain.ts';
 
-/** How much of the wood one sees where it is only sawn. */
+/** How much of the wood one sees: only sawn, or no wood at all. */
 export const SAWN = 0.5;
+export const NO_WOOD = 0;
 
 /** What the dark and the light fibres do to the colour of a piece. */
 const DARK = [0.66, 0.45, 0.28] as const;
