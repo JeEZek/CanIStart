@@ -2,12 +2,11 @@ import { MathUtils, type PerspectiveCamera, type Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { HALF, heightAt, isInside, ROBOT } from '../world/map.ts';
+import { FLOOR, HALF, isInside, ROBOT } from '../world/map.ts';
 import type { Chapter, Story } from './story.ts';
 
 /** Close to the robot, below him there is room for the question. */
-const FEET = heightAt(ROBOT.x, ROBOT.z);
-const NEAR = shot([ROBOT.x - 0.7, FEET + 1.5, ROBOT.z + 5.4], [ROBOT.x, FEET - 0.16, ROBOT.z]);
+const NEAR = shot([ROBOT.x - 0.7, FLOOR + 1.5, ROBOT.z + 5.4], [ROBOT.x, FLOOR - 0.16, ROBOT.z]);
 /** A little behind the visitor, seen from him. It looks a little higher than his head, because the sky is worth it. */
 const BEHIND = shot([0, 4.6, 9], [0, 1.6, -2]);
 /** Which part of the way the camera goes in one step. */

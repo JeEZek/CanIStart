@@ -1,17 +1,20 @@
+import { attribute } from 'three/tsl';
 import {
   BufferGeometry,
   Color,
   Float32BufferAttribute,
   Group,
   Mesh,
-  MeshStandardMaterial,
   PlaneGeometry,
 } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL } from '../shared/colours.ts';
 import { dice } from './dice.ts';
-import { groundAt, HALF, HILL } from './map.ts';
+import { FLOOR, groundAt, HALF, HILL } from './map.ts';
 import { TRAIL_POINTS } from './trail.ts';
+import { colourNode, growing, type Wave } from './wave.ts';
 
+/** Before the wave comes the land hides right under the white floor. */
+const HIDDEN = FLOOR - 0.06;
 const PIECE = 0.8;
 /** Lower than this the ground is wet. */
 const WET = 0.3;
@@ -74,13 +77,12 @@ function createTrail(): BufferGeometry {
 }
 
 /** The square of ground with the trail on it. */
-export function createLand(): Group {
-  const look = { roughness: 0.95, flatShading: true };
+export function createLand(wave: Wave): Group {
   const ground = new Mesh(
     createGround(),
-    new MeshStandardMaterial({ vertexColors: true, ...look }),
+    growing(wave, attribute<'vec3'>('color', 'vec3'), HIDDEN),
   );
-  const trail = new Mesh(createTrail(), new MeshStandardMaterial({ color: TRAIL, ...look }));
+  const trail = new Mesh(createTrail(), growing(wave, colourNode(TRAIL), HIDDEN));
   const land = new Group().add(ground, trail);
   for (const part of [ground, trail]) part.receiveShadow = true;
   return land;

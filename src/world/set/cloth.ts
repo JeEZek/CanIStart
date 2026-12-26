@@ -18,7 +18,8 @@ import {
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
-import { colourNode, PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
+import { colourNode } from '../wave.ts';
+import { PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
 import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;

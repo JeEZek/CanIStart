@@ -3,7 +3,6 @@ import {
   CircleGeometry,
   Group,
   Mesh,
-  MeshStandardMaterial,
   MeshStandardNodeMaterial,
   type Node,
   type Object3D,
@@ -11,8 +10,10 @@ import {
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { GRASS, GREY, GRID, LIGHT_GREY, SAND, WATER, WHITE } from '../../shared/colours.ts';
 import { dice } from '../dice.ts';
-import { BAY, FLOOR, HALF, LAKE, LAKE_REACH, PLAIN } from '../map.ts';
-import { colourNode, DARK_EARTH, EARTH } from './colours.ts';
+import { landAt } from '../growth.ts';
+import { BAY, FLOOR, HALF, LAKE, LAKE_REACH, PLAIN, ROBOT } from '../map.ts';
+import { colourNode, growing, type Wave } from '../wave.ts';
+import { DARK_EARTH, EARTH } from './colours.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
@@ -46,11 +47,11 @@ function createWhiteFloor(): Mesh {
 }
 
 /** The land around it is higher, so a round pond is enough for a long lake. */
-function createWater(): Mesh {
+function createWater(wave: Wave): Mesh {
   const reach = LAKE_REACH + Math.hypot(BAY.x - LAKE.x, BAY.z - LAKE.z) / 2;
   const pond = new CircleGeometry(reach, 24).rotateX(-Math.PI / 2);
   pond.translate((LAKE.x + BAY.x) / 2, 0, (LAKE.z + BAY.z) / 2);
-  const water = new Mesh(pond, new MeshStandardMaterial({ color: WATER, roughness: 0.95 }));
+  const water = new Mesh(pond, growing(wave, colourNode(WATER), FLOOR - 0.06));
   water.receiveShadow = true;
   return water;
 }
@@ -93,17 +94,19 @@ function createCut(): Mesh {
 interface Floor {
   readonly view: Object3D;
   /** `eye` is how far in front the camera stands. */
-  show(eye: number): void;
+  grow(grown: number, eye: number): void;
 }
 
 /** The white floor that never ends, the pond in the land and the cut at its front. */
-export function createFloor(): Floor {
+export function createFloor(wave: Wave): Floor {
   const cut = createCut();
   return {
-    view: new Group().add(createWhiteFloor(), createWater(), cut),
-    show(eye) {
+    view: new Group().add(createWhiteFloor(), createWater(wave), cut),
+    grow(grown, eye) {
+      const high = landAt(grown, HALF - ROBOT.z);
       // The camera looks to the back, so it only sees the cut from outside.
-      cut.visible = eye > HALF;
+      cut.visible = high > 0 && eye > HALF;
+      cut.scale.y = high;
     },
   };
 }

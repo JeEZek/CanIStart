@@ -4,7 +4,7 @@ import { STILL, type Walker } from '../core/walk.ts';
 import { createDirector } from './director.ts';
 import type { Chapter } from './story.ts';
 
-const CHAPTERS: Chapter[] = ['asks', 'runs'];
+const CHAPTERS: Chapter[] = ['asks', 'builds', 'runs'];
 
 /** The way of the camera in every single step of a story with one second for each chapter. */
 function waysOf(isCalm: boolean, walker: Walker): number[] {

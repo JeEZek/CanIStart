@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a robot asks if he can start, and then the visitor runs around in a world.
+The site is one small game on one page: a robot asks if he can start, and then he builds a world.
 The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
@@ -58,13 +58,13 @@ tests/             borders between folders, the whole site in a real browser
 
 ## The world is a stage set
 
-The world is a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest.
+The robot builds in the empty scene in which he has waited, and what he builds stays in it: a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest.
 
 `world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. The wood behind them only shows itself to somebody who is outside.
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside.
 
-The visitor starts at the front, because the camera always looks to the back, and one trail leads him to the painted sky at the back.
+The visitor starts at the front, because the camera always looks to the back, and one trail leads him to the painted sky at the back. The wave of the building begins at the robot.
 
 ## One frame
 
@@ -91,7 +91,6 @@ Whoever asked the system for less motion gets cuts instead of flights of the cam
 
 ## Not built yet
 
-- The building of the world in front of the eyes of the visitor.
 - The small notes of Kirill, on the back of the robot and on what is repaired.
 - The yellow note of Kirill with a list of what to check and a map.
 - An arrow for somebody who finds nothing.

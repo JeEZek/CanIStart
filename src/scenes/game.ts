@@ -5,7 +5,8 @@ import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
-import { heightAt, START } from '../world/map.ts';
+import { waveAt } from '../world/growth.ts';
+import { FARTHEST, heightAt, START } from '../world/map.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -19,7 +20,7 @@ const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
-/** The whole game: the question and the forest. */
+/** The whole game: the question, the building, the forest. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest();
   const land: Land = { heightAt, obstacles: forest.obstacles };
@@ -65,7 +66,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       before = walker;
       walker = walk(walker, isFree ? wish : NOBODY_ASKS, land);
       director.step(story, walker);
-      if (isFree) {
+      if (tale.builtPart(story) === 1) {
         set.step(walker);
         scenery.clear(director.eye, walker);
       }
@@ -75,11 +76,15 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     draw(part) {
       if (!isReading()) shown = part;
       const share = shown;
-      set.draw(share, camera);
-      host.draw(story, (steps + share) * STEP_SECONDS);
+      const built = tale.builtPart(story);
+      const grown = waveAt(built, FARTHEST);
+      set.grow(built, grown, camera);
+      set.draw(share);
+      scenery.grow(grown);
+      host.draw(story, (steps + share) * STEP_SECONDS, grown);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);
-      visitor.view.visible = tale.isFree(story);
+      visitor.view.visible = built === 1;
       daylight.follow(walker.x, walker.z, camera.position.y);
       director.draw(share);
     },
