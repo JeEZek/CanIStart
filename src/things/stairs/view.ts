@@ -2,17 +2,20 @@ import { Group, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
+import { doorAt, TOP } from './friend.ts';
 import { heightOf, isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
-import { buildHouse, buildStairs, buildWheel, WHEEL } from './parts.ts';
+import { buildDoor, buildHouse, buildStairs, buildWheel, DOOR_WIDE, WHEEL } from './parts.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { LONG, WIDE } from './touch.ts';
-import { DOOR_WALL, HOUSE, spotAt } from './track.ts';
+import { DOOR_WALL, HALF, HOUSE, pointFrom, spotAt } from './track.ts';
 
 export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** In front of the blank wall, where the stairs stood. */
 const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
 const NOTE_SIZE = 1.4;
+const NOTE_WAITS = 0.35;
+const DOOR_OPEN = 2.1;
 const WHEELS = [-1, 1].flatMap((side) =>
   [0.3, LONG - 0.3].map((out) => ({ x: side * (WIDE / 2 + 0.02), z: out })),
 );
@@ -59,23 +62,27 @@ export function createStairsView(): StairsView {
   const house = buildHouse();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = DOOR_WALL;
+  const door = buildDoor();
+  const hinge = pointFrom(HOUSE, DOOR_WALL, DOOR_WIDE / 2, HALF + 0.1);
+  door.position.set(hinge.x, TOP, hinge.z);
   const rolling = createRolling();
   const man = createMan();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
-  const note = createNote(NOTE, NOTE_SIZE);
+  const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const view = new Group();
-  view.add(house, rolling.view, man.view, sign, note.view);
+  view.add(house, door, rolling.view, man.view, sign, note.view);
 
   return {
     view,
     draw(stairs, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
+      const since = note.draw(isRepaired(stairs), now);
       rolling.draw(stairs, now, share);
-      man.draw(now);
-      note.draw(isRepaired(stairs), now);
+      man.draw(since, now);
+      door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
     },
   };
 }

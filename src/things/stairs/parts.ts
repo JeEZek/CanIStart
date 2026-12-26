@@ -13,26 +13,18 @@ import {
   STEEL,
   WHITE,
 } from '../../shared/colours.ts';
+import { PLATFORM, STEPS, TOP, treadAt } from './friend.ts';
 import { LONG, WIDE } from './touch.ts';
 import { HALF } from './track.ts';
 
 export const ROOF = 2.75;
-const DOOR_WIDE = 0.8;
+export const DOOR_WIDE = 0.8;
 const DOOR_HIGH = 1.15;
+/** The hole in the roof, in the coordinates of the house. */
+export const HATCH = { aside: -0.3, out: -0.85 };
 /** Below this there are only wheels, so the stairs roll over the flowers. */
 const FLOOR = 0.3;
 export const WHEEL = 0.2;
-
-const PLATFORM = 0.6;
-const TOP = 1.5;
-const STEPS = 4;
-const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
-
-/** The height of the step `out` metres away from the wall. */
-function treadAt(out: number): number {
-  if (out < PLATFORM) return TOP;
-  return TOP - (Math.floor((out - PLATFORM) / STEP.long) + 1) * STEP.high;
-}
 
 /** The house with the door to Z, the flowers and the white lines where the stairs belong. */
 export function buildHouse(): Mesh {
@@ -48,8 +40,9 @@ export function buildHouse(): Mesh {
     { size: [long, 0.22, 0.16], at: [0, ROOF - 0.18, -rim], colour: GREY },
     { size: [0.16, 0.22, long], at: [rim, ROOF - 0.18, 0], colour: GREY },
     { size: [0.16, 0.22, long], at: [-rim, ROOF - 0.18, 0], colour: GREY },
+    { size: [0.7, 0.06, 0.7], at: [HATCH.aside, ROOF, HATCH.out], colour: INK },
     { size: [1.02, 1.32, 0.1], at: [0, TOP - 0.08, HALF], colour: DARK_GREY },
-    { size: [DOOR_WIDE, DOOR_HIGH, 0.12], at: [0, TOP, HALF], colour: BLUE },
+    { size: [DOOR_WIDE, DOOR_HIGH, 0.12], at: [0, TOP, HALF], colour: INK },
     { size: [0.8, 0.15, 1.65], at: [0, 0, HALF + 0.95], colour: GREY },
     { size: [0.68, 0.2, 1.53], at: [0, 0, HALF + 0.95], colour: FIR },
     ...blossoms,
@@ -58,6 +51,14 @@ export function buildHouse(): Mesh {
     { size: [1.86, 0.02, 0.1], at: [0, 0, HALF + LONG + 0.1], colour: WHITE },
   ]);
 }
+
+/** A blue door that hangs at its right side. */
+export const buildDoor = (): Mesh =>
+  buildBlocks([
+    { size: [DOOR_WIDE, DOOR_HIGH, 0.08], at: [-DOOR_WIDE / 2, 0, 0], colour: BLUE },
+    { size: [0.36, 0.3, 0.1], at: [-DOOR_WIDE / 2, 0.68, 0], colour: WHITE },
+    { size: [0.1, 0.1, 0.2], at: [-DOOR_WIDE + 0.12, 0.45, 0], colour: WHITE },
+  ]);
 
 /** The stairs without wheels. Their top is at the zero point, they lead down along Z. */
 export function buildStairs(): Mesh {
