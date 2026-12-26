@@ -7,6 +7,7 @@ import { createElephant } from '../world/extras/elephant.ts';
 import { createGoldfish } from '../world/extras/goldfish.ts';
 import { createMonument } from '../world/extras/monument.ts';
 import { createNorths } from '../world/extras/norths.ts';
+import { createPenguin } from '../world/extras/penguin.ts';
 import { createQuarrel } from '../world/extras/quarrel.ts';
 import { createSheet } from '../world/extras/sheet.ts';
 import { createShop } from '../world/extras/shop.ts';
@@ -38,6 +39,7 @@ export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createBush, x: 2, z: -17, radius: 2.2 },
   { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
   { create: createBroom, x: 20, z: -24, radius: 2.2 },
+  { create: createPenguin, x: -4.5, z: -41, radius: 1.8 },
 ];
 
 const ALL = [...AT_THE_LAKE, ...IN_THE_FOREST];
