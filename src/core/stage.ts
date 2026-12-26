@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { Pace } from './pace.ts';
 import { createPainter } from './painter.ts';
+import { rehearse } from './rehearsal.ts';
 import { StepCounter } from './steps.ts';
 
 const EXPOSURE = 0.72;
@@ -16,6 +17,8 @@ export interface Play {
   step(): void;
   /** Shows the game. `share` says how far it is on its way to the next step. */
   draw(share: number): void;
+  /** Shows how the game will look when everything is there. The next `draw` puts it right again. */
+  rehearse(): void;
 }
 
 /**
@@ -36,9 +39,14 @@ export async function createStage(canvas: HTMLCanvasElement, onLost: () => void)
   return { scene: new Scene(), camera: new PerspectiveCamera(), renderer };
 }
 
-export function start(stage: Stage, play: Play): void {
+/** Rehearses the play, opens the curtain and plays. */
+export async function start(stage: Stage, play: Play): Promise<void> {
   const { renderer } = stage;
   const painter = createPainter(stage);
+  // The first words stand on the page while everything else gets ready.
+  play.step();
+  await rehearse(stage, play, painter);
+  document.body.classList.add('is-open');
   const counter = new StepCounter();
   const pace = new Pace();
   let before = performance.now();

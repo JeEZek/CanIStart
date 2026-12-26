@@ -18,6 +18,13 @@ canvas {
   height: 100%;
   touch-action: none;
   outline: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* Until then the play is rehearsed where nobody sees it. */
+.is-open canvas {
+  opacity: 1;
 }
 
 button {

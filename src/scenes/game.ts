@@ -31,6 +31,8 @@ const HELPS_EVERY = 42;
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
+/** The world is built and the visitor stands at its beginning. */
+const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, models: Models, guide?: Guide): Play {
@@ -173,5 +175,13 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
       talk.step(story, { walker, done: things.done, progress, knowsHow });
     },
     draw,
+    rehearse() {
+      const told = story;
+      story = FINISHED;
+      director.step(story, walker, true);
+      draw(0);
+      story = told;
+      director.step(story, walker, true);
+    },
   };
 }

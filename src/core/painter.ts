@@ -6,7 +6,9 @@ import type { Look } from './pace.ts';
 import { maxPixels, pixelRatio } from './pixels.ts';
 import type { Stage } from './stage.ts';
 
-interface Painter {
+export interface Painter {
+  /** Gets everything ready that is needed to draw what is visible now. The page goes on meanwhile. */
+  prepare(): Promise<void>;
   /** Draws the scene once. */
   paint(look: Look): void;
 }
@@ -43,6 +45,10 @@ export function createPainter(stage: Stage): Painter {
   const fit = createFit(stage);
   if (!canUseLens(renderer)) {
     return {
+      prepare() {
+        fit(1);
+        return renderer.compileAsync(scene, camera);
+      },
       paint({ pixels }) {
         fit(pixels);
         renderer.render(scene, camera);
@@ -54,6 +60,10 @@ export function createPainter(stage: Stage): Painter {
   const paintThroughLens = createLens(renderer, scenePass, camera);
   const plainly = new RenderPipeline(renderer, scenePass);
   return {
+    prepare() {
+      fit(1);
+      return scenePass.compileAsync(renderer);
+    },
     paint({ pixels, hasLens }) {
       fit(pixels);
       if (hasLens) paintThroughLens();
