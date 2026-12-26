@@ -63,5 +63,6 @@ export function createWater(
   pond.translate((LAKE.x + BAY.x) / 2, 0, (LAKE.z + BAY.z) / 2);
   const water = new Mesh(pond, material);
   water.receiveShadow = true;
+  water.renderOrder = 1;
   return water;
 }

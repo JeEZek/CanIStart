@@ -73,5 +73,7 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
+  // Most of it is hidden under the grass. What is drawn last there costs nothing.
+  ground.renderOrder = 1;
   return ground;
 }
