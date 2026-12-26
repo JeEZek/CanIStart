@@ -1,0 +1,27 @@
+import type { Thing } from '../contract.ts';
+import { TABLE } from './layout.ts';
+import { isRepaired, start, step } from './logic.ts';
+import { createPizzaView } from './view.ts';
+
+/** A pizza full of glue. A slice sticks to the visitor, and he runs away until the glue gives up. */
+export function createPizza(): Thing {
+  const { view, draw } = createPizzaView();
+  let before = start;
+  let pizza = start;
+  let steps = 0;
+  return {
+    view,
+    obstacles: [TABLE],
+    get isRepaired() {
+      return isRepaired(pizza);
+    },
+    step(visitor) {
+      steps++;
+      before = pizza;
+      pizza = step(pizza, visitor);
+    },
+    draw(share) {
+      draw(before, pizza, steps, share);
+    },
+  };
+}

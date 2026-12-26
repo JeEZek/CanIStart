@@ -1,6 +1,7 @@
 import type { Circle, Walker } from '../core/walk.ts';
 import { createCar } from '../things/car/index.ts';
 import { createHand } from '../things/hand/index.ts';
+import { createPizza } from '../things/pizza/index.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** Where every broken thing stands, in the order in which the trail passes them. */
@@ -8,6 +9,7 @@ export const PLACES = {
   hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
   // The long road lies on the ground like the ground itself, a little higher on its right.
   car: { create: createCar, x: 17.5, z: 18, radius: 7, slope: 0.043 },
+  pizza: { create: createPizza, x: -5, z: 8, radius: 6.3 },
 } satisfies Record<string, Place>;
 
 const ALL: readonly Place[] = Object.values(PLACES);
