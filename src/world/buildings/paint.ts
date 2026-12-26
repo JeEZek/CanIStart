@@ -14,15 +14,18 @@ export interface Coat {
   readonly roof: number;
   readonly door: number;
 }
-/** What a part gets: the colour of the wall, of the roof or of the door. Without a word it keeps its own colour. */
-export type Paint = keyof Coat;
+/** What a part gets: the colour of the wall, of the roof, of the door, or light. Without a word it keeps its own colour. */
+export type Paint = keyof Coat | 'light';
 
 const PAINTS: Record<Paint, readonly number[]> = {
-  wall: [1, 0, 0],
-  roof: [0, 1, 0],
-  door: [0, 0, 1],
+  wall: [1, 0, 0, 0],
+  roof: [0, 1, 0, 0],
+  door: [0, 0, 1, 0],
+  light: [0, 0, 0, 1],
 };
-const PLAIN = [0, 0, 0];
+const PLAIN = [0, 0, 0, 0];
+/** In the windows and in the lamp there is light already. */
+const GLOW = 1;
 
 /** Says for every part of a shape how it is painted. A part is a pair of its paint and the number of its corners. */
 export function paint(
@@ -32,16 +35,18 @@ export function paint(
   const values = parts.flatMap(([name, corners]) =>
     Array.from({ length: corners }, () => (name ? PAINTS[name] : PLAIN)).flat(),
   );
-  return shape.setAttribute('paint', new Float32BufferAttribute(values, 3));
+  return shape.setAttribute('paint', new Float32BufferAttribute(values, 4));
 }
 
 function createMaterial(): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.85 });
-  const which = attribute<'vec3'>('paint', 'vec3');
+  const which = attribute<'vec4'>('paint', 'vec4');
+  const own = vertexColor().rgb;
   let colour = mix(vec3(1), attribute<'vec3'>('wall', 'vec3'), which.x);
   colour = mix(colour, attribute<'vec3'>('roof', 'vec3'), which.y);
   colour = mix(colour, attribute<'vec3'>('door', 'vec3'), which.z);
-  material.colorNode = vertexColor().rgb.mul(colour);
+  material.colorNode = own.mul(colour);
+  material.emissiveNode = own.mul(which.w).mul(GLOW);
   return material;
 }
 

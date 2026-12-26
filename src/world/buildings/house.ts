@@ -71,7 +71,7 @@ function pane(x: number, y: number, z: number, turned: boolean): Part[] {
     colour: WOOD,
   });
   return [
-    { size: size(0.52, 0.6, 0.05), at: place(0, 0, 0.02), colour: LAMP },
+    { size: size(0.52, 0.6, 0.05), at: place(0, 0, 0.02), colour: LAMP, paint: 'light' },
     wood(0.64, 0.06, 0, -0.05),
     wood(0.64, 0.06, 0, 0.59),
     wood(0.05, 0.6, 0, 0),
@@ -87,7 +87,7 @@ function pane(x: number, y: number, z: number, turned: boolean): Part[] {
   ];
 }
 
-/** A small house with plaster, beams, a coloured roof and warm windows. It looks along Z. */
+/** A small house with plaster, beams, a coloured roof and light in its windows. It looks along Z. */
 export function buildHouse(): BufferGeometry {
   const slanted = WIDE * Math.SQRT1_2;
   const parts: Part[] = [
@@ -105,7 +105,7 @@ export function buildHouse(): BufferGeometry {
     ...pane(0.5, 0.62, Z, false),
     ...pane(X, 0.62, 0, true),
     ...pane(-X, 0.62, 0, true),
-    { size: [0.3, 0.3, 0.06], at: [0, 1.9, Z], colour: LAMP },
+    { size: [0.3, 0.3, 0.06], at: [0, 1.9, Z], colour: LAMP, paint: 'light' },
     { size: [0.56, 1.12, 0.06], at: [-0.48, 0.1, Z + 0.02], colour: PLAIN, paint: 'door' },
     { size: [0.08, 1.2, 0.1], at: [-0.8, 0.1, Z + 0.03], colour: WOOD },
     { size: [0.08, 1.2, 0.1], at: [-0.16, 0.1, Z + 0.03], colour: WOOD },
