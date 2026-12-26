@@ -39,8 +39,10 @@ describe('the visitor', () => {
     expect(play(1.6, jump).body.high).toBeCloseTo(0, 1);
   });
 
-  test('scratches his head when he wonders', () => {
+  test('scratches his head when he wonders or stands still for a while', () => {
     expect(play(1, () => STILL, true).left.arm).toBeGreaterThan(HAND_IS_UP);
     expect(play(1, () => STILL).left.arm).toBeLessThan(1);
+    expect(play(2.5, () => STILL).left.arm).toBeGreaterThan(HAND_IS_UP);
+    expect(play(2.5, () => RUNS).left.arm).toBeLessThan(1);
   });
 });

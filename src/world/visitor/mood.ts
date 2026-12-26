@@ -6,6 +6,8 @@ import { createPose, mixPose, type Pose } from './pose.ts';
 const STEP_LENGTH = 0.7;
 /** So fast he changes from one movement to another, per second. */
 const HASTE = { flies: 16, lands: 7, wonders: 6 };
+/** Who stands still for so long scratches his head for a while. */
+const WONDERS = { after: 1.2, every: 7, seconds: 3.6 };
 /** After a longer pause he does not catch up. */
 const LONGEST_PAUSE = 0.1;
 /** On its way up to his hair the arm goes around his head. */
@@ -16,7 +18,7 @@ const towards = (from: number, to: number, haste: number, passed: number) =>
   from + (to - from) * (1 - Math.exp(-haste * passed));
 
 interface Mood {
-  /** What the walker does right now, softly mixed with what he did before. If he `wonders`, he scratches his head. */
+  /** What the walker does right now, softly mixed with what he did before. `wonders` says that he scratches his head in any case. */
   pose(before: Walker, now: Walker, share: number, seconds: number, wonders: boolean): Pose;
 }
 
@@ -25,6 +27,7 @@ export function createMood(): Mood {
   const shown = createPose();
   const other = createPose();
   let last = 0;
+  let stoodSince = 0;
   let flies = 0;
   let falls = 0;
   let lands = 0;
@@ -35,6 +38,9 @@ export function createMood(): Mood {
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
+      if (isInTheAir || speed > 0.05) stoodSince = seconds;
+      const stood = seconds - stoodSince - WONDERS.after;
+      const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
 
       if (isInTheAir) falls = now.rise;
       else if (falls < 0) {
@@ -43,7 +49,7 @@ export function createMood(): Mood {
       }
       flies = towards(flies, isInTheAir ? 1 : 0, HASTE.flies, passed);
       lands = towards(lands, 0, HASTE.lands, passed);
-      ponders = towards(ponders, wonders && !isInTheAir ? 1 : 0, HASTE.wonders, passed);
+      ponders = towards(ponders, isPuzzled && !isInTheAir ? 1 : 0, HASTE.wonders, passed);
 
       stand(shown, seconds);
       wonder(other, seconds);
