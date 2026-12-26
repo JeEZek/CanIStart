@@ -24,28 +24,30 @@ type Place = Node<'vec2'>;
 
 const HIGH = PLAIN - FLOOR;
 /** From the white floor up: clay, brown earth, dark earth and a dark crust under the grass. */
-const CLAY = 0xe2b48c;
+const CLAY = 0xf2ccae;
 const LAYERS = [
-  { from: 0.36, wave: 0.06, colour: 0xb0704a },
-  { from: 0.7, wave: 0.05, colour: 0x84523a },
-  { from: 0.9, wave: 0.025, colour: 0x583a2a },
+  { from: 0.36, wave: 0.06, colour: 0xb97f5a },
+  { from: 0.7, wave: 0.05, colour: 0x7f523c },
+  { from: 0.9, wave: 0.025, colour: 0x553a2c },
 ];
 /** The mat of the grass ends in blades of different length. */
 const MAT = { colour: 0x7f8f38, from: 0.985, blade: 0.035, long: 0.075 };
 /** One root may hang in every piece of this width. */
-const ROOT = { every: 0.42, thick: 0.007, top: 0.97, long: 0.3, zigzag: 0.05, colour: 0xe0cfa8 };
+const ROOT = { every: 0.3, thick: 0.008, top: 0.97, long: 0.32, zigzag: 0.05, colour: 0xfff0d2 };
 /** In every field of this size there may lie one stone. The sizes of the stones are parts of the field. */
 const STONES = [
-  { field: 0.62, chance: 0.4, small: 0.14, large: 0.34, seed: 0 },
-  { field: 0.3, chance: 0.5, small: 0.1, large: 0.3, seed: 700 },
-  { field: 0.19, chance: 0.4, small: 0.1, large: 0.26, seed: 1900 },
+  { field: 0.8, chance: 0.6, small: 0.1, large: 0.25, seed: 0 },
+  { field: 0.36, chance: 0.6, small: 0.08, large: 0.25, seed: 700 },
+  { field: 0.21, chance: 0.5, small: 0.08, large: 0.23, seed: 1900 },
 ];
 /** They lie between these heights, and they are so flat. */
 const LIES = { from: 0.05, to: 0.84, flat: 0.68 };
-const PALE_STONE = 0xf2e6d8;
-const GREY_STONE = 0xa8a09a;
+/** They must stay pale in the orange light. */
+const STONES_SHINE = 1.35;
+const PALE_STONE = 0xf4f0ee;
+const GREY_STONE = 0xbdb8b6;
 /** How rough the earth is: lumps per unit, and how steep they are, measured over one small `step`. */
-const LUMPS = { small: 30, large: 8, step: 0.012, steep: 0.9 };
+const LUMPS = { small: 30, large: 8, step: 0.012, steep: 0.55 };
 
 /** 1 up to this distance, then 0, with a soft edge of one pixel. */
 const within = (distance: Value, reach: Value | number): Value => {
@@ -86,7 +88,7 @@ function paintLayers(place: Place, lumps: Value): Look {
       .add(layer.from);
     colour = mix(colour, colourNode(layer.colour), within(edge.sub(y), 0));
   });
-  return { colour: colour.mul(lumps.mul(0.3).add(1)), slope };
+  return { colour: colour.mul(lumps.mul(0.22).add(1)), slope };
 }
 
 /** Lays at most one stone into every field. A stone is a flat ball, and it is a little crooked. */
@@ -109,12 +111,12 @@ function addStones(
     .div(vec2(radius, radius.mul(LIES.flat)));
   const isStone = within(from.length().sub(1).mul(radius).mul(field), 0).mul(isThere);
   // The sun shines from the left and from above, so it is dark on the other side.
-  const shade = smoothstep(0.7, 1.5, from.add(vec2(-0.3, 0.3)).length())
+  const shade = smoothstep(0.7, 1.35, from.add(vec2(-0.25, 0.25)).length())
     .oneMinus()
     .mul(isThere);
   const stone = mix(colourNode(PALE_STONE), colourNode(GREY_STONE), roll(5));
   return {
-    colour: mix(ground.colour.mul(shade.mul(-0.6).add(1)), stone, isStone),
+    colour: mix(ground.colour.mul(shade.mul(-0.6).add(1)), stone.mul(STONES_SHINE), isStone),
     slope: mix(ground.slope, from.mul(0.9), isStone),
   };
 }
