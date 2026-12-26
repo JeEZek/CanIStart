@@ -177,6 +177,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const isFree = tale.isFree(story);
       const asked = isFree ? wish : NO_WISH;
       move(asked);
+      handle.step(isFree ? grabbing : null, walker);
       host.step(story, walker);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();

@@ -48,7 +48,7 @@ src/
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
-    handle.ts      where that is in the picture
+    handle.ts      where that is in the picture, and the hint beside it
     learning.ts    notices that somebody knows how to run and jump
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person

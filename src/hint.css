@@ -1,0 +1,28 @@
+/* The hint beside something orange that one can grab. The code moves it. */
+.hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin: -20px 0 0;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #ff7a10;
+  box-shadow: 0 4px 14px #0004;
+  color: #1c1a10;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.15s,
+    scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  pointer-events: none;
+}
+
+.hint.is-shown {
+  opacity: 1;
+  scale: 1;
+}
