@@ -55,3 +55,7 @@ export function groundAt(x: number, z: number): number {
 
 /** How high one stands here. */
 export const heightAt = (x: number, z: number): number => (isInside(x, z) ? groundAt(x, z) : FLOOR);
+
+/** Trees keep so far away from the edge. */
+const EDGE = 1.6;
+export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;

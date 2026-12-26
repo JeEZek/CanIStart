@@ -4,7 +4,7 @@ import { type Land, RUN_SPEED, standAt, type Walker, walk } from './walk.ts';
 
 const still: Wish = { right: 0, ahead: 0, jump: false };
 const right: Wish = { ...still, right: 1 };
-const flat: Land = { heightAt: () => 0 };
+const flat: Land = { heightAt: () => 0, obstacles: [] };
 
 function steps(count: number, wish: Wish, land: Land, from = standAt(0, 0, land)): Walker {
   let walker = from;
@@ -48,15 +48,21 @@ describe('jumping', () => {
   });
 });
 
+test('he goes around what stands in the way', () => {
+  const land: Land = { ...flat, obstacles: [{ x: 3, z: 0.2, radius: 1 }] };
+  const walker = steps(240, right, land);
+  expect(walker.x).toBeGreaterThan(5);
+});
+
 test('he follows a hill up and down without falling', () => {
-  const land: Land = { heightAt: (x) => Math.sin(x / 2) };
+  const land: Land = { ...flat, heightAt: (x) => Math.sin(x / 2) };
   const walker = steps(120, right, land);
   expect(walker.y).toBeCloseTo(land.heightAt(walker.x, 0));
 });
 
 test('he climbs stairs step by step, but he does not run up a wall', () => {
-  const stairs: Land = { heightAt: (x) => Math.min(2, Math.max(0, x)) };
-  const wall: Land = { heightAt: (x) => (x > 0.5 ? 2 : 0) };
+  const stairs: Land = { heightAt: (x) => Math.min(2, Math.max(0, x)), obstacles: [] };
+  const wall: Land = { heightAt: (x) => (x > 0.5 ? 2 : 0), obstacles: [] };
   const run = (land: Land) => {
     let walker = standAt(-1, 0, land);
     for (let i = 0; i < 90; i++) walker = walk(walker, { right: 1, ahead: 0, jump: false }, land);

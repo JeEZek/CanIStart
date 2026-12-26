@@ -4,7 +4,9 @@ import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createCameraMan, follow, shot } from '../world/camera.ts';
 import { createDaylight } from '../world/daylight.ts';
+import { plantForest } from '../world/forest.ts';
 import { heightAt, START } from '../world/map.ts';
+import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 
@@ -13,16 +15,17 @@ const BEHIND = shot([0, 4.6, 9], [0, 1, -2]);
 /** Which part of the way the camera goes in one step. */
 const HASTE = 0.07;
 
-/** The whole game: the land and the visitor who runs around on it. */
+/** The whole game: the forest and the visitor who runs around in it. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
-  const land: Land = { heightAt };
+  const forest = plantForest();
+  const land: Land = { heightAt, obstacles: forest };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
 
   const set = createStageSet(scene);
   const daylight = createDaylight();
   const visitor = createVisitor();
-  scene.add(daylight.view, visitor.view);
+  scene.add(daylight.view, createScenery(forest), visitor.view);
 
   const cv = findCv();
   const isReading = () => cv.isOpen;

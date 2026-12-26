@@ -3,7 +3,7 @@ import type { Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker, walk } from '../core/walk.ts';
 import { FLOOR, HALF, HILL, heightAt, isInside, LAKE, START } from './map.ts';
 
-const land: Land = { heightAt };
+const land: Land = { heightAt, obstacles: [] };
 const TO_US: Wish = { right: 0, ahead: -1, jump: false };
 const AHEAD: Wish = { right: 0, ahead: 1, jump: false };
 

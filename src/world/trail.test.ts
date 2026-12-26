@@ -2,11 +2,10 @@ import { expect, test } from 'vitest';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { heightAt, START } from './map.ts';
-import { TRAIL_POINTS } from './trail.ts';
+import { fromTrail, TRAIL_POINTS } from './trail.ts';
 
 test('the trail passes the start and ends far behind it', () => {
-  const ways = TRAIL_POINTS.map(({ x, z }) => Math.hypot(x - START.x, z - START.z));
-  expect(Math.min(...ways)).toBeLessThan(0.3);
+  expect(fromTrail(START.x, START.z)).toBeLessThan(0.3);
   expect(TRAIL_POINTS.at(-1)?.z).toBeLessThan(-46);
 });
 
@@ -20,7 +19,7 @@ test('it is a soft line without corners', () => {
 });
 
 test('nobody has to jump or to swim on it', () => {
-  const land: Land = { heightAt };
+  const land: Land = { heightAt, obstacles: [] };
   let visitor = standAt(START.x, START.z, land);
   const ahead = TRAIL_POINTS.filter(({ z }) => z < START.z && z > -44);
   for (const { x, z } of ahead)

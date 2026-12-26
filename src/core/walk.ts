@@ -1,9 +1,17 @@
 import type { Wish } from './input.ts';
 import { STEP_SECONDS } from './steps.ts';
 
+/** Something round that stands in the way. */
+export interface Circle {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+}
+
 export interface Land {
   /** The height of the ground. The water lies at height 0. */
   heightAt(x: number, z: number): number;
+  readonly obstacles: readonly Circle[];
 }
 
 export interface Walker {
@@ -24,6 +32,7 @@ export interface Walker {
 export const STILL: Walker = { x: 0, y: 0, z: 0, turn: 0, speedX: 0, speedZ: 0, rise: 0, way: 0 };
 
 export const RUN_SPEED = 5;
+const BODY = 0.3;
 const GRIP = 0.16;
 const TURNING = 0.2;
 const GRAVITY = 18;
@@ -45,12 +54,23 @@ export const standAt = (x: number, z: number, land: Land): Walker => ({
 const isFree = (land: Land, x: number, z: number, y: number): boolean =>
   land.heightAt(x, z) - y < CLIMBS;
 
+function pushOut(x: number, z: number, obstacles: readonly Circle[]): readonly [number, number] {
+  for (const circle of obstacles) {
+    const away = Math.hypot(x - circle.x, z - circle.z);
+    const min = circle.radius + BODY;
+    if (away >= min || away === 0) continue;
+    x = circle.x + ((x - circle.x) / away) * min;
+    z = circle.z + ((z - circle.z) / away) * min;
+  }
+  return [x, z];
+}
+
 function turnTowards(from: number, to: number): number {
   const way = Math.atan2(Math.sin(to - from), Math.cos(to - from));
   return from + way * TURNING;
 }
 
-/** One step of a person who runs and jumps. */
+/** One step of a person who runs, jumps and slides along things. */
 export function walk(walker: Walker, wish: Wish, land: Land): Walker {
   const wishX = wish.right * RUN_SPEED;
   const wishZ = -wish.ahead * RUN_SPEED;
@@ -61,6 +81,7 @@ export function walk(walker: Walker, wish: Wish, land: Land): Walker {
   if (!isFree(land, x, walker.z, walker.y)) x = walker.x;
   let z = walker.z + speedZ * STEP_SECONDS;
   if (!isFree(land, x, z, walker.y)) z = walker.z;
+  [x, z] = pushOut(x, z, land.obstacles);
 
   const ground = land.heightAt(x, z);
   const stands = walker.rise <= 0 && walker.y - ground < STAIR;
