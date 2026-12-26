@@ -1,5 +1,7 @@
 import {
+  Fn,
   float,
+  If,
   int,
   ivec2,
   length,
@@ -94,21 +96,26 @@ export function createLens(
     return smoothstep(0, FAR.soft - FAR.sharp, behind).max(before);
   };
 
+  const seenAt = (place: Place) => picture.sample(place).level(int(0)).rgb;
+
   /** What is sharp does not flow into the soft picture, else it would have a glow around it. */
-  const paintSoftly = () => {
+  const paintSoftly = Fn(() => {
     const covered = COVERS.map(([x, y]) => softness(uv().add(vec2(x, y).div(size)), 0));
     const own = covered.reduce((one, other) => max(one, other));
     const reach = vec2(size.y.div(size.x), 1).mul(SPREAD).mul(own);
-    let light: Node<'vec3'> = picture.sample(uv()).rgb.mul(0.01);
-    let weight: Value = float(0.01);
-    for (const [x, y] of circle) {
-      const place = uv().add(reach.mul(vec2(x, y)));
-      const counts = softness(place, 0);
-      light = light.add(picture.sample(place).rgb.mul(counts));
-      weight = weight.add(counts);
-    }
+    const light = seenAt(uv()).mul(0.01).toVar();
+    const weight = float(0.01).toVar();
+    // Most of the picture is sharp. There is nothing to look for, and that saves a lot of time.
+    If(own.greaterThan(0), () => {
+      for (const [x, y] of circle) {
+        const place = uv().add(reach.mul(vec2(x, y)));
+        const counts = softness(place, 0);
+        light.addAssign(seenAt(place).mul(counts));
+        weight.addAssign(counts);
+      }
+    });
     return vec4(light.div(weight), 1);
-  };
+  });
   const soft = rtt(paintSoftly(), null, null, {
     resolutionScale: 0.5,
     depthBuffer: false,
