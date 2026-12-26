@@ -35,6 +35,11 @@ test('square wheels always land on a flat side', () => {
   expect(Number.isInteger(shove(start, -1).rolled)).toBe(true);
 });
 
+test('it leaps back over the visitor at the end of the road', () => {
+  const car = wait(step({ ...start, x: LIMIT }, at(LIMIT - 1.6)), away, 60);
+  expect(car.x).toBeLessThan(LIMIT - 1.6);
+});
+
 test('it never leaves the road, whoever chases it', () => {
   let car = start;
   let x = -4;

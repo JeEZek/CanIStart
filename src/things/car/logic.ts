@@ -1,12 +1,20 @@
+import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 
-/** It clatters away along the road. */
+/** shove: clatters away along the road, leap: jumps over the visitor. */
+type Kind = 'shove' | 'leap';
+
 interface Move {
+  readonly kind: Kind;
   readonly from: number;
   readonly to: number;
+  readonly seconds: number;
+  readonly high: number;
   /** Quarter turns of the wheels. Whole ones, so that a square wheel lands on a flat side. */
   readonly quarters: number;
+  /** Whole turns of the car in the air. */
+  readonly flips: number;
   readonly age: number;
 }
 
@@ -26,7 +34,12 @@ export const ROAD = 10;
 export const LIMIT = 3.6;
 const END = 1.75;
 const SIDE = 1.25;
+const TOO_CLOSE = 0.7;
 const QUARTER = (WHEEL * Math.PI) / 2;
+/** Hit from the side it hops over him to where there is more room. */
+const HOP = { far: 2.6, seconds: 0.6, high: 1.6 };
+/** At the end of the road it turns over in the air and lands behind him. */
+const FLIP = { behind: END + 1.3, seconds: 0.9, high: 2.6 };
 const SHOVE = { far: 1.5, seconds: 0.38, high: 0.5 };
 
 export const start: Car = { x: 0, rolled: 0, grinds: 0, move: null };
@@ -35,11 +48,24 @@ export const isRepaired = (car: Car): boolean => car.grinds === ROUND;
 
 const clamp = (value: number, most: number) => Math.min(most, Math.max(-most, value));
 
-function push(car: Car, { x }: Walker): Car {
-  const ahead = x > car.x ? -1 : 1;
-  const to = clamp(car.x + ahead * SHOVE.far, LIMIT);
+function go(car: Car, kind: Kind, to: number, seconds: number, high: number, flips = 0): Car {
   const quarters = Math.round((to - car.x) / QUARTER);
-  return { ...car, move: { from: car.x, to, quarters, age: 0 } };
+  return { ...car, move: { kind, from: car.x, to, seconds, high, quarters, flips, age: 0 } };
+}
+
+/** Nobody can stop the visitor, so the car always gets out of his way. */
+function push(car: Car, { x, z }: Walker): Car {
+  const ahead = x > car.x ? -1 : 1;
+  if (Math.abs(z) / SIDE > Math.abs(x - car.x) / END) {
+    const isFree = LIMIT - ahead * car.x > TOO_CLOSE;
+    const to = clamp(car.x + (isFree ? ahead : -ahead) * HOP.far, LIMIT);
+    return go(car, 'leap', to, HOP.seconds, HOP.high);
+  }
+  if (LIMIT - ahead * car.x < TOO_CLOSE) {
+    const to = clamp(x - ahead * FLIP.behind, LIMIT);
+    return go(car, 'leap', to, FLIP.seconds, FLIP.high, -ahead);
+  }
+  return go(car, 'shove', clamp(car.x + ahead * SHOVE.far, LIMIT), SHOVE.seconds, SHOVE.high);
 }
 
 function land(car: Car, move: Move): Car {
@@ -58,14 +84,15 @@ interface Pose {
 export function poseOf(car: Car, later = 0): Pose {
   const { move, x, rolled } = car;
   if (!move) return { x, y: 0, tilt: 0, rolled };
-  const part = Math.min(1, ((move.age + later) * STEP_SECONDS) / SHOVE.seconds);
-  const way = 1 - (1 - part) ** 2;
+  const part = Math.min(1, ((move.age + later) * STEP_SECONDS) / move.seconds);
+  const way = move.kind === 'shove' ? 1 - (1 - part) ** 2 : smooth(part);
   const ahead = Math.sign(move.to - move.from);
   const clatter = Math.sin(Math.PI * move.quarters * way);
+  const isShove = move.kind === 'shove';
   return {
     x: move.from + (move.to - move.from) * way,
-    y: SHOVE.high * Math.abs(clatter),
-    tilt: ahead * clatter * SHOVE.high * 0.6,
+    y: move.high * (isShove ? Math.abs(clatter) : arc(part)),
+    tilt: isShove ? ahead * clatter * move.high * 0.6 : move.flips * Math.PI * 2 * smooth(part),
     rolled: rolled + move.quarters * way,
   };
 }
@@ -75,7 +102,7 @@ export function step(car: Car, visitor: Walker): Car {
   const { move } = car;
   if (move) {
     const moved = { ...car, move: { ...move, age: move.age + 1 } };
-    return moved.move.age * STEP_SECONDS >= SHOVE.seconds ? land(car, move) : moved;
+    return moved.move.age * STEP_SECONDS >= move.seconds ? land(car, move) : moved;
   }
   const isHit = Math.abs(visitor.x - car.x) < END && Math.abs(visitor.z) < SIDE;
   return isHit ? push(car, visitor) : car;

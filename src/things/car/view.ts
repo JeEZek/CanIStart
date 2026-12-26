@@ -8,6 +8,8 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { createAxles } from './wheels.ts';
 
 const NOTE_SIZE = 1.9;
+/** It turns around this height in the air, not around its wheels. */
+const MIDDLE = 0.75;
 
 const createRoad = () =>
   buildBlocks([
@@ -39,8 +41,11 @@ interface CarView {
 /** A car on its short road, with its sign and the note that opens when it is repaired. */
 export function createCarView(): CarView {
   const axles = createAxles();
+  const inside = new Group();
+  inside.position.y = -MIDDLE;
+  inside.add(createBody(), ...axles.views);
   const whole = new Group();
-  whole.add(createBody(), ...axles.views);
+  whole.add(inside);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(-2, 0, -2);
   const note = createNote(NOTE, NOTE_SIZE);
@@ -51,7 +56,7 @@ export function createCarView(): CarView {
     view,
     draw(car, steps, share) {
       const { x, y, tilt, rolled } = poseOf(car, share);
-      whole.position.set(x, y + 0.06, 0);
+      whole.position.set(x, y + MIDDLE + 0.06, 0);
       whole.rotation.z = tilt;
       axles.show(car.grinds, rolled);
       note.draw(isRepaired(car), (steps + share) * STEP_SECONDS);
