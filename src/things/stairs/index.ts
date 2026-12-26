@@ -34,7 +34,7 @@ export function createStairs(): Thing {
       stairs = step(stairs, visitor);
       if (isRepaired(stairs)) {
         since += STEP_SECONDS;
-        friend = moveFriend(friend, since, visitor);
+        friend = moveFriend(friend, since, visitor, isOnRoof(visitor));
       }
     },
     draw(share) {

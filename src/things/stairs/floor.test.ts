@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt, isOnRoof, ROOF } from './floor.ts';
-import { TOP } from './friend.ts';
+import { moveFriend, TOP } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { LONG } from './touch.ts';
@@ -57,6 +57,21 @@ describe('once the stairs stand at the door', () => {
     ] as const)
       expect(run(standAt(x, z, LAND), right, ahead, 120).y).toBeLessThan(TOP);
   });
+});
+
+test('the man runs around the house to see him on the roof, and back again', () => {
+  const roof = { ...STILL, x: HOUSE.x, y: ROOF, z: HOUSE.z };
+  let man = moveFriend(null, 9, STILL);
+  let nearest = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < 300; i++) {
+    man = moveFriend(man, 9, roof, true);
+    if (i > 60 && man) nearest = Math.min(nearest, Math.hypot(man.x - HOUSE.x, man.z - HOUSE.z));
+  }
+  expect(man?.isHome).toBe(true);
+  expect(man?.z).toBeLessThan(HOUSE.z);
+  expect(nearest).toBeGreaterThan(2);
+  for (let i = 0; i < 400; i++) man = moveFriend(man, 9, { ...STILL, z: 9 });
+  expect(man?.z).toBeGreaterThan(2);
 });
 
 test('before that there is no way up, only flowers', () => {

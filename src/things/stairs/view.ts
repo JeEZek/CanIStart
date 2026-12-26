@@ -99,7 +99,7 @@ export function createStairsView(): StairsView {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
       rolling.draw(stairs, now, share);
-      man.draw(friend, since, now);
+      man.draw(friend, since, now, isOnRoof);
       cheer.draw(since);
       door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
       unrolled = closer(unrolled, isOnRoof ? 1 : 0);

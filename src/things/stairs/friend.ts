@@ -20,7 +20,10 @@ export const STEPS = 4;
 export const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
 
 const HOME: Point = { x: 0.7, z: 2.7 };
+/** From here he and the visitor on the roof see each other. */
+const LOOKS_UP: Point = { x: -3.6, z: -2.9 };
 const SPEED = 2.6 * STEP_SECONDS;
+const HURRIES = 1.7;
 /** So much room he leaves to the visitor and to the house with its stairs. */
 const ROOM = 0.8;
 const AROUND_HOUSE = 3.7;
@@ -56,18 +59,28 @@ function keepAway(point: Point, from: Point, room: number): Point {
   return { x: from.x + (x / away) * room, z: from.z + (z / away) * room };
 }
 
-/** On the ground he runs to his place, turns to the visitor and hurries out of his way. */
-export function moveFriend(friend: Friend | null, since: number, visitor: Walker): Friend | null {
+/**
+ * On the ground he runs to his place, turns to the visitor and hurries out of his way.
+ * `isAmazed`: the visitor is on the roof, and he runs to where he can see him.
+ */
+export function moveFriend(
+  friend: Friend | null,
+  since: number,
+  visitor: Walker,
+  isAmazed = false,
+): Friend | null {
   if (!friend) {
     if (since < WALK.to) return null;
     const foot = pointFrom(HOUSE, DOOR_WALL, 0, HALF + DOWN);
     return { ...foot, turn: DOOR_WALL, isHome: false };
   }
-  const toX = HOME.x - friend.x;
-  const toZ = HOME.z - friend.z;
+  const goal = isAmazed ? LOOKS_UP : HOME;
+  const speed = isAmazed ? SPEED * HURRIES : SPEED;
+  const toX = goal.x - friend.x;
+  const toZ = goal.z - friend.z;
   const far = Math.hypot(toX, toZ);
-  const isHome = far < SPEED * 2;
-  const part = isHome ? 0 : SPEED / far;
+  const isHome = far < speed * 2;
+  const part = isHome ? 0 : speed / far;
   const wanted = { x: friend.x + toX * part, z: friend.z + toZ * part };
   const free = keepAway(keepAway(wanted, visitor, ROOM), HOUSE, AROUND_HOUSE);
   const look = isHome ? Math.atan2(visitor.x - free.x, visitor.z - free.z) : Math.atan2(toX, toZ);

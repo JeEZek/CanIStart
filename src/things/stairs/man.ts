@@ -12,6 +12,7 @@ const ROUND_SECONDS = 4;
 const HOLE = pointFrom(HOUSE, DOOR_WALL, HATCH.aside, HATCH.out);
 const LEAP = 1;
 const JUMPS = 7;
+const CLAPS = 22;
 
 /** From -1, above the stairs, to 1, above the door. He stays longer above the door. */
 function edgeAt(now: number): number {
@@ -21,7 +22,8 @@ function edgeAt(now: number): number {
 
 interface Man {
   readonly view: Group;
-  draw(friend: Friend | null, since: number, now: number): void;
+  /** `isAmazed`: somebody has climbed on the roof, and he claps. */
+  draw(friend: Friend | null, since: number, now: number, isAmazed: boolean): void;
 }
 
 /** The man who waves for help on the roof, comes out of the door and is happy. */
@@ -50,14 +52,17 @@ export function createMan(): Man {
 
   return {
     view,
-    draw(friend, since, now) {
+    draw(friend, since, now, isAmazed) {
       view.visible = !isInside(since);
       if (friend) {
         view.position.set(friend.x, jump(now, friend.isHome ? 0.4 : 0.1), friend.z);
         view.rotation.y = friend.turn;
       } else if (since < DIVE.to) onRoof(since, now);
       else onStairs(since, now);
-      arms.rotation.z = Math.sin(now * 13) * 0.35;
+      const claps = isAmazed && friend !== null;
+      arms.rotation.z = claps ? 0 : Math.sin(now * 13) * 0.35;
+      arms.scale.x = claps ? 0.6 + Math.sin(now * CLAPS) * 0.4 : 1;
+      arms.position.y = claps ? SHOULDER + 0.12 : SHOULDER;
     },
   };
 }
