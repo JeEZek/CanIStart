@@ -3,6 +3,7 @@ import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { paint } from './paint.ts';
 import { BEAM, DEEP, HIGH, type Part, SUNK, WIDE, WOOD } from './plan.ts';
 import { roof } from './roof.ts';
+import { shadeWalls, WALL_LINES } from './shade.ts';
 
 const STONE = 0xb9a88c;
 const LAMP = 0xff9a2e;
@@ -55,7 +56,10 @@ function pane(x: number, y: number, z: number, turned: boolean): Part[] {
 export function buildHouse(): BufferGeometry {
   const slanted = WIDE * Math.SQRT1_2;
   const parts: Part[] = [
-    { size: [WIDE, HIGH + SUNK, DEEP], at: [0, -SUNK, 0], colour: PLAIN, paint: 'wall' },
+    ...WALL_LINES.slice(1).map((top, i): Part => {
+      const from = WALL_LINES[i] ?? 0;
+      return { size: [WIDE, top - from, DEEP], at: [0, from, 0], colour: PLAIN, paint: 'wall' };
+    }),
     {
       size: [slanted, slanted, DEEP - 0.01],
       at: [0, HIGH - slanted / 2, 0],
@@ -81,7 +85,7 @@ export function buildHouse(): BufferGeometry {
   ];
   const { geometry } = buildBlocks(parts);
   return paint(
-    geometry,
+    shadeWalls(geometry),
     parts.map((part) => [part.paint, CORNERS_OF_BOX] as const),
   );
 }
