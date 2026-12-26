@@ -39,6 +39,37 @@ test('if the world needs more than in the rehearsal, a quicker look comes after 
   expect(32 * pace.look.work).toBeLessThan(14);
 });
 
+test('while almost nothing is there, it does not become more beautiful than the finished world allows', () => {
+  const pace = new Pace(30);
+  const { look } = pace;
+  draw(pace, 6000, 2);
+  expect(pace.look).toBe(look);
+});
+
+test('after another program was in the way, the beauty comes back step by step', () => {
+  const pace = new Pace(8);
+  draw(pace, 200, 40);
+  expect(pace.look).not.toBe(FULL_BEAUTY);
+  draw(pace, 4000, 8);
+  expect(pace.look).toBe(FULL_BEAUTY);
+});
+
+test.each([9, 11, 13, 16, 21, 25, 33])(
+  'the look does not go back and forth when it needs about %i ms',
+  (atFull) => {
+    const pace = new Pace(atFull);
+    let changes = 0;
+    let { look } = pace;
+    for (let i = 0; i < 6000; i++) {
+      // Never quite the same, as in a real forest.
+      pace.take(atFull * (1 + 0.12 * Math.sin(i / 90)) * pace.look.work);
+      if (pace.look !== look) changes++;
+      look = pace.look;
+    }
+    expect(changes).toBeLessThan(3);
+  },
+);
+
 test('single slow pictures say nothing', () => {
   const pace = new Pace(5);
   for (let i = 0; i < 400; i++) pace.take(i % 4 ? 6 : 60);

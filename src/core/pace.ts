@@ -20,8 +20,18 @@ const LOOKS: readonly Look[] = [
 
 /** So many pictures are watched before anything is decided. */
 const WATCHED = 10;
-/** A screen shows a new picture every 16.7 milliseconds, and the browser needs some of them for itself. */
-const LONGEST = 13.5;
+/**
+ * A screen shows a new picture every 16.7 milliseconds, and the browser needs some of them for itself.
+ * More beauty is only allowed if there is time to spare, otherwise the look would change all the time.
+ */
+const LONGEST = { now: 13.5, forMore: 10 };
+/** After so many pictures with time to spare the next better look comes. */
+const PATIENCE = 600;
+/** In the rehearsal nothing was in the way. The world cannot be much easier to draw than it was there. */
+const TRUST = 0.8;
+
+const isQuickEnough = (atFullBeauty: number, longest: number) => (look: Look) =>
+  atFullBeauty * look.work <= longest;
 
 /**
  * Gives every picture as much beauty as the graphics card has time for. It asks the card itself and does not
@@ -31,10 +41,13 @@ const LONGEST = 13.5;
 export class Pace {
   #at: number;
   #times: number[] = [];
+  #spare = 0;
+  readonly #least: number;
 
   /** `rehearsed` says how many milliseconds the card needs for one picture of the finished world in full beauty. */
   constructor(rehearsed: number) {
     this.#at = this.#mostBeautiful(rehearsed);
+    this.#least = rehearsed * TRUST;
   }
 
   /** How to draw the next picture. */
@@ -49,13 +62,25 @@ export class Pace {
     // The one in the middle. A single slow picture says nothing.
     const usual = this.#times.sort((a, b) => a - b)[WATCHED / 2] ?? 0;
     this.#times = [];
-    if (usual <= LONGEST) return;
-    this.#at = Math.max(this.#at, this.#mostBeautiful(usual / this.look.work));
+    const atFullBeauty = usual / this.look.work;
+    const better = LOOKS[this.#at - 1];
+    if (usual > LONGEST.now) {
+      this.#at = Math.max(this.#at, this.#mostBeautiful(atFullBeauty));
+      this.#spare = 0;
+    } else if (
+      better &&
+      isQuickEnough(Math.max(atFullBeauty, this.#least), LONGEST.forMore)(better)
+    ) {
+      this.#spare += WATCHED;
+    } else this.#spare = 0;
+    if (this.#spare < PATIENCE) return;
+    this.#spare = 0;
+    this.#at--;
   }
 
   /** The best look that is quick enough, or the simplest one. */
   #mostBeautiful(atFullBeauty: number): number {
-    const first = LOOKS.findIndex(({ work }) => atFullBeauty * work <= LONGEST);
+    const first = LOOKS.findIndex(isQuickEnough(atFullBeauty, LONGEST.now));
     return first === -1 ? LOOKS.length - 1 : first;
   }
 }
