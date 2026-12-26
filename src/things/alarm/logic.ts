@@ -1,15 +1,30 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
+import { PIVOT } from './places.ts';
 import { isUnderSock, pull, type Slip, slide, stuck, tearOut } from './slip.ts';
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
 
 export interface Alarm extends Slip {
   /** How far the bell swings to the right, in radians, and how fast. */
   readonly angle: number;
   readonly speed: number;
+  /** The lower end of the rope. */
+  readonly end: Point;
   readonly isJumping: boolean;
 }
 
+/** From the point where the bell hangs down to the end of the rope. */
+const LONG = 3.4;
+/** Here the rope hangs when nobody touches it. */
+export const ROPE = { x: -0.85, y: PIVOT.y - LONG, z: 0.75 };
+
 const RUNS = 1;
+const FOLLOWS = 0.35;
 
 const WEIGHT = 6.6;
 const BRAKE = 0.9;
@@ -21,7 +36,7 @@ const JERK = 1.5;
 const FASTEST = 2.2;
 const SHOT = 2.6;
 
-export const start: Alarm = { ...stuck, angle: 0, speed: 0, isJumping: false };
+export const start: Alarm = { ...stuck, angle: 0, speed: 0, end: ROPE, isJumping: false };
 
 export const isRepaired = (alarm: Alarm): boolean => alarm.slipped >= 1;
 
@@ -53,9 +68,17 @@ function swing(alarm: Alarm): Alarm {
 /** The sock shoots away and the bell is free: it rings with all its weight. */
 const setFree = (alarm: Alarm): Alarm => ({ ...alarm, speed: SHOT * signOf(alarm.speed) });
 
-/** One step: he pulls at the sock, the bell swings, and the bell loses the sock. */
+/** The end of the rope follows the bell. */
+function hang({ end, angle }: Alarm): Point {
+  const x = ROPE.x + LONG * Math.sin(angle);
+  const y = PIVOT.y - LONG * Math.cos(angle);
+  return { x: end.x + (x - end.x) * FOLLOWS, y: end.y + (y - end.y) * FOLLOWS, z: ROPE.z };
+}
+
+/** One step: he pulls at the sock, the bell swings with its rope, and the bell loses the sock. */
 export function step(alarm: Alarm, visitor: Walker): Alarm {
-  const next = slide(swing(touch(alarm, visitor)));
+  const touched = touch(alarm, visitor);
+  const next = slide(swing({ ...touched, end: hang(touched) }));
   return isRepaired(next) && !isRepaired(alarm) ? setFree(next) : next;
 }
 
