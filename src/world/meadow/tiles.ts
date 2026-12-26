@@ -4,9 +4,9 @@ import { HALF } from '../map.ts';
 export const TURF = 4;
 /** Farther away nobody sees single blades. */
 export const SIGHT = 30;
-/** So many blades grow on one piece, and so many pieces are in sight at most. */
-export const BLADES = 800;
-export const PIECES = 70;
+/** Near the camera the grass is thick. `pieces` is how many are in sight at most. */
+export const NEAR = { sight: 15, blades: 3000, pieces: 34 };
+export const FAR = { blades: 800, pieces: 90 };
 /** A piece at the border of the picture still counts, blades are high and lean. */
 const BORDER = 3.2;
 
@@ -21,6 +21,8 @@ interface Eye {
 export interface Piece {
   readonly x: number;
   readonly z: number;
+  /** How far it is from the camera. */
+  readonly away: number;
 }
 
 /** The middle points of all pieces that the camera sees. It always looks to the back, to -Z. */
@@ -35,7 +37,7 @@ export function turfInSight({ x, y, z, wide }: Eye): Piece[] {
     const side = (Math.max(0, z - row) + TURF / 2) * wide + BORDER;
     for (let column = first(x - side); column < x + side + TURF / 2; column += TURF) {
       const away = Math.hypot(column - x, row - z);
-      if (Math.abs(column) < HALF && away < sight + TURF) seen.push({ x: column, z: row });
+      if (Math.abs(column) < HALF && away < sight + TURF) seen.push({ x: column, z: row, away });
     }
   }
   return seen;

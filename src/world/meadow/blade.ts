@@ -17,9 +17,10 @@ import {
 import { type DataTexture, DoubleSide, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { HALF } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
-import { SIGHT } from './tiles.ts';
+import { NEAR, SIGHT } from './tiles.ts';
 
-const BLADE = { short: 0.12, tall: 0.29, wide: 0.018, leans: 0.42 };
+/** Far away there are fewer blades, so they are wider. */
+const BLADE = { short: 0.12, tall: 0.29, wide: 0.0125, wideFar: 0.026, leans: 0.42 };
 const TINT = { young: 0x7ba324, fresh: 0x3f7a1a, dry: 0xa8963a };
 /** Between the roots it is dark. */
 const LIGHT = { root: 0.3, tip: 1.18 };
@@ -54,7 +55,8 @@ export function createBlades(soilMap: DataTexture, wave: Wave): Blades {
   const turn = chance.y.mul(19).add(chance.x.mul(7));
   const lean = vec2(cos(turn), sin(turn)).mul(BLADE.leans).mul(tall);
   // The camera never turns, so every blade shows it its flat side.
-  const wide = smoothstep(0, 0.05, tall).mul(BLADE.wide);
+  const isFar = smoothstep(NEAR.sight * 0.7, NEAR.sight * 1.1, toEye);
+  const wide = mix(BLADE.wide, BLADE.wideFar, isFar).mul(smoothstep(0, 0.05, tall));
 
   const material = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
   material.positionNode = vec3(

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { HALF } from '../map.ts';
-import { PIECES, SIGHT, TURF, turfInSight } from './tiles.ts';
+import { FAR, NEAR, SIGHT, TURF, turfInSight } from './tiles.ts';
 
 const eye = { x: 3, y: 5, z: 20, wide: 0.56 };
 
@@ -28,6 +28,10 @@ test('it lies in a fixed pattern, never twice, and not outside of the land', () 
 
 test('from high above there is none, and there are never too many pieces', () => {
   expect(turfInSight({ ...eye, y: 40 })).toHaveLength(0);
-  for (let z = -40; z < 60; z += 1.3)
-    expect(turfInSight({ ...eye, z }).length).toBeLessThanOrEqual(PIECES);
+  for (let z = -40; z < 60; z += 1.3) {
+    const pieces = turfInSight({ ...eye, z });
+    const near = pieces.filter(({ away }) => away < NEAR.sight).length;
+    expect(near).toBeLessThanOrEqual(NEAR.pieces);
+    expect(pieces.length - near).toBeLessThanOrEqual(FAR.pieces);
+  }
 });
