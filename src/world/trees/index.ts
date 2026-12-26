@@ -88,10 +88,11 @@ export function createTrees(
   const kinds = shapes.map((shape, row): Kind => {
     const trees = row === 0 ? firs : leafTrees;
     const most = Math.max(1, trees.length);
+    const piece = cutOut(shape, row, shapes.length);
     return {
       trees,
       near: createCrowd(shape, materials.near, most),
-      flat: createFlatCrowd(cutOut(row, shapes.length), flat, most),
+      flat: createFlatCrowd(piece, flat, most),
     };
   });
   const crowds = kinds.flatMap((kind) => [kind.near, kind.flat]);

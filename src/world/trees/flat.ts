@@ -11,6 +11,7 @@ import {
   vec3,
 } from 'three/tsl';
 import {
+  type BufferGeometry,
   Float32BufferAttribute,
   InstancedBufferGeometry,
   type MeshLambertNodeMaterial,
@@ -27,20 +28,41 @@ const FRONT = 0.7;
 const TOO_BRIGHT = 1.06;
 /** Half covered pixels at the edge of a tree still belong to it. */
 const CUT = 0.4;
+/** The outline of a tree has so many steps from its foot to its top. The fewer empty pixels a flat tree has, the better. */
+const STEPS = 6;
+/** The camera looks down on the tree, so its front comes a little deeper in the picture and its back higher. */
+const SPILLS = 0.2;
 
-/** A flat piece for one kind of tree. `row` is its place in the album, `rows` how many kinds there are. */
-export function cutOut(row: number, rows: number): InstancedBufferGeometry {
+/** How far a tree reaches to its sides between these two heights. */
+function reachOf(shape: BufferGeometry, from: number, to: number): number {
+  const at = shape.getAttribute('position');
+  let reach = 0;
+  for (let i = 0; i < at.count; i++)
+    if (at.getY(i) > from && at.getY(i) < to)
+      reach = Math.max(reach, Math.hypot(at.getX(i), at.getZ(i)));
+  return Math.min(reach, PIECE / 2);
+}
+
+/** A flat piece with the outline of this tree. `row` is its place in the album, `rows` how many kinds there are. */
+export function cutOut(shape: BufferGeometry, row: number, rows: number): InstancedBufferGeometry {
   const places: number[] = [];
   const uvs: number[] = [];
-  for (const high of [0, PIECE])
-    for (const x of [-PIECE / 2, PIECE / 2]) {
-      places.push(x, (high - BELOW) / Math.cos(LOOKS_DOWN), 0);
+  const faces: number[] = [];
+  const step = PIECE / STEPS;
+  for (let i = 0; i <= STEPS; i++) {
+    const high = i * step;
+    const y = high - BELOW;
+    const reach = reachOf(shape, y - step - SPILLS, y + step + SPILLS);
+    for (const x of [-reach, reach]) {
+      places.push(x, y / Math.cos(LOOKS_DOWN), 0);
       uvs.push((x / PIECE + 0.5) / TURNS.length, 1 - (row + high / PIECE) / rows);
     }
+    if (i < STEPS) faces.push(2 * i, 2 * i + 1, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 2);
+  }
   const piece = new InstancedBufferGeometry();
   piece.setAttribute('position', new Float32BufferAttribute(places, 3));
   piece.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
-  return piece.setIndex([0, 1, 3, 0, 3, 2]);
+  return piece.setIndex(faces);
 }
 
 /** One material for all flat trees. They turn around their trunk, to the camera and in the shadow to the sun. */
