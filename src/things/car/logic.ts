@@ -35,7 +35,6 @@ export interface Car {
 
 export const ROUND = 6;
 export const WHEEL = 0.42;
-export const ROAD = 10;
 /** The middle of the car stays inside of this, so that the whole car stays on the road. */
 export const LIMIT = 3.6;
 const END = 1.75;
