@@ -93,7 +93,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let steps = 0;
   let unseen = 0;
   let outside = 0;
-  const learns = createLearning();
+  const learns = createLearning(handle);
   let chapter = story.chapter;
   let shown = 0;
   let isPlain = false;

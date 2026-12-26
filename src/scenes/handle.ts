@@ -9,6 +9,8 @@ interface Handle {
   /** One step of the game. Without hands there is nothing to say. */
   step(hands: Grabbing | null, visitor: Walker): void;
   draw(grip: Grip | null): void;
+  /** It says something, so nothing else on the page should tell him what to do. */
+  readonly isSpeaking: boolean;
   /** Is the orange part at this place of the picture? */
   isAt(x: number, y: number): boolean;
 }
@@ -28,6 +30,7 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
   const at = new Vector3();
   const root = new Vector3();
   let isThere = false;
+  let isSpeaking = false;
 
   /** First he has to take it, then to run away from it, then to pull. */
   function wordsFor(hands: Grabbing, visitor: Walker): { text: string; key?: string } | null {
@@ -46,7 +49,12 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
 
   return {
     step(hands, visitor) {
-      hint.step(hands && wordsFor(hands, visitor));
+      const words = hands && wordsFor(hands, visitor);
+      isSpeaking = words !== null;
+      hint.step(words);
+    },
+    get isSpeaking() {
+      return isSpeaking;
     },
     draw(grip) {
       isThere = grip !== null;
