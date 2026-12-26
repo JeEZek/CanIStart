@@ -40,7 +40,9 @@ const SIDE = { wider: 3, lower: 1.7, sinksIn: 12, hillsTo: 3, skyFrom: 13 };
  * From far away it must be a real sky, and only from near it is cloth. Up to `from` one sees everything,
  * beyond `to` nothing of it, measured from the camera, which stands 10 behind him.
  */
-const FOLDS = { below: 0.15, above: 0.04, from: 10, to: 38 };
+const FOLDS = { below: 0.24, above: 0.09, from: 12, to: 60 };
+/** Only from very near one sees the threads. */
+const WEAVE = { every: 0.045, strong: 0.035, from: 9, to: 17 };
 const RAW = { from: 15, to: 27 };
 /** The sheets are sewn together by hand: big slanting stitches, and the cloth is darker beside them. */
 const SEAM = {
@@ -126,6 +128,8 @@ function createCloth() {
 
   const strength = mix(FOLDS.below, FOLDS.above, smoothstep(0, WALL_TOP, y));
   const folds = foldsAt(along).mul(strength).mul(nearby(FOLDS));
+  const threadsAt = (at: Value) => sin(at.mul((Math.PI * 2) / WEAVE.every));
+  const weave = threadsAt(along).add(threadsAt(y)).mul(WEAVE.strong).mul(nearby(WEAVE));
   const raw = paintedAt(along, y).oneMinus().mul(nearby(RAW));
   const cloth = mix(picture, vec3(...RAW_CLOTH), raw);
   const sewn = mix(cloth, vec3(...THREAD), seamAt(along, y).mul(nearby(SEAM)));
@@ -139,7 +143,7 @@ function createCloth() {
   material.positionNode = positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep));
   material.colorNode = mix(
     vec3(...PAPER_LIGHT),
-    sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds)),
+    sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds).add(weave)),
     isPainted,
   );
   return { material, painted, touched, seconds };
