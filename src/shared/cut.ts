@@ -3,12 +3,16 @@ import {
   type BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  type Mesh,
+  type MeshStandardNodeMaterial,
   Quaternion,
   Shape,
   Vector2,
   Vector3,
 } from 'three/webgpu';
-import { carve, NO_WOOD } from './wood.ts';
+import { show } from './board.ts';
+import { leaveEmpty } from './letters.ts';
+import { carve, glue, NO_WOOD } from './wood.ts';
 
 type Outline = readonly (readonly [x: number, y: number])[];
 type Triple = readonly [x: number, y: number, z: number];
@@ -77,4 +81,14 @@ export function layRod(
     .translate(0, long / 2, 0)
     .applyQuaternion(turn)
     .translate(...from);
+}
+
+/** Joins a plate, where it hangs now, and the wood that carries it into one mesh, so that they cost only one draw call. */
+export function mount(
+  plate: Mesh<BufferGeometry, MeshStandardNodeMaterial>,
+  wood: readonly BufferGeometry[],
+): Mesh {
+  plate.updateMatrix();
+  const parts = [plate.geometry.applyMatrix4(plate.matrix), ...wood.map(leaveEmpty)];
+  return show(glue(parts), plate.material);
 }
