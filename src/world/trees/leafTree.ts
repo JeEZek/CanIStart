@@ -34,9 +34,12 @@ export function buildLeafTree({ cards: count, core }: Detail): BufferGeometry {
   const size = Math.min(2.2, Math.sqrt(280 / count));
   const cards = Array.from({ length: count }, (_, i): Card => {
     const { at, radius } = clumps[i % clumps.length] ?? LARGE;
-    const out = new Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5).normalize();
+    // Nobody sees the leaves between the balls, so they grow at the outer sides, most of them towards the camera.
+    const out = new Vector3(roll() - 0.5, roll() - 0.4, roll() - 0.4)
+      .addScaledVector(at.clone().sub(MIDDLE).normalize(), 0.3)
+      .normalize();
     const middle = at.clone().addScaledVector(out, radius * (0.7 + roll() * 0.3));
-    const looks = out.add(new Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5)).normalize();
+    const looks = out.add(new Vector3(roll() - 0.5, roll() - 0.3, roll() - 0.2)).normalize();
     const right = new Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5).cross(looks).normalize();
     const wide = size * (0.36 + roll() * 0.14);
     const deep = middle.distanceTo(MIDDLE);

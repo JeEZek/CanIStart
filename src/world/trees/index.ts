@@ -34,7 +34,7 @@ export function createTrees(planted: readonly Circle[]): Trees {
   const roll = dice(5);
   const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
     at: new Vector3(x, heightAt(x, z), z),
-    turn: new Quaternion().setFromAxisAngle(UP, roll() * 6),
+    turn: new Quaternion().setFromAxisAngle(UP, (roll() - 0.5) * 1.4),
     size: 0.85 + roll() * 0.5,
     wide: 0.88 + roll() * 0.24,
     colour: isFir ? firColour(roll) : leafColour(x, z, roll),
