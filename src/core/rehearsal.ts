@@ -3,6 +3,9 @@ import { FULL_BEAUTY } from './pace.ts';
 import type { Painter } from './painter.ts';
 import type { Play, Stage } from './stage.ts';
 
+/** The developer tools of the browser and the tour find the moment under this name. */
+export const CURTAIN = 'the curtain opens';
+
 /** Makes everything visible, wherever it is. The function that comes back undoes it. */
 function showAll(scene: Object3D): () => void {
   const all: { one: Object3D; visible: boolean; frustumCulled: boolean }[] = [];
@@ -28,4 +31,5 @@ export async function rehearse({ scene }: Stage, play: Play, painter: Painter): 
   // Shadows and lens are only ready after they have been used once.
   painter.paint(FULL_BEAUTY);
   hideAgain();
+  performance.mark(CURTAIN);
 }

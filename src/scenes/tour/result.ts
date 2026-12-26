@@ -24,6 +24,8 @@ export interface Device {
   readonly density: number;
   readonly drawnWidth: number;
   readonly drawnHeight: number;
+  /** So long it took from the click on the link until the curtain opened. */
+  readonly opensAfterMs: number;
 }
 
 /** What the tour sends to /speed. Whoever reads it relies on these names. */
