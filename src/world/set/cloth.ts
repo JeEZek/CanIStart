@@ -1,10 +1,15 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  abs,
+  cameraPosition,
+  exp,
   float,
+  fract,
   mix,
   normalLocal,
   positionLocal,
   sign,
+  sin,
   smoothstep,
   step,
   texture,
@@ -12,8 +17,8 @@ import {
 } from 'three/tsl';
 import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry } from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
-import { colourNode, PAINTED_GLOW, PAINTED_SUN } from './colours.ts';
-import { CLEAR, paintCloth, SKYLINE } from './painting.ts';
+import { colourNode, PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
+import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;
 
@@ -26,8 +31,50 @@ const HIGH = WALL_TOP - FLOOR;
  * At the corner it still fits to the back wall.
  */
 const SIDE = { wider: 3, lower: 1.7, sinksIn: 12, hillsTo: 3, skyFrom: 13 };
+/**
+ * From far away it must be a real sky, and only from near it is cloth. Up to `from` one sees everything,
+ * beyond `to` nothing of it, measured from the camera, which stands 10 behind him.
+ */
+const FOLDS = { below: 0.15, above: 0.04, from: 10, to: 38 };
+const RAW = { from: 15, to: 27 };
+/** The sheets are sewn together by hand: big slanting stitches, and the cloth is darker beside them. */
+const SEAM = {
+  every: 16,
+  line: 0.02,
+  stitch: 0.13,
+  slant: 0.9,
+  thick: 0.03,
+  apart: 0.27,
+  wide: 0.45,
+  from: 12,
+  to: 28,
+};
 
-const sheet = () => new PlaneGeometry(HALF * 2, HIGH).translate(0, FLOOR + HIGH / 2, -HALF);
+const sheet = () => new PlaneGeometry(HALF * 2, HIGH, 96, 22).translate(0, FLOOR + HIGH / 2, -HALF);
+
+/** 1 near the camera and 0 far away from it. */
+const nearby = ({ from, to }: { readonly from: number; readonly to: number }) =>
+  smoothstep(from, to, positionLocal.distance(cameraPosition)).oneMinus();
+/** How far it is to the nearest line, when there is one on every `piece`. Below 0 on one side of it. */
+const toLine = (at: Value, piece: number) => fract(at.div(piece).add(0.5)).sub(0.5).mul(piece);
+
+/** Light and dark stripes from top to bottom, around 0. A seam pulls the cloth in. */
+function foldsAt(along: Value): Value {
+  const wide = sin(along.mul(1.15).add(sin(along.mul(0.31)).mul(2.4)));
+  const small = sin(along.mul(2.9).add(sin(along.mul(0.73)).mul(1.9)));
+  const pulled = exp(abs(toLine(along, SEAM.every)).div(-SEAM.wide));
+  return wide.mul(0.65).add(small.mul(0.35)).sub(pulled);
+}
+
+/** The thin line between two sheets and the stitches over it. */
+function seamAt(along: Value, y: Value): Value {
+  // Which side of the seam it is decides whether a stitch lies higher or lower here.
+  const beside = toLine(along, SEAM.every);
+  const aside = abs(beside);
+  const row = abs(toLine(y.add(beside.mul(SEAM.slant)), SEAM.apart));
+  const stitch = within(aside, SEAM.stitch).mul(within(row, SEAM.thick));
+  return within(aside, SEAM.line).max(stitch);
+}
 
 /** The picture on the back wall and on the sides. */
 function pictureAt(along: Value, y: Value, isBack: Value) {
@@ -61,8 +108,16 @@ function createCloth(): MeshBasicNodeMaterial {
       .oneMinus()
       .mul(isBack);
   const glowing = mix(sky, colourNode(PAINTED_GLOW), disc(SUN.glow).mul(0.8));
+  const picture = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
+
+  const strength = mix(FOLDS.below, FOLDS.above, smoothstep(0, WALL_TOP, y));
+  const folds = foldsAt(along).mul(strength).mul(nearby(FOLDS));
+  const raw = paintedAt(along, y).oneMinus().mul(nearby(RAW));
+  const cloth = mix(picture, colourNode(RAW_CLOTH), raw);
+  const sewn = mix(cloth, colourNode(THREAD), seamAt(along, y).mul(nearby(SEAM)));
+
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = mix(glowing, colourNode(PAINTED_SUN), disc(SUN.radius));
+  material.colorNode = sewn.mul(folds.add(1));
   return material;
 }
 
