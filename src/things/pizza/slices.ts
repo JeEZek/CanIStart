@@ -1,9 +1,13 @@
 import { type Group, Object3D, Vector3 } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import { angleOf, LONG, SLICES, TOP } from './layout.ts';
 import { isRepaired, type Pizza, stretch } from './logic.ts';
 import { buildOrangeCrust, buildSlice } from './parts.ts';
 
+const SHRINKS = 0.4;
+/** At these seconds he takes a bite. */
+const BITES = [1.1, 1.6, 2.1];
 /** How far the loose slice sticks out, so that one sees it. */
 const STICKS_OUT = 0.24;
 
@@ -12,6 +16,8 @@ interface Moment {
   /** Where the visitor is in this picture. */
   readonly at: Vector3;
   readonly now: number;
+  /** Seconds since the repair, 0 before. */
+  readonly since: number;
 }
 
 /** A slice whose crust is at `end`. The rest of it points to the middle of the table. */
@@ -42,11 +48,20 @@ export function createSlices(view: Group) {
     place.updateMatrix();
   }
 
-  function stickToVisitor({ pizza, at, now }: Moment) {
-    const away = Math.hypot(at.x, at.z) || 1;
-    const inside = (away - 0.2) / away;
-    const shiver = Math.sin(now * 50) * 0.025 * Math.min(1, stretch(pizza));
-    pullOut(place, end.set(at.x * inside, at.y + 0.6 + shiver, at.z * inside));
+  function stickToVisitor({ pizza, at, now, since }: Moment) {
+    if (since === 0) {
+      const away = Math.hypot(at.x, at.z) || 1;
+      const inside = (away - 0.2) / away;
+      const shiver = Math.sin(now * 50) * 0.025 * Math.min(1, stretch(pizza));
+      pullOut(place, end.set(at.x * inside, at.y + 0.6 + shiver, at.z * inside));
+    } else {
+      const up = smooth(since / SHRINKS);
+      const bites = BITES.filter((second) => since > second).length;
+      place.position.set(at.x, at.y + 0.6 + 0.45 * up, at.z + 0.1);
+      // It hangs upright above his mouth and shows its cheese to the camera.
+      place.rotation.set(-Math.PI / 2, Math.PI, 0);
+      place.scale.setScalar((1 - 0.58 * up) * (1 - bites / BITES.length));
+    }
     place.updateMatrix();
   }
 
@@ -54,7 +69,7 @@ export function createSlices(view: Group) {
     draw(moment: Moment) {
       const { pizza, now } = moment;
       for (let slice = 0; slice < SLICES; slice++) {
-        if (slice !== pizza.mine || isRepaired(pizza)) layOnTable(slice, 0, 0);
+        if (slice !== pizza.mine) layOnTable(slice, 0, 0);
         else if (pizza.isHeld) stickToVisitor(moment);
         else layOnTable(slice, STICKS_OUT, 0.09 + Math.sin(now * 5) * 0.06);
         slices.setMatrixAt(slice, place.matrix);
