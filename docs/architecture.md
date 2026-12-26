@@ -51,7 +51,7 @@ src/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
-  ui/              the dark panel of the robot, the door to the CV, the speedometer
+  ui/              the dark panel of the robot, the yellow note with its list, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs and notes, small helpers for drawing
 public/            the icon
@@ -115,7 +115,7 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
 
 A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world and how it is turned, and tells the thing in its own coordinates where the visitor is.
 
-A thing does not announce that it is repaired. Whoever wants to know has to ask it. That is why there is no event bus and no global object.
+A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
 
 The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a finger that flies away, stands in its own folder.
 
@@ -139,7 +139,7 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- The yellow note of Kirill with a list of what to check and a map.
+- A map on the back of the yellow note.
 - An arrow for somebody who finds nothing.
 - The robot who comes after somebody who leaves the world.
 - The end.

@@ -10,3 +10,12 @@ export const building = (second: number, all: number) =>
   `● Building a cool game… ${second} of ${all} seconds. Checking: skipped.`;
 export const DONE = '✔ Done! 100% complete. No mistakes.';
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
+
+/** The yellow note in the corner, in the order of the things. */
+export const PLEASE_CHECK = 'Please check';
+export const TASKS = {
+  hand: 'Count the fingers',
+};
+export const progress = (done: number, all: number) => `${done} of ${all}`;
+
+export const KIRILL = 'Kirill';

@@ -33,6 +33,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   }
   await hold(page, held, []);
   await pass(page, 1);
+  await expect(page.getByText('1 of 1')).toBeVisible();
   await look(page, info.outputPath('repaired.png'), built);
 }
 

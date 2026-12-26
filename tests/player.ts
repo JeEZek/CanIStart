@@ -41,7 +41,7 @@ export function* play(): Generator<Keys> {
   let visitor = standAt(START.x, START.z, land);
 
   for (const [i, goal] of ROOM.entries())
-    for (let move = 1; !things.all[i]?.thing.isRepaired; move++) {
+    for (let move = 1; !things.done[i]; move++) {
       if (move > PATIENCE) throw new Error(`he cannot repair the thing at ${goal.x}, ${goal.z}`);
       const keys = [
         ...wayTo(goal.x - visitor.x, goal.z - visitor.z),
