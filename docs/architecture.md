@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: the visitor runs around in a world.
+The site is one small game on one page: a robot asks if he can start, and then the visitor runs around in a world.
 The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
@@ -39,8 +39,10 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
-    director.ts    what the camera shows
-    texts.ts       what the panel says
+    story.ts       the chapters, from the question on
+    director.ts    what the camera shows in every chapter
+    words.ts       what the panel says, with texts.ts
+    host.ts        where the robot is in every chapter
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
@@ -66,7 +68,7 @@ The visitor starts at the front, because the camera always looks to the back, an
 
 ## One frame
 
-1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the visitor moves, and the camera follows.
+1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the story goes on, the visitor moves, and the camera follows.
 2. It draws once. `share` says how far the game is on its way to the next step, so that movement stays smooth.
 
 A slow phone draws fewer frames, but it runs the same game.
@@ -89,7 +91,6 @@ Whoever asked the system for less motion gets cuts instead of flights of the cam
 
 ## Not built yet
 
-- The question of the robot.
 - The building of the world in front of the eyes of the visitor.
 - The small notes of Kirill, on the back of the robot and on what is repaired.
 - The yellow note of Kirill with a list of what to check and a map.
