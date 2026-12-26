@@ -13,6 +13,9 @@ export interface Assets {
   readonly sky: Texture;
 }
 
+/** In a train the connection is sometimes gone for a moment, so everything is asked for twice. */
+const twice = <Asset>(load: () => Promise<Asset>): Promise<Asset> => load().catch(load);
+
 async function loadSky(): Promise<Texture> {
   const sky = await new TextureLoader().loadAsync(skyUrl);
   sky.colorSpace = SRGBColorSpace;
@@ -26,9 +29,9 @@ export async function loadAssets(): Promise<Assets> {
   const loader = new GLTFLoader();
   const loadFigure = async (url: string) => createFigure((await loader.loadAsync(url)).scene);
   const [robot, visitor, sky] = await Promise.all([
-    loadFigure(robotUrl),
-    loadFigure(visitorUrl),
-    loadSky(),
+    twice(() => loadFigure(robotUrl)),
+    twice(() => loadFigure(visitorUrl)),
+    twice(loadSky),
   ]);
   return { robot, visitor, sky };
 }
