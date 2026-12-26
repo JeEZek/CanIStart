@@ -2,6 +2,7 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createCrowd } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
+import { hopOf } from './hop.ts';
 import { FISH, type Shoal } from './logic.ts';
 
 const DROPS = 7;
@@ -23,8 +24,10 @@ export function createSplashes(model: Model): Splashes {
     view: drops.view,
     draw({ fish }, share) {
       drops.clear();
-      fish.forEach(({ x, z, leap, landed }, i) => {
-        const time = ((leap ?? landed) + share) * STEP_SECONDS;
+      fish.forEach((salmon, i) => {
+        const { x, z, leap } = salmon;
+        const since = leap === null ? hopOf(salmon, i, share).sinceWater : leap + share;
+        const time = since * STEP_SECONDS;
         if (time > SPLASH.seconds) return;
         for (let k = 0; k < DROPS; k++) {
           const angle = (k / DROPS) * Math.PI * 2 + i;

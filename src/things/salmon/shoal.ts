@@ -2,9 +2,11 @@ import { Matrix4, Object3D } from 'three/webgpu';
 import { arc } from '../../core/curves.ts';
 import { createCrowd } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
-import { FISH, type Fish, LEAP_STEPS, type Shoal } from './logic.ts';
+import { hopOf, leapOf } from './hop.ts';
+import { FISH, type Fish, type Shoal } from './logic.ts';
 
 const LEAP_HEIGHT = 2.7;
+const HOP = { high: 1, tilt: 0.85 };
 /** So high the middle of a fish swims, and so high a piece of salmon floats. */
 const DEPTH = { fish: 0.07, piece: 0 };
 /** The front of a fish turns a little to one side while its tail beats to the other one. In radians. */
@@ -20,7 +22,7 @@ function move(body: Object3D, before: Fish, now: Fish, i: number, share: number)
   const z = before.z + (now.z - before.z) * share;
   body.scale.setScalar(1);
   if (now.leap !== null) {
-    const part = Math.min(1, (now.leap + share) / LEAP_STEPS);
+    const part = leapOf(now.leap, share);
     body.position.set(x, LEAP_HEIGHT * arc(part), z);
     // The nose goes up first, then one somersault, and it dives in with the nose down.
     body.rotation.set(-1.1 + part * (2.2 + Math.PI * 2), now.turn, 0);
@@ -34,8 +36,11 @@ function move(body: Object3D, before: Fish, now: Fish, i: number, share: number)
     body.rotation.set(Math.sin(rocks * 0.8) * 0.1, now.turn, Math.sin(rocks) * 0.12);
     return 0;
   }
-  body.position.set(x, DEPTH.fish, z);
-  body.rotation.set(0, now.turn - beat * SWIM.front, Math.sin(time * 0.5) * SWIM.leans);
+  const { part } = hopOf(now, i, share);
+  const high = part === null ? 0 : arc(part) * HOP.high;
+  const tilt = part === null ? 0 : -Math.cos(part * Math.PI) * HOP.tilt;
+  body.position.set(x, DEPTH.fish + high, z);
+  body.rotation.set(tilt, now.turn - beat * SWIM.front, Math.sin(time * 0.5) * SWIM.leans);
   return beat * SWIM.tail;
 }
 
