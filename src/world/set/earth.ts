@@ -1,10 +1,14 @@
 import {
+  floor,
+  fract,
   fwidth,
+  hash,
   mix,
   mx_noise_float,
   positionLocal,
   sin,
   smoothstep,
+  step,
   transformNormalToView,
   vec2,
   vec3,
@@ -24,6 +28,16 @@ const LAYERS = [
   { from: 0.7, wave: 0.05, colour: 0x84523a },
   { from: 0.9, wave: 0.025, colour: 0x583a2a },
 ];
+/** In every field of this size there may lie one stone. The sizes of the stones are parts of the field. */
+const STONES = [
+  { field: 0.62, chance: 0.4, small: 0.14, large: 0.34, seed: 0 },
+  { field: 0.3, chance: 0.5, small: 0.1, large: 0.3, seed: 700 },
+  { field: 0.19, chance: 0.4, small: 0.1, large: 0.26, seed: 1900 },
+];
+/** They lie between these heights, and they are so flat. */
+const LIES = { from: 0.05, to: 0.84, flat: 0.68 };
+const PALE_STONE = 0xf2e6d8;
+const GREY_STONE = 0xa8a09a;
 /** How rough the earth is: lumps per unit, and how steep they are, measured over one small `step`. */
 const LUMPS = { small: 30, large: 8, step: 0.012, steep: 0.9 };
 
@@ -32,6 +46,15 @@ const within = (distance: Value, reach: Value | number): Value => {
   const pixel = fwidth(positionLocal.x).max(fwidth(positionLocal.y));
   return smoothstep(pixel.negate(), pixel, distance.sub(reach)).oneMinus();
 };
+
+/** A number from 0 to 1 that belongs to this field. */
+const chanceOf = (field: Place, seed: number): Value =>
+  hash(
+    field.x
+      .add(HALF * 40)
+      .add(field.y.mul(3001))
+      .add(seed),
+  );
 
 const lumpsAt = (place: Place): Value =>
   mx_noise_float(place.mul(LUMPS.small))
@@ -60,13 +83,45 @@ function paintLayers(place: Place, lumps: Value): Look {
   return { colour: colour.mul(lumps.mul(0.3).add(1)), slope };
 }
 
+/** Lays at most one stone into every field. A stone is a flat ball, and it is a little crooked. */
+function addStones(
+  place: Place,
+  lumps: Value,
+  ground: Look,
+  stones: (typeof STONES)[number],
+): Look {
+  const { field, chance, small, large, seed } = stones;
+  const cell = floor(place.div(field));
+  const roll = (what: number) => chanceOf(cell, seed + what);
+  const radius = mix(small, large, roll(1).pow(1.6));
+  const middle = vec2(roll(2), roll(3)).mul(0.3).add(0.35);
+  const high = cell.y.add(middle.y).mul(field);
+  const isThere = step(roll(4), chance).mul(step(LIES.from, high)).mul(step(high, LIES.to));
+  const from = fract(place.div(field))
+    .sub(middle)
+    .add(lumps.mul(0.03))
+    .div(vec2(radius, radius.mul(LIES.flat)));
+  const isStone = within(from.length().sub(1).mul(radius).mul(field), 0).mul(isThere);
+  // The sun shines from the left and from above, so it is dark on the other side.
+  const shade = smoothstep(0.7, 1.5, from.add(vec2(-0.3, 0.3)).length())
+    .oneMinus()
+    .mul(isThere);
+  const stone = mix(colourNode(PALE_STONE), colourNode(GREY_STONE), roll(5));
+  return {
+    colour: mix(ground.colour.mul(shade.mul(-0.6).add(1)), stone, isStone),
+    slope: mix(ground.slope, from.mul(0.9), isStone),
+  };
+}
+
 /**
- * The front side of the land, where it is cut off: a dark crust, dark earth, brown earth and clay.
- * All of it is painted on one flat wall by the graphics card.
+ * The front side of the land, where it is cut off: a dark crust, dark earth, brown earth and clay
+ * with stones in it. All of it is painted on one flat wall by the graphics card.
  */
 export function createCut(): Mesh {
   const place = positionLocal.xy;
-  const look = paintLayers(place, lumpsAt(place));
+  const lumps = lumpsAt(place);
+  let look = paintLayers(place, lumps);
+  for (const stones of STONES) look = addStones(place, lumps, look, stones);
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
   material.colorNode = look.colour;
   material.normalNode = transformNormalToView(vec3(look.slope, 1).normalize());
