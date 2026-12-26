@@ -1,4 +1,12 @@
-import { mix, mx_noise_float, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
+import {
+  cameraPosition,
+  mix,
+  mx_noise_float,
+  positionLocal,
+  smoothstep,
+  texture,
+  vec3,
+} from 'three/tsl';
 import { type DataTexture, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
@@ -13,6 +21,8 @@ const DEEP = 0.05;
 const SHORE = { wet: 0.24, dry: 0.4 };
 const EARTH = 0x6d5a30;
 const PEAK = { from: 6.4, to: 4.6 };
+/** Between thick blades hardly any light comes down. Where they end, the ground must look like grass itself. */
+const SHADE = { near: 0.3, from: 13, to: 27 };
 
 function createShape(): PlaneGeometry {
   const pieces = (HALF * 2) / PIECE;
@@ -31,9 +41,10 @@ export function createGround(soilMap: DataTexture, wave: Wave): Mesh {
   const grain = mx_noise_float(positionLocal.xz.mul(7)).mul(0.5).add(0.5);
   const dust = mx_noise_float(positionLocal.xz.mul(23)).mul(0.5).add(0.5);
 
-  const meadow = mix(colourNode(EARTH), colourNode(GRASS), spots.mul(0.3).add(0.72)).mul(
-    grain.mul(0.5).add(0.6),
-  );
+  const isFar = smoothstep(SHADE.from, SHADE.to, positionLocal.distance(cameraPosition));
+  const meadow = mix(colourNode(EARTH), colourNode(GRASS), spots.mul(0.3).add(0.72))
+    .mul(grain.mul(0.5).add(0.6))
+    .mul(mix(SHADE.near, 1, isFar));
   const trail = colourNode(TRAIL).mul(grain.mul(0.3).add(dust.mul(0.25)).add(0.72));
   const sand = colourNode(SAND).mul(dust.mul(0.25).add(0.82));
   const toPeak = positionLocal.xz.distance(vec3(HILL.x, HILL.z, 0).xy);

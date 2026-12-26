@@ -1,14 +1,16 @@
 import { HALF } from '../map.ts';
 
 /** The land is covered with square pieces of turf that are so wide. */
-export const TURF = 4;
+export const TURF = 2;
 /** Farther away nobody sees single blades. */
 export const SIGHT = 30;
 /** Near the camera the grass is thick. `pieces` is how many are in sight at most. */
-export const NEAR = { sight: 15, blades: 3000, pieces: 34 };
-export const FAR = { blades: 800, pieces: 90 };
+export const NEAR = { sight: 14, blades: 1500, pieces: 70 };
+export const FAR = { blades: 260, pieces: 260 };
 /** A piece at the border of the picture still counts, blades are high and lean. */
-const BORDER = 3.2;
+const BORDER = 1;
+/** Closer than this the ground is under the picture. */
+const UNDER = 3;
 
 export interface Eye {
   readonly x: number;
@@ -32,7 +34,7 @@ export function turfInSight({ x, y, z, wide }: Eye): Piece[] {
   if (y > SIGHT) return seen;
   const first = (from: number) => Math.floor(from / TURF) * TURF + TURF / 2;
   const sight = Math.sqrt(SIGHT ** 2 - y ** 2);
-  for (let row = first(z); row > z - sight - TURF && row > -HALF; row -= TURF) {
+  for (let row = first(z - UNDER); row > z - sight - TURF && row > -HALF; row -= TURF) {
     if (row > HALF) continue;
     const side = (Math.max(0, z - row) + TURF / 2) * wide + BORDER;
     for (let column = first(x - side); column < x + side + TURF / 2; column += TURF) {
