@@ -33,6 +33,12 @@ describe('the visitor', () => {
     expect(right.arm).toBeGreaterThan(HAND_IS_UP);
   });
 
+  test('bends his knees when he lands and stands up again', () => {
+    const jump = (now: number) => (now < 0.5 ? { ...STILL, rise: -5 } : STILL);
+    expect(play(0.6, jump).body.high).toBeLessThan(-0.02);
+    expect(play(1.6, jump).body.high).toBeCloseTo(0, 1);
+  });
+
   test('scratches his head when he wonders', () => {
     expect(play(1, () => STILL, true).left.arm).toBeGreaterThan(HAND_IS_UP);
     expect(play(1, () => STILL).left.arm).toBeLessThan(1);

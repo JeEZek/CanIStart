@@ -94,3 +94,18 @@ export function fly(pose: Pose, rise: number, seconds: number): void {
   float(pose.left, up, paddles);
   float(pose.right, -up, -paddles);
 }
+
+function crouch(side: Side, part: number): void {
+  side.thigh += 0.8 * part;
+  side.knee += 1.5 * part;
+  side.toe -= 0.4 * part;
+  side.out += 0.5 * part;
+}
+
+/** Adds the soft knees after a jump. `part` is 1 when he touches the ground and 0 when he stands again. */
+export function land(pose: Pose, part: number): void {
+  pose.body.high -= 0.065 * part;
+  pose.hips.lean += 0.3 * part;
+  crouch(pose.left, part);
+  crouch(pose.right, part);
+}

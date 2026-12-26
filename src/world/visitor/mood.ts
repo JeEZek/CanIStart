@@ -1,11 +1,11 @@
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
-import { fly, run, stand, wonder } from './moves.ts';
+import { fly, land, run, stand, wonder } from './moves.ts';
 import { createPose, mixPose, type Pose } from './pose.ts';
 
 /** One step of his legs is so long. */
 const STEP_LENGTH = 0.7;
 /** So fast he changes from one movement to another, per second. */
-const HASTE = { flies: 16, wonders: 6 };
+const HASTE = { flies: 16, lands: 7, wonders: 6 };
 /** After a longer pause he does not catch up. */
 const LONGEST_PAUSE = 0.1;
 /** On its way up to his hair the arm goes around his head. */
@@ -26,6 +26,8 @@ export function createMood(): Mood {
   const other = createPose();
   let last = 0;
   let flies = 0;
+  let falls = 0;
+  let lands = 0;
   let ponders = 0;
   return {
     pose(before, now, share, seconds, wonders) {
@@ -33,7 +35,14 @@ export function createMood(): Mood {
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
+
+      if (isInTheAir) falls = now.rise;
+      else if (falls < 0) {
+        lands = Math.min(1, -falls / 5);
+        falls = 0;
+      }
       flies = towards(flies, isInTheAir ? 1 : 0, HASTE.flies, passed);
+      lands = towards(lands, 0, HASTE.lands, passed);
       ponders = towards(ponders, wonders && !isInTheAir ? 1 : 0, HASTE.wonders, passed);
 
       stand(shown, seconds);
@@ -46,6 +55,7 @@ export function createMood(): Mood {
       mixPose(shown, other, speed);
       fly(other, now.rise, seconds);
       mixPose(shown, other, flies);
+      land(shown, lands * (1 - 0.6 * speed));
       return shown;
     },
   };
