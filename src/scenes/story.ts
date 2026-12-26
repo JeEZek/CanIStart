@@ -110,3 +110,13 @@ export const secondsOf = ({ steps }: Story): number => steps * STEP_SECONDS;
 /** May the visitor run around now? */
 export const isFree = ({ chapter }: Story): boolean =>
   chapter === 'runs' || chapter === 'enjoys' || chapter === 'is over';
+
+/** So long it takes until all 99 others are there. */
+const BOASTS_SECONDS = 5;
+
+/** How many other worlds the robot shows: up to 1 the first 99, up to 2 there come 99 more. */
+export function boasted(story: Story): number {
+  if (story.chapter === 'boasts') return partOf(story, BOASTS_SECONDS);
+  if (story.chapter === 'makes more') return 1 + partOf(story, BOASTS_SECONDS);
+  return story.chapter === 'begs' ? 2 : 0;
+}

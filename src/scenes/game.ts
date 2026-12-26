@@ -27,8 +27,6 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
-/** So long it takes until all 99 others are there. */
-const BOASTS_SECONDS = 5;
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
@@ -127,13 +125,6 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     scenery.fall(extras.all.find(({ thing }) => thing.fellsForest)?.spot ?? null);
   }
 
-  function boast(): void {
-    const part = tale.partOf(story, BOASTS_SECONDS);
-    if (story.chapter === 'boasts') set.boast(part);
-    else if (story.chapter === 'makes more') set.boast(1 + part);
-    else if (story.chapter !== 'begs') set.boast(0);
-  }
-
   return {
     step() {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
@@ -174,7 +165,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
       visitor.view.visible =
         built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
       pointer.draw(share);
-      boast();
+      set.boast(tale.boasted(story));
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
       // Without motion there is no wind.
