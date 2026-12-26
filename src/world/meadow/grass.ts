@@ -5,7 +5,7 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
-  type MeshStandardNodeMaterial,
+  type MeshLambertNodeMaterial,
   type Vector3,
 } from 'three/webgpu';
 import { dice } from '../dice.ts';
@@ -51,7 +51,7 @@ function cutTurf(blades: number): BufferGeometry {
 const place = new Matrix4();
 
 /** Many equal pieces of turf. */
-function createField(blades: number, most: number, material: MeshStandardNodeMaterial) {
+function createField(blades: number, most: number, material: MeshLambertNodeMaterial) {
   const view = new InstancedMesh(cutTurf(blades), material, most);
   view.receiveShadow = true;
   view.frustumCulled = false;

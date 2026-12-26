@@ -1,5 +1,11 @@
 import { getShIrradianceAt, uniformArray, varying } from 'three/tsl';
-import { MeshLambertNodeMaterial, type Node, SphericalHarmonics3, Vector3 } from 'three/webgpu';
+import {
+  MeshLambertNodeMaterial,
+  type MeshLambertNodeMaterialParameters,
+  type Node,
+  SphericalHarmonics3,
+  Vector3,
+} from 'three/webgpu';
 import { SKY_STRENGTH } from '../daylight.ts';
 import { lightFrom } from '../evening.ts';
 
@@ -38,11 +44,14 @@ interface Look {
 }
 
 /**
- * Earth does not shine. So the light of the sky is calculated only at the corners. That is much cheaper than
- * a material that could also be metal or glass.
+ * Earth and grass do not shine. So the light of the sky is calculated only at the corners. That is much
+ * cheaper than a material that could also be metal or glass.
  */
-export function createMatte({ colour, normal }: Look): MeshLambertNodeMaterial {
-  const material = new MeshLambertNodeMaterial();
+export function createMatte(
+  { colour, normal }: Look,
+  parameters?: MeshLambertNodeMaterialParameters,
+): MeshLambertNodeMaterial {
+  const material = new MeshLambertNodeMaterial(parameters);
   const light = varying(getShIrradianceAt(normal, sky) as Node<'vec3'>);
   const own = colour.add(SHEEN);
   material.colorNode = own;
