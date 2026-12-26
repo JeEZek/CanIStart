@@ -20,6 +20,7 @@ import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
+import { createLearning } from './learning.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
@@ -28,9 +29,6 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
-/** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
-const LEARNS_WAY = 15;
-const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 /** The world is built and the visitor stands at its beginning. */
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
@@ -92,7 +90,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let steps = 0;
   let unseen = 0;
   let outside = 0;
-  let hasJumped = false;
+  const learns = createLearning();
   let chapter = story.chapter;
   let shown = 0;
   let isPlain = false;
@@ -173,16 +171,15 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, walker, hands) ?? askWish(director.aside);
       const isFree = tale.isFree(story);
-      hasJumped ||= isFree && wish.jump;
-      move(isFree ? wish : NOBODY_ASKS);
+      const asked = isFree ? wish : NOBODY_ASKS;
+      move(asked);
       host.step(story, walker);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
-      const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
-      talk.step(story, { walker, done: things.done, progress, knowsHow });
+      talk.step(story, { walker, done: things.done, progress, knowsHow: learns(walker, asked) });
     },
     draw,
     rehearse(look) {

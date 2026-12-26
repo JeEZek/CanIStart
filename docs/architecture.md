@@ -47,6 +47,7 @@ src/
     words.ts       what the panel says, with texts.ts
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
+    learning.ts    notices that somebody knows how to run and jump
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
