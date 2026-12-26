@@ -10,13 +10,18 @@ import {
   SRGBColorSpace,
 } from 'three/webgpu';
 import { buildBlocks } from './blocks.ts';
-import { DARK_GREY, INK, LIGHT_GREY, PAPER } from './colours.ts';
+import { DARK_GREY, INK, LIGHT_GREY, PAPER, YELLOW } from './colours.ts';
+import { pop } from './pop.ts';
+import { SIGNATURE } from './texts.ts';
 
 const PIXELS = 256;
 const LINE_HEIGHT = 1.25;
-const PRINTED = 'system-ui, sans-serif';
 /** So much of the width the letters may fill. */
 const LETTERS = 0.92;
+const PRINTED = 'system-ui, sans-serif';
+const BY_HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+const NOTE_LETTERS = { size: 0.17, weight: 700, family: BY_HAND };
+const OPENS_SECONDS = 0.5;
 
 interface Sheet {
   readonly width: number;
@@ -30,6 +35,7 @@ interface Line {
   readonly text: string;
   readonly size: number;
   readonly weight: number;
+  readonly family: string;
 }
 
 /** A sheet with words on it. */
@@ -63,9 +69,9 @@ function write(sheet: Sheet, lines: readonly Line[]): Paper {
     pen.textBaseline = 'middle';
     const all = lines.reduce((sum, { size }) => sum + size * LINE_HEIGHT, 0);
     let y = (1 - all) / 2;
-    for (const { text, size, weight } of lines) {
+    for (const { text, size, weight, family } of lines) {
       const middle = (y + (size * LINE_HEIGHT) / 2) * canvas.height;
-      pen.font = `${weight} ${size * canvas.height}px ${PRINTED}`;
+      pen.font = `${weight} ${size * canvas.height}px ${family}`;
       pen.fillText(text, canvas.width / 2, middle, canvas.width * LETTERS);
       y += size * LINE_HEIGHT;
     }
@@ -94,8 +100,8 @@ function nail(sheet: Paper, wood: Mesh): Mesh {
 /** The proud sign of the robot, 2.6 wide. It stands on the ground and looks along Z. */
 export function createSign(title: string, text: string): Mesh {
   const sheet = write({ width: 2.6, height: 1.2, thick: 0.1, colour: PAPER }, [
-    { text: title, size: 0.36, weight: 800 },
-    { text, size: 0.17, weight: 500 },
+    { text: title, size: 0.36, weight: 800, family: PRINTED },
+    { text, size: 0.17, weight: 500, family: PRINTED },
   ]);
   const wood = buildBlocks([
     { size: [2.7, 1.3, 0.08], at: [0, 0.85, 0], colour: LIGHT_GREY },
@@ -106,11 +112,37 @@ export function createSign(title: string, text: string): Mesh {
   return nail(sheet, wood);
 }
 
+interface Note {
+  readonly view: Mesh;
+  /** Opens when the thing is repaired. */
+  draw(isRepaired: boolean, now: number): void;
+}
+
+/** A yellow note of Kirill, `size` wide and high. It looks along Z. */
+export function createNote(lines: readonly string[], size: number): Note {
+  const view = write(
+    { width: 1, height: 1, thick: 0.01, colour: YELLOW },
+    [...lines, SIGNATURE].map((text) => ({ text, ...NOTE_LETTERS })),
+  );
+  view.visible = false;
+  let repairedAt: number | null = null;
+  return {
+    view,
+    draw(isRepaired, now) {
+      if (!isRepaired) return;
+      repairedAt ??= now;
+      const open = pop((now - repairedAt) / OPENS_SECONDS);
+      view.visible = open > 0;
+      view.scale.setScalar(size * open);
+    },
+  };
+}
+
 /** A board with a few words on both sides, all lines equally high. Its middle is the middle of the board, it looks along Z. */
 export function createPlate(width: number, height: number, lines: readonly string[]): Paper {
   const size = 0.72 / lines.length;
   return write(
     { width, height, thick: 0.02, colour: PAPER },
-    lines.map((text) => ({ text, size, weight: 700 })),
+    lines.map((text) => ({ text, size, weight: 700, family: PRINTED })),
   );
 }

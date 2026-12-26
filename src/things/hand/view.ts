@@ -1,10 +1,10 @@
 import { Group, type Mesh } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { createSign } from '../../shared/board.ts';
+import { createNote, createSign } from '../../shared/board.ts';
 import { GREY, LIGHT_GREY, ORANGE } from '../../shared/colours.ts';
-import { EXTRA_FINGERS, type Hand } from './logic.ts';
-import { SIGN, SIGN_SMALL } from './texts.ts';
+import { EXTRA_FINGERS, type Hand, isRepaired } from './logic.ts';
+import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const FINGERS = 4 + EXTRA_FINGERS;
 const FAN = 0.24;
@@ -45,7 +45,7 @@ interface HandView {
   draw(hand: Hand, steps: number, share: number): void;
 }
 
-/** A hand that waits for a high five, with its sign. */
+/** A hand that waits for a high five, with its sign and the note that opens when it is repaired. */
 export function createHandView(): HandView {
   const palm = buildBlocks([
     { size: [0.75, 0.6, 0.45], at: [0, -0.1, 0], colour: GREY },
@@ -62,8 +62,10 @@ export function createHandView(): HandView {
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(2.7, 0, 0.7);
   sign.rotation.y = -0.35;
+  const note = createNote(NOTE, 1);
+  note.view.position.set(0, 0.95, 0.3);
   const view = new Group();
-  view.add(palm, ...extras, sign);
+  view.add(palm, ...extras, sign, note.view);
 
   const since: (number | null)[] = extras.map(() => null);
   return {
@@ -82,6 +84,7 @@ export function createHandView(): HandView {
         finger.position.set(home.at.x + side * FLIGHT.out * time, high, FLIGHT.out * time);
         finger.rotation.set(FLIGHT.turn * time, 0, home.turn + FLIGHT.turn * time * side);
       });
+      note.draw(isRepaired(hand), now);
     },
   };
 }
