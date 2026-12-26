@@ -13,6 +13,7 @@ const BUBBLE = { letter: 0.19, line: 0.4, edge: 0.3, tail: 0.3, opensInSteps: 14
 const PORCELAIN = { colour: 0xfffdf8, rough: 0.4, round: 0.28, thick: 0.08, more: 0.07, glow: 0.3 };
 /** The tail is a soft triangle from inside the bubble to his head. It lies a little further back. */
 const TAIL = { wide: 0.26, aside: 0.16, inside: 0.1, round: 0.035, thick: 0.05 };
+const TAIL_PARTS = { around: 14, over: 3 };
 /**
  * A thin stick holds the bubble. It leans back, so it goes down behind the one who talks.
  * It is always too long, the ground hides the rest.
@@ -51,6 +52,7 @@ function buildShape(width: number, height: number): BufferGeometry {
     ],
     round: TAIL.round,
     edge: TAIL.thick,
+    parts: TAIL_PARTS,
   });
   const stick = new CylinderGeometry(STICK.thick, STICK.thick, STICK.long, 6);
   return glue([
