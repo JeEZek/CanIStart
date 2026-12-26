@@ -1,7 +1,7 @@
 import type { PerspectiveCamera, Scene } from 'three/webgpu';
 import type { Walker } from '../../core/walk.ts';
 import { createLand } from '../land.ts';
-import { HALF, WALL_THICK } from '../map.ts';
+import { HALF, isInside, WALL_THICK } from '../map.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
@@ -23,6 +23,7 @@ export function createStageSet(scene: Scene): StageSet {
     step(visitor) {
       // Whoever walks behind the back wall would be hidden by it.
       sky.back.visible = visitor.z >= -HALF - WALL_THICK;
+      air.step(isInside(visitor.x, visitor.z));
     },
     draw({ position }) {
       floor.show(position.z);
