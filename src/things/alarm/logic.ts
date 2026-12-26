@@ -1,7 +1,7 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { PIVOT } from './places.ts';
-import { isUnderSock, pull, type Slip, slide, stuck, tearOut } from './slip.ts';
+import { isAtSock, isUnderSock, pull, type Slip, slide, stuck, tearOut } from './slip.ts';
 
 interface Point {
   readonly x: number;
@@ -23,6 +23,8 @@ export interface Alarm extends Slip {
   readonly isJumping: boolean;
   /** This run away with the rope has moved the sock already. The next one begins when he comes back. */
   readonly isSpent: boolean;
+  /** He has moved the sock with his own body and has not left it since. */
+  readonly isBumped: boolean;
 }
 
 /** From the point where the bell hangs down to the end of the rope. */
@@ -49,6 +51,8 @@ const WIDEST = 0.75;
 /** Whoever lets go gives it at least this speed, whoever jumps at it adds this speed. */
 const PUSH = 0.9;
 const JERK = 1.5;
+/** Whoever runs into the sock moves the bell less. */
+const BUMP = 0.8;
 const FASTEST = 2.2;
 const SHOT = 2.6;
 
@@ -62,6 +66,7 @@ export const start: Alarm = {
   rest: 0,
   isJumping: false,
   isSpent: false,
+  isBumped: false,
 };
 
 export const isRepaired = (alarm: Alarm): boolean => alarm.slipped >= 1;
@@ -122,6 +127,17 @@ function drag(alarm: Alarm, { x, z, speedX, speedZ }: Walker): Alarm {
   return { ...next, isSpent: next !== alarm };
 }
 
+/** The sock itself can be pushed out as well, as soon as he reaches it. */
+function bump(alarm: Alarm, visitor: Walker): Alarm {
+  if (!isAtSock(alarm, visitor)) return { ...alarm, isBumped: false };
+  const isMoving = Math.hypot(visitor.speedX, visitor.speedZ) > RUNS || visitor.rise !== 0;
+  if (alarm.isBumped || !isMoving) return alarm;
+  const next = pull(alarm);
+  if (next === alarm) return alarm;
+  const speed = limit(alarm.speed + BUMP * sideOf(alarm, visitor), FASTEST);
+  return { ...next, speed, isBumped: true };
+}
+
 function swing(alarm: Alarm): Alarm {
   if (alarm.isHeld) {
     const wanted = Math.asin(limit((alarm.end.x - ROPE.x) / LONG, 1));
@@ -157,7 +173,7 @@ function hang(alarm: Alarm, visitor: Walker): Point {
 
 /** One step: his body pulls the rope, the rope swings the bell, the bell loses the sock. */
 export function step(alarm: Alarm, visitor: Walker): Alarm {
-  const touched = touch(alarm, visitor);
+  const touched = bump(touch(alarm, visitor), visitor);
   const next = slide(swing({ ...touched, end: hang(touched, visitor) }));
   return isRepaired(next) && !isRepaired(alarm) ? setFree(next) : next;
 }
