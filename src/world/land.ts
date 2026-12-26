@@ -5,12 +5,15 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
 } from 'three/webgpu';
-import { GRASS, ROCK } from '../shared/colours.ts';
+import { GRASS, ROCK, SAND } from '../shared/colours.ts';
 import { groundAt, HALF, HILL } from './map.ts';
 
 const PIECE = 0.8;
+/** Lower than this the ground is wet. */
+const WET = 0.3;
 
-function colourAt(x: number, z: number): number {
+function colourAt(x: number, y: number, z: number): number {
+  if (y < WET) return SAND;
   const isPeak = Math.hypot(x - HILL.x, z - HILL.z) < 5.5;
   return isPeak ? ROCK : GRASS;
 }
@@ -24,8 +27,9 @@ function createGround(): PlaneGeometry {
   for (let i = 0; i < points.count; i++) {
     const x = points.getX(i);
     const z = points.getZ(i);
-    points.setY(i, groundAt(x, z));
-    colours.push(...colour.set(colourAt(x, z)).toArray());
+    const y = groundAt(x, z);
+    points.setY(i, y);
+    colours.push(...colour.set(colourAt(x, y, z)).toArray());
   }
   return shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }

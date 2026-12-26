@@ -2,7 +2,7 @@ import type { Wish } from './input.ts';
 import { STEP_SECONDS } from './steps.ts';
 
 export interface Land {
-  /** The height of the ground. */
+  /** The height of the ground. The water lies at height 0. */
   heightAt(x: number, z: number): number;
 }
 
