@@ -1,4 +1,4 @@
-import { type Group, Object3D, Vector3 } from 'three/webgpu';
+import { type Group, Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import { angleOf, LONG, SLICES, TOP } from './layout.ts';
@@ -39,6 +39,7 @@ export function createSlices(table: Object3D, view: Group) {
   const place = new Object3D();
   place.rotation.order = 'YXZ';
   const end = new Vector3();
+  const places = Array.from({ length: SLICES }, () => new Matrix4());
 
   function layOnTable(slice: number, out: number, up: number) {
     const angle = angleOf(slice);
@@ -67,12 +68,15 @@ export function createSlices(table: Object3D, view: Group) {
   }
 
   return {
+    /** Where every slice is now. The threads of glue hang on them. */
+    places,
     draw(moment: Moment) {
       const { pizza, now } = moment;
       for (let slice = 0; slice < SLICES; slice++) {
         if (slice !== pizza.mine) layOnTable(slice, 0, 0);
         else if (pizza.isHeld) stickToVisitor(moment);
         else layOnTable(slice, STICKS_OUT, 0.09 + Math.sin(now * 5) * 0.06);
+        places[slice]?.copy(place.matrix);
         slices.setMatrixAt(slice, place.matrix);
         if (slice === pizza.mine) crust.matrix.copy(place.matrix);
       }

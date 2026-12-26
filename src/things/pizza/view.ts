@@ -1,6 +1,7 @@
 import { Group, type Object3D, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
+import { createGlue } from './glue.ts';
 import { SIGN_AT } from './layout.ts';
 import { isRepaired, type Pizza, stretch } from './logic.ts';
 import { buildTable } from './parts.ts';
@@ -28,9 +29,11 @@ function drawTable(table: Object3D, { pizza, at, now, since }: Moment) {
   const toZ = at.z / away;
   const far = Math.min(FOLLOWS.most, pull * FOLLOWS.part);
   const effort = Math.min(1, pull);
+  const tiltX = toZ * TILTS * effort + Math.sin(now * 38) * 0.05 * pizza.jolt;
+  const tiltZ = -toX * TILTS * effort + Math.sin(now * 31) * 0.05 * pizza.jolt;
   const hop = Math.abs(Math.sin(now * HOPS.often)) * HOPS.high * effort;
-  table.position.set(toX * far, hop, toZ * far);
-  table.rotation.set(toZ * TILTS * effort, 0, -toX * TILTS * effort);
+  table.position.set(toX * far, hop + pizza.jolt * 0.06, toZ * far);
+  table.rotation.set(tiltX, 0, tiltZ);
 }
 
 interface PizzaView {
@@ -43,12 +46,13 @@ export function createPizzaView(): PizzaView {
   const view = new Group();
   const table = buildTable();
   const slices = createSlices(table, view);
+  const glue = createGlue(table);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(0, 1.85, -0.2);
-  view.add(table, sign, note.view);
+  view.add(table, glue.view, sign, note.view);
   const at = new Vector3();
 
   return {
@@ -61,6 +65,7 @@ export function createPizzaView(): PizzaView {
       drawTable(table, moment);
       table.updateMatrix();
       slices.draw(moment);
+      glue.draw(moment, slices.places);
     },
   };
 }

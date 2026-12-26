@@ -1,6 +1,6 @@
 import type { Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { DARK_GREY, GREY, LEAVES, ORANGE, RED, YELLOW } from '../../shared/colours.ts';
+import { DARK_GREY, GREY, LEAVES, ORANGE, RED, WHITE, YELLOW } from '../../shared/colours.ts';
 import { LONG, SLICES, TOP } from './layout.ts';
 
 const THICK = 0.1;
@@ -51,3 +51,8 @@ export const buildOrangeCrust = (): Mesh =>
       colour: ORANGE,
     },
   ]);
+
+/** One piece of glue: a thread along Z from its zero point, 1 long, 1 wide and 1 high. */
+export function buildGlue(): Mesh {
+  return buildBlocks([{ size: [1, 1, 1], at: [0, -0.5, 0.5], colour: WHITE }]);
+}
