@@ -24,7 +24,7 @@ import { CLEAR, paintCloth, paintedAt, SKYLINE, within } from './painting.ts';
 type Value = Node<'float'>;
 
 /** The painted sun hangs low on the back wall. */
-const SUN = { x: 10.1, y: 3.4, radius: 1.25, glow: 1.7 };
+export const SUN = { x: 10.1, y: 3.4, radius: 1.25, glow: 1.7 };
 const HIGH = WALL_TOP - FLOOR;
 const TREMBLE = { deep: 0.3, far: 0.012, shade: 0.16, near: 0.55, calms: 2.4, waves: 3, quick: 15 };
 /**
