@@ -2,7 +2,7 @@ import { Group } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
-import { buildCardboard } from './cardboard.ts';
+import { buildCardboards } from './cardboard.ts';
 import { type Cardboard, FALL_STEPS, isRepaired } from './logic.ts';
 import { buildPedestal, PEDESTAL_HIGH } from './parts.ts';
 import { SIGN_AT, TURN } from './spots.ts';
@@ -21,7 +21,9 @@ interface ProfessorView {
 
 /** A famous professor made of cardboard on his pedestal. */
 export function createProfessorView(): ProfessorView {
-  const famous = buildCardboard();
+  const cardboards = buildCardboards();
+  const famous = new Group();
+  famous.add(...cardboards);
   const turned = new Group();
   turned.rotation.y = TURN;
   turned.add(famous);
@@ -42,6 +44,9 @@ export function createProfessorView(): ProfessorView {
     famous.position.y = STANDS.y + (LIES.y - STANDS.y) * slide ** 2;
     famous.position.z = STANDS.z + (LIES.z - STANDS.z) * slide;
     famous.rotation.x = -back;
+    cardboards.forEach((cardboard, i) => {
+      cardboard.visible = i === Math.min(card.cracks, cardboards.length - 1);
+    });
   }
 
   return {
