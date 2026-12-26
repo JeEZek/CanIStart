@@ -1,4 +1,5 @@
 import type { Thing } from '../contract.ts';
+import { dogAtHome, moveDog } from './dog.ts';
 import { finish, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 import { createAlarmView } from './view.ts';
@@ -7,6 +8,7 @@ import { createAlarmView } from './view.ts';
 export function createAlarm(): Thing {
   const { view, draw } = createAlarmView();
   let alarm = start;
+  let dog = dogAtHome;
   let steps = 0;
   return {
     view,
@@ -17,12 +19,13 @@ export function createAlarm(): Thing {
     step(visitor) {
       steps++;
       alarm = step(alarm, visitor);
+      dog = moveDog(dog, isRepaired(alarm));
     },
     finish() {
       alarm = finish(alarm);
     },
     draw(share) {
-      draw(alarm, steps, share);
+      draw(alarm, dog, steps, share);
     },
   };
 }

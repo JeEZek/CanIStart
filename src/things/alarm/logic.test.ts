@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { dogAtHome, heightOf, moveDog } from './dog.ts';
 import { type Alarm, finish, isRepaired, ROPE, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 
@@ -107,6 +108,21 @@ test('repaired stays repaired, and the free bell swings for a while', () => {
   const rung = wait(alarm, 5, far);
   expect(isSwinging(rung)).toBe(true);
   expect(isRepaired(wait(rung, 60, far))).toBe(true);
+});
+
+test('the dog runs to and fro all the time, and in the end it jumps for joy at one place', () => {
+  let dog = dogAtHome;
+  let left = 0;
+  let right = 0;
+  for (let i = 0; i < seconds(10); i++) {
+    dog = moveDog(dog, false);
+    left = Math.min(left, dog.x);
+    right = Math.max(right, dog.x);
+  }
+  expect(right - left).toBeGreaterThan(3);
+  for (let i = 0; i < seconds(3); i++) dog = moveDog(dog, true);
+  expect(moveDog(dog, true).x).toBe(dog.x);
+  expect(heightOf(moveDog(dog, true))).toBeGreaterThan(0);
 });
 
 test('finished: from every state the sock shoots out and the bell rings, twice is like once', () => {

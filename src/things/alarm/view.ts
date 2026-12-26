@@ -3,8 +3,9 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
+import { type Dog, heightOf } from './dog.ts';
 import { type Alarm, isRepaired } from './logic.ts';
-import { buildBell, buildStill } from './parts.ts';
+import { buildBell, buildDog, buildStill } from './parts.ts';
 import { PIVOT, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
@@ -18,10 +19,10 @@ const HEAVY = 0.75;
 
 interface AlarmView {
   readonly view: Group;
-  draw(alarm: Alarm, steps: number, share: number): void;
+  draw(alarm: Alarm, dog: Dog, steps: number, share: number): void;
 }
 
-/** A fire bell with a sock in it, two sleeping firemen, a sign, and the note that opens at the end. */
+/** A fire bell with a sock in it, two sleeping firemen and a worried dog. */
 export function createAlarmView(): AlarmView {
   const bell = buildBell();
   bell.position.set(0, PIVOT.y, PIVOT.z);
@@ -29,6 +30,7 @@ export function createAlarmView(): AlarmView {
   const sock = createSock();
   const crew = createCrew();
   const boxes = createBoxes(MOST_BOXES);
+  const dogView = buildDog();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -36,12 +38,12 @@ export function createAlarmView(): AlarmView {
   note.view.position.set(-1.6, 0.8, 2.2);
   note.view.rotation.x = -0.15;
   const view = new Group();
-  view.add(buildStill(), bell, rope.view, sock.view, crew.view, boxes.view);
+  view.add(buildStill(), bell, rope.view, sock.view, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
 
   return {
     view,
-    draw(alarm, steps, share) {
+    draw(alarm, dog, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(alarm);
       const since = note.draw(isDone, now);
@@ -51,6 +53,8 @@ export function createAlarmView(): AlarmView {
       boxes.clear();
       rope.draw(boxes, alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       crew.draw(boxes, now, since);
+      dogView.position.set(dog.x, heightOf(dog), dog.z);
+      dogView.rotation.y = dog.turn;
     },
   };
 }
