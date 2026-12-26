@@ -1,10 +1,12 @@
 import { smooth } from '../core/curves.ts';
+import type { Circle } from '../core/walk.ts';
 
 /**
  * The plan of the world. X goes to the right, Z towards the camera, the water lies at height 0.
  * The camera always looks to the back, so the visitor starts at the front and everything lies ahead of him.
  *
- * The land is a square piece on an endless white floor. Its front is cut off.
+ * The land is a square piece on an endless white floor. Its front is cut off, and on the three other sides
+ * there are walls with a painted sky.
  */
 export interface Point {
   readonly x: number;
@@ -37,6 +39,22 @@ export const HOUSES: readonly Spot[] = [
 export const HALF = 48;
 /** The height of the white floor. A jump is just high enough to come back up on the land. */
 export const FLOOR = -0.34;
+/** The upper end of the painted walls. */
+export const WALL_TOP = 22;
+export const WALL_THICK = 0.5;
+
+/** His nose touches the sky before his middle does. */
+const NOSE = 0.42;
+/** So far his middle comes to a wall from inside. */
+const STOPS_INSIDE = HALF - NOSE;
+const STOPS_OUTSIDE = HALF + WALL_THICK + NOSE;
+
+/** Is he stopped here by the wall at the back or on one of the sides? The front is open. */
+function isWall(x: number, z: number): boolean {
+  const side = Math.abs(x);
+  if (side > STOPS_OUTSIDE || z < -STOPS_OUTSIDE || z > HALF) return false;
+  return side > STOPS_INSIDE || z < -STOPS_INSIDE;
+}
 
 export const isInside = (x: number, z: number): boolean =>
   Math.abs(x) <= HALF && Math.abs(z) <= HALF;
@@ -57,7 +75,7 @@ export const PLAIN = 0.7;
 /** At its edge the land is flat, so that the cut is straight. */
 const FLAT = 6;
 
-/** The height of the land that one sees. */
+/** The height of the land that one sees, without the walls. */
 export function groundAt(x: number, z: number): number {
   const waves = 0.35 * Math.sin(x * 0.17) * Math.cos(z * 0.14);
   const plain = PLAIN + waves * smooth(fromEdge(x, z) / FLAT);
@@ -67,9 +85,15 @@ export function groundAt(x: number, z: number): number {
   return plain + hill + (bottom - plain) * lake;
 }
 
-/** How high one stands here. */
-export const heightAt = (x: number, z: number): number => (isInside(x, z) ? groundAt(x, z) : FLOOR);
+/** How high one stands here. A wall is ground that is too high to climb. */
+export function heightAt(x: number, z: number): number {
+  if (isWall(x, z)) return WALL_TOP;
+  return isInside(x, z) ? groundAt(x, z) : FLOOR;
+}
 
-/** Trees keep so far away from the edge. */
+/** Trees keep so far away from the walls and from the front edge. */
 const EDGE = 1.6;
 export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;
+
+/** Here no tree may stand: before the painted sun at the end of the trail. */
+export const CLEARING: Circle = { x: 8, z: -45, radius: 6 };

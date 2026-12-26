@@ -1,18 +1,6 @@
-import {
-  abs,
-  float,
-  fract,
-  fwidth,
-  max,
-  min,
-  mix,
-  positionWorld,
-  smoothstep,
-  vec3,
-} from 'three/tsl';
+import { abs, float, fract, fwidth, max, min, mix, positionWorld, smoothstep } from 'three/tsl';
 import {
   CircleGeometry,
-  Color,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -24,7 +12,7 @@ import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { GRASS, GREY, GRID, LIGHT_GREY, SAND, WATER, WHITE } from '../../shared/colours.ts';
 import { dice } from '../dice.ts';
 import { BAY, FLOOR, HALF, LAKE, LAKE_REACH, PLAIN } from '../map.ts';
-import { DARK_EARTH, EARTH } from './colours.ts';
+import { colourNode, DARK_EARTH, EARTH } from './colours.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
@@ -37,9 +25,6 @@ const CELLS = [
 const CUT_PIECE = 2;
 const HIGH = PLAIN - FLOOR;
 const STONES = 70;
-
-/** The same colour on the graphics card. */
-const colourNode = (colour: number) => vec3(...new Color(colour).toArray());
 
 /** 1 on the lines of a grid. Lines that are too close together for the screen fade away. */
 function linesOf(size: number): Node<'float'> {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { plantForest } from './forest.ts';
-import { heightAt } from './map.ts';
+import { HALF, heightAt } from './map.ts';
 import { fromTrail } from './trail.ts';
 
 const forest = plantForest();
@@ -18,7 +18,9 @@ test('the same forest grows every time', () => {
   expect(plantForest().trees).toEqual(forest.trees);
 });
 
-test('one can walk between any two trees', () => {
+test('the walls stand behind many trees, but one can walk between any two of them', () => {
+  const atSides = forest.trees.filter(({ x }) => Math.abs(x) > HALF - 6);
+  expect(atSides.length).toBeGreaterThan(130);
   const body = 0.3;
   for (const [i, tree] of forest.trees.entries())
     for (const other of forest.trees.slice(0, i))

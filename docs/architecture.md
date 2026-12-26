@@ -40,8 +40,8 @@ src/
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
   world/           forest, trail, houses, light, camera, visitor
-    map.ts         the plan: where things are, how high the ground is
-    set/           the borders: the white floor and the cut at the front
+    map.ts         the plan: where things are, how high the ground is, where the walls stand
+    set/           the borders: the white floor, the painted sky
   ui/              the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, small helpers for drawing
@@ -54,13 +54,13 @@ tests/             borders between folders, the whole site in a real browser
 
 ## The world is a stage set
 
-The world is a square piece of land on an endless white floor. Its front is cut off.
+The world is a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest.
 
-`world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it.
+`world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them.
 
-Everybody may jump down to the white floor and look at the world from outside.
+The front is open, so everybody may jump down to the white floor and look at the world from outside.
 
-The visitor starts at the front, because the camera always looks to the back, and one trail leads him to the back.
+The visitor starts at the front, because the camera always looks to the back, and one trail leads him to the painted sky at the back.
 
 ## One frame
 
@@ -87,7 +87,7 @@ Whoever asked the system for less motion gets a camera that does not hurry ahead
 
 ## Not built yet
 
-- The painted sky around the land, the wood behind it, and the small signs.
+- The wood behind the painted sky, and the small signs.
 - The robot, his question and his dark panel.
 - The building of the world in front of the eyes of the visitor.
 - The small notes of Kirill, on the back of the robot and on what is repaired.
