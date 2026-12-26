@@ -9,6 +9,7 @@ import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
 import { FARTHEST, heightAt, LAST_PLACE, START } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
+import type { Models } from '../world/models.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -33,7 +34,7 @@ const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
 /** The whole game: the question, the building, the forest, the end. */
-export function openGame({ scene, camera, renderer }: Stage): Play {
+export function openGame({ scene, camera, renderer }: Stage, models: Models): Play {
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
   const things = placeThings();
   const extras = placeExtras();
@@ -51,7 +52,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
   const host = createHost();
-  const visitor = createVisitor();
+  const visitor = createVisitor(models.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
 
