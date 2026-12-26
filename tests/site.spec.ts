@@ -18,7 +18,7 @@ const withoutWebGpu = (page: Page) =>
     Object.defineProperty(navigator, 'gpu', { value: undefined });
   });
 
-async function expectTurningCube(page: Page, picture: string): Promise<void> {
+async function expectRunning(page: Page, picture: string): Promise<void> {
   const speed = page.getByRole('status');
   await expect(speed).toContainText('frames per second');
   const text = (await speed.textContent()) ?? '';
@@ -29,17 +29,19 @@ async function expectTurningCube(page: Page, picture: string): Promise<void> {
 
   const canvas = page.locator('canvas');
   const before = await canvas.screenshot();
+  await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(500);
+  await page.keyboard.up('ArrowUp');
   const after = await canvas.screenshot({ path: picture });
   expect(after.equals(before)).toBe(false);
 }
 
-test('the site opens and the cube turns', async ({ page }, info) => {
+test('the site opens and the visitor runs', async ({ page }, info) => {
   const errors = watchErrors(page);
   await page.goto('/?speed');
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   await expect(page.getByText(EXCUSE)).toBeHidden();
-  await expectTurningCube(page, info.outputPath('first-scene.png'));
+  await expectRunning(page, info.outputPath('first-scene.png'));
 
   const hasWebGpu = await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()));
   await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
@@ -50,7 +52,7 @@ test('a browser without WebGPU shows the same with WebGL 2', async ({ page }, in
   const errors = watchErrors(page);
   await withoutWebGpu(page);
   await page.goto('/?speed');
-  await expectTurningCube(page, info.outputPath('webgl.png'));
+  await expectRunning(page, info.outputPath('webgl.png'));
   await expect(page.getByRole('status')).toContainText('WebGL 2');
   expect(errors).toEqual([]);
 });
