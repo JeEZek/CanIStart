@@ -17,13 +17,19 @@ const WALLS: readonly Circle[] = [
   ),
 ];
 
+/** The flowers under the door. Later the stairs stand above them, so nobody walks through the stairs. */
+const FLOWERS: readonly Circle[] = [0.5, 1.05, 1.6].map((out) => ({
+  ...pointFrom(HOUSE, DOOR_WALL, 0, HALF + out),
+  radius: 0.58,
+}));
+
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(): Thing {
   const { view, draw } = createStairsView();
   let stairs = start;
   return {
     view,
-    obstacles: WALLS,
+    obstacles: [...WALLS, ...FLOWERS],
     get isRepaired() {
       return isRepaired(stairs);
     },

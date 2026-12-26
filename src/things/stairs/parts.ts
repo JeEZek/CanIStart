@@ -1,6 +1,15 @@
 import type { Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { BLUE, DARK_GREY, LIGHT_GREY, ORANGE, WHITE } from '../../shared/colours.ts';
+import {
+  BLUE,
+  DARK_GREY,
+  FIR,
+  GREY,
+  LIGHT_GREY,
+  ORANGE,
+  RED,
+  WHITE,
+} from '../../shared/colours.ts';
 import { LONG, WIDE } from './touch.ts';
 import { HALF } from './track.ts';
 
@@ -19,13 +28,24 @@ function treadAt(out: number): number {
   return TOP - (Math.floor((out - PLATFORM) / STEP.long) + 1) * STEP.high;
 }
 
-/** The house with the door to Z. */
-export const buildHouse = (): Mesh =>
-  buildBlocks([
+/** The house with the door to Z, the flowers and the white lines where the stairs belong. */
+export function buildHouse(): Mesh {
+  const blossoms = [0.35, 0.6, 0.85, 1.1, 1.35, 1.6].map((out, i): Block => {
+    const aside = i % 2 ? 0.2 : -0.18;
+    return { size: [0.14, 0.1, 0.14], at: [aside, 0.2, HALF + out], colour: i % 3 ? WHITE : RED };
+  });
+  return buildBlocks([
     { size: [HALF * 2, ROOF, HALF * 2], at: [0, 0, 0], colour: LIGHT_GREY },
     { size: [1.02, 1.32, 0.1], at: [0, TOP - 0.08, HALF], colour: DARK_GREY },
     { size: [DOOR_WIDE, DOOR_HIGH, 0.12], at: [0, TOP, HALF], colour: BLUE },
+    { size: [0.8, 0.15, 1.65], at: [0, 0, HALF + 0.95], colour: GREY },
+    { size: [0.68, 0.2, 1.53], at: [0, 0, HALF + 0.95], colour: FIR },
+    ...blossoms,
+    { size: [0.1, 0.02, LONG], at: [-0.88, 0, HALF + LONG / 2], colour: WHITE },
+    { size: [0.1, 0.02, LONG], at: [0.88, 0, HALF + LONG / 2], colour: WHITE },
+    { size: [1.86, 0.02, 0.1], at: [0, 0, HALF + LONG + 0.1], colour: WHITE },
   ]);
+}
 
 /** The stairs. Their top is at the zero point, they lead down along Z. */
 export function buildStairs(): Mesh {
