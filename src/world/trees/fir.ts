@@ -8,8 +8,9 @@ const FOOT = 0.1;
 const WIDE = 0.86;
 /** The inside begins above the lowest needles. */
 const CORE_FOOT = 0.25;
-/** The branches stand in rings, each one hangs over the next one below. */
+/** So far a branch may be turned around itself. */
 const TURNED = 2.2;
+/** The branches stand in rings, each one hangs over the next one below. */
 const RINGS = 9;
 const GOLDEN_ANGLE = 2.4;
 
