@@ -115,7 +115,7 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
 | `step`       | applies the rules once            |
 | `draw`       | shows the state between two steps |
 
-A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world and how it is turned, and tells the thing in its own coordinates where the visitor is.
+A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world, how it is turned and how the ground leans there, and tells the thing in its own coordinates where the visitor is.
 
 A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
 
