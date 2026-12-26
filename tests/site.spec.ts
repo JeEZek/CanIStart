@@ -10,7 +10,7 @@ async function hold(page: Page, before: readonly string[], now: readonly string[
   for (const key of now) if (!before.includes(key)) await page.keyboard.down(key);
 }
 
-/** The visitor only gets so far if he can run, jump and repair. */
+/** The visitor only gets to the end if he can run, jump and repair. */
 async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   const empty = await look(page, info.outputPath('question.png'));
@@ -34,10 +34,18 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await hold(page, held, []);
   await pass(page, 1);
   await expect(page.getByText('1 of 1')).toBeVisible();
-  await look(page, info.outputPath('repaired.png'), built);
+
+  // He enjoys the repair for a few seconds, then the robot comes back.
+  const map = page.getByRole('img', { name: 'Map' });
+  await page.keyboard.press('m');
+  await expect(map).toBeVisible();
+  await pass(page, 5);
+  await expect(map).toBeHidden();
+  await expect(page.getByText(/You checked one world in \d+ s\./)).toBeVisible();
+  await look(page, info.outputPath('end.png'), built);
 }
 
-test.describe('a visitor plays from the question to the repair', () => {
+test.describe('a visitor plays from the question to the end', () => {
   test.setTimeout(120_000);
 
   test('with the best that the browser has', async ({ page }, info) => {
@@ -47,6 +55,8 @@ test.describe('a visitor plays from the question to the repair', () => {
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
     await playToTheEnd(page, info);
+    await pass(page, 6);
+    await expect(page.locator('.panel')).toBeHidden();
     expect(errors).toEqual([]);
   });
 

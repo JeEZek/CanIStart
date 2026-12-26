@@ -35,8 +35,8 @@ interface Host {
 }
 
 /**
- * The robot in the story: he asks, turns around, builds and goes away.
- * But he leaps after somebody who leaves the world.
+ * The robot in the story: he asks, turns around, builds and goes away. He leaps after somebody who leaves the world,
+ * and at the end he comes back.
  */
 export function createHost(): Host {
   const robot = createRobot();
@@ -44,11 +44,12 @@ export function createHost(): Host {
   let isLeaving = false;
   const place = new Vector3();
   const edge = new Vector3();
+  const isBack = ({ chapter }: Story) => chapter === 'returns';
   const isAtEdge = ({ chapter }: Story) => chapter === 'asks again' || chapter === 'throws back';
 
   /** Where he stands now. The land under his feet has grown so far. */
   function placeAt(story: Story, grown: number): Vector3 {
-    const { x, z } = isAtEdge(story) ? beside : ROBOT;
+    const { x, z } = isBack(story) || isAtEdge(story) ? beside : ROBOT;
     place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * landAt(grown, 0), z);
     if (story.chapter !== 'asks again') return place;
     const part = Math.min(1, secondsOf(story) / LEAP.seconds);
@@ -59,13 +60,13 @@ export function createHost(): Host {
 
   function turnAt(story: Story): number {
     if (story.chapter === 'turns') return smooth(secondsOf(story) / TURNS_SECONDS);
-    return isAtEdge(story) || story.chapter === 'asks' ? 0 : 1;
+    return isBack(story) || isAtEdge(story) || story.chapter === 'asks' ? 0 : 1;
   }
 
   function sizeAt(story: Story): number {
     const popped = pop(secondsOf(story) / POPS_SECONDS);
     if (story.chapter === 'shows') return Math.max(0, 1 - popped);
-    return story.chapter === 'asks again' ? popped : 1;
+    return story.chapter === 'returns' || story.chapter === 'asks again' ? popped : 1;
   }
 
   return {
@@ -84,7 +85,8 @@ export function createHost(): Host {
       robot.view.visible = !isFree(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
       robot.view.scale.setScalar(size);
       robot.view.rotation.y = Math.PI * turnAt(story);
-      const isHappy = story.chapter === 'builds' || story.chapter === 'throws back';
+      const isHappy =
+        isBack(story) || story.chapter === 'builds' || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);
     },
   };

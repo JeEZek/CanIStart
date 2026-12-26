@@ -39,7 +39,7 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
-    story.ts       the chapters, from the question on
+    story.ts       the chapters, from the question to the return of the robot
     director.ts    what the camera shows in every chapter
     places.ts      where every thing stands, in the order of the trail
     placing.ts     puts things down and hides what nobody can see
@@ -141,7 +141,7 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- The end.
+- What the robot brings at the end.
 - More broken things.
 - The CV as its own page and a picture for browsers without 3D.
 - Sound, final models made in Blender, a loading screen.

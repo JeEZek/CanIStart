@@ -2,7 +2,7 @@ import { MathUtils, type PerspectiveCamera, type Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { FLOOR, HALF, isInside, ROBOT } from '../world/map.ts';
+import { FLOOR, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { type Chapter, partOf, type Story } from './story.ts';
 
@@ -20,6 +20,12 @@ const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
 const NOTE = at(HOST, [0.3, 0.95, 1.9], [0, 0.42, 0]);
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
+/** At the end it shows both of them at the front edge of the world. */
+const LAST = at(
+  [LAST_PLACE.x, heightAt(LAST_PLACE.x, LAST_PLACE.z), LAST_PLACE.z],
+  [2.2, 1.6, 6.6],
+  [2.2, 0.5, 0],
+);
 const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
@@ -85,8 +91,8 @@ export function createDirector(
       const walker = getsOn(visitor);
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
-      const go = (to: Shot, haste: number) =>
-        isCalm && isNew ? cameraMan.cut(to) : cameraMan.step(to, haste);
+      const go = (to: Shot, haste: number, cuts = isCalm) =>
+        cuts && isNew ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
         case 'asks':
           return go(NEAR, HASTE.grows);
@@ -101,9 +107,13 @@ export function createDirector(
           return go(far(camera), HASTE.grows);
         case 'runs':
         case 'throws back':
+        case 'enjoys':
+        case 'is over':
           return go(goAlong(walker), HASTE.follows);
         case 'asks again':
           return go(follow(OUTSIDE, walker, lead, here), HASTE.follows);
+        case 'returns':
+          return go(LAST, HASTE.grows, true);
       }
     },
     draw: cameraMan.draw,

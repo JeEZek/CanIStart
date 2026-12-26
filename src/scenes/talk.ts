@@ -1,9 +1,10 @@
+import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
 import type { Sketch } from '../ui/map.ts';
 import { createPanel } from '../ui/panel.ts';
 import { PLACES } from './places.ts';
-import { type Story, secondsOf } from './story.ts';
+import { type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
 
@@ -16,6 +17,7 @@ interface Talk {
 interface Moment {
   readonly walker: Walker;
   readonly done: readonly boolean[];
+  readonly progress: Progress;
   /** He needs no hint any more. */
   readonly knowsHow: boolean;
 }
@@ -40,6 +42,7 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
   );
   let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
+  let searched = 0;
   let hasPromised = false;
   const choices: Choices = {
     ...asks,
@@ -49,19 +52,22 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
     },
   };
   return {
-    step(story, { walker, done, knowsHow }) {
+    step(story, { walker, done, progress, knowsHow }) {
       const { chapter } = story;
+      if (chapter === 'runs') searched++;
       checklist.locate(walker);
-      const count = done.filter(Boolean).length;
-      if (count !== ticked) checklist.tick(done);
-      ticked = count;
+      if (progress.done !== ticked) checklist.tick(done);
+      ticked = progress.done;
       const second = Math.floor(secondsOf(story));
       if (chapter === said.chapter && second === said.second) return;
       if (chapter === 'builds') checklist.open();
       // The map is for running. Later it would cover the question of the robot.
       if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
+      // The end needs the whole picture.
+      if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
+      const time = Math.round(searched * STEP_SECONDS);
       const isKnown = chapter === 'runs' && knowsHow;
-      const memory = { isAllChecked: count === done.length, hasPromised };
+      const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);
       const question = words?.question ?? '';
       const isSame = chapter === said.chapter && question === said.question;

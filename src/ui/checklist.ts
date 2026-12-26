@@ -18,6 +18,8 @@ interface Checklist {
   open(): void;
   /** Puts the map away, if it is up. */
   showList(): void;
+  /** Leaves only a slip with the number. */
+  fold(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
   /** Where the visitor is, for the map on the back. */
@@ -109,6 +111,9 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
     },
     showList() {
       if (isMapUp()) turnTo(false);
+    },
+    fold() {
+      note.open = false;
     },
     tick,
     locate(visitor) {

@@ -12,6 +12,8 @@ export interface Choices {
 
 /** What the robot remembers. */
 interface Memory {
+  /** How many seconds the visitor needed for everything. */
+  readonly time: number;
   readonly isAllChecked: boolean;
   /** He has promised never to ask again. */
   readonly hasPromised: boolean;
@@ -24,7 +26,7 @@ const LANDS = 1;
 export function wordsFor(
   chapter: Chapter,
   seconds: number,
-  { isAllChecked, hasPromised }: Memory,
+  { time, isAllChecked, hasPromised }: Memory,
   choices: Choices,
 ): Words | null {
   switch (chapter) {
@@ -47,6 +49,9 @@ export function wordsFor(
       return { report: texts.DONE };
     case 'runs':
       return { report: texts.HOW_TO_RUN };
+    case 'enjoys':
+    case 'is over':
+      return null;
     case 'asks again':
       if (seconds < LANDS) return null;
       return {
@@ -59,5 +64,7 @@ export function wordsFor(
       };
     case 'throws back':
       return { report: hasPromised ? texts.PROMISES : texts.WAITS };
+    case 'returns':
+      return { report: texts.returned(time) };
   }
 }

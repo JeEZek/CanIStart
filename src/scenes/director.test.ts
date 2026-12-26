@@ -18,6 +18,9 @@ const CHAPTERS: Chapter[] = [
   'asks again',
   'throws back',
   'runs',
+  'enjoys',
+  'returns',
+  'is over',
 ];
 
 /** The way of the camera in every single step of a story with one second for each chapter. */
@@ -39,7 +42,13 @@ test('the camera flies from one chapter to the next', () => {
 
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
-  expect(ways.filter((way) => way > 1e-9)).toHaveLength(5);
+  expect(ways.filter((way) => way > 1e-9)).toHaveLength(7);
+});
+
+test('the end is close to both of them', () => {
+  const director = createDirector(new PerspectiveCamera(), false, SHOTS);
+  director.step({ chapter: 'returns', steps: 0 }, STILL);
+  expect(director.eye.y).toBeLessThan(4);
 });
 
 test('the camera does not hurry ahead of somebody who runs against a wall', () => {
