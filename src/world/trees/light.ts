@@ -15,6 +15,8 @@ const BARK = 0x5a4230;
 const SHINE = vec3(0.015, 0.025, 0.045);
 /** So much of the sun comes through to the leaves, the rest stays on the twigs before them. */
 const SUN_COMES = 0.88;
+/** How bright red, green and blue are for the eye. */
+const EYE: Colour = [0.21, 0.72, 0.07];
 /** So many looks at the sky, evenly to all sides, tell how much light comes from there. */
 const LOOKS = 600;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -44,6 +46,10 @@ const SIDES = {
   y: [skyOn({ x: 0, y: -1, z: 0 }), skyOn({ x: 0, y: 1, z: 0 })],
   z: [skyOn({ x: 0, y: 0, z: -1 }), skyOn({ x: 0, y: 0, z: 1 })],
 } as const;
+const ALL_SIDES = Object.values(SIDES).flat();
+const middle = (k: 0 | 1 | 2) => ALL_SIDES.reduce((sum, side) => sum + side[k], 0) / 6;
+/** The light of the sky from all sides together. The pictures of the trees only say how much of it there is. */
+export const SKY: Colour = [middle(0), middle(1), middle(2)];
 
 export const TO_SUN = vec3(SUN.x, SUN.y, SUN.z);
 
@@ -67,6 +73,10 @@ export function lightOnCards(): { sun: Node<'float'>; sky: Node<'vec3'> } {
     sky: varying(skyFrom(normal).mul(open.clamp(0, 1))),
   };
 }
+
+/** Light of the sky as a part of `SKY`. */
+export const partOfSky = (light: Node<'vec3'>): Node<'float'> =>
+  dot(light, vec3(...EYE)).div(EYE.reduce((sum, weight, k) => sum + weight * (SKY[k] ?? 0), 0));
 
 /** The colour of a place of a tree without any light on it. */
 export const paint = (leaf: Node<'vec3'>, isWood: Node<'float'>): Node<'vec3'> =>

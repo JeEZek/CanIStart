@@ -110,8 +110,6 @@ export interface Detail {
 export const FINE: Detail = { cards: 300, branches: 9, core: { size: 0.55, light: 0.75 } };
 /** For trees farther away. */
 export const ROUGH: Detail = { cards: 64, branches: 0, core: { size: 0.7, light: 0.7 } };
-/** For the flight over the whole forest. */
-export const TINY: Detail = { cards: 36, branches: 0, core: { size: 0.78, light: 0.9 } };
 
 /** Everything of a tree in one shape. */
 export function join(parts: BufferGeometry[]): BufferGeometry {
