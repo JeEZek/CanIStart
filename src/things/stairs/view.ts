@@ -2,7 +2,7 @@ import { Group, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
-import { isRepaired, type Stairs } from './logic.ts';
+import { heightOf, isRepaired, type Stairs } from './logic.ts';
 import { buildHouse, buildStairs, buildWheel, WHEEL } from './parts.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { LONG, WIDE } from './touch.ts';
@@ -33,7 +33,7 @@ function createRolling() {
     draw(stairs: Stairs, share: number) {
       const way = stairs.way - stairs.moved * (1 - share);
       const spot = spotAt(way);
-      view.position.set(spot.x, 0, spot.z);
+      view.position.set(spot.x, heightOf(stairs, share - 1), spot.z);
       view.rotation.y = spot.turn;
       body.rotation.z = stairs.lean;
       WHEELS.forEach(({ x, z }, i) => {
