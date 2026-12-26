@@ -56,6 +56,7 @@ test('after the CV the keys belong to the game again', async ({ page }) => {
 
 test('the last answer of the robot opens the CV too', async ({ page }) => {
   await open(page);
+  await expect(page.getByText(/23h 59m 5\ds/)).toBeVisible();
   await page.keyboard.press('3');
   await expect(cv(page)).toBeVisible();
 });

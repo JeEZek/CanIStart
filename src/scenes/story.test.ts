@@ -1,9 +1,19 @@
 import { expect, test } from 'vitest';
-import { beginning, isFree, sayYes } from './story.ts';
+import { beginning, isFree, type Story, sayYes, tell } from './story.ts';
 
-test('the visitor may run only after the yes', () => {
-  expect(isFree(beginning)).toBe(false);
-  const story = sayYes(beginning);
+function wait(story: Story, seconds: number): Story {
+  for (let i = 0; i < seconds * 60; i++) story = tell(story);
+  return story;
+}
+
+test('nothing happens until somebody says yes', () => {
+  const story = wait(beginning, 60);
+  expect(story.chapter).toBe('asks');
+  expect(isFree(story)).toBe(false);
+});
+
+test('after the yes the visitor may run', () => {
+  const story = sayYes(wait(beginning, 5));
   expect(isFree(story)).toBe(true);
-  expect(sayYes(story)).toBe(story);
+  expect(sayYes(wait(story, 5)).steps).toBe(300);
 });

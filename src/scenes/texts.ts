@@ -1,5 +1,5 @@
 export const ASKED = '> Build me a cool game. Make no mistakes.   yesterday';
-export const WAITING = '● Worked for 4 seconds. Waiting for you.';
+export const WAITING = '● Worked for 4 seconds. Waiting for you for ';
 export const QUESTION = 'Can I start?';
 export const YES = 'Yes';
 export const YES_ALWAYS = 'Yes, and don’t ask again';
