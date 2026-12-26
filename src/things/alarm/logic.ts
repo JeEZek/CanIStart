@@ -25,6 +25,8 @@ export interface Alarm extends Slip {
   readonly isSpent: boolean;
   /** He has moved the sock with his own body and has not left it since. */
   readonly isBumped: boolean;
+  /** How often the bell has swung through its middle. */
+  readonly strokes: number;
 }
 
 /** From the point where the bell hangs down to the end of the rope. */
@@ -55,6 +57,7 @@ const JERK = 1.5;
 const BUMP = 0.8;
 const FASTEST = 2.2;
 const SHOT = 2.6;
+const SLOWEST_STROKE = 0.35;
 
 export const start: Alarm = {
   ...stuck,
@@ -67,6 +70,7 @@ export const start: Alarm = {
   isJumping: false,
   isSpent: false,
   isBumped: false,
+  strokes: 0,
 };
 
 export const isRepaired = (alarm: Alarm): boolean => alarm.slipped >= 1;
@@ -151,6 +155,13 @@ function swing(alarm: Alarm): Alarm {
   return { ...alarm, angle, speed: Math.abs(angle) === WIDEST ? 0 : speed };
 }
 
+/** Counts how often the bell swings through its middle. */
+function count(alarm: Alarm, before: number): Alarm {
+  const isStroke = before * alarm.angle <= 0 && before !== alarm.angle;
+  if (!isStroke || Math.abs(alarm.speed) <= SLOWEST_STROKE) return alarm;
+  return { ...alarm, strokes: alarm.strokes + 1 };
+}
+
 /** The sock shoots away and the bell is free: it rings with all its weight. */
 const setFree = (alarm: Alarm): Alarm => ({
   ...alarm,
@@ -174,7 +185,8 @@ function hang(alarm: Alarm, visitor: Walker): Point {
 /** One step: his body pulls the rope, the rope swings the bell, the bell loses the sock. */
 export function step(alarm: Alarm, visitor: Walker): Alarm {
   const touched = bump(touch(alarm, visitor), visitor);
-  const next = slide(swing({ ...touched, end: hang(touched, visitor) }));
+  const swung = swing({ ...touched, end: hang(touched, visitor) });
+  const next = slide(count(swung, alarm.angle));
   return isRepaired(next) && !isRepaired(alarm) ? setFree(next) : next;
 }
 

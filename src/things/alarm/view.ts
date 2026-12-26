@@ -12,11 +12,12 @@ import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
-const MOST_BOXES = 80;
+const MOST_BOXES = 90;
 const NOTE_SIZE = 1.4;
 const NOTE_WAITS = 1.1;
 /** The heavy bell swings less than the rope. */
 const HEAVY = 0.75;
+const LONG_AGO = -100;
 
 interface AlarmView {
   readonly view: Group;
@@ -42,19 +43,26 @@ export function createAlarmView(): AlarmView {
   view.add(buildStill(), bell, rope.view, sock.view, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
 
+  let strokes = 0;
+  let struckAt = LONG_AGO;
   return {
     view,
     draw(alarm, dog, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(alarm);
       const since = note.draw(isDone, now);
+      if (alarm.strokes !== strokes) {
+        strokes = alarm.strokes;
+        struckAt = now;
+      }
+      const struck = now - struckAt;
       const angle = (alarm.angle + alarm.speed * share * STEP_SECONDS) * HEAVY;
       bell.rotation.z = angle;
       sock.draw(alarm, angle, since);
       boxes.clear();
       rope.draw(boxes, alarm, angle, isDone ? 1 : 1 + Math.sin(now * 4) * 0.12);
       crew.draw(boxes, now, since);
-      drawFire(boxes, now, since);
+      drawFire(boxes, { now, since, angle, rang: isDone ? struck : 1 });
       dogView.position.set(dog.x, heightOf(dog), dog.z);
       dogView.rotation.y = dog.turn;
     },
