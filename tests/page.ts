@@ -59,11 +59,11 @@ const drawOnlyWhatIsLookedAt = (page: Page) =>
   });
 
 /** Opens the site with a clock that only goes on when the test says so. The game is the same every time. */
-export async function open(page: Page): Promise<void> {
+export async function open(page: Page, address = '/?speed'): Promise<void> {
   await drawOnlyWhatIsLookedAt(page);
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
-  await page.goto('/?speed');
+  await page.goto(address);
   await expect(page.locator('.panel')).toBeAttached();
   await pass(page, 1);
 }

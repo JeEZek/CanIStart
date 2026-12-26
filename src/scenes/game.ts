@@ -17,6 +17,7 @@ import { createWave } from '../world/wave.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_ROOM, placeExtras } from './extras.ts';
+import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
@@ -33,8 +34,8 @@ const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 
-/** The whole game: the question, the building, the forest, the end. */
-export function openGame({ scene, camera, renderer }: Stage, models: Models): Play {
+/** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
+export function openGame({ scene, camera, renderer }: Stage, models: Models, guide?: Guide): Play {
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
   const things = placeThings();
   const extras = placeExtras();
@@ -61,30 +62,27 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models): Pl
   const cv = findCv();
   const isReading = () => cv.isOpen;
   const askWish = listen(renderer.domElement, isReading);
-  const talk = createTalk(
-    sketchWorld(ROOM, forest.trees),
-    {
-      start: () => {
-        story = tale.sayYes(story);
-      },
-      sayNotYet: () => {
-        story = tale.sayNotYet(story);
-        thrownFrom = walker;
-      },
-      checkAll: () => {
-        story = tale.checkAll(story);
-      },
-      callKirill: () => {
-        cv.open(() => {
-          story = tale.callKirill(story);
-        });
-      },
-      askHelp: () => {
-        story = tale.askHelp(story, progress);
-      },
+  const asks = {
+    start: () => {
+      story = tale.sayYes(story);
     },
-    isReading,
-  );
+    sayNotYet: () => {
+      story = tale.sayNotYet(story);
+      thrownFrom = walker;
+    },
+    checkAll: () => {
+      story = tale.checkAll(story);
+    },
+    callKirill: () => {
+      cv.open(() => {
+        story = tale.callKirill(story);
+      });
+    },
+    askHelp: () => {
+      story = tale.askHelp(story, progress);
+    },
+  };
+  const talk = createTalk(sketchWorld(ROOM, forest.trees), asks, isReading);
   const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const director = createDirector(camera, wantsLessMotion, set.shots);
@@ -141,8 +139,8 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models): Pl
       if (isReading()) return void askWish(0);
       steps++;
       story = tale.tell(story, progress);
+      const wish = guide?.step(story, walker, asks) ?? askWish(director.aside);
       const isFree = tale.isFree(story);
-      const wish = askWish(director.aside);
       hasJumped ||= isFree && wish.jump;
       move(isFree ? wish : NOBODY_ASKS);
       host.step(story, walker);

@@ -8,9 +8,14 @@ const goOnWithout3d = () => {
 };
 
 async function open(canvas: HTMLCanvasElement): Promise<void> {
-  const [stage, models] = await Promise.all([createStage(canvas, goOnWithout3d), loadModels()]);
-  start(stage, openGame(stage, models));
-  if (new URLSearchParams(location.search).has('speed')) showSpeed(stage);
+  const asked = new URLSearchParams(location.search);
+  const [stage, models, tour] = await Promise.all([
+    createStage(canvas, goOnWithout3d),
+    loadModels(),
+    asked.has('tour') ? import('./scenes/tour/index.ts') : null,
+  ]);
+  start(stage, openGame(stage, models, tour?.openTour()));
+  if (asked.has('speed')) showSpeed(stage);
 }
 
 const canvas = document.querySelector('canvas');
