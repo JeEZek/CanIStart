@@ -82,8 +82,12 @@ export function createHeap(
         }
       view.count = count;
       view.visible = count > 0;
-      view.instanceMatrix.needsUpdate = true;
-      if (view.instanceColor) view.instanceColor.needsUpdate = true;
+      for (const changed of [view.instanceMatrix, view.instanceColor]) {
+        if (!changed) continue;
+        changed.clearUpdateRanges();
+        changed.addUpdateRange(0, count * changed.itemSize);
+        changed.needsUpdate = true;
+      }
     },
   };
 }
