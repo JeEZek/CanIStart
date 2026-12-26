@@ -63,6 +63,8 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       if (chapter === 'builds') checklist.open();
       // The map is for running. Later it would cover the question of the robot.
       if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
+      // The end needs the whole picture.
+      if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
       const time = Math.round(searched * STEP_SECONDS);
       const isKnown = chapter === 'runs' && knowsHow;
       const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
