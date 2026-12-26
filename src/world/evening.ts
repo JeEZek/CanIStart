@@ -13,7 +13,8 @@ const FROM_THE_HORIZON = new Color(0xffd9a0);
 const FROM_ABOVE = new Color(0x8fb8d8);
 /** Around the sun the sky is brighter. */
 const AROUND_THE_SUN = new Color(0xffa95c);
-const SUN: Way = { x: -0.83, y: 0.38, z: 0.41 };
+/** The way to the low sun behind the left shoulder of the camera, one unit long. Everybody takes it from here. */
+export const SUN: Way = { x: -0.825, y: 0.383, z: 0.416 };
 const GLOW = 1.6;
 
 /** How much light comes from this direction, `way` is 1 long. */

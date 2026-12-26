@@ -1,11 +1,13 @@
 import { type Camera, Frustum, Matrix4, Sphere, type Vector3 } from 'three/webgpu';
+import { SUN } from '../evening.ts';
 
 const MIDDLE = 1.8;
 const RADIUS = 2.4;
 /** A tree that lies reaches farther to the side. */
 const LYING = 1.6;
-/** The evening sun throws the shadow of a tree so far over the land, to the right and to the back. */
-const SHADOW = { x: 7.5, z: -3.8 };
+const TALL = 3.5;
+/** So far over the land the sun throws the shadow of a tree. */
+const SHADOW = { x: (-SUN.x / SUN.y) * TALL, z: (-SUN.z / SUN.y) * TALL };
 const PIECES = 3;
 
 /** What a camera sees of the forest. */
