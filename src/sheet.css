@@ -26,3 +26,35 @@
 .sheet p {
   margin: 8px 0;
 }
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet th,
+.sheet td {
+  padding: 7px 4px;
+  border-bottom: 1px solid #dfe4e7;
+  text-align: right;
+}
+
+.sheet th {
+  font-weight: 400;
+}
+
+.sheet th:first-child {
+  text-align: left;
+}
+
+.sheet tr:first-child {
+  font-size: 14px;
+  vertical-align: bottom;
+}
+
+/* The whole tour. */
+.sheet tr:nth-child(2) > * {
+  font-size: 20px;
+  font-weight: 700;
+}
