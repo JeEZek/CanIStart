@@ -18,6 +18,7 @@ export const MODELS = [
   'quarrel',
   'salmon',
   'shop',
+  'stone',
   'uniqueHouse',
   'welcome',
   'whale',
