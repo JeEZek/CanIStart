@@ -33,16 +33,23 @@ export function createProfessorView(): ProfessorView {
   const view = new Group();
   view.add(buildPedestal(), turned, sign, note.view);
 
+  /** The wind moves him a little, a bump much more. */
+  function drawFamous(card: Cardboard, fallen: number, now: number, share: number): void {
+    const part = fallen / FALL_STEPS;
+    const lean = card.lean + card.speed * share * STEP_SECONDS + Math.sin(now * 1.6) * 0.025;
+    const back = fallen > 0 ? card.lean + (LYING - card.lean) * part ** 2 : lean;
+    const slide = smooth(part);
+    famous.position.y = STANDS.y + (LIES.y - STANDS.y) * slide ** 2;
+    famous.position.z = STANDS.z + (LIES.z - STANDS.z) * slide;
+    famous.rotation.x = -back;
+  }
+
   return {
     view,
     draw(card, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);
-      const part = (card.fallen + (isFalling ? share : 0)) / FALL_STEPS;
-      const slide = smooth(part);
-      famous.position.y = STANDS.y + (LIES.y - STANDS.y) * slide ** 2;
-      famous.position.z = STANDS.z + (LIES.z - STANDS.z) * slide;
-      famous.rotation.x = -LYING * part ** 2;
+      drawFamous(card, card.fallen + (isFalling ? share : 0), now, share);
       note.draw(isRepaired(card), now);
     },
   };

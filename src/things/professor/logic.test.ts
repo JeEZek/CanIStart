@@ -5,6 +5,7 @@ import { type Cardboard, finish, isRepaired, LAST_CRACK, start, step } from './l
 const SECOND = 60;
 const far: Walker = { ...STILL, z: 9 };
 const front: Walker = { ...STILL, x: 0.2, z: 0.85, speedZ: -5 };
+const back: Walker = { ...STILL, x: -0.2, z: -0.85, speedZ: 5 };
 
 function wait(card: Cardboard, visitor = far, steps = SECOND): Cardboard {
   for (let i = 0; i < steps; i++) card = step(card, visitor);
@@ -23,9 +24,12 @@ test('standing before him, running away from him or past him does not crack him'
   expect(wait(start, { ...front, z: 2 }).cracks).toBe(0);
 });
 
-test('being repaired: a bump cracks him once', () => {
+test('being repaired: a bump cracks him once and rocks him away from the visitor', () => {
+  expect(wait(start, front, 8).lean).toBeGreaterThan(0.1);
+  expect(wait(start, back, 8).lean).toBeLessThan(-0.1);
   expect(bump(start).cracks).toBe(1);
   expect(bump(bump(start)).cracks).toBe(2);
+  expect(wait(bump(start), far, 600).lean).toBe(0);
 });
 
 test('trembling at his border counts as one bump, not as many', () => {
