@@ -1,7 +1,7 @@
 import { Color } from 'three/webgpu';
 import { INK } from '../../shared/colours.ts';
+import { MOUTH } from './bell.ts';
 import type { Boxes } from './boxes.ts';
-import { MOUTH } from './parts.ts';
 import { PIVOT } from './places.ts';
 
 const SECONDS = 0.55;

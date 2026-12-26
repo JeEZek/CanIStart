@@ -1,20 +1,6 @@
 import type { Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import {
-  BLUE,
-  DARK_GREY,
-  GREY,
-  INK,
-  LIGHT_GREY,
-  ORANGE,
-  RED,
-  SAND,
-  SKIN,
-  STEEL,
-  WHITE,
-  YELLOW,
-} from '../../shared/colours.ts';
-import { BED_HEIGHT, BEDS, HOUSE, PIVOT, POST } from './places.ts';
+import { BLUE, INK, ORANGE, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 
 /** Two boxes, one turned by half a corner. From far away they look round. */
 const round = (wide: number, high: number, y: number, colour: number): Block[] =>
@@ -24,46 +10,6 @@ const round = (wide: number, high: number, y: number, colour: number): Block[] =
     colour,
     turn: [0, turn, 0],
   }));
-
-const bed = ({ x, z, side }: (typeof BEDS)[number]): Block[] => [
-  { size: [2.2, 0.3, 1.2], at: [x, 0, z], colour: DARK_GREY },
-  { size: [2.1, 0.2, 1.1], at: [x, 0.3, z], colour: WHITE },
-  { size: [0.14, 1.05, 1.2], at: [x + side * 1.12, 0, z], colour: DARK_GREY },
-  { size: [0.45, 0.14, 0.8], at: [x + side * 0.8, BED_HEIGHT, z], colour: LIGHT_GREY },
-];
-
-const house = ({ x, z }: typeof HOUSE): Block[] => [
-  { size: [2.6, 1.7, 1.9], at: [x, 0, z], colour: LIGHT_GREY },
-  { size: [3, 0.35, 2.2], at: [x, 1.7, z], colour: STEEL },
-  { size: [2.1, 0.35, 1.8], at: [x, 2.05, z], colour: STEEL },
-  { size: [1.2, 0.35, 1.4], at: [x, 2.4, z], colour: STEEL },
-  { size: [0.6, 1.1, 0.1], at: [x - 0.65, 0, z + 0.95], colour: DARK_GREY },
-  { size: [0.8, 0.7, 0.1], at: [x + 0.5, 0.7, z + 0.95], colour: INK },
-];
-
-/** Everything that never moves: the post of the bell, two beds and the house. */
-export const buildStill = (): Mesh =>
-  buildBlocks([
-    { size: [3.6, 0.03, 2.6], at: [0, 0, 0.3], colour: SAND },
-    { size: [0.45, PIVOT.y + 0.2, 0.45], at: [POST.x, 0, POST.z], colour: GREY },
-    { size: [0.4, 0.25, 1.7], at: [0, PIVOT.y, (POST.z + PIVOT.z) / 2], colour: GREY },
-    ...BEDS.flatMap(bed),
-    ...house(HOUSE),
-  ]);
-
-/** So far the mouth of the bell is below the point where it hangs. */
-export const MOUTH = 1.5;
-
-export const buildBell = (): Mesh =>
-  buildBlocks([
-    ...round(0.35, 0.2, -0.15, DARK_GREY),
-    ...round(0.85, 0.35, -0.4, YELLOW),
-    ...round(1.2, 0.35, -0.75, YELLOW),
-    ...round(1.28, 0.12, -0.87, DARK_GREY),
-    ...round(1.5, 0.35, -1.15, YELLOW),
-    ...round(1.85, 0.2, -1.33, YELLOW),
-    ...round(2.2, 0.18, -MOUTH, YELLOW),
-  ]);
 
 const STRIPE = 0.21;
 /** The leg of the sock is widest where it is stuck in the bell. */

@@ -1,9 +1,9 @@
 import { Color } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { BLUE, INK, RED, WHITE, YELLOW } from '../../shared/colours.ts';
+import { MOUTH } from './bell.ts';
 import type { Boxes } from './boxes.ts';
 import { HOSES, HOSES_START } from './crew.ts';
-import { MOUTH } from './parts.ts';
 import { HOUSE, PIVOT } from './places.ts';
 
 interface Flame {

@@ -1,8 +1,9 @@
 import { Color, type Mesh, Vector3 } from 'three/webgpu';
 import { ORANGE } from '../../shared/colours.ts';
+import { MOUTH } from './bell.ts';
 import type { Boxes } from './boxes.ts';
 import { type Alarm, ROPE } from './logic.ts';
-import { buildKnot, MOUTH } from './parts.ts';
+import { buildKnot } from './parts.ts';
 import { PIVOT } from './places.ts';
 
 /** Here the rope is tied to the bell, seen from the point where the bell hangs. */
