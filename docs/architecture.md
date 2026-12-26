@@ -115,7 +115,7 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
 
 A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world and how it is turned, and tells the thing in its own coordinates where the visitor is.
 
-A thing does not announce that it is repaired. Whoever wants to know has to ask it. That is why there is no event bus and no global object.
+A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
 
 The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a finger that flies away, stands in its own folder.
 
