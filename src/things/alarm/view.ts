@@ -31,7 +31,9 @@ export function createAlarmView(): AlarmView {
     draw(alarm, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(alarm), now);
-      sock.draw(alarm, since);
+      const angle = alarm.angle + alarm.speed * share * STEP_SECONDS;
+      bell.rotation.z = angle;
+      sock.draw(alarm, angle, since);
     },
   };
 }

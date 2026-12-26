@@ -25,17 +25,21 @@ function wait(alarm: Alarm, time: number, visitor: Walker): Alarm {
 }
 
 const far = { ...STILL, x: 8, z: 8 };
+const isSwinging = ({ angle, speed }: Alarm) => Math.abs(angle) + Math.abs(speed) > 0.2;
 
 test('broken: the sock stays in the bell while nobody comes, and while he only stands below it', () => {
   for (const visitor of [far, standAt(0, PIVOT.z, meadow)]) {
     const later = wait(start, 60, visitor);
     expect(later.slipped).toBe(0);
+    expect(later.angle).toBe(0);
     expect(isRepaired(later)).toBe(false);
   }
 });
 
-test('being repaired: the first jump moves the sock, but one is not enough', () => {
-  const later = wait(jump(start, 1), 20, far);
+test('being repaired: the first jump moves the bell and the sock, but one is not enough', () => {
+  const pulled = jump(start, 1);
+  expect(isSwinging(pulled)).toBe(true);
+  const later = wait(pulled, 20, far);
   expect(later.slipped).toBeGreaterThan(0.1);
   expect(later.slipped).toBeLessThan(0.6);
 });
@@ -46,12 +50,13 @@ test('repaired: a few jumps are enough, and it stays repaired', () => {
   expect(isRepaired(wait(jump(repaired, 2), 60, far))).toBe(true);
 });
 
-test('finished: from every state the sock shoots out, twice is like once', () => {
+test('finished: from every state the sock shoots out and the bell rings, twice is like once', () => {
   for (const alarm of [start, jump(start, 1), jump(start, 3)]) {
     const done = finish(alarm);
     expect(finish(done)).toBe(done);
     const later = wait(done, 0.5, far);
     expect(isRepaired(later)).toBe(true);
+    expect(isSwinging(wait(later, 5, far))).toBe(true);
     expect(finish(later)).toBe(later);
   }
 });
