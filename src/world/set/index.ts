@@ -2,7 +2,7 @@ import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Shot, shot } from '../camera.ts';
-import { HALF, isInside, WALL_THICK, WALL_TOP } from '../map.ts';
+import { FLOOR, HALF, isInside, ROBOT, WALL_THICK, WALL_TOP } from '../map.ts';
 import type { Wave } from '../wave.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
@@ -69,6 +69,8 @@ export function createStageSet(scene: Scene, wave: Wave): StageSet {
 
   let angle = 0;
   let far = farShot(angle);
+  /** Who is looked at: the robot, and as soon as he is there the visitor. */
+  const person = new Vector3(ROBOT.x, FLOOR, ROBOT.z);
   const touched = new Vector3();
   let calm = Number.POSITIVE_INFINITY;
   let wasTouching = false;
@@ -90,7 +92,9 @@ export function createStageSet(scene: Scene, wave: Wave): StageSet {
     get isNoseBlue() {
       return isNoseBlue;
     },
-    grow(built, grown, { position }) {
+    grow(built, grown, camera) {
+      const { position } = camera;
+      camera.focus = position.distanceTo(person);
       wave.grow(grown);
       floor.grow(grown, position.z);
       sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
@@ -107,6 +111,7 @@ export function createStageSet(scene: Scene, wave: Wave): StageSet {
     },
     step(visitor) {
       const touch = touchSky(visitor);
+      person.set(visitor.x, visitor.y, visitor.z);
       calm += STEP_SECONDS;
       if (touch && !wasTouching) {
         touched.set(touch.x, touch.y, touch.z);

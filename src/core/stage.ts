@@ -1,5 +1,6 @@
 import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { viewAngle } from './angle.ts';
+import { canUseLens, createLens } from './lens.ts';
 import { maxPixels, pixelRatio } from './pixels.ts';
 import { StepCounter } from './steps.ts';
 
@@ -40,13 +41,16 @@ export function start(stage: Stage, play: Play): void {
   const { scene, camera, renderer } = stage;
   const fit = createFit(stage);
   const counter = new StepCounter();
+  const drawScene = canUseLens(renderer)
+    ? createLens(renderer, scene, camera)
+    : () => renderer.render(scene, camera);
   let before = performance.now();
   renderer.setAnimationLoop((now: number) => {
     fit();
     for (let left = counter.take((now - before) / 1000); left > 0; left--) play.step();
     before = now;
     play.draw(counter.share);
-    renderer.render(scene, camera);
+    drawScene();
   });
 }
 
