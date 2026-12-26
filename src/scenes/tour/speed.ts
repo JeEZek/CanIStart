@@ -1,4 +1,4 @@
-import type { Speed } from './result.ts';
+import type { Part, Speed, Speeds } from './result.ts';
 
 const SECOND = 1000;
 const SLOWEST_PART = 0.01;
@@ -40,6 +40,7 @@ function slowestPercent(times: readonly number[]): number {
 export function speedOf(times: readonly number[]): Speed {
   const hasPictures = times.length > 0;
   return {
+    pictures: times.length,
     average: hasPictures ? average(times) : 0,
     slowestSecond: hasPictures ? slowestSecond(times) : 0,
     slowestPercent: hasPictures ? slowestPercent(times) : 0,
@@ -47,20 +48,28 @@ export function speedOf(times: readonly number[]): Speed {
   };
 }
 
-/** Notes how long every picture took. */
+/** Notes how long every picture took and in which part of the tour. */
 export class Stopwatch {
   #before: number | null = null;
   readonly #whole: number[] = [];
+  readonly #parts: Record<Part, number[]> = { waits: [], builds: [], runs: [], ends: [] };
 
-  /** A new picture begins now, so the time of the one before it is known. */
-  take(now: number): void {
+  /** A new picture begins now. The part is the one of the picture before it, whose time is known now. */
+  take(now: number, part: Part): void {
     const time = now - (this.#before ?? now);
     this.#before = now;
     if (time === 0) return;
     this.#whole.push(time);
+    this.#parts[part].push(time);
   }
 
-  get speed(): Speed {
-    return speedOf(this.#whole);
+  get speeds(): Speeds {
+    return {
+      whole: speedOf(this.#whole),
+      waits: speedOf(this.#parts.waits),
+      builds: speedOf(this.#parts.builds),
+      runs: speedOf(this.#parts.runs),
+      ends: speedOf(this.#parts.ends),
+    };
   }
 }

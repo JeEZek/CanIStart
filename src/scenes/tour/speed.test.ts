@@ -6,6 +6,7 @@ const pictures = (count: number, milliseconds: number) =>
 
 test('when all pictures take the same time, all numbers are the same', () => {
   expect(speedOf(pictures(300, 20))).toEqual({
+    pictures: 300,
     average: 50,
     slowestSecond: 50,
     slowestPercent: 50,
@@ -37,6 +38,7 @@ test('the slowest 1 % are the longest pictures, wherever they are', () => {
 test('less than a second is as slow as its average, and nothing is nothing', () => {
   expect(speedOf(pictures(5, 100)).slowestSecond).toBe(10);
   expect(speedOf([])).toEqual({
+    pictures: 0,
     average: 0,
     slowestSecond: 0,
     slowestPercent: 0,
@@ -44,12 +46,18 @@ test('less than a second is as slow as its average, and nothing is nothing', () 
   });
 });
 
-test('the stopwatch notes every picture, and a freeze counts too', () => {
+test('the stopwatch notes every picture in its part, and a freeze counts too', () => {
   const watch = new Stopwatch();
-  watch.take(5000);
-  watch.take(5020);
-  watch.take(5040);
-  watch.take(9040);
-  expect(watch.speed).toEqual(speedOf([20, 20, 4000]));
-  expect(watch.speed.longestStopMs).toBe(4000);
+  watch.take(5000, 'waits');
+  watch.take(5020, 'waits');
+  watch.take(5040, 'waits');
+  watch.take(5090, 'builds');
+  watch.take(9090, 'runs');
+  watch.take(9100, 'runs');
+  const { whole, waits, builds, runs, ends } = watch.speeds;
+  expect([whole, waits, builds, runs, ends].map((speed) => speed.pictures)).toEqual([
+    5, 2, 1, 2, 0,
+  ]);
+  expect(builds.longestStopMs).toBe(50);
+  expect(whole.longestStopMs).toBe(4000);
 });

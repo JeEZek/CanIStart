@@ -1,6 +1,7 @@
 import type { Wish } from '../../core/input.ts';
 import type { Guide } from '../guide.ts';
-import { secondsOf } from '../story.ts';
+import { type Chapter, secondsOf } from '../story.ts';
+import type { Part } from './result.ts';
 import { createRun } from './run.ts';
 
 /** So long the robot waits for his yes. */
@@ -11,7 +12,25 @@ const REPAIRS_EVERY = 30;
 const BOASTS_SECONDS = 7;
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
+const PARTS: Record<Chapter, Part> = {
+  asks: 'waits',
+  turns: 'waits',
+  builds: 'builds',
+  shows: 'builds',
+  runs: 'runs',
+  'asks again': 'runs',
+  'throws back': 'runs',
+  enjoys: 'runs',
+  helps: 'ends',
+  returns: 'ends',
+  boasts: 'ends',
+  'makes more': 'ends',
+  begs: 'ends',
+  'is over': 'ends',
+};
+
 interface Plan extends Guide {
+  readonly part: Part;
   readonly isOver: boolean;
   /** From now on the person plays himself. */
   stop(): void;
@@ -20,9 +39,13 @@ interface Plan extends Guide {
 /** What the tour does in every chapter. It takes the same way through the story as a person. */
 export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {
   const run = createRun(trail);
+  let part: Part = 'waits';
   let isOver = false;
   let atTheEnd = 0;
   return {
+    get part() {
+      return part;
+    },
     get isOver() {
       return isOver;
     },
@@ -31,6 +54,7 @@ export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {
     },
     step(story, walker, { start, askHelp, repair }) {
       if (isOver) return null;
+      part = PARTS[story.chapter];
       const seconds = secondsOf(story);
       if (story.chapter === 'asks' && seconds >= WAITS_SECONDS) start();
       if (story.chapter === 'boasts' && seconds >= BOASTS_SECONDS) isOver = true;

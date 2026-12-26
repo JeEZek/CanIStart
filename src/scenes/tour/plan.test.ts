@@ -14,6 +14,7 @@ const LONGEST = 100 * 60;
 function play(stopsAt: tale.Chapter | null = null) {
   const plan = createPlan(TRAIL);
   const chapters: string[] = [];
+  const parts: string[] = [];
   let story = tale.beginning;
   let walker: Walker = standAt(0, 0, LAND);
   let done = 0;
@@ -33,13 +34,14 @@ function play(stopsAt: tale.Chapter | null = null) {
     if (chapters.at(-1) !== story.chapter) chapters.push(story.chapter);
     const wish = plan.step(story, walker, hands);
     if (wish && tale.isFree(story)) walker = walk(walker, wish, LAND);
+    if (parts.at(-1) !== plan.part) parts.push(plan.part);
     if (story.chapter === stopsAt) plan.stop();
   }
-  return { plan, chapters, walker, done, hands, story };
+  return { plan, chapters, parts, walker, done, hands, story };
 }
 
 test('the tour goes through the whole story by itself, until the other worlds stand there', () => {
-  const { plan, chapters, walker, done } = play();
+  const { plan, chapters, parts, walker, done } = play();
   expect(plan.isOver).toBe(true);
   expect(chapters).toEqual([
     'asks',
@@ -51,6 +53,7 @@ test('the tour goes through the whole story by itself, until the other worlds st
     'returns',
     'boasts',
   ]);
+  expect(parts).toEqual(['waits', 'builds', 'runs', 'ends']);
   expect(walker.z).toBeLessThan(-28);
   expect(done).toBe(3);
 });

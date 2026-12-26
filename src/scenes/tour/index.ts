@@ -14,9 +14,10 @@ export function openTour(): Guide {
   const watch = new Stopwatch();
   addEventListener('keydown', ({ code }) => code === 'Escape' && plan.stop());
 
+  // It is asked before the loop of the game, so the time belongs to the part that the last picture has shown.
   requestAnimationFrame(function note(now) {
-    watch.take(now);
-    if (plan.isOver) showSheet(texts.sheetOf(watch.speed));
+    watch.take(now, plan.part);
+    if (plan.isOver) showSheet(texts.sheetOf(watch.speeds));
     else requestAnimationFrame(note);
   });
   return plan;
