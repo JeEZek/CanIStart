@@ -44,7 +44,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   let thrownFrom = walker;
 
   const set = createStageSet(scene);
-  const daylight = createDaylight();
+  const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
   const host = createHost();
   const visitor = createVisitor();
