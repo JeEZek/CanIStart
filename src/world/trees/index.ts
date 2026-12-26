@@ -20,15 +20,14 @@ const UP = new Vector3(0, 1, 0);
 const NEAR = 28;
 /** From so high above one sees the shadows of the far trees too. */
 const HIGH = 24;
-/** A tree in the way of the camera sinks to this part of its height. */
-const LOW = 0.12;
-const WIDTH = 1.7;
+/** So far beside the line from the visitor to the camera a tree still hides him. */
+const ASIDE = 1.7;
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
 export interface Trees {
   readonly view: LOD;
   grow(grown: number): void;
-  /** One step: lowers the trees between the camera and the visitor, so that he is always seen. */
+  /** One step: the trees between the camera and the visitor duck, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
   /** One step: a new `push` fells all trees away from it, then they stand up again. */
   fall(push: Point | null): void;
@@ -52,9 +51,11 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
     colour: isFir ? firColour(roll) : leafColour(x, z, roll),
     distance: fromRobot(x, z),
     share: 0,
-    height: 1,
     lean: 0,
     axis: new Vector3(),
+    duck: 0,
+    sideX: 0,
+    sideZ: 0,
   });
   const isFir = planted.map(() => roll() < 0.6);
   const firs = planted.filter((_, i) => isFir[i]).map((one) => plant(one, true));
@@ -128,9 +129,15 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
         const x = tree.at.x - person.x;
         const z = tree.at.z - person.z;
         const part = (x * toEyeX + z * toEyeZ) / long ** 2;
-        const aside = Math.abs(x * toEyeZ - z * toEyeX) / long;
-        const isInTheWay = part > -0.14 && part < 1.15 && aside < WIDTH;
-        tree.height = closer(tree.height, isInTheWay ? LOW : 1);
+        const aside = (x * toEyeZ - z * toEyeX) / long;
+        const isInTheWay = part > -0.14 && part < 1.15 && Math.abs(aside) < ASIDE;
+        if (isInTheWay) {
+          // It bows away from the visitor, also when he goes over to its other side.
+          const side = aside < 0 ? -1 : 1;
+          tree.sideX = closer(tree.sideX, (side * toEyeZ) / long);
+          tree.sideZ = closer(tree.sideZ, (-side * toEyeX) / long);
+        }
+        tree.duck = closer(tree.duck, isInTheWay ? 1 : 0);
       }
     },
     fall(push) {
