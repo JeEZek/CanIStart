@@ -4,7 +4,7 @@ import { smooth } from '../core/curves.ts';
  * The plan of the world. X goes to the right, Z towards the camera, the water lies at height 0.
  * The camera always looks to the back, so the visitor starts at the front and everything lies ahead of him.
  *
- * The land is a square piece on an endless white floor.
+ * The land is a square piece on an endless white floor. Its front is cut off.
  */
 export interface Point {
   readonly x: number;
@@ -39,8 +39,8 @@ function fromLake(x: number, z: number): number {
 }
 
 /** The height of the land without its waves, its hill and its lake. */
-const PLAIN = 0.7;
-/** At its edge the land is flat. */
+export const PLAIN = 0.7;
+/** At its edge the land is flat, so that the cut is straight. */
 const FLAT = 6;
 
 /** The height of the land that one sees. */

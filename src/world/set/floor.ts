@@ -20,8 +20,11 @@ import {
   type Node,
   type Object3D,
 } from 'three/webgpu';
-import { GRID, WATER, WHITE } from '../../shared/colours.ts';
-import { BAY, FLOOR, LAKE, LAKE_REACH } from '../map.ts';
+import { type Block, buildBlocks } from '../../shared/blocks.ts';
+import { GRASS, GREY, GRID, LIGHT_GREY, SAND, WATER, WHITE } from '../../shared/colours.ts';
+import { dice } from '../dice.ts';
+import { BAY, FLOOR, HALF, LAKE, LAKE_REACH, PLAIN } from '../map.ts';
+import { DARK_EARTH, EARTH } from './colours.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
@@ -30,6 +33,10 @@ const CELLS = [
   { size: 1, strong: 1 },
   { size: 12, strong: 0.6 },
 ];
+/** The cut in front consists of pieces that are so wide, so that its layers are not straight. */
+const CUT_PIECE = 2;
+const HIGH = PLAIN - FLOOR;
+const STONES = 70;
 
 /** The same colour on the graphics card. */
 const colourNode = (colour: number) => vec3(...new Color(colour).toArray());
@@ -63,5 +70,55 @@ function createWater(): Mesh {
   return water;
 }
 
-/** The white floor that never ends, and the pond in the land. */
-export const createFloor = (): Object3D => new Group().add(createWhiteFloor(), createWater());
+/** The front side of the land, where it is cut off: grass, brown earth and sand, with stones in it. */
+function createCut(): Mesh {
+  const roll = dice(17);
+  const layers = Array.from({ length: (HALF * 2) / CUT_PIECE }, (_, i): Block[] => {
+    const x = -HALF + (i + 0.5) * CUT_PIECE;
+    const sand = 0.24 + roll() * 0.1;
+    const earth = 0.52 + roll() * 0.08;
+    const dark = 0.82 + roll() * 0.06;
+    const layer = (from: number, to: number, colour: number): Block => ({
+      size: [CUT_PIECE, to - from, 0.4],
+      at: [x, from, HALF - 0.2],
+      colour,
+    });
+    return [
+      layer(0, sand, SAND),
+      layer(sand, earth, EARTH),
+      layer(earth, dark, DARK_EARTH),
+      layer(dark, HIGH - 0.01, GRASS),
+    ];
+  }).flat();
+  const stones = Array.from({ length: STONES }, (): Block => {
+    const size = 0.08 + roll() * 0.13;
+    return {
+      size: [size * 1.5, size, 0.08],
+      at: [(roll() - 0.5) * (HALF * 2 - 1), 0.08 + roll() * 0.6, HALF],
+      colour: roll() < 0.5 ? GREY : LIGHT_GREY,
+      turn: [0, 0, roll()],
+    };
+  });
+  const cut = buildBlocks([...layers, ...stones]);
+  cut.position.y = FLOOR;
+  cut.castShadow = false;
+  return cut;
+}
+
+interface Floor {
+  readonly view: Object3D;
+  /** `eye` is how far in front the camera stands. */
+  show(eye: number): void;
+}
+
+/** The white floor that never ends, the pond in the land and the cut at its front. */
+export function createFloor(): Floor {
+  const cut = createCut();
+  return {
+    view: new Group().add(createWhiteFloor(), createWater(), cut),
+    show(eye) {
+      // The camera looks to the back, so it only sees the cut from outside.
+      cut.visible = eye > HALF;
+    },
+  };
+}
