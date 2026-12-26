@@ -3,6 +3,7 @@ import { Group, MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu'
 import type { Wave } from '../wave.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
+import { paintNoise } from './noise.ts';
 import { createSoilMap, digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
 import { turfInSight } from './tiles.ts';
@@ -20,6 +21,7 @@ interface Meadow {
 /** The land with its trail and everything that grows on it. */
 export function createMeadow(wave: Wave): Meadow {
   const soilMap = createSoilMap(digSoil());
+  const noise = paintNoise();
   const time = uniform(0);
   const grass = createGrass(soilMap, wave, time);
   const strewn = createStrewn(wave);
@@ -27,7 +29,7 @@ export function createMeadow(wave: Wave): Meadow {
   let lookedWide = 0;
   return {
     view: new Group().add(
-      createGround(soilMap, wave),
+      createGround({ soil: soilMap, noise }, wave),
       createWater(soilMap, wave, time),
       grass.view,
       strewn.view,

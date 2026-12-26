@@ -1,0 +1,56 @@
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three/webgpu';
+import { dice } from '../dice.ts';
+
+const SIDE = 256;
+/** So many bumps one layer of the picture has from edge to edge: grain and dust. */
+const LAYERS = [28, 92];
+/** The picture lies on the ground again and again, one piece of it is so many units wide. */
+export const NOISE_WIDE = 4;
+/** Most of the hills reach about half of the full height, so they are made higher. */
+const STRONG = 1.48;
+
+const soft = (part: number) => part * part * part * (part * (part * 6 - 15) + 10);
+
+/** Soft hills and valleys around 0, about one for every unit. After `period` units they begin again. */
+export function createNoise(seed: number, period: number): (x: number, y: number) => number {
+  const roll = dice(seed);
+  const slopes = Float32Array.from({ length: period * period }, () => roll() * Math.PI * 2);
+  const wrap = (i: number) => ((i % period) + period) % period;
+  /** What the slope at one corner says about a place that is so far away from it. */
+  const lift = (column: number, row: number, x: number, y: number) => {
+    const slope = slopes[wrap(row) * period + wrap(column)] ?? 0;
+    return Math.cos(slope) * x + Math.sin(slope) * y;
+  };
+  return (x, y) => {
+    const column = Math.floor(x);
+    const row = Math.floor(y);
+    const [right, up] = [x - column, y - row];
+    const across = soft(right);
+    const near = lift(column, row, right, up);
+    const far = lift(column, row + 1, right, up - 1);
+    const low = near + (lift(column + 1, row, right - 1, up) - near) * across;
+    const high = far + (lift(column + 1, row + 1, right - 1, up - 1) - far) * across;
+    return (low + (high - low) * soft(up)) * STRONG;
+  };
+}
+
+/** Two kinds of noise in one small picture that can be repeated. It is painted once, a formula would run for every pixel. */
+export function paintNoise(): DataTexture {
+  const pixels = new Uint8ClampedArray(SIDE * SIDE * 4);
+  LAYERS.forEach((bumps, layer) => {
+    const noise = createNoise(layer + 3, bumps);
+    for (let i = 0; i < SIDE * SIDE; i++) {
+      const x = ((i % SIDE) / SIDE) * bumps;
+      const y = (Math.floor(i / SIDE) / SIDE) * bumps;
+      pixels[i * 4 + layer] = (noise(x, y) * 0.5 + 0.5) * 255;
+    }
+  });
+  const picture = new DataTexture(new Uint8Array(pixels.buffer), SIDE, SIDE);
+  picture.wrapS = picture.wrapT = RepeatWrapping;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.magFilter = LinearFilter;
+  picture.generateMipmaps = true;
+  picture.anisotropy = 2;
+  picture.needsUpdate = true;
+  return picture;
+}
