@@ -121,3 +121,7 @@ export const buildEdge = (): Mesh =>
       { size: [0.16, 0.72, 0.14], at: [side * (HALF - 0.05), 0.5, -0.38], colour: ORANGE },
     ]),
   ]);
+
+/** The wall that was missing at the back. */
+export const buildRest = (): Mesh =>
+  buildBlocks([...gable(-FULL, 0.12, PAPER), ...slopes(-FULL, 0.18, 0.4, WHITE)]);
