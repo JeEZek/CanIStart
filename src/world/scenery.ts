@@ -18,6 +18,7 @@ import { buildBlocks } from '../shared/blocks.ts';
 import { DARK_GREY, FIR, GREY, LEAVES, LIGHT_GREY, RED } from '../shared/colours.ts';
 import { repeat } from '../shared/many.ts';
 import { dice } from './dice.ts';
+import { fromRobot, sizeAt } from './growth.ts';
 import { HILL, HOUSES, heightAt, type Spot } from './map.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -75,6 +76,7 @@ const createLeafTree = () =>
 
 interface Scenery {
   readonly view: Group;
+  grow(grown: number): void;
   /** One step: lowers the trees between the camera and the visitor, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
 }
@@ -83,6 +85,7 @@ interface Standing {
   readonly at: Vector3;
   readonly turn: Quaternion;
   readonly size: number;
+  readonly distance: number;
   height: number;
 }
 
@@ -92,6 +95,7 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
     at: new Vector3(x, heightAt(x, z), z),
     turn: new Quaternion().setFromAxisAngle(UP, turn),
     size,
+    distance: fromRobot(x, z),
     height: 1,
   });
   const roll = dice(5);
@@ -112,16 +116,27 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
 
   const place = new Matrix4();
   const scale = new Vector3();
-  const show = (mesh: InstancedMesh, i: number, { at, turn, size, height }: Standing) => {
-    mesh.setMatrixAt(i, place.compose(at, turn, scale.set(size, size * height, size)));
+  const show = (
+    mesh: InstancedMesh,
+    i: number,
+    { at, turn, size, height }: Standing,
+    share: number,
+  ) => {
+    const now = size * share;
+    mesh.setMatrixAt(i, place.compose(at, turn, scale.set(now, now * height, now)));
     mesh.instanceMatrix.needsUpdate = true;
   };
-  for (const { all, mesh } of kinds)
-    all.forEach((one, i) => {
-      show(mesh, i, one);
-    });
+  let before = -1;
   return {
     view,
+    grow(grown) {
+      if (grown === before) return;
+      before = grown;
+      for (const { all, mesh } of kinds)
+        all.forEach((one, i) => {
+          show(mesh, i, one, sizeAt(grown, one.distance));
+        });
+    },
     clear(eye, person) {
       const toEyeX = eye.x - person.x;
       const toEyeZ = eye.z - person.z;
@@ -136,7 +151,7 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
           const height = closer(tree.height, isInTheWay ? LOW : 1);
           if (Math.abs(height - tree.height) < 0.002) return;
           tree.height = height;
-          show(mesh, i, tree);
+          show(mesh, i, tree, 1);
         });
     },
   };

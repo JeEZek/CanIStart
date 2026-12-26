@@ -80,7 +80,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       const grown = waveAt(built, FARTHEST);
       set.grow(built, grown, camera);
       set.draw(share);
-      scenery.view.visible = built === 1;
+      scenery.grow(grown);
       host.draw(story, (steps + share) * STEP_SECONDS, grown);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);
