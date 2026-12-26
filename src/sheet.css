@@ -1,0 +1,28 @@
+/* The sheet with the numbers at the end of the tour. The button of the CV above it stays free. */
+.sheet {
+  position: fixed;
+  z-index: 2;
+  top: 80px;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(620px, 100% - 24px);
+  max-height: calc(100% - 92px);
+  padding: 20px 22px;
+  overflow: auto;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 60px #0006;
+  font-size: 17px;
+  line-height: 1.4;
+  transform: translateX(-50%);
+}
+
+.sheet h2 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.sheet p {
+  margin: 8px 0;
+}

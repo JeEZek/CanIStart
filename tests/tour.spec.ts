@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { open, pass, watchErrors } from './page.ts';
+import { open, PICTURE_MS, pass, watchErrors } from './page.ts';
 
-test('the tour starts by itself', async ({ page }) => {
+test('the tour starts by itself, and after Escape a sheet shows its numbers', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, '/?speed&tour');
   await pass(page, 8);
   await expect(page.getByText('Building a cool game…')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(PICTURE_MS);
+  await expect(page.getByRole('heading', { name: '10 frames per second' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
