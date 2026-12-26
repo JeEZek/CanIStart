@@ -4,6 +4,7 @@ import type { Walker } from '../core/walk.ts';
 import { pop } from '../shared/pop.ts';
 import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
+import { createParrot } from '../world/parrot.ts';
 import { createRobot } from '../world/robot.ts';
 import { isFree, type Story, secondsOf } from './story.ts';
 
@@ -14,6 +15,7 @@ const BESIDE = [
 ] as const;
 const POPS_SECONDS = 0.6;
 const TURNS_SECONDS = 0.7;
+const ON_HIS_HEAD = 1;
 /** One leap from the front edge of the world to somebody who has run away. */
 const LEAP = { seconds: 0.7, high: 1.8 };
 /** From farther away nobody sees a person or a robot. */
@@ -31,15 +33,18 @@ interface Host {
   /** He is still here after the building, but nobody can ask him any more. */
   readonly isLeaving: boolean;
   step(story: Story, walker: Walker): void;
-  draw(story: Story, now: number, grown: number, eye: Vector3): void;
+  draw(story: Story, now: number, share: number, grown: number, eye: Vector3): void;
 }
 
 /**
  * The robot in the story: he asks, turns around, builds and goes away. He leaps after somebody who leaves the world,
- * and at the end he comes back.
+ * and at the end he comes back with a parrot on his head.
  */
 export function createHost(): Host {
   const robot = createRobot();
+  const parrot = createParrot();
+  parrot.view.position.y = ON_HIS_HEAD;
+  robot.view.add(parrot.view);
   let beside: Point = ROBOT;
   let isLeaving = false;
   const place = new Vector3();
@@ -77,8 +82,9 @@ export function createHost(): Host {
     step(story, visitor) {
       // He stays where he is when he throws the visitor back.
       if (story.chapter !== 'throws back') beside = besideOf(visitor);
+      parrot.step(isBack(story));
     },
-    draw(story, now, grown, eye) {
+    draw(story, now, share, grown, eye) {
       const size = sizeAt(story);
       isLeaving = story.chapter === 'shows' && size > 0;
       robot.view.position.copy(placeAt(story, grown));
@@ -88,6 +94,7 @@ export function createHost(): Host {
       const isHappy =
         isBack(story) || story.chapter === 'builds' || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);
+      parrot.draw(share);
     },
   };
 }

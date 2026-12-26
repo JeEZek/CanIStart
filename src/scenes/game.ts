@@ -136,7 +136,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       scenery.grow(grown);
       things.grow(grown, eye);
       things.draw(built === 1 ? share : 0);
-      host.draw(story, (steps + share) * STEP_SECONDS, grown, eye);
+      host.draw(story, (steps + share) * STEP_SECONDS, share, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);
       visitor.view.visible =
