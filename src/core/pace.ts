@@ -4,18 +4,20 @@ export interface Look {
   readonly pixels: number;
   /** Far things are soft, as in a photo of a miniature. */
   readonly hasLens: boolean;
+  /** Forest and meadow have fewer leaves and blades. */
+  readonly isPlain: boolean;
   /** So much time one picture needs, compared with full beauty. Measured on the graphics card. */
   readonly work: number;
 }
 
-export const FULL_BEAUTY: Look = { pixels: 1, hasLens: true, work: 1 };
+export const FULL_BEAUTY: Look = { pixels: 1, hasLens: true, isPlain: false, work: 1 };
 /** From the most beautiful one to the simplest one. */
 const LOOKS: readonly Look[] = [
   FULL_BEAUTY,
-  { pixels: 0.7, hasLens: true, work: 0.77 },
-  { pixels: 0.7, hasLens: false, work: 0.6 },
-  { pixels: 0.5, hasLens: false, work: 0.4 },
-  { pixels: 0.33, hasLens: false, work: 0.3 },
+  { pixels: 0.7, hasLens: true, isPlain: false, work: 0.77 },
+  { pixels: 0.7, hasLens: false, isPlain: false, work: 0.6 },
+  { pixels: 0.5, hasLens: false, isPlain: true, work: 0.4 },
+  { pixels: 0.33, hasLens: false, isPlain: true, work: 0.3 },
 ];
 
 /** So many pictures are watched before anything is decided. */
