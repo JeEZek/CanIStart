@@ -20,8 +20,10 @@ interface Moment {
   readonly knowsHow: boolean;
 }
 
+type Asks = Omit<Choices, 'sayNever'>;
+
 /** Everything that is written over the picture: the dark panel of the robot and the yellow note of Kirill. */
-export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boolean): Talk {
+export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
   const checklist = createChecklist(
     {
@@ -38,6 +40,14 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
   );
   let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
+  let hasPromised = false;
+  const choices: Choices = {
+    ...asks,
+    sayNever() {
+      hasPromised = true;
+      asks.sayNotYet();
+    },
+  };
   return {
     step(story, { walker, done, knowsHow }) {
       const { chapter } = story;
@@ -51,7 +61,8 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
       // The map is for running. Later it would cover the question of the robot.
       if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
       const isKnown = chapter === 'runs' && knowsHow;
-      const words = isKnown ? null : wordsFor(chapter, second, choices);
+      const memory = { isAllChecked: count === done.length, hasPromised };
+      const words = isKnown ? null : wordsFor(chapter, second, memory, choices);
       const question = words?.question ?? '';
       const isSame = chapter === said.chapter && question === said.question;
       if (words && isSame) panel.report(words.report);

@@ -6,14 +6,27 @@ import * as texts from './texts.ts';
 export interface Choices {
   readonly start: () => void;
   readonly sayNotYet: () => void;
+  readonly sayNever: () => void;
   readonly showCv: () => void;
+}
+
+/** What the robot remembers. */
+interface Memory {
+  readonly isAllChecked: boolean;
+  /** He has promised never to ask again. */
+  readonly hasPromised: boolean;
 }
 
 /** After so many seconds he has landed beside the visitor. */
 const LANDS = 1;
 
 /** What the dark panel says in a chapter that has lasted for so many whole seconds. Null is silence. */
-export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): Words | null {
+export function wordsFor(
+  chapter: Chapter,
+  seconds: number,
+  { isAllChecked, hasPromised }: Memory,
+  choices: Choices,
+): Words | null {
   switch (chapter) {
     case 'asks':
       return {
@@ -37,11 +50,14 @@ export function wordsFor(chapter: Chapter, seconds: number, choices: Choices): W
     case 'asks again':
       if (seconds < LANDS) return null;
       return {
-        report: texts.EMPTY_HERE,
+        report: hasPromised ? texts.ASKS_ANYWAY : texts.EMPTY_HERE,
         question: texts.START_HERE,
-        answers: [{ text: texts.NOT_YET, choose: choices.sayNotYet }],
+        answers: [
+          { text: isAllChecked ? texts.NO_THANKS : texts.NOT_YET, choose: choices.sayNotYet },
+          { text: texts.NEVER, choose: choices.sayNever },
+        ],
       };
     case 'throws back':
-      return { report: texts.WAITS };
+      return { report: hasPromised ? texts.PROMISES : texts.WAITS };
   }
 }

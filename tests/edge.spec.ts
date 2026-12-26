@@ -13,16 +13,25 @@ async function runAway(page: Page): Promise<void> {
   await expect(question(page)).toBeVisible();
 }
 
-test('the robot comes after whoever leaves the world, and throws him back', async ({ page }) => {
+test('the robot comes after whoever leaves the world, throws him back and breaks his promise', async ({
+  page,
+}) => {
   const errors = watchErrors(page);
   await open(page);
   await page.getByRole('button', { name: '1. Yes' }).click();
   await pass(page, 18);
+  for (const [answer, reply] of [
+    ['Not yet, I am still checking', 'I will wait.'],
+    ['No, and don’t ask again', 'I will never ask again.'],
+  ] as const) {
+    await runAway(page);
+    await page.getByRole('button', { name: answer }).click();
+    await pass(page, 1);
+    await expect(page.getByText(reply)).toBeVisible();
+    await pass(page, 1.5);
+    await expect(question(page)).toBeHidden();
+  }
   await runAway(page);
-  await page.getByRole('button', { name: 'Not yet, I am still checking' }).click();
-  await pass(page, 1);
-  await expect(page.getByText('I will wait.')).toBeVisible();
-  await pass(page, 1.5);
-  await expect(question(page)).toBeHidden();
+  await expect(page.getByText('I know, I promised.')).toBeVisible();
   expect(errors).toEqual([]);
 });
