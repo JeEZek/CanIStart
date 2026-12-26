@@ -51,7 +51,7 @@ src/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it
-  ui/              the dark panel of the robot, the door to the CV, the speedometer
+  ui/              the dark panel of the robot, the yellow note with its list, the door to the CV, the speedometer
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs and notes, small helpers for drawing
 public/            the icon
@@ -139,7 +139,7 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- The yellow note of Kirill with a list of what to check and a map.
+- A map on the back of the yellow note.
 - An arrow for somebody who finds nothing.
 - The robot who comes after somebody who leaves the world.
 - The end.
