@@ -3,6 +3,7 @@ import type { Extra } from '../world/extras/contract.ts';
 import { createGoldfish } from '../world/extras/goldfish.ts';
 import { createMonument } from '../world/extras/monument.ts';
 import { createNorths } from '../world/extras/norths.ts';
+import { createShop } from '../world/extras/shop.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** From above nobody recognizes a small joke between the trees. */
@@ -13,6 +14,7 @@ const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createNorths, x: 7, z: 31, radius: 1.4 },
   { create: createGoldfish, x: 1.5, z: 20, radius: 1.8 },
   { create: createMonument, x: 7.3, z: 12.3, radius: 1.8 },
+  { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
 ];
 
 /** The room that the small jokes need. */
