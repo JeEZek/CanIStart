@@ -1,10 +1,10 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
-import { LONG, touch } from './touch.ts';
-import { DOOR, pointFrom, ROUND, spotAt, wayToDoor } from './track.ts';
+import { LONG, touch, WIDE } from './touch.ts';
+import { DOOR, pointFrom, ROUND, seenFrom, spotAt, wayToDoor } from './track.ts';
 
 const LAND: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const AWAY: Walker = { ...STILL, x: 0, z: 9 };
@@ -15,18 +15,18 @@ function wait(stairs: Stairs, visitor = AWAY, steps = 300): Stairs {
   return stairs;
 }
 
-type Aim = (visitor: Walker, stairs: Stairs) => readonly [x: number, z: number];
+type Aim = (visitor: Walker, stairs: Stairs, moment: number) => readonly [x: number, z: number];
 
 /** Runs with the real rules to where he wants to be. Says after how many seconds it is repaired. */
-function play(from: readonly [number, number], aim: Aim): number {
+function play(from: readonly [number, number], aim: Aim, jumps = false): number {
   let visitor = standAt(from[0], from[1], LAND);
   let stairs = start;
   for (let i = 0; i < A_MINUTE; i++) {
-    const [x, z] = aim(visitor, stairs);
+    const [x, z] = aim(visitor, stairs, i);
     // Like with the keys: only eight directions.
     const right = Math.abs(x - visitor.x) < 0.25 ? 0 : Math.sign(x - visitor.x);
     const ahead = Math.abs(z - visitor.z) < 0.25 ? 0 : Math.sign(visitor.z - z);
-    visitor = walk(visitor, { ...shorten(right, ahead), jump: false }, LAND);
+    visitor = walk(visitor, { ...shorten(right, ahead), jump: jumps && i % 90 === 0 }, LAND);
     stairs = step(stairs, visitor);
     if (isRepaired(stairs)) return i / 60;
   }
@@ -49,6 +49,12 @@ test('broken: they stand at the blank wall and stay there while nobody touches t
   expect(isRepaired(start)).toBe(false);
   expect(wait(start).way).toBe(0);
   expect(Math.abs(wayToDoor(start.way))).toBeCloseTo(DOOR);
+});
+
+test('being repaired: whoever is wedged between them and the wall gets them to the door', () => {
+  // He has come from behind the house, runs along the wall and never lets go of the key.
+  const seconds = play([-3.6, -1.2], (visitor) => [visitor.x + 1, visitor.z]);
+  expect(seconds).toBeLessThan(6);
 });
 
 test('being repaired: a push from the left rolls them to the door, from the right away from it', () => {
@@ -96,6 +102,29 @@ test('a jump beside them shakes them a little towards the door, far away it does
     wait(step(step(start, { ...STILL, y: 0.5, z }), { ...STILL, z }), { ...STILL, z }, 60).way;
   expect(jumpAt(2.5)).toBeGreaterThan(0.2);
   expect(jumpAt(9)).toBe(0);
+});
+
+test('he never runs through them, whatever he does', () => {
+  let deepest = 0;
+  play([0, 6], (visitor, { way, hop }, i) => {
+    const { aside, out } = seenFrom(spotAt(way), visitor);
+    if (!hop && out > 0 && out < LONG) deepest = Math.max(deepest, WIDE / 2 - Math.abs(aside));
+    return [Math.sin(i / 70) * 4, Math.cos(i / 47) * 4 - 1.8];
+  });
+  expect(deepest).toBeLessThan(0.2);
+});
+
+describe('by chance', () => {
+  const lines = [-1.5, -1, -0.5, 0, 0.5, 1];
+  const starts = [-5, -2, 0, 2, 5];
+  test.each(lines.flatMap((z) => starts.map((x) => [x, z] as const)))(
+    'who comes from %d and runs back and forth at %d repairs it',
+    (x, z) => {
+      const aim: Aim = (_visitor, _stairs, i) => [Math.floor(i / 114) % 2 ? 3 : -3, z];
+      const seconds = play([x, 6], aim, true);
+      expect(seconds).toBeLessThan(40);
+    },
+  );
 });
 
 test('Kirill does it himself: from everywhere they get to the door, twice is like once', () => {

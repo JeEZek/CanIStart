@@ -21,6 +21,12 @@ interface StairsView {
   draw(stairs: Stairs, steps: number, share: number): void;
 }
 
+/** They shiver from time to time while nobody has touched them, and shake when he is wedged. */
+function shiverOf({ way, wedged }: Stairs, now: number): number {
+  if (wedged > 0) return Math.sin(now * 45) * 0.06;
+  return way === 0 ? Math.max(0, Math.sin(now * 2.2)) * Math.sin(now * 38) * 0.025 : 0;
+}
+
 /** The stairs on their wheels. */
 function createRolling() {
   const body = buildStairs();
@@ -30,12 +36,12 @@ function createRolling() {
   view.add(body, wheels);
   return {
     view,
-    draw(stairs: Stairs, share: number) {
+    draw(stairs: Stairs, now: number, share: number) {
       const way = stairs.way - stairs.moved * (1 - share);
       const spot = spotAt(way);
       view.position.set(spot.x, heightOf(stairs, share - 1), spot.z);
       view.rotation.y = spot.turn;
-      body.rotation.z = stairs.lean;
+      body.rotation.z = stairs.lean + shiverOf(stairs, now);
       WHEELS.forEach(({ x, z }, i) => {
         place.position.set(x, WHEEL, z);
         place.rotation.z = -way / WHEEL;
@@ -64,8 +70,9 @@ export function createStairsView(): StairsView {
   return {
     view,
     draw(stairs, steps, share) {
-      rolling.draw(stairs, share);
-      note.draw(isRepaired(stairs), (steps + share) * STEP_SECONDS);
+      const now = (steps + share) * STEP_SECONDS;
+      rolling.draw(stairs, now, share);
+      note.draw(isRepaired(stairs), now);
     },
   };
 }
