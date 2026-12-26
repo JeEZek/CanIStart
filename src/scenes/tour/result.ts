@@ -26,7 +26,7 @@ export interface Device {
   readonly drawnHeight: number;
 }
 
-/** Everything that the tour has found out. */
+/** What the tour sends to /speed. Whoever reads it relies on these names. */
 export interface TourResult extends Speeds, Device {
   readonly ended: 'at the end' | 'stopped' | 'without 3D';
   /** If one of these two is true, the numbers are worth nothing. */

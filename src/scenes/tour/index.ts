@@ -8,6 +8,8 @@ import type { TourResult } from './result.ts';
 import { Stopwatch } from './speed.ts';
 import * as texts from './texts.ts';
 
+const SPEED_ADDRESS = '/speed';
+
 /** Otherwise a phone that nobody touches goes to sleep. The function that comes back lets it sleep again. */
 function keepAwake(): () => void {
   // Some browsers cannot do it and some do not want to. Then the tour goes on without it.
@@ -15,11 +17,21 @@ function keepAwake(): () => void {
   return () => void lock?.then((held) => held?.release());
 }
 
+async function send(result: TourResult): Promise<boolean> {
+  try {
+    const body = JSON.stringify(result);
+    const headers = { 'Content-Type': 'application/json' };
+    return (await fetch(SPEED_ADDRESS, { method: 'POST', headers, body })).ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The game plays by itself, and in the end a sheet says how smooth it was. Open the page with ?tour to see it.
- * Escape stops it.
+ * The game plays by itself, and in the end a sheet says how smooth it was. Open the page with ?tour to see it,
+ * or with ?tour=send to send the numbers to the server of the page as well. Escape stops it.
  */
-export function openTour(stage: Stage): Guide {
+export function openTour(stage: Stage, isSending: boolean): Guide {
   const plan = createPlan(TRAIL_POINTS);
   const watch = new Stopwatch();
   const letSleep = keepAwake();
@@ -49,12 +61,16 @@ export function openTour(stage: Stage): Guide {
   };
   addEventListener('keydown', ({ code }) => code === 'Escape' && stop('stopped'), { signal });
 
-  function finish(): void {
+  async function finish(): Promise<void> {
     ears.abort();
     letSleep();
     const speeds = watch.speeds;
     const device = describeDevice(stage);
-    showSheet(texts.sheetOf({ ...speeds, ...device, ended, wasHidden, lostFocus }));
+    const result: TourResult = { ...speeds, ...device, ended, wasHidden, lostFocus };
+    const say = showSheet(texts.sheetOf(result));
+    if (!isSending) return;
+    say(texts.SENDING);
+    say((await send(result)) ? texts.SENT : texts.NOT_SENT);
   }
 
   // It is asked before the loop of the game, so the time belongs to the part that the last picture has shown.

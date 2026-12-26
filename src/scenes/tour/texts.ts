@@ -1,6 +1,10 @@
 import type { Sheet } from '../../ui/sheet.ts';
 import type { Speed, TourResult } from './result.ts';
 
+export const SENDING = 'Sending…';
+export const SENT = 'Sent. Thank you!';
+export const NOT_SENT = 'Not sent. Please copy it.';
+
 const WORTH_NOTHING = 'so these numbers are worth nothing. Please open the page again.';
 const HEAD = ['Frames per second', 'On average', 'Slowest second', 'Slowest 1\u00a0%'];
 /** A part that the tour has not reached. */

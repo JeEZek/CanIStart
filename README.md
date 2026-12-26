@@ -27,7 +27,7 @@ npm run dev
 
 Add `?speed` to the address to see how fast the site runs on your device.
 
-Add `?tour` and the game plays by itself for a bit more than a minute. Then a sheet says how smooth it was on this device. Escape stops the tour.
+Add `?tour` and the game plays by itself for a bit more than a minute. Then a sheet says how smooth it was on this device. `?tour=send` also sends the numbers to `/speed` on the same server. Escape stops the tour.
 
 ## How it is made
 

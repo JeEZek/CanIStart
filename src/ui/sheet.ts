@@ -44,8 +44,8 @@ async function copy(text: string): Promise<void> {
   field.remove();
 }
 
-/** Lays a sheet with numbers over the game. */
-export function showSheet(numbers: Sheet): void {
+/** Lays a sheet with numbers over the game. The function that comes back writes one more line on it. */
+export function showSheet(numbers: Sheet): (line: string) => void {
   const sheet = element('section');
   sheet.className = 'sheet';
   const button = element('button', numbers.copy);
@@ -54,13 +54,18 @@ export function showSheet(numbers: Sheet): void {
     await copy(asText(numbers));
     button.textContent = numbers.copied;
   });
+  const status = element('output');
   sheet.append(
     element('h2', numbers.title),
     ...numbers.notes.map((note) => element('p', note)),
     createTable(numbers.table),
     element('p', numbers.sum),
     button,
+    status,
     ...numbers.small.map((line) => element('small', line)),
   );
   document.body.append(sheet);
+  return (line) => {
+    status.value = line;
+  };
 }
