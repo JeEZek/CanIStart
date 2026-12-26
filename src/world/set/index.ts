@@ -2,7 +2,7 @@ import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Shot, shot } from '../camera.ts';
-import { FLOOR, HALF, isInside, ROBOT, WALL_THICK, WALL_TOP } from '../map.ts';
+import { HALF, isInside, WALL_THICK, WALL_TOP } from '../map.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
@@ -44,8 +44,8 @@ interface StageSet {
   readonly shots: Shots;
   /** Has he run into the painted sky? */
   readonly isNoseBlue: boolean;
-  /** `built` goes from 0 to 1, and `grown` says how far the wave has come from the robot. */
-  grow(built: number, grown: number, camera: PerspectiveCamera): void;
+  /** `built` goes from 0 to 1, `grown` says how far the wave has come from the robot, and `eye` is the camera. */
+  grow(built: number, grown: number, eye: Vector3): void;
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
@@ -68,8 +68,6 @@ export function createStageSet(scene: Scene): StageSet {
 
   let angle = 0;
   let far = farShot(angle);
-  /** Who is looked at: the robot, and as soon as he is there the visitor. */
-  const person = new Vector3(ROBOT.x, FLOOR, ROBOT.z);
   const touched = new Vector3();
   let calm = Number.POSITIVE_INFINITY;
   let wasTouching = false;
@@ -91,14 +89,11 @@ export function createStageSet(scene: Scene): StageSet {
     get isNoseBlue() {
       return isNoseBlue;
     },
-    grow(built, grown, camera) {
-      const { position } = camera;
-      camera.focus = position.distanceTo(person);
-      floor.grow(grown, position.z);
+    grow(built, grown, eye) {
+      floor.grow(grown, eye.z);
       sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
-      for (const one of small)
-        one.visible = built === 1 && one.position.distanceTo(position) < TINY;
-      air.show(1 - built, position);
+      for (const one of small) one.visible = built === 1 && one.position.distanceTo(eye) < TINY;
+      air.show(1 - built, eye);
       // Inside nobody may know that there is wood behind the sky.
       const isKnown = isOutside || isOver;
       // Whoever walks behind the back wall would be hidden by it.
@@ -109,7 +104,6 @@ export function createStageSet(scene: Scene): StageSet {
     },
     step(visitor) {
       const touch = touchSky(visitor);
-      person.set(visitor.x, visitor.y, visitor.z);
       calm += STEP_SECONDS;
       if (touch && !wasTouching) {
         touched.set(touch.x, touch.y, touch.z);

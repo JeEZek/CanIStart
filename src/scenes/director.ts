@@ -1,10 +1,10 @@
-import { MathUtils, type PerspectiveCamera, type Vector3 } from 'three/webgpu';
+import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
 import { FLOOR, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
-import { type Chapter, partOf, type Story } from './story.ts';
+import { builtPart, type Chapter, partOf, type Story } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -48,7 +48,7 @@ interface Director {
 }
 
 /**
- * Knows what the camera shows in every chapter.
+ * Knows what the camera shows in every chapter and on whom its lens is sharp.
  * If it is calm it never flies, it cuts from one shot to the next and does not hurry ahead of the visitor.
  */
 export function createDirector(
@@ -59,6 +59,8 @@ export function createDirector(
   const cameraMan = createCameraMan(camera, NEAR);
   const here = shot([0, 0, 0], [0, 0, 0]);
   const lead = isCalm ? 0 : 1;
+  /** Whom one looks at: the robot, and as soon as he is there the visitor. */
+  const person = new Vector3(...HOST);
   let chapter: Chapter = 'asks';
   let beforeX = 0;
   let beforeZ = 0;
@@ -93,6 +95,8 @@ export function createDirector(
       const walker = getsOn(visitor);
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
+      if (builtPart(story) === 1) person.set(visitor.x, visitor.y, visitor.z);
+      else person.set(...HOST);
       const go = (to: Shot, haste: number, cuts = isCalm) =>
         isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
@@ -128,6 +132,10 @@ export function createDirector(
           return go(veryFar, HASTE.rises);
       }
     },
-    draw: cameraMan.draw,
+    draw(share) {
+      cameraMan.draw(share);
+      // The lens is sharp at this distance.
+      camera.focus = camera.position.distanceTo(person);
+    },
   };
 }

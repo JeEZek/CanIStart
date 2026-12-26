@@ -135,7 +135,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     const built = tale.builtPart(story);
     const grown = waveAt(built, FARTHEST);
     wave.grow(grown);
-    set.grow(built, grown, camera);
+    set.grow(built, grown, eye);
     set.draw(share);
     scenery.grow(grown);
     things.grow(grown, eye);
