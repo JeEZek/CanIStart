@@ -15,6 +15,8 @@ export interface Facade {
   readonly goal: number;
   /** Where the visitor is who has the edge in his hands. */
   readonly hold: Spot | null;
+  /** Somebody has pulled at it or run into it, so the stick has fallen. */
+  readonly isTouched: boolean;
   /** So many of the family have had a roof over their heads. */
   readonly dry: number;
   /** The front is only a board: how far it leans back, in radians, and how fast. */
@@ -68,6 +70,7 @@ export const start: Facade = {
   depth: FOLDED,
   goal: FOLDED,
   hold: null,
+  isTouched: false,
   dry: 0,
   lean: 0,
   sway: 0,
@@ -151,6 +154,7 @@ export function step(facade: Facade, visitor: Walker): Facade {
     depth,
     goal,
     hold: isWhole ? null : hold,
+    isTouched: facade.isTouched || isShaken,
     dry: isWhole ? FAMILY.length : Math.max(facade.dry, FAMILY.filter(isUnderRoof).length),
     age: isWhole ? 1 : 0,
   };
@@ -159,5 +163,5 @@ export function step(facade: Facade, visitor: Walker): Facade {
 /** All folds are free at once, and the house opens from where it is. */
 export function finish(facade: Facade): Facade {
   if (isRepaired(facade)) return facade;
-  return { ...facade, goal: SNAP, hold: null, dry: FAMILY.length, age: 1 };
+  return { ...facade, goal: SNAP, hold: null, isTouched: true, dry: FAMILY.length, age: 1 };
 }

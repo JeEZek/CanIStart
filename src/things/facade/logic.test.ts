@@ -52,6 +52,7 @@ test('whoever stumbles over the table shakes one fold loose, staying there does 
 test('being repaired: the first touch sticks, running away pulls fold after fold', () => {
   const touched = step(start, at(0.5, 0.8));
   expect(touched.hold).not.toBeNull();
+  expect(touched.isTouched).toBe(true);
   const half = pull(touched, 0.8, 2.6);
   expect(foldsOf(half.depth)).toBeGreaterThanOrEqual(2);
   expect(half.dry).toBe(1);

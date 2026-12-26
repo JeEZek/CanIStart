@@ -15,6 +15,8 @@ const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 const REST_POPS = 0.6;
 const LONG_AGO = -100;
+/** The orange edge breathes, because it wants to be touched. */
+const BREATH = { speed: 4, deep: 0.1 };
 
 interface FacadeView {
   readonly view: Group;
@@ -46,6 +48,7 @@ export function createFacadeView(): FacadeView {
 
   let jumpedAt = LONG_AGO;
   let folded = 0;
+  let wasTouched = false;
   return {
     view,
     draw(facade, depth, steps, share) {
@@ -53,23 +56,25 @@ export function createFacadeView(): FacadeView {
       const isDone = isRepaired(facade);
       const since = note.draw(isDone, now);
       const pulled = foldsOf(facade.depth);
-      if (pulled > folded) jumpedAt = now;
+      if (pulled > folded || facade.isTouched !== wasTouched) jumpedAt = now;
       folded = pulled;
+      wasTouched = facade.isTouched;
       const time = now - jumpedAt;
       const shake = Math.exp(-6 * time) * Math.sin(28 * time) * (isDone ? 0.12 : 0.07);
 
+      const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
       front.rotation.x = -facade.lean;
       shell.rotation.x = -facade.lean;
       shell.scale.set(1 + shake, 1 - shake, 1);
-      folds.scale.z = depth / FULL;
-      edge.position.z = -depth;
+      folds.scale.z = (depth + breath) / FULL;
+      edge.position.z = -depth - breath;
       edge.visible = !isDone;
       rest.scale.y = pop(since / REST_POPS);
       rest.visible = rest.scale.y > 0.05;
 
       family.draw(facade, now);
       rain.draw(facade, now);
-      bits.draw(facade, now);
+      bits.draw(facade, depth, now);
     },
   };
 }
