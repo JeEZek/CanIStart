@@ -23,6 +23,7 @@ interface FacadeView {
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView(): FacadeView {
+  const front = buildFront();
   const folds = buildFolds();
   const edge = buildEdge();
   const rest = buildRest();
@@ -34,7 +35,7 @@ export function createFacadeView(): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(buildFront(), buildRoom(), shell, family.view, rain.view, bits.view);
+  house.add(front, buildRoom(), shell, family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -57,6 +58,8 @@ export function createFacadeView(): FacadeView {
       const time = now - jumpedAt;
       const shake = Math.exp(-6 * time) * Math.sin(28 * time) * (isDone ? 0.12 : 0.07);
 
+      front.rotation.x = -facade.lean;
+      shell.rotation.x = -facade.lean;
       shell.scale.set(1 + shake, 1 - shake, 1);
       folds.scale.z = depth / FULL;
       edge.position.z = -depth;

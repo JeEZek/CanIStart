@@ -17,6 +17,12 @@ export interface Facade {
   readonly hold: Spot | null;
   /** So many of the family have had a roof over their heads. */
   readonly dry: number;
+  /** The front is only a board: how far it leans back, in radians, and how fast. */
+  readonly lean: number;
+  readonly sway: number;
+  readonly isBumped: boolean;
+  /** He is in a side wall or at the table. One visit counts once. */
+  readonly isInTheWay: boolean;
   /** Steps since the house is whole. */
   readonly age: number;
 }
@@ -40,6 +46,7 @@ export const FAMILY: readonly Spot[] = [
 ];
 
 const REACH = 0.75;
+const TABLE_REACH = 1.35;
 /** The edge stays so far behind the back of the one who pulls. */
 const ARM = 0.25;
 const PULL = 2.4;
@@ -48,11 +55,26 @@ const OPENS = 0.11;
 /** It is elastic. Further away than this the edge slips out of his hands. */
 const SLIPS = { ahead: 3, back: 0.4, aside: 3.3 };
 const SLIDES_BACK = 0.5;
+/** Faster than this towards the front is a bump. */
+const RUNS = 1;
+const BUMP = 0.9;
+const SPRING = 60;
+const DRAG = 4;
 
 const COS = Math.cos(HOUSE.turn);
 const SIN = Math.sin(HOUSE.turn);
 
-export const start: Facade = { depth: FOLDED, goal: FOLDED, hold: null, dry: 0, age: 0 };
+export const start: Facade = {
+  depth: FOLDED,
+  goal: FOLDED,
+  hold: null,
+  dry: 0,
+  lean: 0,
+  sway: 0,
+  isBumped: false,
+  isInTheWay: false,
+  age: 0,
+};
 
 export const isRepaired = (facade: Facade): boolean => facade.age > 0;
 
@@ -82,26 +104,50 @@ function holdOf(facade: Facade, him: Spot): Spot | null {
   return isHeld ? him : null;
 }
 
-/** The edge follows him. Without him it slides back to its last fold. */
-function goalAfter({ goal }: Facade, hold: Spot | null): number {
+/** Whoever touches it or stumbles over it shakes one fold loose. Without him it slides back to its last fold. */
+function goalAfter({ goal }: Facade, hold: Spot | null, isShaken: boolean): number {
+  if (isShaken) return Math.min(SNAP, goal + FOLD);
   if (hold) return Math.min(SNAP, Math.max(goal, hold.deep - ARM));
   const lastFold = FOLDED + foldsOf(goal) * FOLD;
   return Math.max(lastFold, goal - SLIDES_BACK * STEP_SECONDS);
 }
 
-/** One step: he pulls the house out until it opens by itself. */
+/** He runs into the front, not only past it. */
+function bumps(him: Spot, { speedX, speedZ }: Walker): boolean {
+  const isClose = him.deep < 0 && him.deep > -REACH && asideOf(him) < 0.2;
+  return isClose && -speedX * SIN - speedZ * COS > RUNS;
+}
+
+const isInside = ({ x, deep }: Spot, depth: number) =>
+  Math.abs(x) < HALF + 0.15 && deep > 0 && deep < depth + 0.1;
+
+/** One step: he runs into the front, or he pulls the house out until it opens by itself. */
 export function step(facade: Facade, visitor: Walker): Facade {
+  const him = toHouse(visitor.x, visitor.z);
+  const isBumped = bumps(him, visitor);
+  const isHit = isBumped && !facade.isBumped;
+  const kick = isHit ? BUMP : 0;
+  const sway = facade.sway + kick - (SPRING * facade.lean + DRAG * facade.sway) * STEP_SECONDS;
+  const board = { lean: facade.lean + sway * STEP_SECONDS, sway, isBumped };
+
   if (isRepaired(facade)) {
     const depth = Math.min(facade.depth + OPENS, closer(facade.depth, FULL));
-    return { ...facade, depth, age: facade.age + 1 };
+    return { ...facade, ...board, depth, age: facade.age + 1 };
   }
-  const hold = holdOf(facade, toHouse(visitor.x, visitor.z));
-  const goal = goalAfter(facade, hold);
+  const hold = holdOf(facade, him);
+  const isIn = !hold && isInside(him, facade.depth);
+  const isAtTable = Math.hypot(him.x - TABLE.x, him.deep - TABLE.deep) < TABLE_REACH;
+  const isInTheWay = !hold && (isAtTable || (isIn && Math.abs(him.x) > HALF - 0.3));
+  const isGrabbed = hold !== null && !facade.hold;
+  const isShaken = isHit || isGrabbed || (isInTheWay && !facade.isInTheWay);
+  const goal = goalAfter(facade, hold, isShaken);
   const move = PULL * STEP_SECONDS;
   const depth = facade.depth + Math.min(move, Math.max(-move, goal - facade.depth));
   const isWhole = depth >= SNAP;
   const isUnderRoof = ({ deep }: Spot) => deep < depth;
   return {
+    ...board,
+    isInTheWay,
     depth,
     goal,
     hold: isWhole ? null : hold,
