@@ -1,7 +1,6 @@
 import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
-import { createGlass } from '../../shared/glass.ts';
 import { pop } from '../../shared/pop.ts';
 import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
@@ -23,8 +22,7 @@ const BREATH = { speed: 4, deep: 0.1 };
 
 interface FacadeView {
   readonly view: Group;
-  /** `isHiding` says that the house stands between the visitor and the camera. */
-  draw(facade: Facade, isHiding: boolean, depth: number, steps: number, share: number): void;
+  draw(facade: Facade, depth: number, steps: number, share: number): void;
 }
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
@@ -35,8 +33,6 @@ export function createFacadeView(): FacadeView {
   const rest = buildRest();
   const shell = new Group();
   shell.add(folds, edge, rest);
-  const glass = createGlass();
-  glass.add(front, folds, rest);
   const family = createFamily();
   const rain = createRain();
   const bits = createBits();
@@ -57,8 +53,7 @@ export function createFacadeView(): FacadeView {
   let wasTouched = false;
   return {
     view,
-    draw(facade, isHiding, depth, steps, share) {
-      glass.draw(isHiding);
+    draw(facade, depth, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(facade);
       const since = note.draw(isDone, now);

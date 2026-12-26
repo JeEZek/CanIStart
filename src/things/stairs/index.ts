@@ -4,7 +4,6 @@ import type { Thing } from '../contract.ts';
 import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
 import { finish, isRepaired, start, step } from './logic.ts';
-import { isBehindHouse, isBehindStairs } from './sight.ts';
 import { pointFrom } from './track.ts';
 import { createStairsView, SIGN_AT } from './view.ts';
 
@@ -39,12 +38,7 @@ export function createStairs(): Thing {
       }
     },
     draw(share) {
-      const seen = {
-        isBehindHouse: isBehindHouse(visitor),
-        isBehindStairs: isBehindStairs(stairs.way, visitor),
-        isOnRoof: isOnRoof(visitor),
-      };
-      draw({ stairs, friend, ...seen }, steps, share);
+      draw({ stairs, friend, isOnRoof: isOnRoof(visitor) }, steps, share);
     },
     finish() {
       stairs = finish(stairs);
