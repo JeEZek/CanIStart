@@ -1,0 +1,16 @@
+import type { Object3D } from 'three/webgpu';
+import type { Circle, Walker } from '../core/walk.ts';
+
+/**
+ * What every broken thing can do. It stands at the middle of its own small world and looks along Z:
+ * the scene puts it somewhere and turns it, and tells it in its own coordinates where the visitor is.
+ */
+export interface Thing {
+  readonly view: Object3D;
+  /** What nobody can walk through. */
+  readonly obstacles: readonly Circle[];
+  readonly isRepaired: boolean;
+  /** Applies the rules for one step of the game. */
+  step(visitor: Walker): void;
+  draw(share: number): void;
+}
