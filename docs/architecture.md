@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a small 3D world. So far it is a white floor that never ends, with one cube on it.
+The site is one small game on one page: a visitor runs around on a white floor that never ends.
 The CV is not there yet. It will be plain HTML, open at once and not need the game.
 
 Four rules keep the code simple:
@@ -36,14 +36,14 @@ flowchart TD
 
 ```
 src/
-  main.ts          creates the stage and opens the first scene
+  main.ts          creates the stage and opens the game
   scenes/          what happens in which order
-    first.ts       one cube that turns
-  world/           light
+    game.ts        puts everything together, one step and one picture
+  world/           light, visitor
     set/           the white floor and the white air
   ui/              the speedometer
-  core/            the stage and its loop
-  shared/          colours
+  core/            loop, input, walking
+  shared/          colours, boxes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
 tests/             borders between folders, the whole site in a real browser
@@ -53,7 +53,7 @@ tests/             borders between folders, the whole site in a real browser
 
 ## One frame
 
-1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen.
+1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the visitor moves.
 2. It draws once. `share` says how far the game is on its way to the next step, so that movement stays smooth.
 
 A slow phone draws fewer frames, but it runs the same game.
@@ -85,7 +85,7 @@ The size of the picture has a limit, a smaller one for phones. Without 3D the vi
 - The robot who comes after somebody who leaves the world.
 - The end.
 - Broken things that the visitor repairs.
-- The visitor and how he runs and jumps, with keys, mouse and fingers.
+- Running with the mouse and with a finger, and jumping.
 - The CV and a picture for browsers without 3D.
 - A calm camera for people who asked their system for less motion.
 - Sound, final models made in Blender, a loading screen.
