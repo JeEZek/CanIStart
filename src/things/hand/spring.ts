@@ -1,5 +1,5 @@
+import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Point } from './sizes.ts';
 
 /** Something that swings back to its place like the end of a rubber band. */
 export interface Spring {

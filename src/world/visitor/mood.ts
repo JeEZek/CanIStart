@@ -1,3 +1,4 @@
+import { EMPTY_HANDS, type Grasp } from '../../core/grab.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { fly, land, run, stand, wonder } from './moves.ts';
 import { createPose, mixPose, type Pose } from './pose.ts';
@@ -20,7 +21,14 @@ const towards = (from: number, to: number, haste: number, passed: number) =>
 
 interface Mood {
   /** What the walker does right now, softly mixed with what he did before. `wonders` says that he scratches his head in any case. */
-  pose(before: Walker, now: Walker, share: number, seconds: number, wonders: boolean): Pose;
+  pose(
+    before: Walker,
+    now: Walker,
+    share: number,
+    seconds: number,
+    wonders: boolean,
+    grasp?: Grasp,
+  ): Pose;
 }
 
 /** Decides from the steps of the game how his body moves. */
@@ -35,12 +43,12 @@ export function createMood(): Mood {
   let ponders = 0;
   let leans = 0;
   return {
-    pose(before, now, share, seconds, wonders) {
+    pose(before, now, share, seconds, wonders, grasp = EMPTY_HANDS) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, seconds - last));
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
-      if (isInTheAir || speed > 0.05) stoodSince = seconds;
+      if (isInTheAir || speed > 0.05 || grasp.goal) stoodSince = seconds;
       const stood = seconds - stoodSince - WONDERS.after;
       const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
 

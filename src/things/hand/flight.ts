@@ -1,6 +1,6 @@
 import { arc } from '../../core/curves.ts';
+import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Point } from './sizes.ts';
 
 /** A finger that has come off flies in a curve and stays in the grass. */
 export interface Flight {

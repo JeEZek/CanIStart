@@ -1,8 +1,4 @@
-export interface Point {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
+import type { Point } from '../../core/grab.ts';
 
 /** Half of the palm: at the fingers, at the wrist, and to the front. */
 export const PALM = { half: 0.63, narrow: 0.24, deep: 0.17, high: 0.9 };

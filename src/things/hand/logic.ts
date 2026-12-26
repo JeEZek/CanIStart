@@ -1,6 +1,7 @@
+import type { Grip, Point } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Flight, flyAside } from './flight.ts';
-import { HOMES, type Point } from './sizes.ts';
+import { HOMES } from './sizes.ts';
 import { REST, type Spring, swing } from './spring.ts';
 
 interface Finger {
@@ -21,6 +22,8 @@ export interface Hand {
 
 const REACH = 2.1;
 const HIGH = 0.4;
+/** So far away from the finger he can stand and take it. */
+const LEASH = { free: 1.75 };
 /** From here a finger notices him and bends down to him. */
 const NOTICES = 3.1;
 /** It comes so close to him, so high above the ground, but not farther than this from its root. */
@@ -40,6 +43,12 @@ export const start: Hand = {
 };
 
 export const isRepaired = (hand: Hand): boolean => hand.fingers.every(({ flight }) => flight);
+
+export function gripOf({ fingers, chosen }: Hand): Grip | null {
+  const finger = fingers[chosen];
+  if (!finger || finger.flight) return null;
+  return { at: finger.tip.at, root: HOMES[chosen]?.root ?? REST.at, ...LEASH };
+}
 
 const farFrom = (i: number, { x, z }: Walker): number => {
   const { root } = HOMES[i] ?? { root: REST.at };

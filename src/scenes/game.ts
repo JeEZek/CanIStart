@@ -2,7 +2,7 @@ import { listen, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import { type Land, standAt, walk } from '../core/walk.ts';
+import { type Land, standAt } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
@@ -18,6 +18,7 @@ import { createWave } from '../world/wave.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
+import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
 import { createLearning } from './learning.ts';
@@ -60,6 +61,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let progress: tale.Progress = { done: 0, all: things.done.length };
   const cv = findCv();
   const isReading = () => cv.isOpen;
+  const grabbing = createGrabbing(things.all);
   const askWish = listen(renderer.domElement, isReading);
   const asks = {
     start: () => {
@@ -111,7 +113,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     if (chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
     else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
     else if (isNew && chapter === 'is over') stand(START, Math.PI);
-    else walker = walk(walker, wish, land);
+    else walker = grabbing.step(walker, wish, land);
     outside = wayOutside(outside, before, walker);
     if (isAstray(outside, walker)) story = tale.goAstray(story);
   }
@@ -151,7 +153,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-    visitor.draw(before, walker, share, now, isPuzzled);
+    visitor.draw(before, walker, share, now, isPuzzled, grabbing.grasp);
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
