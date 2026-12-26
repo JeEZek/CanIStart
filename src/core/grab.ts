@@ -147,7 +147,8 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
   const stretch = stretchOf(grip, walker);
   if (!wish.grabs) {
     const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
-    return { grasp: { ...EMPTY_HANDS, goal: at, awayX, awayZ }, walker: looks, wish };
+    const grasped = { ...EMPTY_HANDS, goal: at, awayX, awayZ };
+    return { grasp: grasped, walker: looks, wish: { ...wish, jump: false } };
   }
   const slipped = grasp.slipped + Math.hypot(wish.right, wish.ahead) * RUN_SPEED * STEP_SECONDS;
   return {

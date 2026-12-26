@@ -17,13 +17,9 @@ export interface Hand {
   readonly chosen: number;
   /** How far the whole hand leans, for every meter of its height. */
   readonly lean: Spring;
-  /** He is in the air right in front of the hand. One jump counts once. */
-  readonly isTouched: boolean;
   readonly steps: number;
 }
 
-const REACH = 2.1;
-const HIGH = 0.4;
 /** So far away from the finger he can stand before it stretches, and here it comes off. */
 const LEASH = { free: 1.75, most: 3.9 };
 /** From here a finger notices him and bends down to him. */
@@ -45,7 +41,6 @@ export const start: Hand = {
   fingers: HOMES.map(({ tip }) => ({ tip: { at: tip, speed: REST.speed }, flight: null })),
   chosen: 1,
   lean: REST,
-  isTouched: false,
   steps: 0,
 };
 
@@ -90,9 +85,6 @@ function bowTo(visitor: Walker, i: number, steps: number): Point {
   };
 }
 
-const flyOff = (finger: Finger, i: number): Finger =>
-  finger.flight ? finger : { ...finger, flight: flyAside(HOMES[i]?.root ?? REST.at, i - 1) };
-
 /** One step of the hand. If he holds a finger, it is always the chosen one. */
 export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand {
   const { lean } = hand;
@@ -103,16 +95,12 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand {
   const isOff = stretch >= 1;
   const far = Math.hypot(visitor.x, visitor.z) || 1;
   const away = { x: visitor.x / far, y: 0, z: visitor.z / far };
-  // Only space can hold something yet. Whoever plays without a keyboard still knocks a finger off with a jump.
-  const isTouched = visitor.y > HIGH && Math.hypot(visitor.x, visitor.z) < REACH;
-  const isKnocked = isTouched && !hand.isTouched;
 
   const fingers = hand.fingers.map((finger, i): Finger => {
     const { tip, flight } = finger;
     if (flight) return { tip, flight: { ...flight, age: flight.age + 1 } };
     if (i === chosen && isOff)
       return { tip, flight: flyOver(rootOf(i, lean.at), tip.at, away, visitor.y) };
-    if (i === chosen && isKnocked) return flyOff(finger, i);
     if (i === chosen && isHeld) return { tip: follow(tip, handsOf(visitor, stretch)), flight };
     if (i === chosen && farFrom(i, visitor) < NOTICES)
       return { tip: swing(tip, bowTo(visitor, i, steps), BENDS), flight };
@@ -121,7 +109,7 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand {
 
   const pulled = isOff ? 0 : stretch * LEANS;
   const rocked = swing(lean, { x: away.x * pulled, y: 0, z: away.z * pulled }, ROCKS);
-  return { fingers, chosen, lean: isOff ? shake(rocked, away) : rocked, isTouched, steps };
+  return { fingers, chosen, lean: isOff ? shake(rocked, away) : rocked, steps };
 }
 
 /** Across to the direction in which he has pulled. */
@@ -132,4 +120,13 @@ const shake = ({ at, speed }: Spring, away: Point): Spring => ({
 
 /** All fingers that do not belong there fly off at once. */
 export const finish = (hand: Hand): Hand =>
-  isRepaired(hand) ? hand : { ...hand, fingers: hand.fingers.map(flyOff) };
+  isRepaired(hand)
+    ? hand
+    : {
+        ...hand,
+        fingers: hand.fingers.map((finger, i) =>
+          finger.flight
+            ? finger
+            : { ...finger, flight: flyAside(HOMES[i]?.root ?? REST.at, i - 1) },
+        ),
+      };
