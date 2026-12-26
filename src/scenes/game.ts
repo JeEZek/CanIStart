@@ -19,7 +19,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const set = createStageSet(scene);
   const daylight = createDaylight();
   const visitor = createVisitor();
-  scene.add(daylight, visitor.view);
+  scene.add(daylight.view, visitor.view);
 
   const askWish = listen(renderer.domElement);
   // For somebody who wants less motion the camera does not hurry ahead.
@@ -36,7 +36,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     draw(share) {
       set.draw(camera);
       visitor.draw(before, walker, share);
-      daylight.position.set(walker.x, 0, walker.z);
+      daylight.follow(walker.x, walker.z, camera.position.y);
       cameraMan.draw(share);
     },
   };
