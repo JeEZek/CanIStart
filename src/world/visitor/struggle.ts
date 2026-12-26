@@ -35,3 +35,35 @@ export function tug(pose: Pose, phase: number, stretch: number): void {
   push(pose.left, phase, lean);
   push(pose.right, phase + Math.PI, lean);
 }
+
+const SITS = { low: -0.27, lean: -0.42 };
+/** He shakes his head as if he cannot believe it. */
+const WONDERS = { after: 26, haste: 0.38, far: 0.3 };
+
+function sprawl(side: Side, kicks: number): void {
+  side.thigh = 1.1 + 0.6 * kicks;
+  side.knee = 0.35;
+  side.toe = -0.2;
+  side.arm = -0.75 + 2.6 * kicks;
+  side.out = 0.5 + 0.35 * kicks;
+  side.twist = 0;
+  side.elbow = 0.1;
+  side.palm = 0;
+  side.fingers = 0;
+}
+
+/** Flies backwards with his arms and legs in the air, lands on his bottom and sits there. */
+export function tumble(pose: Pose, steps: number): void {
+  const kicks = Math.max(0, 1 - steps / 24);
+  const bounce =
+    steps > 22 ? Math.exp(-(steps - 22) / 6) * Math.abs(Math.sin((steps - 22) * 0.4)) : 0;
+  pose.body.high = SITS.low + 0.08 * bounce;
+  pose.body.pack = 0.3 * kicks;
+  bend(pose.hips, SITS.lean - 0.3 * kicks, 0, 0);
+  bend(pose.chest, 0.2, 0, 0);
+  const isAwake = steps > WONDERS.after;
+  const shakes = isAwake ? Math.sin((steps - WONDERS.after) * WONDERS.haste) * WONDERS.far : 0;
+  bend(pose.head, 0.15 - 0.45 * kicks, shakes, 0);
+  sprawl(pose.left, kicks);
+  sprawl(pose.right, kicks);
+}

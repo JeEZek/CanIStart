@@ -1,4 +1,4 @@
-import type { Wish } from './input.ts';
+import { NO_WISH, type Wish } from './input.ts';
 import { STEP_SECONDS } from './steps.ts';
 import { RUN_SPEED, type Walker } from './walk.ts';
 
@@ -28,9 +28,22 @@ export interface Grasp {
   readonly stretch: number;
   /** How far his feet have run, also on the spot. */
   readonly slipped: number;
+  /** So many steps ago it came off and threw him over. 0: he is on his feet. */
+  readonly fallen: number;
+  /** Away from the root, 1 long. */
+  readonly awayX: number;
+  readonly awayZ: number;
 }
 
-export const EMPTY_HANDS: Grasp = { goal: null, isHolding: false, stretch: 0, slipped: 0 };
+export const EMPTY_HANDS: Grasp = {
+  goal: null,
+  isHolding: false,
+  stretch: 0,
+  slipped: 0,
+  fallen: 0,
+  awayX: 0,
+  awayZ: 1,
+};
 
 /** So much farther than its free end he can still take it. */
 const REACH = 0.9;
@@ -39,6 +52,10 @@ const EFFORT = { first: 0.62, last: 0.17 };
 /** So fast it pulls him back when he does not run, in parts of his full speed. */
 const PULLS_BACK = 0.5;
 const TURNING = 0.22;
+/** It throws him back so fast and so high. */
+const THROW = { away: 6.2, up: 3.1 };
+/** So long he sits in the grass, in steps. After the first number he gets up as soon as he wants to run. */
+const SITS = { least: 46, most: 80 };
 /** Where his hands are when he holds something, seen from his feet. The more he leans back, the nearer they are. */
 const HANDS = { ahead: 0.25, leans: 0.1, high: 0.63 };
 
@@ -83,12 +100,32 @@ interface Handled {
 
 const isAsked = ({ right, ahead }: Wish): boolean => right !== 0 || ahead !== 0;
 
+/** It has come off: he flies over backwards. */
+function fallOver(grasp: Grasp, walker: Walker): Handled {
+  const { awayX, awayZ } = grasp;
+  const thrown = {
+    ...walker,
+    speedX: awayX * THROW.away,
+    speedZ: awayZ * THROW.away,
+    rise: THROW.up,
+  };
+  return { grasp: { ...EMPTY_HANDS, awayX, awayZ, fallen: 1 }, walker: thrown, wish: NO_WISH };
+}
+
+function sit(grasp: Grasp, walker: Walker, wish: Wish): Handled {
+  const { fallen } = grasp;
+  const isUp = fallen >= SITS.most || (fallen >= SITS.least && isAsked(wish));
+  return { grasp: isUp ? EMPTY_HANDS : { ...grasp, fallen: fallen + 1 }, walker, wish: NO_WISH };
+}
+
 /**
  * One step of his hands, before he walks. While he holds something, `grip` is that part and nothing else.
  * If it is not there any more, it has come off.
  */
 export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | null): Handled {
-  if (!grip) return { grasp: EMPTY_HANDS, walker, wish };
+  if (grasp.fallen > 0) return sit(grasp, walker, wish);
+  if (!grip)
+    return grasp.isHolding ? fallOver(grasp, walker) : { grasp: EMPTY_HANDS, walker, wish };
   const { at, root } = grip;
   if (!grasp.isHolding && !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker, wish };
   const far = Math.max(0.01, farFrom(grip, walker));
@@ -97,11 +134,19 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
   const stretch = stretchOf(grip, walker);
   if (!wish.grabs) {
     const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
-    return { grasp: { ...EMPTY_HANDS, goal: at }, walker: looks, wish };
+    return { grasp: { ...EMPTY_HANDS, goal: at, awayX, awayZ }, walker: looks, wish };
   }
   const slipped = grasp.slipped + Math.hypot(wish.right, wish.ahead) * RUN_SPEED * STEP_SECONDS;
   return {
-    grasp: { goal: handsOf(walker, stretch), isHolding: true, stretch, slipped },
+    grasp: {
+      goal: handsOf(walker, stretch),
+      isHolding: true,
+      stretch,
+      slipped,
+      fallen: 0,
+      awayX,
+      awayZ,
+    },
     walker: turnTo(walker, root.x, root.z),
     wish: strain(wish, stretch, awayX, awayZ),
   };

@@ -47,7 +47,7 @@ export function createMood(): Mood {
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
-      if (isInTheAir || speed > 0.05 || grasp.goal) stoodSince = seconds;
+      if (isInTheAir || speed > 0.05 || grasp.goal || grasp.fallen > 0) stoodSince = seconds;
       const stood = seconds - stoodSince - WONDERS.after;
       const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
 

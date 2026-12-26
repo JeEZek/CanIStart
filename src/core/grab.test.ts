@@ -59,7 +59,12 @@ test('letting go he is free at once', () => {
   expect(handle(grasp, at(3), NOTHING, GRIP).grasp.isHolding).toBe(false);
 });
 
-test('it comes off: his hands are empty', () => {
+test('it comes off: he falls over backwards, sits, and gets up again', () => {
   const { grasp, walker } = play(PULL, 40);
-  expect(handle(grasp, walker, PULL, null).grasp).toBe(EMPTY_HANDS);
+  const fallen = handle(grasp, walker, PULL, null);
+  expect(fallen.walker.rise).toBeGreaterThan(0);
+  expect(fallen.walker.speedZ).toBeGreaterThan(0);
+  expect(play(PULL, 30, at(6), fallen.grasp).grasp.fallen).toBeGreaterThan(0);
+  expect(play(PULL, 60, at(6), fallen.grasp).grasp.fallen).toBe(0);
+  expect(play(NOTHING, 90, at(6), fallen.grasp).grasp.fallen).toBe(0);
 });

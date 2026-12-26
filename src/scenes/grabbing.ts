@@ -67,5 +67,5 @@ export function createGrabbing(all: readonly One[]): Grabbing {
 }
 
 /** Is he so near that space takes it instead of jumping? */
-export const canGrab = ({ grip }: Grabbing, walker: Walker): boolean =>
-  grip !== null && isInReach(grip, walker);
+export const canGrab = ({ grip, grasp }: Grabbing, walker: Walker): boolean =>
+  grip !== null && grasp.fallen === 0 && isInReach(grip, walker);
