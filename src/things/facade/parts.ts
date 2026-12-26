@@ -13,9 +13,9 @@ import {
 } from '../../shared/colours.ts';
 import { FULL, HALF } from './logic.ts';
 
-const WALL = 1.9;
-const TOP = 3.2;
-const SLOPE = Math.atan2(TOP - WALL, HALF);
+export const WALL = 1.9;
+export const TOP = 3.2;
+export const SLOPE = Math.atan2(TOP - WALL, HALF);
 const SLOPE_LONG = Math.hypot(TOP - WALL, HALF) + 0.25;
 const PLEATS = 10;
 const PLEAT = FULL / PLEATS;

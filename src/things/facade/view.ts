@@ -4,6 +4,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import { pop } from '../../shared/pop.ts';
 import { type Facade, FULL, HOUSE, isRepaired } from './logic.ts';
 import { buildEdge, buildFolds, buildFront, buildRest, buildRoom } from './parts.ts';
+import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 export const SIGN_AT = { x: -3.4, z: 3, turn: 0.12 };
@@ -22,10 +23,11 @@ export function createFacadeView(): FacadeView {
   const folds = buildFolds();
   const edge = buildEdge();
   const rest = buildRest();
+  const rain = createRain();
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(buildFront(), buildRoom(), folds, edge, rest);
+  house.add(buildFront(), buildRoom(), folds, edge, rest, rain.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -45,6 +47,7 @@ export function createFacadeView(): FacadeView {
       edge.visible = !isDone;
       rest.scale.y = pop(since / REST_POPS);
       rest.visible = rest.scale.y > 0.05;
+      rain.draw(facade, now);
     },
   };
 }
