@@ -6,6 +6,7 @@ import { createGoldfish } from '../world/extras/goldfish.ts';
 import { createMonument } from '../world/extras/monument.ts';
 import { createNorths } from '../world/extras/norths.ts';
 import { createQuarrel } from '../world/extras/quarrel.ts';
+import { createSheet } from '../world/extras/sheet.ts';
 import { createShop } from '../world/extras/shop.ts';
 import { createUniqueHouses } from '../world/extras/uniqueHouses.ts';
 import { createWelcome } from '../world/extras/welcome.ts';
@@ -27,6 +28,7 @@ export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createGoldfish, x: 1.5, z: 20, radius: 1.8 },
   { create: createMonument, x: 7.3, z: 12.3, radius: 1.8 },
   { create: createUniqueHouses, x: -20, z: 23, radius: 4 },
+  { create: createSheet, x: 27, z: 24, radius: 3.4 },
   { create: createBush, x: 2, z: -17, radius: 2.2 },
   { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
 ];
