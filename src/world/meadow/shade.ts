@@ -33,30 +33,30 @@ function wideAt(height: number): number {
  */
 export function shadeLand({ high }: Pick<Soil, 'high'>, trees: readonly Circle[]): Float32Array {
   const shade = new Float32Array(SIDE * SIDE);
-  const widest = TREE.wide + SOFT;
   for (const { x, z } of trees) {
     const foot = groundAt(x, z);
-    for (let far = 0; far < LONGEST; far += PIECE)
-      for (let aside = -widest; aside <= widest; aside += PIECE) {
-        const at = pointAt(x + WAY.x * far - WAY.z * aside, z + WAY.z * far + WAY.x * aside);
-        if (at === null) continue;
-        const height = (high[at] ?? 0) - foot + far * FALLS;
-        if (height < 0 || height > TREE.tall) continue;
-        const dark = DARK * smooth((wideAt(height) - Math.abs(aside)) / SOFT + 0.5);
-        shade[at] = Math.max(shade[at] ?? 0, dark);
+    for (let far = 0; far < LONGEST; far += PIECE) {
+      const middle = { x: x + WAY.x * far, z: z + WAY.z * far };
+      const at = pointAt(middle.x, middle.z);
+      if (at === null) break;
+      const height = (high[at] ?? 0) - foot + far * FALLS;
+      if (height < 0 || height > TREE.tall) continue;
+      const wide = wideAt(height);
+      const reach = wide + SOFT / 2;
+      for (let aside = -reach; aside <= reach; aside += PIECE) {
+        const beside = pointAt(middle.x - WAY.z * aside, middle.z + WAY.x * aside);
+        if (beside === null) continue;
+        const dark = DARK * smooth((wide - Math.abs(aside)) / SOFT + 0.5);
+        shade[beside] = Math.max(shade[beside] ?? 0, dark);
       }
+    }
   }
   return shade;
 }
 
 /** The same for the graphics card. */
 export function createShadeMap(shade: Float32Array): DataTexture {
-  const map = new DataTexture(
-    Uint8Array.from(shade, (one) => one * 255),
-    SIDE,
-    SIDE,
-    RedFormat,
-  );
+  const map = new DataTexture(new Uint8Array(shade.map((one) => one * 255)), SIDE, SIDE, RedFormat);
   map.magFilter = map.minFilter = LinearFilter;
   map.needsUpdate = true;
   return map;
