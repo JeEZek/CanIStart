@@ -8,7 +8,7 @@ From far away it looks perfect. Now come closer and count the fingers.
 
 ## Play
 
-Use the arrow keys or WASD to run.
+Hold the mouse, use the arrow keys or WASD to run, and press space to jump. On a phone drag to run and tap to jump.
 
 ## Run it
 

@@ -42,7 +42,7 @@ src/
   world/           light, visitor
     set/           the white floor and the white air
   ui/              the speedometer
-  core/            loop, input, walking
+  core/            loop, input, walking and jumping
   shared/          colours, boxes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
@@ -85,7 +85,6 @@ The size of the picture has a limit, a smaller one for phones. Without 3D the vi
 - The robot who comes after somebody who leaves the world.
 - The end.
 - Broken things that the visitor repairs.
-- Running with the mouse and with a finger, and jumping.
 - The CV and a picture for browsers without 3D.
 - A calm camera for people who asked their system for less motion.
 - Sound, final models made in Blender, a loading screen.
