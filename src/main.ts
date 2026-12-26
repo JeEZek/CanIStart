@@ -1,5 +1,5 @@
 import { createStage, start } from './core/stage.ts';
-import { openFirstScene } from './scenes/first.ts';
+import { openGame } from './scenes/game.ts';
 import { showSpeed } from './ui/speedometer.ts';
 
 const goOnWithout3d = () => {
@@ -8,7 +8,7 @@ const goOnWithout3d = () => {
 
 async function open(canvas: HTMLCanvasElement): Promise<void> {
   const stage = await createStage(canvas, goOnWithout3d);
-  start(stage, openFirstScene(stage));
+  start(stage, openGame(stage));
   if (new URLSearchParams(location.search).has('speed')) showSpeed(stage);
 }
 

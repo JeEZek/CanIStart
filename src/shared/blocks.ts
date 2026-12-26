@@ -1,0 +1,39 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  BoxGeometry,
+  Color,
+  Float32BufferAttribute,
+  Mesh,
+  MeshStandardMaterial,
+} from 'three/webgpu';
+
+type Triple = readonly [x: number, y: number, z: number];
+
+/** A plain box. `at` is the middle of its lower side. */
+interface Block {
+  readonly size: Triple;
+  readonly at: Triple;
+  readonly colour: number;
+}
+
+const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+
+function shape({ size, at, colour }: Block): BoxGeometry {
+  const box = new BoxGeometry(...size);
+  const [x, y, z] = at;
+  box.translate(x, y + size[1] / 2, z);
+  const { r, g, b } = new Color(colour);
+  const count = box.getAttribute('position').count;
+  const colours = Array.from({ length: count }, () => [r, g, b]).flat();
+  return box.setAttribute('color', new Float32BufferAttribute(colours, 3));
+}
+
+/** Many boxes in one mesh, so that they cost only one draw call. */
+export function buildBlocks(blocks: readonly Block[]): Mesh {
+  const shapes = blocks.map(shape);
+  const mesh = new Mesh(mergeGeometries(shapes), material);
+  for (const one of shapes) one.dispose();
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
