@@ -48,6 +48,8 @@ src/
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
     host.ts        where the robot is in every chapter
+    guide.ts       what somebody can do who plays instead of the person
+    tour/          plays by itself, only loaded with ?tour
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
@@ -132,6 +134,8 @@ The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadow
 The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence and the button of the CV.
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera.
+
+How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person.
 
 ## Tests
 
