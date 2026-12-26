@@ -39,7 +39,7 @@ src/
   main.ts          creates the stage and opens the game
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
-  world/           land, trail, light, camera, visitor
+  world/           forest, trail, houses, light, camera, visitor
     map.ts         the plan: where things are, how high the ground is
     set/           the borders: the white floor and the cut at the front
   ui/              the door to the CV, the speedometer
@@ -87,7 +87,6 @@ Whoever asked the system for less motion gets a camera that does not hurry ahead
 
 ## Not built yet
 
-- The forest with its houses.
 - The painted sky around the land, the wood behind it, and the small signs.
 - The robot, his question and his dark panel.
 - The building of the world in front of the eyes of the visitor.

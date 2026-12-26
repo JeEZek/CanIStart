@@ -34,3 +34,11 @@ const curve = new CatmullRomCurve3(BENDS.map(([x, z]) => new Vector3(x, 0, z)));
 export const TRAIL_POINTS: readonly Vector3[] = curve.getSpacedPoints(
   Math.round(curve.getLength() / PIECE),
 );
+
+/** How far a point is from the middle of the trail. */
+export function fromTrail(x: number, z: number): number {
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const point of TRAIL_POINTS)
+    nearest = Math.min(nearest, Math.hypot(x - point.x, z - point.z));
+  return nearest;
+}

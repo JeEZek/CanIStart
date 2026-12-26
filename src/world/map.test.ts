@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import type { Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker, walk } from '../core/walk.ts';
-import { FLOOR, HALF, HILL, heightAt, isInside, LAKE, START } from './map.ts';
+import { FLOOR, HALF, HILL, HOUSES, heightAt, isInside, LAKE, START } from './map.ts';
 
-const land: Land = { heightAt };
+const land: Land = { heightAt, obstacles: [] };
 const TO_US: Wish = { right: 0, ahead: -1, jump: false };
 const AHEAD: Wish = { right: 0, ahead: 1, jump: false };
 
@@ -19,6 +19,7 @@ test('there is dry land, a hill and a shallow lake', () => {
   expect(heightAt(HILL.x, HILL.z)).toBeGreaterThan(5);
   expect(heightAt(LAKE.x, LAKE.z)).toBeLessThan(0);
   expect(heightAt(LAKE.x, LAKE.z)).toBeGreaterThan(-0.35);
+  for (const { x, z } of HOUSES) expect(heightAt(x, z)).toBeGreaterThan(0.2);
 });
 
 test('at the front he comes down to the white floor, and one jump brings him up again', () => {

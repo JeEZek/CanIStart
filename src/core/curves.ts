@@ -3,3 +3,8 @@ export function smooth(part: number): number {
   const inside = Math.min(1, Math.max(0, part));
   return inside * inside * (3 - 2 * inside);
 }
+
+const HASTE = 0.12;
+
+/** One step of the game closer to the goal, fast at first and slower at the end. */
+export const closer = (from: number, to: number): number => from + (to - from) * HASTE;

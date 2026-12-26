@@ -34,6 +34,8 @@ export function follow({ eye, target }: Shot, person: Walker, lead: number, out:
 }
 
 interface CameraMan {
+  /** Where the camera is after the last step. */
+  readonly eye: Vector3;
   /** Moves the camera towards the shot. `haste` from 0 to 1 says which part of the way it goes in this step. */
   step(to: Shot, haste: number): void;
   draw(share: number): void;
@@ -45,6 +47,7 @@ export function createCameraMan(camera: PerspectiveCamera, first: Shot): CameraM
   const before = { eye: first.eye.clone(), target: first.target.clone() };
   const look = new Vector3();
   return {
+    eye: now.eye,
     step(to, haste) {
       before.eye.copy(now.eye);
       before.target.copy(now.target);
