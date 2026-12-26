@@ -14,13 +14,20 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { type DataTexture, DoubleSide, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
+import {
+  type DataTexture,
+  DoubleSide,
+  MeshStandardNodeMaterial,
+  type UniformNode,
+  Vector3,
+} from 'three/webgpu';
 import { HALF } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 import { NEAR, SIGHT } from './tiles.ts';
 
 /** Far away there are fewer blades, so they are wider. */
 const BLADE = { short: 0.09, tall: 0.21, wide: 0.0115, wideFar: 0.03, leans: 0.4 };
+const WIND = { strong: 0.1, speed: 1.7 };
 /** Under the feet of the visitor the grass lies down. */
 const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
 const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
@@ -28,6 +35,9 @@ const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
 const LIGHT = { root: 0.1, tip: 1.3 };
 /** Far away the blades become shorter, until only the green ground is left. */
 const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
+
+/** The time of the game on the graphics card. */
+export type Seconds = UniformNode<'float', number>;
 
 interface Blades {
   readonly material: MeshStandardNodeMaterial;
@@ -39,7 +49,7 @@ interface Blades {
  * All three points of a blade stand at its root. Here the graphics card pulls them apart: `corner` says
  * which point it is, and `chance` makes every blade a little different.
  */
-export function createBlades(soilMap: DataTexture, wave: Wave): Blades {
+export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds): Blades {
   const feet = uniform(new Vector3());
   const eye = uniform(new Vector3());
   const root = positionLocal;
@@ -60,8 +70,10 @@ export function createBlades(soilMap: DataTexture, wave: Wave): Blades {
     .mul(isTrodden.mul(FEET.down).oneMinus());
 
   const turn = chance.y.mul(19).add(chance.x.mul(7));
+  const blows = sin(seconds.mul(WIND.speed).add(root.x.mul(0.9)).add(root.z.mul(0.6)));
   const lean = vec2(cos(turn), sin(turn))
     .mul(BLADE.leans)
+    .add(vec2(1, -0.35).mul(blows).mul(WIND.strong))
     .mul(tall)
     .add(away.normalize().mul(isTrodden).mul(FEET.aside));
   // The camera never turns, so every blade shows it its flat side.

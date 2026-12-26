@@ -8,15 +8,10 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import {
-  CircleGeometry,
-  type DataTexture,
-  Mesh,
-  MeshStandardNodeMaterial,
-  type UniformNode,
-} from 'three/webgpu';
+import { CircleGeometry, type DataTexture, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { BAY, FLOOR, HALF, LAKE, LAKE_REACH } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
+import type { Seconds } from './blade.ts';
 
 /** Where it is flat one sees the sand through the water. */
 const SHALLOW = 0x7fae8c;
@@ -30,9 +25,6 @@ const RIPPLES = [
 /** The water comes and goes a little at the shore. */
 const SHORE = { wide: 0.035, speed: 0.35, breath: 0.02, light: 0.4 };
 const HIDDEN = FLOOR - 0.06;
-
-/** The time of the game on the graphics card. */
-type Seconds = UniformNode<'float', number>;
 
 /** The land around it is higher, so a round pond is enough for a long lake. It mirrors the sky. */
 export function createWater(soilMap: DataTexture, wave: Wave, seconds: Seconds): Mesh {
