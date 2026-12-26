@@ -53,9 +53,10 @@ export async function start(stage: Stage, play: Play): Promise<void> {
   let before = performance.now();
   renderer.setAnimationLoop((now: number) => {
     for (let left = counter.take((now - before) / 1000); left > 0; left--) play.step();
+    const between = now - before;
     before = now;
     play.draw(counter.share, pace.look);
     painter.paint(pace.look);
-    timeOf().then((milliseconds) => pace.take(milliseconds));
+    timeOf().then((milliseconds) => pace.take(milliseconds, between));
   });
 }
