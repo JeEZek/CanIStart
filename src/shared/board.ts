@@ -84,6 +84,13 @@ function buildSign(board: Board, lines: readonly Line[]): Mesh {
 export const createSign = (title: string, text: string): Mesh =>
   buildSign(SIGN, [paint(title, 0.38, true), paint(text, 0.17)]);
 
+/** The same with any size and only large red words, for what everybody has to see. */
+export const createLargeSign = (board: Board, lines: readonly string[]): Mesh =>
+  buildSign(
+    board,
+    lines.map((text) => paint(text, 0.7 / lines.length, true)),
+  );
+
 interface Note {
   readonly view: Mesh;
   /** Opens when the thing is repaired. Says how many seconds ago that was, 0 before. */
