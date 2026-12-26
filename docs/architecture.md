@@ -1,12 +1,12 @@
 # Architecture
 
-This is the plan for the whole site. So far there are `core`, `world`, `shared`, `ui` and one test scene.
-If the code that exists and this page disagree, one of them is a bug.
+This page describes the code as it is. If the two disagree, one of them is a bug.
+What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a start, an island full of broken things, an end.
-The CV is a plain HTML page. It opens at once and does not need the game.
+The site is one small game on one page: a small 3D world. So far it is a white floor that never ends, with one cube on it.
+The CV is not there yet. It will be plain HTML, open at once and not need the game.
 
 Four rules keep the code simple:
 
@@ -36,68 +36,33 @@ flowchart TD
 
 ```
 src/
-  main.ts        creates the stage and opens the first scene
-  scenes/        start, island, end: what happens in which order
-  things/        broken things, one folder each
-    contract.ts  what every thing must be able to do
-    hand/
-  world/         ground, sea, light, camera, visitor, robot
-  ui/            buttons and texts over the picture, the link to the CV
-  core/          loop, input, movement, sound, loading, quality
-  shared/        colours, materials, small helpers for drawing
-cv/              the CV page, plain HTML
-public/          models, sounds, pictures
-blender/         sources of the models
-scripts/         small helpers for the checks
-tests/           borders between folders, the whole site in a real browser
+  main.ts          creates the stage and opens the first scene
+  scenes/          what happens in which order
+    first.ts       one cube that turns
+  world/           light
+    set/           the white floor and the white air
+  ui/              the speedometer
+  core/            the stage and its loop
+  shared/          colours
+public/            the icon
+scripts/           small helpers for the checks
+tests/             borders between folders, the whole site in a real browser
 ```
 
-`core` knows nothing about islands and robots. `things` know nothing about each other.
+`core` knows nothing about worlds and robots. `things` know nothing about each other.
 
 ## One frame
 
-1. The loop reads the input.
-2. It runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen. In each step the visitor moves first, then every thing applies its rules.
-3. It draws once. Every view looks at the state of its thing and shows it.
+1. The loop in `core/stage.ts` runs the game in fixed steps of 1/60 second, so the game behaves the same on every screen.
+2. It draws once. `share` says how far the game is on its way to the next step, so that movement stays smooth.
 
 A slow phone draws fewer frames, but it runs the same game.
 
-## A broken thing
-
-```
-things/hand/
-  index.ts        the only door to the outside
-  logic.ts        the rules, no Three.js here
-  logic.test.ts   broken, being repaired, repaired
-  view.ts         the model, its movement, freeing its memory
-  texts.ts        the sign and the note
-```
-
-The rules are ordinary functions. They take a state and return the next one:
-
-```ts
-export type Hand = { readonly extraFingers: number };
-
-export const start: Hand = { extraFingers: 3 };
-
-export function slap(hand: Hand): Hand {
-  return { extraFingers: Math.max(0, hand.extraFingers - 1) };
-}
-
-export function isRepaired(hand: Hand): boolean {
-  return hand.extraFingers === 0;
-}
-```
-
-A thing does not announce that it is repaired. The island scene asks after every step and counts. That is why there is no event bus and no global object.
-
-Pushing, carrying and jumping are the same for all things and live in `core`. A thing never writes its own movement.
-
 ## Speed
 
-The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the island that do not move are joined into a few meshes, and nothing new is created in every frame.
+The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
 
-On a weak device the picture becomes simpler by itself: fewer pixels first, then shadows, then grass and blur. Without 3D the visitor sees a picture of the island and the CV.
+The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence.
 
 ## Tests
 
@@ -106,6 +71,26 @@ On a weak device the picture becomes simpler by itself: fewer pixels first, then
 | Rules of every thing    | plain functions, no browser       | milliseconds |
 | Borders between folders | a test reads the imports          | milliseconds |
 | The whole site          | a real browser opens it and plays | seconds      |
+
+## Not built yet
+
+- The land with its lake and its trail.
+- The forest with its houses.
+- The painted sky around the land, the wood behind it, and the small signs.
+- The robot, his question and his dark panel.
+- The building of the world in front of the eyes of the visitor.
+- The small notes of Kirill, on the back of the robot and on what is repaired.
+- The yellow note of Kirill with a list of what to check and a map.
+- An arrow for somebody who finds nothing.
+- The robot who comes after somebody who leaves the world.
+- The end.
+- Broken things that the visitor repairs.
+- The visitor and how he runs and jumps, with keys, mouse and fingers.
+- The CV and a picture for browsers without 3D.
+- A calm camera for people who asked their system for less motion.
+- Sound, final models made in Blender, a loading screen.
+- Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
+- A simpler picture on a weak device: fewer pixels, then shadows, then details.
 
 ## Left out on purpose
 

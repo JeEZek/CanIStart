@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { viewAngle } from './angle.ts';
 import { maxPixels, pixelRatio } from './pixels.ts';
 import { StepCounter } from './steps.ts';
-import { viewAngle } from './view.ts';
 
 export interface Stage {
   readonly scene: Scene;

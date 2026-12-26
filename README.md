@@ -1,10 +1,10 @@
 # Can I start?
 
-A small 3D island in your browser. A robot built it in ten seconds and is very proud of it.
+A small 3D world in your browser. A robot built it in ten seconds and is very proud of it.
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. So far there is ground, light and one cube.
+> Work in progress. So far there is an endless white floor with one cube on it. The visitor, the world, the robot, his question, how he builds it, everything that is broken in it, the end, the full CV, the final models and the sound are still missing.
 
 ## Run it
 

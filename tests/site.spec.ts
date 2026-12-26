@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const MAX_DRAW_CALLS = 100;
 const MAX_TRIANGLES = 300_000;
-const EXCUSE = 'Your browser cannot show the island in 3D.';
+const EXCUSE = 'Your browser cannot show this world in 3D.';
 
 const watchErrors = (page: Page) => {
   const errors: string[] = [];

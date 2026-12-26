@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { viewAngle } from './view.ts';
+import { viewAngle } from './angle.ts';
 
 const visibleWidth = (aspect: number) => Math.tan((viewAngle(aspect) * Math.PI) / 360) * aspect;
 

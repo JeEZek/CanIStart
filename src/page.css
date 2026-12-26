@@ -5,8 +5,8 @@ body {
 
 body {
   margin: 0;
-  background: #cfe6ee;
-  color: #1f323b;
+  background: #fff;
+  color: #1f2a30;
   font-family: system-ui, sans-serif;
   text-align: center;
 }
@@ -36,6 +36,6 @@ body:not(.without-3d) .excuse,
   bottom: 12px;
   padding: 6px 12px;
   border-radius: 8px;
-  background: #1f323b;
+  background: #1f2a30;
   color: #fff;
 }
