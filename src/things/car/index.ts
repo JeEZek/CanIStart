@@ -6,6 +6,7 @@ import { createCarView } from './view.ts';
 export function createCar(): Thing {
   const { view, draw } = createCarView();
   let car = start;
+  let steps = 0;
   return {
     view,
     obstacles: [],
@@ -13,10 +14,11 @@ export function createCar(): Thing {
       return isRepaired(car);
     },
     step(visitor) {
+      steps++;
       car = step(car, visitor);
     },
     draw(share) {
-      draw(car, share);
+      draw(car, steps, share);
     },
   };
 }
