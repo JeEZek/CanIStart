@@ -29,7 +29,12 @@ const CORNERS = [
   [0, 1],
 ] as const;
 
-/** `look` says how much light comes to a corner and whether it is wood. */
+const byDepth = (one: Card, other: Card) => other.middle.z - one.middle.z;
+
+/**
+ * `look` says how much light comes to a corner and whether it is wood. The camera never turns around, so the cards
+ * at the front come first. Then the graphics card need not paint what is hidden behind them.
+ */
 export function buildCards(cards: readonly Card[]): BufferGeometry {
   const places: number[] = [];
   const normals: number[] = [];
@@ -37,7 +42,7 @@ export function buildCards(cards: readonly Card[]): BufferGeometry {
   const looks: number[] = [];
   const faces: number[] = [];
   const at = new Vector3();
-  for (const { middle, right, up, around, cell, light } of cards) {
+  for (const { middle, right, up, around, cell, light } of cards.toSorted(byDepth)) {
     const first = places.length / 3;
     const row = Math.floor(cell / CELLS);
     for (const [u, v] of CORNERS) {

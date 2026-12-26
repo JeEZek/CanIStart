@@ -55,8 +55,15 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
     duck: 0,
   });
   const isFir = planted.map(() => roll() < 0.6);
-  const firs = planted.filter((_, i) => isFir[i]).map((one) => plant(one, true));
-  const leafTrees = planted.filter((_, i) => !isFir[i]).map((one) => plant(one, false));
+  // The first trees hide the others. The camera never turns around, so the order stays the same.
+  const fromTheFront = (one: Tree, other: Tree) => other.at.z - one.at.z;
+  const plantAll = (areFirs: boolean) =>
+    planted
+      .filter((_, i) => isFir[i] === areFirs)
+      .map((one) => plant(one, areFirs))
+      .sort(fromTheFront);
+  const firs = plantAll(true);
+  const leafTrees = plantAll(false);
   const all = [...firs, ...leafTrees];
 
   const material = createTreeMaterial();
