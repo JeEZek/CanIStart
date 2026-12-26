@@ -2,6 +2,7 @@ import {
   attribute,
   cameraPosition,
   cross,
+  mix,
   positionGeometry,
   positionWorld,
   texture,
@@ -44,13 +45,14 @@ export function cutOut(row: number, rows: number): InstancedBufferGeometry {
 
 /** One material for all flat trees. They turn around their trunk, to the camera and in the shadow to the sun. */
 export function createFlatMaterial(album: Texture): MeshLambertNodeMaterial {
-  const foot = attribute<'vec3'>('foot', 'vec3');
+  const foot = attribute<'vec4'>('foot', 'vec4');
+  const isSeen = foot.w;
   const up = attribute<'vec4'>('up', 'vec4');
   const wide = up.w;
   const tint = attribute<'vec4'>('tint', 'vec4');
   const turn = tint.w;
   const facing = (way: Node<'vec3'>) =>
-    foot
+    foot.xyz
       .add(cross(up.xyz, way).normalize().mul(positionGeometry.x).mul(wide))
       .add(up.xyz.mul(positionGeometry.y));
 
@@ -66,7 +68,8 @@ export function createFlatMaterial(album: Texture): MeshLambertNodeMaterial {
     front,
   );
   material.alphaTest = CUT;
-  material.positionNode = facing(cameraPosition.sub(foot));
+  // Of some trees one only sees the shadow.
+  material.positionNode = mix(foot.xyz, facing(cameraPosition.sub(foot.xyz)), isSeen);
   material.castShadowPositionNode = facing(TO_SUN);
   return material;
 }

@@ -142,12 +142,15 @@ export function createTrees(
       for (const { trees, near, flat } of kinds)
         for (const tree of trees) {
           if (tree.share === 0) continue;
-          if (!sight.sees(tree.at, tree.lean) && !sight.seesShadow(tree.at)) continue;
+          const isSeen = sight.sees(tree.at, tree.lean);
+          if (!isSeen && !sight.seesShadow(tree.at)) continue;
           const isNear = tree.at.distanceTo(eye) < NEAR;
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
           pose(tree, WIND.x * wind, WIND.z * wind, now);
-          (isNear ? near : flat).add(now, tree.colour, tree.turn);
+          if (isSeen && isNear) near.add(now, tree.colour, tree.turn, true);
+          // The flat ones also throw the shadows of the near ones.
+          flat.add(now, tree.colour, tree.turn, isSeen && !isNear);
         }
       for (const one of crowds) one.finish();
     },

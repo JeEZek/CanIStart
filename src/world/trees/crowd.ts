@@ -17,7 +17,7 @@ const LEANS = 1.6;
 export interface Crowd {
   readonly mesh: Mesh;
   clear(): void;
-  add(pose: Pose, colour: Color, turn: number): void;
+  add(pose: Pose, colour: Color, turn: number, isSeen: boolean): void;
   /** Sends the trees to the graphics card. */
   finish(): void;
 }
@@ -32,7 +32,6 @@ export function createCrowd(shape: BufferGeometry, material: Material, most: num
   const tint = createRow(most, 3);
   shape.setAttribute('bow', bow).setAttribute('tint', tint);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.castShadow = true;
   mesh.receiveShadow = true;
   // Somebody else has already chosen the trees that one can see.
   mesh.frustumCulled = false;
@@ -54,13 +53,13 @@ export function createCrowd(shape: BufferGeometry, material: Material, most: num
   };
 }
 
-/** Flat trees with a picture on them. */
+/** Flat trees with a picture on them. They also throw the shadows of all other trees. */
 export function createFlatCrowd(
   piece: InstancedBufferGeometry,
   material: Material,
   most: number,
 ): Crowd {
-  const foot = createRow(most, 3);
+  const foot = createRow(most, 4);
   const up = createRow(most, 4);
   const tint = createRow(most, 4);
   piece.setAttribute('foot', foot).setAttribute('up', up).setAttribute('tint', tint);
@@ -73,9 +72,9 @@ export function createFlatCrowd(
     clear() {
       piece.instanceCount = 0;
     },
-    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour, turn) {
+    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour, turn, isSeen) {
       const i = piece.instanceCount++;
-      foot.setXYZ(i, at.x, at.y, at.z);
+      foot.setXYZW(i, at.x, at.y, at.z, isSeen ? 1 : 0);
       up.setXYZW(i, x + bowX * LEANS, y, z + bowZ * LEANS, wide);
       tint.setXYZW(i, colour.r, colour.g, colour.b, turn);
     },
