@@ -15,6 +15,8 @@ export type Chapter =
   | 'asks again'
   /** Not yet. So the robot throws him back to the trail. */
   | 'throws back'
+  /** He is tired, and Kirill repairs the rest. */
+  | 'helps'
   /** He may enjoy the last repair and read its note. */
   | 'enjoys'
   /** The robot comes back, very happy. */
@@ -40,10 +42,13 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   builds: { seconds: BUILD_SECONDS, next: 'shows' },
   shows: { seconds: 2.8, next: 'runs' },
   enjoys: { seconds: 5, next: 'returns' },
+  helps: { seconds: 7, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
   returns: { seconds: 3, next: 'boasts' },
   'makes more': { seconds: 4, next: 'begs' },
 };
+/** After so many repairs everybody has understood, so he may leave the rest to Kirill. */
+const REPAIRS_UNTIL_HELP = 3;
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
 
@@ -56,6 +61,12 @@ export interface Progress {
   readonly done: number;
   readonly all: number;
 }
+
+export const offersHelp = ({ chapter }: Story, { done, all }: Progress): boolean =>
+  chapter === 'runs' && done >= REPAIRS_UNTIL_HELP && done < all;
+
+export const askHelp = (story: Story, progress: Progress): Story =>
+  offersHelp(story, progress) ? open('helps') : story;
 
 /** He has run too far away from the world. */
 export const goAstray = (story: Story): Story =>

@@ -106,6 +106,8 @@ export function createDirector(
           );
         case 'shows':
           return go(far(camera), HASTE.grows);
+        case 'helps':
+          return go(far(camera), HASTE.rises);
         case 'runs':
         case 'throws back':
         case 'enjoys':

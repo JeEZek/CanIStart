@@ -89,6 +89,27 @@
   opacity: 0.62;
 }
 
+.checklist button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #1f2a30;
+  color: #ffd84d;
+  font:
+    700 15px / 1.2 system-ui,
+    sans-serif;
+}
+
+.checklist button[hidden] {
+  display: none;
+}
+
+.checklist button:hover {
+  background: #37474f;
+}
+
 .checklist footer {
   display: flex;
   align-items: center;
@@ -98,10 +119,12 @@
 
 /* The corner of the note that turns it over. */
 .checklist .turn {
+  width: auto;
+  margin: 0;
   padding: 6px 14px;
   border: 2px solid #1f2a30;
-  border-radius: 8px;
   background: none;
+  color: #1f2a30;
   font: inherit;
   font-size: 15px;
   line-height: 1.2;

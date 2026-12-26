@@ -4,6 +4,8 @@ import { createMap, type Sketch } from './map.ts';
 interface Words {
   readonly title: string;
   readonly tasks: readonly string[];
+  /** What the button says that leaves the rest to somebody else. */
+  readonly help: string;
   readonly signature: string;
   /** The button that turns the note over says what is on the other side. */
   readonly map: string;
@@ -24,6 +26,8 @@ interface Checklist {
   tick(done: readonly boolean[]): void;
   /** Where the visitor is, for the map on the back. */
   locate(visitor: { readonly x: number; readonly z: number; readonly turn: number }): void;
+  /** Offers to leave the rest to somebody else, or takes the offer back. The first time the note opens for it. */
+  offerHelp(isOffered: boolean): void;
 }
 
 /** On a small screen the note begins folded, one tap opens it. */
@@ -54,7 +58,12 @@ function createTask(text: string): { line: HTMLLIElement; box: HTMLInputElement 
  * The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done.
  * On its back there is a map. The button or the key M turns it over.
  */
-export function createChecklist(words: Words, sketch: Sketch, isPaused: () => boolean): Checklist {
+export function createChecklist(
+  words: Words,
+  sketch: Sketch,
+  onHelp: () => void,
+  isPaused: () => boolean,
+): Checklist {
   const count = element('span');
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
@@ -62,6 +71,14 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
   const list = element('ul');
   const tasks = words.tasks.map(createTask);
   list.append(...tasks.map(({ line }) => line));
+  const help = element('button', words.help);
+  help.type = 'button';
+  help.hidden = true;
+  help.addEventListener('click', () => {
+    // Otherwise Space, which is a jump, would press it again.
+    help.blur();
+    onHelp();
+  });
   const note = element('details');
   note.className = 'checklist';
   note.open = matchMedia(HAS_ROOM).matches;
@@ -73,7 +90,7 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
   turn.className = 'turn';
   const foot = element('footer');
   foot.append(turn, element('span', words.signature));
-  note.append(title, list, map.view, foot);
+  note.append(title, list, map.view, help, foot);
   document.body.append(note);
 
   const turnTo = (isMap: boolean) => {
@@ -87,7 +104,6 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
     note.open = true;
   };
   turn.addEventListener('click', () => {
-    // Otherwise Space, which is a jump, would press it again.
     turn.blur();
     turnOver();
   });
@@ -105,6 +121,7 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
     if (count.textContent !== text) count.textContent = text;
   };
   tick([]);
+  let wasOffered = false;
   return {
     open() {
       note.hidden = false;
@@ -118,6 +135,12 @@ export function createChecklist(words: Words, sketch: Sketch, isPaused: () => bo
     tick,
     locate(visitor) {
       if (note.open && isMapUp()) map.locate(visitor);
+    },
+    offerHelp(isOffered) {
+      help.hidden = !isOffered;
+      if (!isOffered || wasOffered) return;
+      wasOffered = true;
+      note.open = true;
     },
   };
 }

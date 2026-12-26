@@ -24,10 +24,12 @@ interface Things extends Placed {
   /** Which ones are repaired, in the order of the table. */
   readonly done: readonly boolean[];
   /** The nearest thing that is still broken, if there is one. */
-  nearest(visitor: Walker): Goal | null;
+  nearest(visitor: Walker): Spot | null;
+  /** Kirill repairs the nearest one himself. */
+  finishNearest(visitor: Walker): void;
 }
 
-interface Goal {
+interface Spot {
   readonly x: number;
   readonly z: number;
   readonly distance: number;
@@ -37,6 +39,15 @@ interface Goal {
 export function placeThings(): Things {
   const placed = putDown(ALL);
   const done = ALL.map(() => false);
+  const findNearest = (visitor: Walker) => {
+    let best = null;
+    for (const { thing, spot } of placed.all) {
+      const distance = Math.hypot(visitor.x - spot.x, visitor.z - spot.z);
+      if (!thing.isRepaired && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
+        best = { thing, x: spot.x, z: spot.z, distance };
+    }
+    return best;
+  };
   return {
     ...placed,
     done,
@@ -46,15 +57,7 @@ export function placeThings(): Things {
         done[i] = thing.isRepaired;
       });
     },
-    nearest(visitor) {
-      let best: Goal | null = null;
-      for (const { thing, spot } of placed.all) {
-        const { x, z } = spot;
-        const distance = Math.hypot(visitor.x - x, visitor.z - z);
-        if (!thing.isRepaired && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
-          best = { x, z, distance };
-      }
-      return best;
-    },
+    nearest: findNearest,
+    finishNearest: (visitor) => findNearest(visitor)?.thing.finish(),
   };
 }

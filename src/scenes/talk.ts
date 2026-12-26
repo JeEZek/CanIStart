@@ -4,7 +4,7 @@ import { createChecklist } from '../ui/checklist.ts';
 import type { Sketch } from '../ui/map.ts';
 import { createPanel } from '../ui/panel.ts';
 import { PLACES } from './places.ts';
-import { type Progress, type Story, secondsOf } from './story.ts';
+import { offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
 
@@ -22,7 +22,10 @@ interface Moment {
   readonly knowsHow: boolean;
 }
 
-type Asks = Omit<Choices, 'sayNever'>;
+interface Asks extends Omit<Choices, 'sayNever'> {
+  /** He is tired and leaves the rest to Kirill. */
+  readonly askHelp: () => void;
+}
 
 /** Everything that is written over the picture: the dark panel of the robot and the yellow note of Kirill. */
 export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean): Talk {
@@ -31,6 +34,7 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
     {
       title: texts.PLEASE_CHECK,
       tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
+      help: texts.LET_KIRILL,
       signature: texts.KIRILL,
       progress: texts.progress,
       map: texts.MAP,
@@ -38,11 +42,13 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       you: texts.YOU,
     },
     sketch,
+    asks.askHelp,
     isPaused,
   );
   let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
   let searched = 0;
+  let wasHelped = false;
   let hasPromised = false;
   const choices: Choices = {
     ...asks,
@@ -55,6 +61,8 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
     step(story, { walker, done, progress, knowsHow }) {
       const { chapter } = story;
       if (chapter === 'runs') searched++;
+      wasHelped ||= chapter === 'helps';
+      checklist.offerHelp(offersHelp(story, progress));
       checklist.locate(walker);
       if (progress.done !== ticked) checklist.tick(done);
       ticked = progress.done;
@@ -65,7 +73,7 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
-      const time = Math.round(searched * STEP_SECONDS);
+      const time = wasHelped ? null : Math.round(searched * STEP_SECONDS);
       const isKnown = chapter === 'runs' && knowsHow;
       const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);
