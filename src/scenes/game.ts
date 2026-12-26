@@ -51,7 +51,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models): Pl
   const meadow = createMeadow(wave);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
-  const host = createHost();
+  const host = createHost(models.robot);
   const visitor = createVisitor(models.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
