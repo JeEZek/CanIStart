@@ -6,6 +6,7 @@ import {
   FOLDED,
   FULL,
   finish,
+  foldsOf,
   fromHouse,
   isRepaired,
   start,
@@ -32,20 +33,21 @@ test('broken: the house stays folded and the family sits in the rain', () => {
   expect(isRepaired(later)).toBe(false);
 });
 
-test('being repaired: the first touch sticks, and running away pulls it out', () => {
+test('being repaired: the first touch sticks, running away pulls fold after fold', () => {
   const touched = step(start, at(0.5, 0.8));
   expect(touched.hold).not.toBeNull();
   const half = pull(touched, 0.8, 2.6);
-  expect(half.depth).toBeGreaterThan(1.5);
+  expect(foldsOf(half.depth)).toBeGreaterThanOrEqual(2);
   expect(half.dry).toBe(1);
   expect(isRepaired(half)).toBe(false);
 });
 
-test('without him it stays where it is, and pressing never folds it', () => {
+test('without him it slides back only to the last fold, and pressing never folds it', () => {
   const half = pull(start, 0.8, 2.6);
   const left = play(half, farAway, 600);
   expect(left.hold).toBeNull();
-  expect(left.depth).toBeGreaterThanOrEqual(half.depth);
+  expect(foldsOf(left.depth)).toBeGreaterThanOrEqual(foldsOf(half.depth));
+  expect(half.depth - left.depth).toBeLessThan(0.7);
   expect(play(half, at(0.5, half.depth - 0.3), 300).depth).toBeGreaterThanOrEqual(half.depth);
 });
 

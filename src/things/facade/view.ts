@@ -4,7 +4,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import { pop } from '../../shared/pop.ts';
 import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
-import { type Facade, FULL, HOUSE, isRepaired } from './logic.ts';
+import { type Facade, FULL, foldsOf, HOUSE, isRepaired } from './logic.ts';
 import { buildEdge, buildFolds, buildFront, buildRest, buildRoom } from './parts.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -14,6 +14,7 @@ const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 const REST_POPS = 0.6;
+const LONG_AGO = -100;
 
 interface FacadeView {
   readonly view: Group;
@@ -25,14 +26,15 @@ export function createFacadeView(): FacadeView {
   const folds = buildFolds();
   const edge = buildEdge();
   const rest = buildRest();
+  const shell = new Group();
+  shell.add(folds, edge, rest);
   const family = createFamily();
   const rain = createRain();
   const bits = createBits();
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(buildFront(), buildRoom(), folds, edge, rest);
-  house.add(family.view, rain.view, bits.view);
+  house.add(buildFront(), buildRoom(), shell, family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -41,17 +43,27 @@ export function createFacadeView(): FacadeView {
   const view = new Group();
   view.add(house, sign, note.view);
 
+  let jumpedAt = LONG_AGO;
+  let folded = 0;
   return {
     view,
     draw(facade, depth, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(facade);
       const since = note.draw(isDone, now);
+      const pulled = foldsOf(facade.depth);
+      if (pulled > folded) jumpedAt = now;
+      folded = pulled;
+      const time = now - jumpedAt;
+      const shake = Math.exp(-6 * time) * Math.sin(28 * time) * (isDone ? 0.12 : 0.07);
+
+      shell.scale.set(1 + shake, 1 - shake, 1);
       folds.scale.z = depth / FULL;
       edge.position.z = -depth;
       edge.visible = !isDone;
       rest.scale.y = pop(since / REST_POPS);
       rest.visible = rest.scale.y > 0.05;
+
       family.draw(facade, now);
       rain.draw(facade, now);
       bits.draw(facade, now);

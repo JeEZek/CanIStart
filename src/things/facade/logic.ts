@@ -29,6 +29,8 @@ export const FOLDED = 0.5;
 export const FULL = 4.2;
 /** Pulled out so far, it opens by itself. */
 export const SNAP = 3.4;
+const FOLDS = 5;
+const FOLD = (SNAP - FOLDED) / FOLDS;
 /** The table with the family, from the one next to the front to the one at the back. */
 export const TABLE: Spot = { x: 0, deep: 2.5 };
 export const FAMILY: readonly Spot[] = [
@@ -45,6 +47,7 @@ const PULL = 2.4;
 const OPENS = 0.11;
 /** It is elastic. Further away than this the edge slips out of his hands. */
 const SLIPS = { ahead: 3, back: 0.4, aside: 3.3 };
+const SLIDES_BACK = 0.5;
 
 const COS = Math.cos(HOUSE.turn);
 const SIN = Math.sin(HOUSE.turn);
@@ -52,6 +55,9 @@ const SIN = Math.sin(HOUSE.turn);
 export const start: Facade = { depth: FOLDED, goal: FOLDED, hold: null, dry: 0, age: 0 };
 
 export const isRepaired = (facade: Facade): boolean => facade.age > 0;
+
+/** How many folds are pulled out. */
+export const foldsOf = (depth: number): number => Math.floor((depth - FOLDED) / FOLD + 1e-6);
 
 function toHouse(x: number, z: number): Spot {
   const right = x - HOUSE.x;
@@ -76,9 +82,12 @@ function holdOf(facade: Facade, him: Spot): Spot | null {
   return isHeld ? him : null;
 }
 
-/** The edge follows him, and it stays where he lets it go. */
-const goalAfter = ({ goal }: Facade, hold: Spot | null): number =>
-  hold ? Math.min(SNAP, Math.max(goal, hold.deep - ARM)) : goal;
+/** The edge follows him. Without him it slides back to its last fold. */
+function goalAfter({ goal }: Facade, hold: Spot | null): number {
+  if (hold) return Math.min(SNAP, Math.max(goal, hold.deep - ARM));
+  const lastFold = FOLDED + foldsOf(goal) * FOLD;
+  return Math.max(lastFold, goal - SLIDES_BACK * STEP_SECONDS);
+}
 
 /** One step: he pulls the house out until it opens by itself. */
 export function step(facade: Facade, visitor: Walker): Facade {
@@ -88,7 +97,8 @@ export function step(facade: Facade, visitor: Walker): Facade {
   }
   const hold = holdOf(facade, toHouse(visitor.x, visitor.z));
   const goal = goalAfter(facade, hold);
-  const depth = Math.min(goal, facade.depth + PULL * STEP_SECONDS);
+  const move = PULL * STEP_SECONDS;
+  const depth = facade.depth + Math.min(move, Math.max(-move, goal - facade.depth));
   const isWhole = depth >= SNAP;
   const isUnderRoof = ({ deep }: Spot) => deep < depth;
   return {
@@ -100,7 +110,7 @@ export function step(facade: Facade, visitor: Walker): Facade {
   };
 }
 
-/** The house opens at once from where it is. */
+/** All folds are free at once, and the house opens from where it is. */
 export function finish(facade: Facade): Facade {
   if (isRepaired(facade)) return facade;
   return { ...facade, goal: SNAP, hold: null, dry: FAMILY.length, age: 1 };
