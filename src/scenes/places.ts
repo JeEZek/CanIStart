@@ -1,10 +1,12 @@
 import type { Circle, Walker } from '../core/walk.ts';
+import { createCar } from '../things/car/index.ts';
 import { createHand } from '../things/hand/index.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** Where every broken thing stands, in the order in which the trail passes them. */
 export const PLACES = {
   hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
+  car: { create: createCar, x: 17.5, z: 18, turn: 0, radius: 7 },
 } satisfies Record<string, Place>;
 
 const ALL: readonly Place[] = Object.values(PLACES);

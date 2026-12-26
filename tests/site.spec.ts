@@ -33,7 +33,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   }
   await hold(page, held, []);
   await pass(page, 1);
-  await expect(page.getByText('1 of 1')).toBeVisible();
+  await expect(page.getByText('2 of 2')).toBeVisible();
 
   // He enjoys the repair for a few seconds, then the robot comes back.
   const map = page.getByRole('img', { name: 'Map' });

@@ -1,0 +1,54 @@
+import { expect, test } from 'vitest';
+import { STILL, type Walker } from '../../core/walk.ts';
+import { type Car, isRepaired, LIMIT, poseOf, ROUND, start, step } from './logic.ts';
+
+const at = (x: number, z = 0): Walker => ({ ...STILL, x, z });
+const away = at(0, 9);
+
+function wait(car: Car, visitor = away, steps = 600): Car {
+  for (let i = 0; i < steps; i++) car = step(car, visitor);
+  return car;
+}
+const shove = (car: Car, side: number) => wait(step(car, at(car.x + side * 1.6)), away, 60);
+
+/** Pushes from alternating sides, as often as it is told. */
+function shoves(times: number): Car {
+  let car = start;
+  for (let i = 0; i < times; i++) car = shove(car, i % 2 ? 1 : -1);
+  return car;
+}
+
+test('broken: the wheels are square and nothing changes while nobody touches it', () => {
+  expect(isRepaired(start)).toBe(false);
+  expect(wait(start)).toBe(start);
+  expect(wait(start, at(2.5))).toBe(start);
+});
+
+test('being repaired: a push moves it away and grinds the wheels once', () => {
+  expect(shove(start, -1).x).toBeGreaterThan(1);
+  expect(shove(start, 1).x).toBeLessThan(-1);
+  expect(shove(start, 1).grinds).toBe(1);
+  expect(isRepaired(shoves(ROUND - 1))).toBe(false);
+});
+
+test('square wheels always land on a flat side', () => {
+  expect(Number.isInteger(shove(start, -1).rolled)).toBe(true);
+});
+
+test('it never leaves the road, whoever chases it', () => {
+  let car = start;
+  let x = -4;
+  for (let i = 0; i < 3000; i++) {
+    x += Math.sign(poseOf(car).x - x) * (5 / 60);
+    car = step(car, at(x));
+    expect(Math.abs(poseOf(car).x)).toBeLessThanOrEqual(LIMIT + 1e-9);
+  }
+  expect(isRepaired(car)).toBe(true);
+});
+
+test('repaired: the wheels stay round, whoever pushes it on', () => {
+  const repaired = shoves(ROUND);
+  expect(isRepaired(repaired)).toBe(true);
+  expect(shove(repaired, 1).grinds).toBe(ROUND);
+  expect(isRepaired(shove(repaired, 1))).toBe(true);
+});
