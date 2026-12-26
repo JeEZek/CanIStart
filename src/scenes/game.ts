@@ -48,7 +48,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
   let thrownFrom = walker;
 
   const wave = createWave();
-  const set = createStageSet(scene, wave);
+  const set = createStageSet(scene);
   const meadow = createMeadow(wave);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
@@ -134,6 +134,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     const eye = camera.position;
     const built = tale.builtPart(story);
     const grown = waveAt(built, FARTHEST);
+    wave.grow(grown);
     set.grow(built, grown, camera);
     set.draw(share);
     scenery.grow(grown);

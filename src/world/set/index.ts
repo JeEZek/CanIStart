@@ -3,7 +3,6 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Shot, shot } from '../camera.ts';
 import { FLOOR, HALF, isInside, ROBOT, WALL_THICK, WALL_TOP } from '../map.ts';
-import type { Wave } from '../wave.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
@@ -55,7 +54,7 @@ interface StageSet {
 }
 
 /** Everything around the land: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
-export function createStageSet(scene: Scene, wave: Wave): StageSet {
+export function createStageSet(scene: Scene): StageSet {
   const air = createAir(scene);
   const floor = createFloor();
   const sky = createSky();
@@ -95,7 +94,6 @@ export function createStageSet(scene: Scene, wave: Wave): StageSet {
     grow(built, grown, camera) {
       const { position } = camera;
       camera.focus = position.distanceTo(person);
-      wave.grow(grown);
       floor.grow(grown, position.z);
       sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
       for (const one of small)
