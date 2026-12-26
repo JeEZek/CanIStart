@@ -14,4 +14,5 @@ export const SHOP_SEAL = ['Spell', 'checked'];
 export const MONUMENT = ['Sir Example', '1742 – 1690', 'He invented this stone.'];
 
 export const UNIQUE = ['Unique', 'design'];
+export const BUSH = ['New!', 'Now with AI'];
 export const WELCOME = ['Welcome, [FIRST NAME]!', 'We love your [HOBBY]!'];
