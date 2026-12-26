@@ -42,7 +42,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const isReading = () => cv.isOpen;
   const askWish = listen(renderer.domElement, isReading);
   const talk = createTalk(
-    sketchWorld(ROOM),
+    sketchWorld(ROOM, forest.trees),
     {
       start: () => {
         story = tale.sayYes(story);
@@ -78,7 +78,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
-      talk.step(story, { done: things.done, knowsHow });
+      talk.step(story, { walker, done: things.done, knowsHow });
     },
     draw(part) {
       if (!isReading()) shown = part;

@@ -158,8 +158,17 @@
   stroke-width: 1.1;
 }
 
+.map .lake {
+  fill: #5f9fd8aa;
+}
+
 .map .trail {
   stroke-dasharray: 2.4 2.2;
+}
+
+.map .tree,
+.map .hill {
+  opacity: 0.55;
 }
 
 .map rect {
@@ -179,6 +188,19 @@
 
 .map .is-done .tick {
   display: inline;
+}
+
+.map .you {
+  fill: #e0452c;
+  stroke: #ffd84d;
+  stroke-width: 0.5;
+}
+
+.map .you text {
+  stroke-width: 2;
+  font-size: 7.5px;
+  text-anchor: middle;
+  paint-order: stroke;
 }
 
 /* Folded it is only a slip with the number. */

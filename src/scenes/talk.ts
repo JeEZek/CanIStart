@@ -1,3 +1,4 @@
+import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
 import type { Sketch } from '../ui/map.ts';
 import { createPanel } from '../ui/panel.ts';
@@ -13,6 +14,7 @@ interface Talk {
 
 /** What the visitor has done until now. */
 interface Moment {
+  readonly walker: Walker;
   readonly done: readonly boolean[];
   /** He needs no hint any more. */
   readonly knowsHow: boolean;
@@ -29,14 +31,17 @@ export function createTalk(sketch: Sketch, choices: Choices, isPaused: () => boo
       progress: texts.progress,
       map: texts.MAP,
       list: texts.LIST,
+      you: texts.YOU,
     },
     sketch,
+    isPaused,
   );
   let said = { chapter: '', second: 0 };
   let ticked = 0;
   return {
-    step(story, { done, knowsHow }) {
+    step(story, { walker, done, knowsHow }) {
       const { chapter } = story;
+      checklist.locate(walker);
       const count = done.filter(Boolean).length;
       if (count !== ticked) checklist.tick(done);
       ticked = count;

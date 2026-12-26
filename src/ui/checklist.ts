@@ -1,3 +1,4 @@
+import { isShortcut } from '../core/input.ts';
 import { createMap, type Sketch } from './map.ts';
 
 interface Words {
@@ -7,6 +8,8 @@ interface Words {
   /** The button that turns the note over says what is on the other side. */
   readonly map: string;
   readonly list: string;
+  /** Stands on the map beside the visitor. */
+  readonly you: string;
   readonly progress: (done: number, all: number) => string;
 }
 
@@ -15,6 +18,8 @@ interface Checklist {
   open(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
+  /** Where the visitor is, for the map on the back. */
+  locate(visitor: { readonly x: number; readonly z: number; readonly turn: number }): void;
 }
 
 /** On a small screen the note begins folded, one tap opens it. */
@@ -43,9 +48,9 @@ function createTask(text: string): { line: HTMLLIElement; box: HTMLInputElement 
 
 /**
  * The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done.
- * On its back there is a map.
+ * On its back there is a map. The button or the key M turns it over.
  */
-export function createChecklist(words: Words, sketch: Sketch): Checklist {
+export function createChecklist(words: Words, sketch: Sketch, isPaused: () => boolean): Checklist {
   const count = element('span');
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
@@ -57,7 +62,7 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
   note.className = 'checklist';
   note.open = matchMedia(HAS_ROOM).matches;
   note.hidden = true;
-  const map = createMap(sketch, words.map);
+  const map = createMap(sketch, words.map, words.you);
   map.view.classList.add('map');
   const turn = element('button', words.map);
   turn.type = 'button';
@@ -82,6 +87,10 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
     turn.blur();
     turnOver();
   });
+  addEventListener('keydown', (event) => {
+    const isAsked = event.code === 'KeyM' && !event.repeat && !isShortcut(event);
+    if (isAsked && !note.hidden && !isPaused()) turnOver();
+  });
 
   const tick = (done: readonly boolean[]) => {
     tasks.forEach(({ box }, i) => {
@@ -97,5 +106,8 @@ export function createChecklist(words: Words, sketch: Sketch): Checklist {
       note.hidden = false;
     },
     tick,
+    locate(visitor) {
+      if (note.open && isMapUp()) map.locate(visitor);
+    },
   };
 }
