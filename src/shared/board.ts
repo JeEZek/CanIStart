@@ -27,6 +27,8 @@ const MATCH = { thick: 0.09, aside: 0.3, low: -0.1, above: 0.27 };
 const PLATE = { stick: 0.24, thick: 0.045 };
 /** Lower letters are thin. They need the darker paint. */
 const RED_FROM = 0.2;
+/** A note is not flat: its lower edge comes to the front, one corner more than the other. */
+const CURL = { parts: 6, bottom: 0.11, corner: 0.09, thick: 0.004 };
 
 /** Something with words on it. */
 type Paper = Mesh<BufferGeometry, MeshStandardNodeMaterial>;
@@ -85,16 +87,28 @@ interface Note {
 
 /** Thin paper with a colour on both sides. */
 function cutPaper({ width, height }: Size, colour: number, thick: number): BufferGeometry {
-  const front = new PlaneGeometry(width, height);
+  const front = new PlaneGeometry(width, height, CURL.parts, CURL.parts);
   const back = front.clone().rotateY(Math.PI).translate(0, 0, -thick);
   return layLetters(carve(glue([front, back]), colour, NO_WOOD), { width, height });
+}
+
+/** Bends a note of the size 1, so that it looks like paper that has been in a pocket. */
+function curl(note: BufferGeometry): BufferGeometry {
+  const place = note.getAttribute('position');
+  for (let i = 0; i < place.count; i++) {
+    const low = 0.5 - place.getY(i);
+    const right = 0.5 + place.getX(i);
+    place.setZ(i, place.getZ(i) + low ** 2 * (CURL.bottom + CURL.corner * right ** 2));
+  }
+  note.computeVertexNormals();
+  return note;
 }
 
 /** A yellow note of Kirill, `size` wide and high. It looks along Z and opens `delay` seconds after the repair. */
 export function createNote(lines: readonly string[], size: number, delay = 0): Note {
   const sheet = { width: 1, height: 1 };
   const view = show(
-    cutPaper(sheet, YELLOW, 0.01),
+    curl(cutPaper(sheet, YELLOW, CURL.thick)),
     createLettered(
       sheet,
       [...lines, SIGNATURE].map((text) => ({ text, ...NOTE_LETTERS })),
