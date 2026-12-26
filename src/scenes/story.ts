@@ -3,6 +3,8 @@ import { STEP_SECONDS } from '../core/steps.ts';
 export type Chapter =
   /** The robot waits in the white nothing: can I start? */
   | 'asks'
+  /** He turns around, and on his back there is a note. */
+  | 'turns'
   /** He builds the world. */
   | 'builds'
   /** Everything looks perfect from far away. */
@@ -18,6 +20,7 @@ export interface Story {
 
 export const BUILD_SECONDS = 10;
 const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next: Chapter }>> = {
+  turns: { seconds: 2.8, next: 'builds' },
   builds: { seconds: BUILD_SECONDS, next: 'shows' },
   shows: { seconds: 2.8, next: 'runs' },
 };
@@ -26,7 +29,7 @@ export const beginning: Story = { chapter: 'asks', steps: 0 };
 
 const open = (chapter: Chapter): Story => ({ chapter, steps: 0 });
 
-export const sayYes = (story: Story): Story => (story.chapter === 'asks' ? open('builds') : story);
+export const sayYes = (story: Story): Story => (story.chapter === 'asks' ? open('turns') : story);
 
 /** How much of a chapter is over, from 0 to 1. A chapter without an end is always full. */
 export function partOf({ chapter, steps }: Story): number {
@@ -43,7 +46,7 @@ export function tell(story: Story): Story {
 
 /** How much of the world is built, from 0 to 1. */
 export function builtPart(story: Story): number {
-  if (story.chapter === 'asks') return 0;
+  if (story.chapter === 'asks' || story.chapter === 'turns') return 0;
   return story.chapter === 'builds' ? partOf(story) : 1;
 }
 

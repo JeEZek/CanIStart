@@ -16,8 +16,10 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   const empty = await look(page, info.outputPath('question.png'));
   await page.getByRole('button', { name: '1. Yes' }).click();
   await pass(page, 1);
+  await expect(page.getByText('I start at once.')).toBeVisible();
+  await pass(page, 2.5);
   await expect(page.getByText('Building a cool game…')).toBeVisible();
-  await pass(page, 10);
+  await pass(page, 9.5);
   await expect(page.getByText('✔ Done!')).toBeVisible();
   const built = await look(page, info.outputPath('built.png'), empty);
   await pass(page, 4);

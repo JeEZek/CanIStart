@@ -14,8 +14,14 @@ test('nothing happens until somebody says yes', () => {
   expect(builtPart(story)).toBe(0);
 });
 
-test('after the yes the world is built in ten seconds', () => {
-  const story = sayYes(beginning);
+test('after the yes he turns around, and nothing is built while everybody reads the note', () => {
+  const story = wait(sayYes(beginning), 2);
+  expect(story.chapter).toBe('turns');
+  expect(builtPart(story)).toBe(0);
+});
+
+test('then the world is built in ten seconds', () => {
+  const story = wait(sayYes(beginning), 2.8);
   expect(wait(story, 9).chapter).toBe('builds');
   expect(builtPart(wait(story, 5))).toBeCloseTo(0.5, 1);
   expect(wait(story, 11).chapter).toBe('shows');

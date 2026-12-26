@@ -1,6 +1,11 @@
 import { Group } from 'three/webgpu';
 import { buildBlocks } from '../shared/blocks.ts';
+import { createNote } from '../shared/board.ts';
 import { DARK_GREY, INK, LIGHT_GREY, MINT, RED, WHITE } from '../shared/colours.ts';
+
+/** Kirill has written it before the robot began. */
+const NOTE = ['It will say', '“done”.', 'Please check.'];
+const NOTE_SIZE = 0.5;
 
 interface Robot {
   readonly view: Group;
@@ -48,10 +53,16 @@ export function createRobot(): Robot {
   const left = arm(-0.25);
   const right = arm(0.25);
   const view = new Group();
-  view.add(body, head, left, right);
+  const note = createNote(NOTE, NOTE_SIZE);
+  note.view.position.set(0, 0.42, -0.26);
+  note.view.rotation.set(0.05, Math.PI, 0.06);
+  view.add(body, head, left, right, note.view);
   return {
     view,
     draw(seconds, joy) {
+      note.draw(true, seconds);
+      // While he looks at us nobody sees his back.
+      note.view.visible &&= view.rotation.y !== 0;
       head.rotation.z = Math.sin(seconds * 0.9) * 0.05;
       head.rotation.y = Math.sin(seconds * 0.5) * 0.08;
       right.rotation.z = 2.35 + Math.sin(seconds * 3) * 0.12;
