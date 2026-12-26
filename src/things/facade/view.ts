@@ -6,8 +6,9 @@ import type { Models } from '../../shared/model.ts';
 import { pop } from '../../shared/pop.ts';
 import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
-import { type Facade, FULL, foldsOf, HOUSE, isRepaired } from './logic.ts';
-import { buildEdge, buildFolds, buildRest, buildRoom } from './parts.ts';
+import { createFolds } from './folds.ts';
+import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
+import { buildRoom } from './parts.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -15,7 +16,7 @@ export const SIGN_AT = { x: -3.4, z: 3, turn: 0.12 };
 const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
-const REST_POPS = 0.6;
+const POPS_SECONDS = 0.45;
 const DOOR = { waits: 0.8, seconds: 0.4, opens: -1.9 };
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
@@ -24,7 +25,6 @@ const LONG_AGO = -100;
 const BREATH = { speed: 4, deep: 0.1 };
 /** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
 const NOT_YET = [
-  'shell',
   'room',
   'beam',
   'strap',
@@ -42,19 +42,28 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   for (const part of Object.values(model.parts(NOT_YET))) part.scale.setScalar(0);
   // The file also holds one drop and one puff. Nobody needs them yet.
   for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
-  const { front, door } = model.parts(['front', 'door']);
-  const folds = buildFolds();
-  const edge = buildEdge();
-  const rest = buildRest();
-  const shell = new Group();
-  shell.add(folds, edge, rest);
+  const { front, door, shell, edge, back } = model.parts([
+    'front',
+    'door',
+    'shell',
+    'edge',
+    'back',
+  ]);
+  // They jump out of the walls when the house is whole, one after the other.
+  const { window0, window1, chimney } = model.parts(['window0', 'window1', 'chimney']);
+  const jumpers = [
+    { part: window0, waits: 0.35 },
+    { part: window1, waits: 0.5 },
+    { part: chimney, waits: 0.7 },
+  ];
+  const folds = createFolds(model);
   const family = createFamily();
   const rain = createRain();
   const bits = createBits();
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, buildRoom(), shell, family.view, rain.view, bits.view);
+  house.add(model.view, buildRoom(), family.view, rain.view, bits.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -80,20 +89,22 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
       const shake = Math.exp(-6 * time) * Math.sin(28 * time) * (isDone ? 0.12 : 0.07);
 
       const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
+      const raised = facade.lift * LIFTS;
       front.rotation.x = -facade.lean;
-      door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
       shell.rotation.x = -facade.lean;
-      shell.position.y = facade.lift * LIFTS;
+      shell.position.y = raised;
       shell.scale.set(1 + shake, 1 - shake, 1);
-      folds.scale.z = (depth + breath) / FULL;
-      edge.position.z = -depth - breath;
-      edge.visible = !isDone;
-      rest.scale.y = pop(since / REST_POPS);
-      rest.visible = rest.scale.y > 0.05;
+      folds.draw(depth + breath);
+      edge.position.z = back.position.z = -depth - breath;
+      edge.scale.setScalar(isDone ? 0 : 1);
+      back.scale.setScalar(isDone ? 1 : 0);
+      for (const { part, waits } of jumpers)
+        part.scale.setScalar(pop((since - waits) / POPS_SECONDS));
+      door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
 
       family.draw(facade, now);
-      rain.draw(facade, now, shell.position.y);
-      bits.draw(facade, depth, now, shell.position.y);
+      rain.draw(facade, now, raised);
+      bits.draw(facade, depth, now, raised);
     },
   };
 }
