@@ -17,7 +17,10 @@ export interface Cardboard {
 }
 
 export const LAST_CRACK = 3;
+/** He falls, the real professor leaps onto the pedestal, and when he has landed all is well. */
 export const FALL_STEPS = 42;
+export const LEAP = { from: 32, steps: 44 };
+const DONE = LEAP.from + LEAP.steps;
 
 /** The visitor touches a circle when his middle is so near to its border. */
 const TOUCH = 0.42;
@@ -34,7 +37,7 @@ const CALM = 0.002;
 
 export const start: Cardboard = { cracks: 0, lean: 0, speed: 0, pushed: 0, rest: 0, fallen: 0 };
 
-export const isRepaired = ({ fallen }: Cardboard): boolean => fallen >= FALL_STEPS;
+export const isRepaired = ({ fallen }: Cardboard): boolean => fallen >= DONE;
 
 /** Does he run against this circle, and not only past it? */
 function pushes({ x, z, speedX, speedZ }: Walker, circle: Circle): boolean {
