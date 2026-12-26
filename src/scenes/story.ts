@@ -5,6 +5,8 @@ export type Chapter =
   | 'asks'
   /** He builds the world. */
   | 'builds'
+  /** Everything looks perfect from far away. */
+  | 'shows'
   /** The visitor runs around and repairs. */
   | 'runs';
 
@@ -16,7 +18,8 @@ export interface Story {
 
 export const BUILD_SECONDS = 10;
 const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next: Chapter }>> = {
-  builds: { seconds: BUILD_SECONDS, next: 'runs' },
+  builds: { seconds: BUILD_SECONDS, next: 'shows' },
+  shows: { seconds: 2.8, next: 'runs' },
 };
 
 export const beginning: Story = { chapter: 'asks', steps: 0 };
@@ -26,7 +29,7 @@ const open = (chapter: Chapter): Story => ({ chapter, steps: 0 });
 export const sayYes = (story: Story): Story => (story.chapter === 'asks' ? open('builds') : story);
 
 /** How much of a chapter is over, from 0 to 1. A chapter without an end is always full. */
-function partOf({ chapter, steps }: Story): number {
+export function partOf({ chapter, steps }: Story): number {
   const timing = TIMING[chapter];
   return timing ? Math.min(1, (steps * STEP_SECONDS) / timing.seconds) : 1;
 }

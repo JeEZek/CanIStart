@@ -7,4 +7,5 @@ export const NO = 'No, just show me the CV';
 
 export const building = (second: number, all: number) =>
   `● Building a cool game… ${second} of ${all} seconds. Checking: skipped.`;
+export const DONE = '✔ Done! 100% complete. No mistakes.';
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';

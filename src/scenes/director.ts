@@ -1,16 +1,14 @@
 import { MathUtils, type PerspectiveCamera, type Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../core/walk.ts';
-import { createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
+import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
 import { FLOOR, HALF, isInside, ROBOT } from '../world/map.ts';
-import type { Chapter, Story } from './story.ts';
+import type { Shots } from '../world/set/index.ts';
+import { type Chapter, partOf, type Story } from './story.ts';
 
 /** Close to the robot, below him there is room for the question. */
 const NEAR = shot([ROBOT.x - 0.7, FLOOR + 1.5, ROBOT.z + 5.4], [ROBOT.x, FLOOR - 0.16, ROBOT.z]);
-/** A little behind the visitor, seen from him. It looks a little higher than his head, because the sky is worth it. */
-const BEHIND = shot([0, 4.6, 9], [0, 1.6, -2]);
-/** Which part of the way the camera goes in one step. */
-const HASTE = 0.07;
+const HASTE = { grows: 0.2, follows: 0.07 };
 
 /** Closer to a painted wall one would look along it, and it would fill half of the picture. */
 const FROM_WALL = 6;
@@ -33,7 +31,11 @@ interface Director {
  * Knows what the camera shows in every chapter.
  * If it is calm it never flies, it cuts from one shot to the next and does not hurry ahead of the visitor.
  */
-export function createDirector(camera: PerspectiveCamera, isCalm: boolean): Director {
+export function createDirector(
+  camera: PerspectiveCamera,
+  isCalm: boolean,
+  { behind, far }: Shots,
+): Director {
   const cameraMan = createCameraMan(camera, NEAR);
   const here = shot([0, 0, 0], [0, 0, 0]);
   const lead = isCalm ? 0 : 1;
@@ -51,11 +53,11 @@ export function createDirector(camera: PerspectiveCamera, isCalm: boolean): Dire
   }
   /** Goes along with him, but not close to the walls on both sides. */
   function goAlong(walker: Walker): Shot {
-    const to = follow(BEHIND, walker, lead, here);
+    const to = follow(behind, walker, lead, here);
     aside = 0;
     if (!isInside(walker.x, walker.z)) return to;
     const { aspect, fov } = camera;
-    const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * BEHIND.eye.z;
+    const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * behind.eye.z;
     const tooFar = Math.max(0, Math.abs(to.eye.x) - (HALF - FROM_WALL));
     aside = Math.sign(to.eye.x) * Math.min(tooFar / wide, ASIDE);
     to.eye.x -= aside * wide;
@@ -71,9 +73,21 @@ export function createDirector(camera: PerspectiveCamera, isCalm: boolean): Dire
       const walker = getsOn(visitor);
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
-      const to = chapter === 'runs' ? goAlong(walker) : NEAR;
-      if (isCalm && isNew) cameraMan.cut(to);
-      else cameraMan.step(to, HASTE);
+      const go = (to: Shot, haste: number) =>
+        isCalm && isNew ? cameraMan.cut(to) : cameraMan.step(to, haste);
+      switch (chapter) {
+        case 'asks':
+          return go(NEAR, HASTE.grows);
+        case 'builds':
+          return go(
+            isCalm ? far(camera) : between(NEAR, far(camera), partOf(story), here),
+            HASTE.grows,
+          );
+        case 'shows':
+          return go(far(camera), HASTE.grows);
+        case 'runs':
+          return go(goAlong(walker), HASTE.follows);
+      }
     },
     draw: cameraMan.draw,
   };

@@ -1,8 +1,9 @@
 import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
+import { type Shot, shot } from '../camera.ts';
 import { createLand } from '../land.ts';
-import { HALF, isInside, WALL_THICK } from '../map.ts';
+import { HALF, isInside, WALL_THICK, WALL_TOP } from '../map.ts';
 import { createWave } from '../wave.ts';
 import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
@@ -14,10 +15,32 @@ import { createWood } from './wood.ts';
 
 /** The sky is painted in the last two of the ten seconds. */
 const PAINTS_FROM = 0.8;
+/** The proud picture is taken from here, inside of the walls. */
+const PROUD = { y: 18.5, z: 47 };
+/** Its upper edge stays so far below the top of the back wall. */
+const HIDES = 1;
 /** From so far away nobody can read a sign or see the ladder. */
 const TINY = 34;
+const RADIANS = Math.PI / 180;
+
+/** Steep enough that nobody sees over the wall, also in the high window of a phone. */
+function farShot(angle: number): Shot {
+  const long = PROUD.z + HALF;
+  const upperEdge = Math.atan2(WALL_TOP - HIDES - PROUD.y, long);
+  const down = (angle * RADIANS) / 2 - upperEdge;
+  return shot([0, PROUD.y, PROUD.z], [0, PROUD.y - Math.tan(down) * 10, PROUD.z - 10]);
+}
+
+/** Where the camera stands when it shows the whole world. */
+export interface Shots {
+  /** A little behind the visitor, seen from him. */
+  readonly behind: Shot;
+  /** The proud picture after the building. The visitor must not see anything that is wrong. */
+  far(camera: PerspectiveCamera): Shot;
+}
 
 interface StageSet {
+  readonly shots: Shots;
   /** Has he run into the painted sky? */
   readonly isNoseBlue: boolean;
   /** `built` goes from 0 to 1, and `grown` says how far the wave has come from the robot. */
@@ -39,6 +62,8 @@ export function createStageSet(scene: Scene): StageSet {
   scene.add(wood.back, wood.sides);
   scene.add(...small);
 
+  let angle = 0;
+  let far = farShot(angle);
   const touched = new Vector3();
   let calm = Number.POSITIVE_INFINITY;
   let wasTouching = false;
@@ -46,6 +71,15 @@ export function createStageSet(scene: Scene): StageSet {
   let isOutside = false;
   let isBehind = false;
   return {
+    shots: {
+      // It looks a little higher than his head, because the sky is worth it.
+      behind: shot([0, 4.6, 9], [0, 1.6, -2]),
+      far({ fov }) {
+        if (fov !== angle) far = farShot(fov);
+        angle = fov;
+        return far;
+      },
+    },
     get isNoseBlue() {
       return isNoseBlue;
     },

@@ -6,6 +6,8 @@ function wait(story: Story, seconds: number): Story {
   return story;
 }
 
+const running = wait(sayYes(beginning), 18);
+
 test('nothing happens until somebody says yes', () => {
   const story = wait(beginning, 60);
   expect(story.chapter).toBe('asks');
@@ -16,7 +18,7 @@ test('after the yes the world is built in ten seconds', () => {
   const story = sayYes(beginning);
   expect(wait(story, 9).chapter).toBe('builds');
   expect(builtPart(wait(story, 5))).toBeCloseTo(0.5, 1);
-  expect(wait(story, 11).chapter).toBe('runs');
+  expect(wait(story, 11).chapter).toBe('shows');
   expect(builtPart(wait(story, 11))).toBe(1);
-  expect(isFree(wait(story, 11))).toBe(true);
+  expect(isFree(running)).toBe(true);
 });
