@@ -1,5 +1,5 @@
 import type { Thing } from '../contract.ts';
-import { TABLE } from './layout.ts';
+import { OBSTACLES } from './layout.ts';
 import { isRepaired, start, step } from './logic.ts';
 import { createPizzaView } from './view.ts';
 
@@ -11,7 +11,7 @@ export function createPizza(): Thing {
   let steps = 0;
   return {
     view,
-    obstacles: [TABLE],
+    obstacles: OBSTACLES,
     get isRepaired() {
       return isRepaired(pizza);
     },
