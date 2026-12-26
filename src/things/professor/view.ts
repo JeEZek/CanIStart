@@ -105,7 +105,7 @@ export function createProfessorView(): ProfessorView {
       const since = note.draw(isRepaired(card), now);
       drawBroom(drawFamous(card, fallen, now, share), fallen);
       drawPlate(fallen);
-      people.draw(fallen, now);
+      people.draw(card, fallen, since, now);
       light.visible = since > 0;
       const open = pop(since / 0.5);
       light.scale.set(open, 1, open);
