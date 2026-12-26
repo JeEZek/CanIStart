@@ -17,6 +17,6 @@ export const THREAD: Light = [0.16, 0.2, 0.3];
 export const PAINTED_SUN: Light = [3.6, 1.7, 0.2];
 export const PAINTED_GLOW: Light = [3.2, 1.7, 0.6];
 /** The top of the painted sky. */
-export const HIGH_SKY: Light = [0.15, 0.42, 0.88];
+export const HIGH_SKY: Light = [0.198, 0.382, 0.688];
 /** The thin haze between the trees. */
 export const GOLDEN_AIR: Light = [1.1, 0.62, 0.17];
