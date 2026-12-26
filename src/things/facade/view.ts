@@ -8,6 +8,7 @@ import { createBits } from './bits.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
+import { createProps } from './prop.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -25,8 +26,6 @@ const LONG_AGO = -100;
 const BREATH = { speed: 4, deep: 0.1 };
 /** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
 const NOT_YET = [
-  'beam',
-  'strap',
   'cloud',
   ...['kid', 'mom', 'dad', 'chair0', 'chair1', 'chair2', 'umbrella0', 'umbrella1'],
 ];
@@ -56,6 +55,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     { part: chimney, waits: 0.7 },
   ];
   const folds = createFolds(model);
+  const props = createProps(model);
   const family = createFamily();
   const rain = createRain();
   const bits = createBits();
@@ -101,9 +101,10 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
         part.scale.setScalar(pop((since - waits) / POPS_SECONDS));
       door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
 
+      props.draw(facade, depth, now);
       family.draw(facade, now);
       rain.draw(facade, now, raised);
-      bits.draw(facade, depth, now, raised);
+      bits.draw(facade, now, raised);
     },
   };
 }
