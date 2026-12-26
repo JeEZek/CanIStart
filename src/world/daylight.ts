@@ -19,7 +19,8 @@ const AHEAD = 8;
 /** The sun stands low behind the left shoulder of the camera, so the shadows are long. */
 const SUN = { x: -25, y: 11.6, z: 12.6, far: 80 };
 const SUN_STRENGTH = 5.4;
-const SKY_STRENGTH = 0.85;
+/** Also for what calculates the light of the sky itself. */
+export const SKY_STRENGTH = 0.85;
 const SKY = { wide: 64, high: 32 };
 
 interface Daylight {

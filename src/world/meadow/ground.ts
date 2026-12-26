@@ -1,8 +1,17 @@
-import { cameraPosition, mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
-import { type DataTexture, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import {
+  cameraPosition,
+  mix,
+  normalLocal,
+  positionLocal,
+  smoothstep,
+  texture,
+  vec3,
+} from 'three/tsl';
+import { type DataTexture, Mesh, PlaneGeometry } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
 import { NOISE_WIDE } from './noise.ts';
 
 const PIECE = 1.2;
@@ -57,9 +66,9 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   );
   const isTrail = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
+  const colour = mix(colourNode(WHITE), mix(land, trail, isTrail), wave.isThere);
+  const material = createMatte({ colour, normal: normalLocal });
   material.positionNode = vec3(x, mix(HIDDEN, y.sub(soil.g.mul(DEEP)), wave.isThere), z);
-  material.colorNode = mix(colourNode(WHITE), mix(land, trail, isTrail), wave.isThere);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
   return ground;
