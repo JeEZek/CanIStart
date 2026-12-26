@@ -1,4 +1,5 @@
 import type { Circle, Walker } from '../core/walk.ts';
+import type { Models } from '../shared/model.ts';
 import { createAlarm } from '../things/alarm/index.ts';
 import { createCar } from '../things/car/index.ts';
 import type { Thing } from '../things/contract.ts';
@@ -48,8 +49,8 @@ interface Spot {
 }
 
 /** Puts every broken thing in its place and knows what is still to do. */
-export function placeThings(): Things {
-  const placed = putDown(ALL, SIGHT);
+export function placeThings(models: Models): Things {
+  const placed = putDown(ALL, models, SIGHT);
   const done = ALL.map(() => false);
   const findNearest = (visitor: Walker) => {
     let best = null;

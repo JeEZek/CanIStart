@@ -1,4 +1,5 @@
 import type { Circle } from '../core/walk.ts';
+import type { Models } from '../shared/model.ts';
 import { createBeach } from '../world/extras/beach.ts';
 import { createBrick } from '../world/extras/brick.ts';
 import { createBroom } from '../world/extras/broom.ts';
@@ -62,4 +63,4 @@ export const EXTRAS_LOOKS: readonly Sightline[] = IN_THE_FOREST.flatMap(({ x, z,
 );
 
 /** Small jokes that nobody has to repair. Nobody has to find them all. */
-export const placeExtras = (): Placed<Extra> => putDown(ALL, SIGHT);
+export const placeExtras = (models: Models): Placed<Extra> => putDown(ALL, models, SIGHT);

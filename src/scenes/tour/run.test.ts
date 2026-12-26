@@ -1,4 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
+import { readModels } from '../../../tests/models.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { plantForest } from '../../world/forest.ts';
 import { heightAt, isInside, START } from '../../world/map.ts';
@@ -7,6 +8,7 @@ import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../extras.ts';
 import { placeThings, ROOM } from '../places.ts';
 import { createRun } from './run.ts';
 
+const models = await readModels();
 const STEPS_PER_SECOND = 60;
 const LONGEST = 60 * STEPS_PER_SECOND;
 
@@ -32,8 +34,8 @@ beforeAll(() => {
 });
 
 test('he gets from the start to the end of the trail past everything that stands there', () => {
-  const things = placeThings();
-  const extras = placeExtras();
+  const things = placeThings(models);
+  const extras = placeExtras(models);
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
     obstacles: [

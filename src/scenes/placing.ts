@@ -1,6 +1,7 @@
 import { Group, type Object3D, type Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
 import type { Circle, Walker } from '../core/walk.ts';
+import type { Models } from '../shared/model.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
 import { heightAt } from '../world/map.ts';
 import { createThrift } from './thrift.ts';
@@ -59,7 +60,7 @@ interface Standing {
 
 /** The circle is a clearing: nothing else stands or grows there. */
 export interface Place<T extends Standing> extends Circle {
-  readonly create: () => T;
+  readonly create: (models: Models) => T;
   /** Turned around itself, in radians. 0 looks towards the camera. */
   readonly turn?: number;
   /** So far to its right it stands from the middle of the clearing. */
@@ -92,11 +93,12 @@ interface Sight {
 /** Puts everything down in its place. Out of sight it is not shown and does nothing. */
 export function putDown<T extends Standing>(
   places: readonly Place<T>[],
+  models: Models,
   { far, perMeter, shadows }: Sight,
 ): Placed<T> {
   const view = new Group();
   const all = places.map((place) => {
-    const thing = place.create();
+    const thing = place.create(models);
     const { turn = 0, slope = 0, aside = 0 } = place;
     const spot = { ...toWorld({ ...place, turn }, { x: aside, z: 0 }), turn };
     // In the lake it stands on the water, not on the bottom.

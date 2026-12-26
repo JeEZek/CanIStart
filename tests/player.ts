@@ -2,6 +2,7 @@ import { shorten } from '../src/core/input.ts';
 import { type Land, standAt, walk } from '../src/core/walk.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../src/scenes/extras.ts';
 import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
+import type { Models } from '../src/shared/model.ts';
 import { plantForest } from '../src/world/forest.ts';
 import { heightAt, START } from '../src/world/map.ts';
 
@@ -42,14 +43,14 @@ function wishFor(keys: Keys) {
  * he runs back and forth at each of them and jumps until it is repaired.
  * He plays the same rules in his head, so he finds his way after the map has changed too.
  */
-export function* play(): Generator<Keys> {
+export function* play(models: Models): Generator<Keys> {
   // The signs are written on a canvas. Nobody reads them here.
   Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
-  const things = placeThings();
+  const things = placeThings(models);
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const land: Land = {
     heightAt,
-    obstacles: [...forest.obstacles, ...things.obstacles, ...placeExtras().obstacles],
+    obstacles: [...forest.obstacles, ...things.obstacles, ...placeExtras(models).obstacles],
   };
   let visitor = standAt(START.x, START.z, land);
 

@@ -1,4 +1,5 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { readModels } from './models.ts';
 import { look, open, PICTURE_MS, pass, watchErrors, withoutWebGpu } from './page.ts';
 import { play } from './player.ts';
 
@@ -26,7 +27,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 
   let held: readonly string[] = [];
-  for (const keys of play()) {
+  for (const keys of play(await readModels())) {
     await hold(page, held, keys);
     await pass(page, PICTURE_MS / 1000);
     held = keys;
