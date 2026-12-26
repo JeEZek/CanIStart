@@ -1,13 +1,35 @@
-import type { Mesh } from 'three/webgpu';
+import { Group, MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Wave } from '../wave.ts';
+import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { createSoilMap, digSoil } from './soil.ts';
+import { turfInSight } from './tiles.ts';
+
+/** After the camera has moved so far, it is time to look again what it sees. */
+const MOVED = 0.5;
 
 interface Meadow {
-  readonly view: Mesh;
+  readonly view: Group;
+  /** The grass grows where the camera looks. */
+  draw(camera: PerspectiveCamera): void;
 }
 
-/** The land with its trail. */
-export const createMeadow = (wave: Wave): Meadow => ({
-  view: createGround(createSoilMap(digSoil()), wave),
-});
+/** The land with its trail and everything that grows on it. */
+export function createMeadow(wave: Wave): Meadow {
+  const soilMap = createSoilMap(digSoil());
+  const grass = createGrass(soilMap, wave);
+  const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
+  let lookedWide = 0;
+  return {
+    view: new Group().add(createGround(soilMap, wave), grass.view),
+    draw({ position, fov, aspect }) {
+      const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect;
+      if (wide !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
+        lookedWide = wide;
+        lookedFrom.copy(position);
+        grass.lay(turfInSight({ x: position.x, y: position.y, z: position.z, wide }));
+      }
+      grass.draw(position);
+    },
+  };
+}

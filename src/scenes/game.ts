@@ -177,6 +177,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       boast();
       daylight.follow(walker.x, walker.z, eye.y);
       director.draw(share);
+      meadow.draw(camera);
     },
   };
 }

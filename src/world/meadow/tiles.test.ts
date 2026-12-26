@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest';
+import { HALF } from '../map.ts';
+import { PIECES, SIGHT, TURF, turfInSight } from './tiles.ts';
+
+const eye = { x: 3, y: 5, z: 20, wide: 0.56 };
+
+test('there is turf wherever the camera sees the ground from near', () => {
+  const seen = turfInSight(eye);
+  for (let away = 6; away < SIGHT - 3; away += 0.7)
+    for (let side = -1; side <= 1; side += 0.1) {
+      const x = eye.x + side * eye.wide * away;
+      const z = eye.z - away;
+      const isCovered = seen.some(
+        (one) => Math.abs(one.x - x) <= TURF / 2 && Math.abs(one.z - z) <= TURF / 2,
+      );
+      expect(isCovered, `${x}, ${z}`).toBe(true);
+    }
+});
+
+test('it lies in a fixed pattern, never twice, and not outside of the land', () => {
+  const seen = turfInSight({ ...eye, x: 41, z: 47 });
+  expect(new Set(seen.map(({ x, z }) => `${x} ${z}`)).size).toBe(seen.length);
+  for (const { x, z } of seen) {
+    expect(Math.abs((x - TURF / 2) % TURF)).toBe(0);
+    expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(HALF);
+  }
+});
+
+test('from high above there is none, and there are never too many pieces', () => {
+  expect(turfInSight({ ...eye, y: 40 })).toHaveLength(0);
+  for (let z = -40; z < 60; z += 1.3)
+    expect(turfInSight({ ...eye, z }).length).toBeLessThanOrEqual(PIECES);
+});

@@ -10,6 +10,8 @@ export const colourNode = (colour: number): Node<'vec3'> => vec3(...new Color(co
 export interface Wave {
   /** From 0, it is still white here, to 1. Works only for shapes that lie at their real place in the world. */
   readonly isThere: Node<'float'>;
+  /** The same for a place that is calculated on the graphics card. */
+  thereAt(place: Node<'vec2'>): Node<'float'>;
   /** Shows the land up to this distance from the robot. */
   grow(grown: number): void;
 }
@@ -17,9 +19,13 @@ export interface Wave {
 /** The wave of the building on the graphics card. `landAt` says the same for everything else. */
 export function createWave(): Wave {
   const grown = uniform(0);
-  const away = positionLocal.xz.sub(vec2(ROBOT.x, ROBOT.z)).length();
+  const thereAt = (place: Node<'vec2'>): Node<'float'> => {
+    const away = place.sub(vec2(ROBOT.x, ROBOT.z)).length();
+    return smoothstep(grown.sub(FRONT), grown, away).oneMinus();
+  };
   return {
-    isThere: smoothstep(grown.sub(FRONT), grown, away).oneMinus(),
+    isThere: thereAt(positionLocal.xz),
+    thereAt,
     grow(distance) {
       grown.value = distance;
     },
