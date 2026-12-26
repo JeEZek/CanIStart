@@ -19,6 +19,7 @@ export const MODELS = [
   'elephant',
   'monument',
   'norths',
+  'penguin',
   'quarrel',
   'salmon',
   'shop',
