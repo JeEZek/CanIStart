@@ -36,7 +36,7 @@ const TAP_MS = 250;
 const TAP_PIXELS = 10;
 
 /** Cmd+S belongs to the browser, not to the game. */
-const isShortcut = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean =>
+export const isShortcut = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): boolean =>
   metaKey || ctrlKey || altKey;
 
 /** Nobody runs faster because he runs diagonally. */

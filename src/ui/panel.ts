@@ -1,20 +1,63 @@
-interface Panel {
-  /** Null hides it. */
-  show(words: string | null): void;
+import { isShortcut } from '../core/input.ts';
+
+interface Answer {
+  readonly text: string;
+  readonly choose: () => void;
 }
 
-/** The dark panel at the bottom. */
-export function createPanel(): Panel {
+export interface Words {
+  /** What was asked before. */
+  readonly asked?: string;
+  readonly report: string;
+  readonly question?: string;
+  readonly answers?: readonly Answer[];
+}
+
+interface Panel {
+  /** Null hides it. */
+  show(words: Words | null): void;
+}
+
+function line(tag: string, className: string, text: string): HTMLElement {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+/**
+ * The dark panel of the robot at the bottom. Answers can be clicked or chosen with the keys 1, 2, 3 and Enter.
+ * While `isPaused` says yes, the keys belong to something else.
+ */
+export function createPanel(isPaused: () => boolean): Panel {
   const panel = document.createElement('section');
   panel.className = 'panel';
   panel.ariaLive = 'polite';
-  const report = document.createElement('p');
-  panel.append(report);
   document.body.append(panel);
+  let answers: readonly Answer[] = [];
+
+  addEventListener('keydown', (event) => {
+    if (event.repeat || isShortcut(event) || isPaused()) return;
+    const isEnter = event.key === 'Enter';
+    // A button that has the focus answers to Enter itself.
+    if (isEnter && event.target instanceof HTMLButtonElement) return;
+    answers[isEnter ? 0 : Number(event.key) - 1]?.choose();
+  });
+
   return {
     show(words) {
       panel.hidden = words === null;
-      if (report.textContent !== words) report.textContent = words;
+      const { asked, report, question, answers: next = [] } = words ?? { report: '' };
+      answers = next;
+      const lines = [line('p', 'report', report)];
+      if (asked) lines.unshift(line('p', 'asked', asked));
+      if (question) lines.push(line('h1', 'question', question));
+      next.forEach(({ text, choose }, i) => {
+        const button = line('button', 'answer', `${i + 1}. ${text}`);
+        button.addEventListener('click', choose);
+        lines.push(button);
+      });
+      panel.replaceChildren(...lines);
     },
   };
 }

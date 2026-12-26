@@ -1,14 +1,39 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { STILL } from '../core/walk.ts';
+import { STILL, type Walker } from '../core/walk.ts';
 import { createDirector } from './director.ts';
+import type { Chapter } from './story.ts';
+
+const CHAPTERS: Chapter[] = ['asks', 'runs'];
+
+/** The way of the camera in every single step of a story with one second for each chapter. */
+function waysOf(isCalm: boolean, walker: Walker): number[] {
+  const director = createDirector(new PerspectiveCamera(), isCalm);
+  return CHAPTERS.flatMap((chapter) =>
+    Array.from({ length: 60 }, () => {
+      const before = director.eye.clone();
+      director.step({ chapter }, walker);
+      return before.distanceTo(director.eye);
+    }),
+  );
+}
+
+test('the camera flies from one chapter to the next', () => {
+  const ways = waysOf(false, STILL);
+  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(30);
+});
+
+test('a calm camera only cuts, once for every new place', () => {
+  const ways = waysOf(true, { ...STILL, speedX: 5 });
+  expect(ways.filter((way) => way > 1e-9)).toHaveLength(1);
+});
 
 test('the camera does not hurry ahead of somebody who runs against a wall', () => {
   const eyeOf = (getsOn: boolean) => {
-    const director = createDirector(new PerspectiveCamera(), false, STILL);
+    const director = createDirector(new PerspectiveCamera(), false);
     for (let steps = 0; steps < 200; steps++) {
       const z = getsOn ? steps * -(5 / 60) : 0;
-      director.step({ ...STILL, z, speedZ: -5 });
+      director.step({ chapter: 'runs' }, { ...STILL, z, speedZ: -5 });
     }
     return director.eye;
   };
@@ -18,8 +43,8 @@ test('the camera does not hurry ahead of somebody who runs against a wall', () =
 
 test('the camera stays away from the painted walls, and the visitor stays in the picture', () => {
   const at = (x: number) => {
-    const director = createDirector(new PerspectiveCamera(35, 1.6), true, STILL);
-    for (let steps = 0; steps < 200; steps++) director.step({ ...STILL, x });
+    const director = createDirector(new PerspectiveCamera(35, 1.6), true);
+    for (let steps = 0; steps < 200; steps++) director.step({ chapter: 'runs' }, { ...STILL, x });
     return director;
   };
   expect(at(20).eye.x).toBeCloseTo(20);

@@ -5,6 +5,9 @@ test.use({ hasTouch: true });
 
 test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
   await open(page);
+  await page.getByRole('button', { name: '1. Yes' }).tap();
+  // The camera needs a few seconds until it stands still.
+  await pass(page, 20);
   const hint = await page.getByText('to run. Space to jump.').boundingBox();
   if (!hint) throw new Error('the hint is missing');
   const x = hint.x + hint.width / 2;
