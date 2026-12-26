@@ -31,6 +31,7 @@ interface Scene {
   readonly stairs: Stairs;
   readonly friend: Friend | null;
   readonly isBehindHouse: boolean;
+  readonly isBehindStairs: boolean;
   readonly isOnRoof: boolean;
 }
 
@@ -49,12 +50,15 @@ function shiverOf({ way, wedged }: Stairs, now: number): number {
 function createRolling() {
   const body = buildStairs();
   const wheels = repeat(buildWheel(), WHEELS.length);
+  const glass = createGlass();
+  glass.add(body, wheels);
   const place = new Object3D();
   const view = new Group();
   view.add(body, wheels);
   return {
     view,
-    draw(stairs: Stairs, now: number, share: number) {
+    draw(stairs: Stairs, isBehind: boolean, now: number, share: number) {
+      glass.draw(isBehind);
       const way = stairs.way - stairs.moved * (1 - share);
       const spot = spotAt(way);
       view.position.set(spot.x, heightOf(stairs, share - 1), spot.z);
@@ -99,10 +103,10 @@ export function createStairsView(): StairsView {
 
   return {
     view,
-    draw({ stairs, friend, isBehindHouse, isOnRoof }, steps, share) {
+    draw({ stairs, friend, isBehindHouse, isBehindStairs, isOnRoof }, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
-      rolling.draw(stairs, now, share);
+      rolling.draw(stairs, isBehindStairs, now, share);
       man.draw(friend, since, now, isOnRoof);
       cheer.draw(since);
       door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
