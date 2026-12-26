@@ -2,7 +2,7 @@ import { Group, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
-import { doorAt, TOP } from './friend.ts';
+import { doorAt, type Friend, TOP } from './friend.ts';
 import { heightOf, isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
 import { buildDoor, buildHouse, buildStairs, buildWheel, DOOR_WIDE, WHEEL } from './parts.ts';
@@ -20,9 +20,14 @@ const WHEELS = [-1, 1].flatMap((side) =>
   [0.3, LONG - 0.3].map((out) => ({ x: side * (WIDE / 2 + 0.02), z: out })),
 );
 
+interface Scene {
+  readonly stairs: Stairs;
+  readonly friend: Friend | null;
+}
+
 interface StairsView {
   readonly view: Group;
-  draw(stairs: Stairs, steps: number, share: number): void;
+  draw(scene: Scene, steps: number, share: number): void;
 }
 
 /** They shiver from time to time while nobody has touched them, and shake when he is wedged. */
@@ -77,11 +82,11 @@ export function createStairsView(): StairsView {
 
   return {
     view,
-    draw(stairs, steps, share) {
+    draw({ stairs, friend }, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
       rolling.draw(stairs, now, share);
-      man.draw(since, now);
+      man.draw(friend, since, now);
       door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
     },
   };

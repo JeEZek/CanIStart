@@ -1,6 +1,6 @@
 import { Group } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
-import { DIVE, isInside, treadAt, walkedOut } from './friend.ts';
+import { DIVE, type Friend, isInside, treadAt, walkedOut } from './friend.ts';
 import { buildArms, buildMan, HATCH, ROOF, SHOULDER } from './parts.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
 
@@ -20,7 +20,7 @@ function edgeAt(now: number): number {
 
 interface Man {
   readonly view: Group;
-  draw(since: number, now: number): void;
+  draw(friend: Friend | null, since: number, now: number): void;
 }
 
 /** The man who waves for help on the roof, comes out of the door and is happy. */
@@ -49,9 +49,12 @@ export function createMan(): Man {
 
   return {
     view,
-    draw(since, now) {
+    draw(friend, since, now) {
       view.visible = !isInside(since);
-      if (since < DIVE.to) onRoof(since, now);
+      if (friend) {
+        view.position.set(friend.x, jump(now, friend.isHome ? 0.4 : 0.1), friend.z);
+        view.rotation.y = friend.turn;
+      } else if (since < DIVE.to) onRoof(since, now);
       else onStairs(since, now);
       arms.rotation.z = Math.sin(now * 13) * 0.35;
     },

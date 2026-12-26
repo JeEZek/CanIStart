@@ -1,10 +1,14 @@
-import { smooth } from '../../core/curves.ts';
+import { closer, smooth } from '../../core/curves.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
+import type { Walker } from '../../core/walk.ts';
 import { LONG } from './touch.ts';
+import { DOOR_WALL, HALF, HOUSE, type Point, pointFrom } from './track.ts';
 
 /** The man who could not leave the house. The times are seconds since the repair. */
 export const DIVE = { from: 0.05, to: 0.6 };
 export const OPENS = { from: 0.45, to: 0.75 };
-const WALK = { from: 0.75, to: 2.1 };
+export const DOWN_AFTER = 2.1;
+const WALK = { from: 0.75, to: DOWN_AFTER };
 /** Behind the door, and in front of the lowest step. */
 const INSIDE = -0.4;
 const DOWN = LONG + 0.5;
@@ -13,6 +17,18 @@ export const PLATFORM = 0.6;
 export const TOP = 1.5;
 export const STEPS = 4;
 const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
+
+const HOME: Point = { x: 0.7, z: 2.7 };
+const SPEED = 2.6 * STEP_SECONDS;
+/** So much room he leaves to the visitor and to the house with its stairs. */
+const ROOM = 0.8;
+const AROUND_HOUSE = 3.7;
+
+/** On the ground. Before that, on the roof, in the house and on the stairs, there is none. */
+export interface Friend extends Point {
+  readonly turn: number;
+  readonly isHome: boolean;
+}
 
 /** The height of the step `out` metres away from the wall. */
 export function treadAt(out: number): number {
@@ -30,3 +46,30 @@ export const isInside = (since: number): boolean => since >= DIVE.to && since < 
 /** How far the door is open, from 0 to 1. */
 export const doorAt = (since: number): number =>
   smooth((since - OPENS.from) / (OPENS.to - OPENS.from));
+
+function keepAway(point: Point, from: Point, room: number): Point {
+  const x = point.x - from.x;
+  const z = point.z - from.z;
+  const away = Math.hypot(x, z);
+  if (away >= room || away === 0) return point;
+  return { x: from.x + (x / away) * room, z: from.z + (z / away) * room };
+}
+
+/** On the ground he runs to his place, turns to the visitor and hurries out of his way. */
+export function moveFriend(friend: Friend | null, since: number, visitor: Walker): Friend | null {
+  if (!friend) {
+    if (since < WALK.to) return null;
+    const foot = pointFrom(HOUSE, DOOR_WALL, 0, HALF + DOWN);
+    return { ...foot, turn: DOOR_WALL, isHome: false };
+  }
+  const toX = HOME.x - friend.x;
+  const toZ = HOME.z - friend.z;
+  const far = Math.hypot(toX, toZ);
+  const isHome = far < SPEED * 2;
+  const part = isHome ? 0 : SPEED / far;
+  const wanted = { x: friend.x + toX * part, z: friend.z + toZ * part };
+  const free = keepAway(keepAway(wanted, visitor, ROOM), HOUSE, AROUND_HOUSE);
+  const look = isHome ? Math.atan2(visitor.x - free.x, visitor.z - free.z) : Math.atan2(toX, toZ);
+  const turn = Math.atan2(Math.sin(look - friend.turn), Math.cos(look - friend.turn));
+  return { ...free, turn: friend.turn + closer(0, turn), isHome };
+}

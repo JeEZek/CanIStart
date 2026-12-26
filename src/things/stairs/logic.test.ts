@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { LONG, touch, WIDE } from './touch.ts';
@@ -133,4 +134,12 @@ test('Kirill does it himself: from everywhere they get to the door, twice is lik
     expect(isRepaired(done)).toBe(true);
     expect(finish(done)).toBe(done);
   }
+});
+
+test('the man leaves the visitor his place', () => {
+  const visitor = { ...STILL, x: 0.7, z: 2.7 };
+  let man = moveFriend(null, DOWN_AFTER, visitor);
+  expect(man).not.toBeNull();
+  for (let i = 0; i < 600; i++) man = moveFriend(man, 9, visitor);
+  expect(man && Math.hypot(man.x - visitor.x, man.z - visitor.z)).toBeGreaterThan(0.7);
 });
