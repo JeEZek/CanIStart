@@ -8,13 +8,13 @@ import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
 import { type Dog, heightOf } from './dog.ts';
 import { drawFire } from './fire.ts';
-import { drawJerk } from './jerk.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildDog } from './parts.ts';
 import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { show } from './show.ts';
 import { createSock } from './sock.ts';
+import { drawJerk, drawRing } from './sound.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const MOST_BOXES = 90;
@@ -94,8 +94,9 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       rope.draw(alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
       boxes.clear();
       crew.draw(boxes, now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
-      if (!isDone) drawJerk(boxes, pulled, lean);
-      drawFire(boxes, { now, since, angle: lean, rang: isDone ? struck : 1 });
+      drawFire(boxes, now, since);
+      if (isDone) drawRing(boxes, struck, lean);
+      else drawJerk(boxes, pulled, lean);
       dogView.position.set(dog.x, heightOf(dog), dog.z);
       dogView.rotation.y = dog.turn;
     },

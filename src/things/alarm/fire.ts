@@ -1,10 +1,9 @@
 import { Color } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { BLUE, INK, RED, WHITE, YELLOW } from '../../shared/colours.ts';
-import { MOUTH } from './bell.ts';
 import type { Boxes } from './boxes.ts';
 import { HOSES, HOSES_START } from './crew.ts';
-import { HOUSE, PIVOT } from './places.ts';
+import { HOUSE } from './places.ts';
 
 interface Flame {
   readonly x: number;
@@ -24,8 +23,6 @@ const SMOKE = 9;
 const SMOKE_WAY = 3.2;
 const DROPS = 14;
 const WATER_SECONDS = 1.3;
-const DASHES = 14;
-const RING_SECONDS = 0.7;
 
 const red = new Color(RED);
 const yellow = new Color(YELLOW);
@@ -85,37 +82,10 @@ function drawWater({ box, put }: Boxes, now: number, since: number) {
   });
 }
 
-/** A ring of short lines goes out from the bell. */
-function drawRing({ box, put }: Boxes, age: number, angle: number) {
-  const part = age / RING_SECONDS;
-  if (part >= 1) return;
-  const far = 1.7 + 1.6 * part;
-  for (let i = 0; i < DASHES; i++) {
-    const turn = (i / DASHES) * Math.PI * 2;
-    box.position.set(
-      Math.sin(angle) * MOUTH + Math.cos(turn) * far,
-      PIVOT.y - MOUTH * 0.6 + Math.sin(turn) * far,
-      PIVOT.z + 1.2,
-    );
-    box.rotation.set(0, 0, turn);
-    box.scale.set(0.5 * (1 - part) + 0.1, 0.12 * (1 - part), 0.05);
-    put(i % 2 ? white : yellow);
-  }
-}
-
-interface Fire {
-  readonly now: number;
-  /** Seconds since the repair, 0 before. */
-  readonly since: number;
-  readonly angle: number;
-  /** Seconds since the bell was heard, only when it is free. */
-  readonly rang: number;
-}
-
-export function drawFire(boxes: Boxes, { now, since, angle, rang }: Fire): void {
+/** `since` counts the seconds after the repair, 0 before. */
+export function drawFire(boxes: Boxes, now: number, since: number): void {
   const fire = fireAt(since);
   drawFlames(boxes, now, fire);
   drawSmoke(boxes, now, fire);
   drawWater(boxes, now, since);
-  drawRing(boxes, rang, angle);
 }

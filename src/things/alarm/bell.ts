@@ -4,8 +4,6 @@ import { show } from './show.ts';
 
 /** The heavy bell swings less than the rope. */
 const HEAVY = 0.6;
-/** So far its mouth is below the point where it hangs. */
-export const MOUTH = 1.4;
 /** The clapper swings a little further than the bell, that is how it strikes. */
 const STRIKES = 0.35;
 /** After every stroke some sparks jump up on the brass, one after the other. In seconds. */
