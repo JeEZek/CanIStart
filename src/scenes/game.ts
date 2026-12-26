@@ -1,49 +1,31 @@
 import { listen, type Wish } from '../core/input.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import { type Circle, type Land, standAt, type Walker, walk } from '../core/walk.ts';
-import { createHand } from '../things/hand/index.ts';
+import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
-import { fromRobot, sizeAt, waveAt } from '../world/growth.ts';
+import { waveAt } from '../world/growth.ts';
 import { FARTHEST, heightAt, START } from '../world/map.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createDirector } from './director.ts';
 import { createHost, TINY } from './host.ts';
+import { placeThings, ROOM } from './places.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
 
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
-/** Here the hand stands, right beside the trail. */
-const HAND: Circle = { x: -5.5, z: 27.3, radius: 5 };
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
-
-/** Puts the hand down. It stands in its own small world and wants to know where the visitor is there. */
-function placeHand() {
-  const { x, z } = HAND;
-  const y = heightAt(x, z);
-  const hand = createHand();
-  hand.view.position.set(x, y, z);
-  return {
-    view: hand.view,
-    obstacles: hand.obstacles.map((one) => ({ ...one, x: one.x + x, z: one.z + z })),
-    grow: (grown: number) => hand.view.scale.setScalar(sizeAt(grown, fromRobot(x, z))),
-    step: (visitor: Walker) =>
-      hand.step({ ...visitor, x: visitor.x - x, y: visitor.y - y, z: visitor.z - z }),
-    draw: hand.draw,
-  };
-}
 
 /** The whole game: the question, the building, the forest. */
 export function openGame({ scene, camera, renderer }: Stage): Play {
-  const forest = plantForest([HAND]);
-  const hand = placeHand();
-  const land: Land = { heightAt, obstacles: [...forest.obstacles, ...hand.obstacles] };
+  const forest = plantForest(ROOM);
+  const things = placeThings();
+  const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
 
@@ -52,7 +34,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   const scenery = createScenery(forest.trees);
   const host = createHost();
   const visitor = createVisitor();
-  for (const { view } of [daylight, scenery, hand, host, visitor]) scene.add(view);
+  for (const { view } of [daylight, scenery, things, host, visitor]) scene.add(view);
 
   let story = tale.beginning;
   const cv = findCv();
@@ -75,7 +57,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   let shown = 0;
 
   function stepThings(): void {
-    hand.step(walker);
+    things.step(walker);
     set.step(walker);
     scenery.clear(director.eye, walker);
   }
@@ -105,8 +87,8 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
       set.grow(built, grown, camera);
       set.draw(share);
       scenery.grow(grown);
-      hand.grow(grown);
-      hand.draw(built === 1 ? share : 0);
+      things.grow(grown, eye);
+      things.draw(built === 1 ? share : 0);
       host.draw(story, (steps + share) * STEP_SECONDS, grown, eye);
       visitor.nose.visible = set.isNoseBlue;
       visitor.draw(before, walker, share);

@@ -41,6 +41,8 @@ src/
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question on
     director.ts    what the camera shows in every chapter
+    places.ts      where every thing stands, in the order of the trail
+    placing.ts     puts things down and hides what nobody can see
     words.ts       what the panel says, with texts.ts
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
@@ -111,7 +113,7 @@ export function touch(hand: Hand, { x, y, z }: Walker): Hand {
 | `step`       | applies the rules once            |
 | `draw`       | shows the state between two steps |
 
-A thing stands in the middle of its own small world. `scenes/game.ts` puts it down and tells it in its own coordinates where the visitor is.
+A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world and how it is turned, and tells the thing in its own coordinates where the visitor is.
 
 A thing does not announce that it is repaired. Whoever wants to know has to ask it. That is why there is no event bus and no global object.
 
@@ -132,6 +134,8 @@ Whoever asked the system for less motion gets cuts instead of flights of the cam
 | Rules of every thing    | plain functions, no browser       | milliseconds |
 | Borders between folders | a test reads the imports          | milliseconds |
 | The whole site          | a real browser opens it and plays | seconds      |
+
+The player in `tests/player.ts` does not follow a fixed path. He plays the same rules in his head, so the test survives a new map.
 
 ## Not built yet
 

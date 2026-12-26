@@ -1,0 +1,112 @@
+import { Group, type Vector3 } from 'three/webgpu';
+import { smooth } from '../core/curves.ts';
+import type { Circle, Walker } from '../core/walk.ts';
+import type { Thing } from '../things/contract.ts';
+import { fromRobot, sizeAt } from '../world/growth.ts';
+import { heightAt } from '../world/map.ts';
+import { createThrift } from './thrift.ts';
+
+/** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
+const FADES = 8;
+/** How far the camera sees something between the trees, and how much farther for every meter above them. */
+const SIGHT = 18;
+const SIGHT_PER_METER = 4;
+/** How far a shadow matters. */
+const SHADOWS = 24;
+
+interface Point {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** The middle of a small world inside of the large one, and how it is turned. */
+interface Spot extends Point {
+  readonly turn: number;
+}
+
+/** A point of a small world in the coordinates of the large one. */
+export function toWorld({ x, z, turn }: Spot, point: Point): Point {
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  return { x: x + point.x * cos + point.z * sin, z: z - point.x * sin + point.z * cos };
+}
+
+/** The other way round. */
+export function toThing({ x, z, turn }: Spot, point: Point): Point {
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const right = point.x - x;
+  const near = point.z - z;
+  return { x: right * cos - near * sin, z: right * sin + near * cos };
+}
+
+/** Where the visitor is and how he moves, told in the coordinates of a small world. */
+function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
+  const { speedX, speedZ } = visitor;
+  const speed = toThing({ x: 0, z: 0, turn: spot.turn }, { x: speedX, z: speedZ });
+  return {
+    ...visitor,
+    ...toThing(spot, visitor),
+    y: visitor.y - height,
+    turn: visitor.turn - spot.turn,
+    speedX: speed.x,
+    speedZ: speed.z,
+  };
+}
+
+/** Where a broken thing stands. The circle is a clearing: nothing else stands or grows there. */
+export interface Place extends Circle {
+  readonly create: () => Thing;
+  /** Turned around itself, in radians. 0 looks towards the camera. */
+  readonly turn: number;
+}
+
+export interface Placed {
+  readonly view: Group;
+  readonly all: readonly { readonly thing: Thing }[];
+  readonly obstacles: readonly Circle[];
+  /** Shows what the wave of the building has reached and what is not too far from the camera. */
+  grow(grown: number, eye: Vector3): void;
+  step(visitor: Walker): void;
+  draw(share: number): void;
+}
+
+/** Puts everything down in its place. Out of sight it is not shown and does nothing. */
+export function putDown(places: readonly Place[]): Placed {
+  const view = new Group();
+  const all = places.map((place) => {
+    const thing = place.create();
+    const { x, z, turn } = place;
+    const height = heightAt(x, z);
+    const holder = new Group();
+    holder.position.set(x, height, z);
+    holder.rotation.y = turn;
+    holder.add(thing.view);
+    view.add(holder);
+    return { place, thing, holder, height, save: createThrift(thing.view, SHADOWS) };
+  });
+  return {
+    view,
+    all,
+    obstacles: all.flatMap(({ thing, place }) =>
+      thing.obstacles.map((circle) => ({ ...toWorld(place, circle), radius: circle.radius })),
+    ),
+    grow(grown, eye) {
+      const sight = SIGHT + eye.y * SIGHT_PER_METER;
+      for (const { place, holder, save } of all) {
+        const away = holder.position.distanceTo(eye);
+        const size = sizeAt(grown, fromRobot(place.x, place.z)) * smooth((sight - away) / FADES);
+        holder.visible = size > 0;
+        holder.scale.setScalar(size);
+        save(away);
+      }
+    },
+    step(visitor) {
+      for (const { thing, holder, place, height } of all)
+        if (holder.visible) thing.step(tellThing(place, height, visitor));
+    },
+    draw(share) {
+      for (const { thing, holder } of all) if (holder.visible) thing.draw(share);
+    },
+  };
+}
