@@ -26,24 +26,24 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 
   let held: readonly string[] = [];
-  const allDone = page.getByText('4 of 4');
   for (const keys of play()) {
-    if (await allDone.isVisible()) break;
     await hold(page, held, keys);
     await pass(page, PICTURE_MS / 1000);
     held = keys;
   }
   await hold(page, held, []);
   await pass(page, 1);
-  await expect(allDone).toBeVisible();
+  await expect(page.getByText('3 of 4')).toBeVisible();
 
-  // He enjoys the repair for a few seconds, then the robot comes back.
+  // Now he is tired. Kirill does the rest, and the robot comes back.
   const map = page.getByRole('img', { name: 'Map' });
   await page.keyboard.press('m');
   await expect(map).toBeVisible();
-  await pass(page, 5);
+  await page.getByRole('button', { name: 'Let Kirill do the rest' }).click();
+  await pass(page, 7.5);
   await expect(map).toBeHidden();
-  await expect(page.getByText(/You checked one world in \d+ s\. I made 99 more/)).toBeVisible();
+  await expect(page.getByText('4 of 4')).toBeVisible();
+  await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();
   await pass(page, 8);
   await expect(page.getByRole('heading', { name: 'Can you check them too?' })).toBeVisible();
   await look(page, info.outputPath('others.png'), built);

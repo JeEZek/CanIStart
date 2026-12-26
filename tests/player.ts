@@ -37,10 +37,9 @@ function wishFor(keys: Keys) {
 }
 
 /**
- * The keys of a visitor who repairs everything, move by move. He does not know how it works:
- * he runs back and forth at every thing and jumps until it is repaired.
+ * The keys of a visitor who repairs three things, move by move. He does not know how they work:
+ * he runs back and forth at each of them and jumps until it is repaired.
  * He plays the same rules in his head, so he finds his way after the map has changed too.
- * Only the fish swim by themselves. There he goes on until somebody sees on the yellow note that all is done.
  */
 export function* play(): Generator<Keys> {
   // The signs are written on a canvas. Nobody reads them here.
@@ -50,13 +49,16 @@ export function* play(): Generator<Keys> {
   const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let visitor = standAt(START.x, START.z, land);
 
+  const { hand, car, pizza } = PLACES;
+  const count = () => things.done.filter(Boolean).length;
   let detours = 0;
-  for (const [i, goal] of ROOM.entries()) {
+  for (const goal of [hand, car, pizza]) {
+    const repaired = count();
     let old = visitor;
     let side = -ASIDE;
     let movesThere = 0;
     let detourUntil = 0;
-    for (let move = 1; goal === PLACES.salmon || !things.done[i]; move++) {
+    for (let move = 1; count() === repaired; move++) {
       if (move > PATIENCE) throw new Error(`he cannot repair the thing at ${goal.x}, ${goal.z}`);
       const isThere = Math.hypot(goal.x - visitor.x, goal.z - visitor.z) < ASIDE + 2;
       if (isThere && ++movesThere % TURNS_AFTER === 0) side = -side;
