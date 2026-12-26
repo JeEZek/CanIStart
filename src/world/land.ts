@@ -1,47 +1,17 @@
-import { attribute } from 'three/tsl';
-import {
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  PlaneGeometry,
-} from 'three/webgpu';
-import { GRASS, ROCK, SAND, TRAIL } from '../shared/colours.ts';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from 'three/webgpu';
+import { TRAIL } from '../shared/colours.ts';
 import { dice } from './dice.ts';
-import { FLOOR, groundAt, HALF, HILL } from './map.ts';
+import { FLOOR, groundAt } from './map.ts';
+import { createGround } from './meadow/ground.ts';
 import { TRAIL_POINTS } from './trail.ts';
 import { colourNode, growing, type Wave } from './wave.ts';
 
-/** Before the wave comes the land hides right under the white floor. */
+/** Before the wave comes the trail hides right under the white floor. */
 const HIDDEN = FLOOR - 0.06;
+/** The ground consists of pieces that are so wide. */
 const PIECE = 0.8;
-/** Lower than this the ground is wet. */
-const WET = 0.3;
 const TRAIL_WIDE = 0.75;
 const TRAIL_HIGH = 0.04;
-
-function colourAt(x: number, y: number, z: number): number {
-  if (y < WET) return SAND;
-  const isPeak = Math.hypot(x - HILL.x, z - HILL.z) < 5.5;
-  return isPeak ? ROCK : GRASS;
-}
-
-function createGround(): PlaneGeometry {
-  const pieces = (HALF * 2) / PIECE;
-  const shape = new PlaneGeometry(HALF * 2, HALF * 2, pieces, pieces).rotateX(-Math.PI / 2);
-  const points = shape.getAttribute('position');
-  const colour = new Color();
-  const colours: number[] = [];
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i);
-    const z = points.getZ(i);
-    const y = groundAt(x, z);
-    points.setY(i, y);
-    colours.push(...colour.set(colourAt(x, y, z)).toArray());
-  }
-  return shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
-}
 
 /** Between two points of the ground the trail must not sink into it. */
 const highestAround = (x: number, z: number) =>
@@ -78,12 +48,7 @@ function createTrail(): BufferGeometry {
 
 /** The square of ground with the trail on it. */
 export function createLand(wave: Wave): Group {
-  const ground = new Mesh(
-    createGround(),
-    growing(wave, attribute<'vec3'>('color', 'vec3'), HIDDEN),
-  );
   const trail = new Mesh(createTrail(), growing(wave, colourNode(TRAIL), HIDDEN));
-  const land = new Group().add(ground, trail);
-  for (const part of [ground, trail]) part.receiveShadow = true;
-  return land;
+  trail.receiveShadow = true;
+  return new Group().add(createGround(wave), trail);
 }
