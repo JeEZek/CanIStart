@@ -2,7 +2,7 @@ import type { Circle } from '../../core/walk.ts';
 import type { Thing } from '../contract.ts';
 import { finish, isRepaired, start, step } from './logic.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
-import { createStairsView } from './view.ts';
+import { createStairsView, SIGN_AT } from './view.ts';
 
 const EDGE = 0.45;
 
@@ -23,12 +23,18 @@ const FLOWERS: readonly Circle[] = [0.5, 1.05, 1.6].map((out) => ({
   radius: 0.58,
 }));
 
-export const OBSTACLES: readonly Circle[] = [...WALLS, ...FLOWERS];
+const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
+  ...pointFrom(SIGN_AT, SIGN_AT.turn, side, 0),
+  radius: 0.3,
+}));
+
+export const OBSTACLES: readonly Circle[] = [...WALLS, ...FLOWERS, ...SIGN];
 
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(): Thing {
   const { view, draw } = createStairsView();
   let stairs = start;
+  let steps = 0;
   return {
     view,
     obstacles: OBSTACLES,
@@ -36,10 +42,11 @@ export function createStairs(): Thing {
       return isRepaired(stairs);
     },
     step(visitor) {
+      steps++;
       stairs = step(stairs, visitor);
     },
     draw(share) {
-      draw(stairs, share);
+      draw(stairs, steps, share);
     },
     finish() {
       stairs = finish(stairs);
