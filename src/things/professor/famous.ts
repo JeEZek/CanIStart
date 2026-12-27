@@ -4,6 +4,7 @@ import type { Model } from '../../shared/model.ts';
 import { createBroom } from './broom.ts';
 import { createFlap } from './flap.ts';
 import { type Cardboard, FALL_STEPS } from './logic.ts';
+import { createTape } from './tape.ts';
 
 const LYING = Math.PI / 2;
 /** Where he lies behind the pedestal in the end. */
@@ -15,7 +16,8 @@ const SHAKES = { arm: 1.2, head: 0.8 };
 
 /** The cardboard with everything that hangs on it, and the broom behind it. */
 export function createFamous(model: Model) {
-  const { card, head, arm, crease0, crease1 } = model.parts([
+  const { stage, card, head, arm, crease0, crease1 } = model.parts([
+    'stage',
     'card',
     'head',
     'arm',
@@ -26,6 +28,8 @@ export function createFamous(model: Model) {
   const stands = card.position.clone();
   const hand = createFlap();
   const neck = createFlap();
+  const tape = createTape(card);
+  stage.add(tape.view);
   let speed = 0;
 
   /** Says how far he leans back. */
@@ -42,6 +46,7 @@ export function createFamous(model: Model) {
       stands.z + (LIES.z - stands.z) * slide,
     );
     card.rotation.set(-back, LIES.turn * slide, 0, 'YXZ');
+    card.updateMatrix();
     return back;
   }
 
@@ -59,6 +64,7 @@ export function createFamous(model: Model) {
       arm.rotation.x = Math.min(BENT.most, hand.at(share));
       const bent = neck.at(share);
       head.rotation.set(bent, 0, (bent / BENT.head) * BENT.tilt);
+      tape.draw(state.cracks);
     },
   };
 }
