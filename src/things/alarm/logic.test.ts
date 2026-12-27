@@ -97,7 +97,7 @@ test('whoever only holds it and stands there changes nothing either', () => {
 
 test('being repaired: the bell leans over to him, and the sock is out by a clear step and stays there', () => {
   const pulling = play(enter(0.3, 3), 1.4, PULLS_TO_US);
-  expect(pulling.alarm.isHeld).toBe(true);
+  expect(pulling.alarm.held).toBeGreaterThan(0);
   expect(pulling.alarm.bell.z.at).toBeGreaterThan(0.15);
   for (let times = 1; times < PULLS; times++) {
     const { alarm, grasp } = pullOften(times);
@@ -110,7 +110,7 @@ test('being repaired: the bell leans over to him, and the sock is out by a clear
   }
 });
 
-test('repaired: whoever holds it and runs away needs 6 to 10 seconds, in all directions of the keys', () => {
+test('repaired: whoever holds it and runs away needs 5 to 9 seconds, in all directions of the keys', () => {
   for (const [x, z] of [
     [0.3, 3],
     [-3, 1.5],
@@ -123,8 +123,8 @@ test('repaired: whoever holds it and runs away needs 6 to 10 seconds, in all dir
       // With the last pull he falls over.
       expect(grasp.isHolding && !grasp.isSoft).toBe(true);
       expect(gripOf(alarm)).toBeNull();
-      expect(time).toBeGreaterThan(6);
-      expect(time).toBeLessThan(10);
+      expect(time).toBeGreaterThan(5);
+      expect(time).toBeLessThan(9);
     }
   }
 });
@@ -132,12 +132,13 @@ test('repaired: whoever holds it and runs away needs 6 to 10 seconds, in all dir
 test('he lets go in the middle, walks away, comes back and goes on where he was', () => {
   const once = pullOften(1);
   const half = play(once, 2, PULLS_TO_US);
-  expect(half.alarm.isHeld).toBe(true);
+  expect(half.alarm.held).toBeGreaterThan(0);
   const gone = play(half, 3, { ...NOTHING, right: 1 });
   expect(gone.alarm.pulls).toBe(1);
   expect(gone.alarm.slip.at).toBeCloseTo(wait(once.alarm, 3).slip.at, 2);
   const back = play(enter(1.5, 3, gone.alarm), 20, PULLS_TO_US);
   expect(isRepaired(back.alarm)).toBe(true);
+  expect(back.time).toBeLessThan(8);
 });
 
 test('repaired: the free bell rings for a while, and the rope does not come to him any more', () => {
@@ -150,11 +151,11 @@ test('repaired: the free bell rings for a while, and the rope does not come to h
 
 test('finished: from every state the sock shoots out and the bell rings, twice is like once', () => {
   const half = play(enter(0.3, 3), 1.6, PULLS_TO_US).alarm;
-  expect(half.isHeld).toBe(true);
+  expect(half.held).toBeGreaterThan(0);
   for (const alarm of [start, half, pullOften(1).alarm, pullOften(2).alarm]) {
     const done = finish(alarm);
     expect(isRepaired(done)).toBe(true);
-    expect(done.isHeld).toBe(false);
+    expect(done.held).toBe(0);
     expect(finish(done)).toBe(done);
     expect(wait(done, 5).strokes).toBeGreaterThan(alarm.strokes + 2);
   }

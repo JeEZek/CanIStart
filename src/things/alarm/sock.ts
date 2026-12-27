@@ -11,8 +11,8 @@ const LONG = 1.6;
 const TURN = -0.35;
 /** While he pulls, it trembles and gets longer and thinner. */
 const STRAIN = { long: 0.13, thin: 0.09, trembles: 0.035, haste: 40 };
-/** Only when it is out so far, it can swing as it wants. */
-const ROOM = 0.6;
+/** Deep in the bell it has only so much room to swing by itself, and all of it as soon as it is out so far. */
+const ROOM = { least: 0.35, whole: 0.6 };
 /** It shoots out of the mouth of the bell, and over his head it is so high. */
 const SHOOTS = { out: 1.6, high: 7.4 };
 const AHEAD = new Vector3(0, 0, 1);
@@ -47,7 +47,7 @@ export function createSock(model: Model) {
     const slip = seen(alarm.slip, share);
     const down = SOCK.sole - LONG + slip * SOCK.way;
     sock.position.set(0, -down, 0).applyQuaternion(bell.quaternion).add(bell.position);
-    const room = smooth(slip / ROOM);
+    const room = ROOM.least + (1 - ROOM.least) * smooth(slip / ROOM.whole);
     const { x, z } = bell.rotation;
     const trembles = Math.sin(now * STRAIN.haste) * STRAIN.trembles * alarm.stretch;
     sock.rotation.set(

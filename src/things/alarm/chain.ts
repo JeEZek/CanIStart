@@ -16,34 +16,32 @@ export interface Chain {
 
 type Knot = { -readonly [Axis in keyof Point]: Point[Axis] };
 
-export const ROPE = { parts: 5, part: 0.4, handle: 0.58 };
+export const ROPE = { parts: 5, part: 0.36, handle: 0.58 };
 const FALLS = 18 * STEP_SECONDS ** 2;
 /** So much of its speed is left after one step. */
 const LIVELY = 0.975;
 /** So often the parts pull at each other in one step. The more often, the less it looks like rubber. */
 const ROUNDS = 12;
-/** So fast his hands close, and so fast a stretched rope gets short again. */
-const CATCHES = 0.35;
+/** So fast a stretched rope gets short again. */
 const SHRINKS = 0.1;
 /** Whoever pulls gets a little less rope than he needs. That makes it straight. */
 const TIGHT = 0.96;
 /** Below this no knot can sink, there is the sand. */
 const GROUND = 0.16;
-/** Whoever runs through the rope pushes it aside. */
-const BODY = { radius: 0.34, high: 1.05 };
+/** The rope slides along the side of whoever runs through it, and gets only so much of his speed. */
+const BODY = { radius: 0.3, high: 1.05, gives: 0.2 };
 
 const between = (one: Point, other: Point): number =>
   Math.hypot(one.x - other.x, one.y - other.y, one.z - other.z);
 
 /** Where the rope is tied while the bell leans. */
 export function tieOf({ x, z }: Lean): Point {
-  const [sinX, cosX] = [Math.sin(x.at), Math.cos(x.at)];
-  const [sinZ, cosZ] = [Math.sin(z.at), Math.cos(z.at)];
-  const y = TIE.x * sinX + TIE.y * cosX;
+  const right = TIE.x * Math.cos(x.at) - TIE.y * Math.sin(x.at);
+  const up = TIE.x * Math.sin(x.at) + TIE.y * Math.cos(x.at);
   return {
-    x: TIE.x * cosX - TIE.y * sinX,
-    y: PIVOT.y + y * cosZ + TIE.z * sinZ,
-    z: PIVOT.z + TIE.z * cosZ - y * sinZ,
+    x: right,
+    y: PIVOT.y + up * Math.cos(z.at) + TIE.z * Math.sin(z.at),
+    z: PIVOT.z + TIE.z * Math.cos(z.at) - up * Math.sin(z.at),
   };
 }
 
@@ -58,34 +56,48 @@ export const endOf = ({ knots }: Chain): Point => knots.at(-1) ?? { x: 0, y: 0, 
 
 /** Brings two knots so far apart as they have to be. `share` is what the second one does for it. */
 function tighten(one: Knot, other: Knot, long: number, share: number): void {
-  const far = between(one, other) || 1;
-  const off = 1 - long / far;
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const way = (other[axis] - one[axis]) * off;
-    one[axis] += way * (1 - share);
-    other[axis] -= way * share;
-  }
+  const off = 1 - long / (between(one, other) || 1);
+  const x = (other.x - one.x) * off;
+  const y = (other.y - one.y) * off;
+  const z = (other.z - one.z) * off;
+  one.x += x * (1 - share);
+  one.y += y * (1 - share);
+  one.z += z * (1 - share);
+  other.x -= x * share;
+  other.y -= y * share;
+  other.z -= z * share;
 }
 
-/** Nobody can stand inside of a rope. */
-function pushAside(knot: Knot, { x, y, z }: Walker): void {
-  const away = Math.hypot(knot.x - x, knot.z - z);
-  if (away >= BODY.radius || away === 0 || knot.y > y + BODY.high) return;
-  knot.x = x + ((knot.x - x) / away) * BODY.radius;
-  knot.z = z + ((knot.z - z) / away) * BODY.radius;
+/** Nobody can stand inside of a rope. It moves out of his way to the side and never runs ahead of him. */
+function letPass(knot: Knot, before: Knot, { x, y, z, turn }: Walker): void {
+  const toX = knot.x - x;
+  const toZ = knot.z - z;
+  if (Math.hypot(toX, toZ) >= BODY.radius || knot.y > y + BODY.high) return;
+  const sin = Math.sin(turn);
+  const cos = Math.cos(turn);
+  const aside = toX * cos - toZ * sin;
+  const edge = Math.sqrt(BODY.radius ** 2 - (toX * sin + toZ * cos) ** 2);
+  const way = (aside < 0 ? -edge : edge) - aside;
+  knot.x += cos * way;
+  knot.z -= sin * way;
+  before.x += cos * way * (1 - BODY.gives);
+  before.z -= sin * way * (1 - BODY.gives);
 }
 
-/**
- * One step of the rope. It hangs at `tie`, `hands` hold its other end or nobody does, and `wind` moves that end.
- * It hangs through as long as the hands are near, and is straight as soon as they pull.
- */
-export function swingChain(
-  chain: Chain,
-  tie: Point,
-  hands: Point | null,
-  visitor: Walker,
-  wind: number,
-): Chain {
+/** What moves the rope in one step. */
+interface Moved {
+  /** Here it is tied to the bell. */
+  readonly tie: Point;
+  /** The hands that hold its other end, and which part of the way the handle goes to them in this step. */
+  readonly hands: Point | null;
+  readonly catches: number;
+  readonly visitor: Walker;
+  /** So far the wind moves its end to the right. */
+  readonly wind: number;
+}
+
+/** One step of the rope. It hangs through as long as the hands are near, and is straight as soon as they pull. */
+export function swingChain(chain: Chain, { tie, hands, catches, visitor, wind }: Moved): Chain {
   const { knots: old, before, part: long } = chain;
   const last = old.length - 1;
   const knots = old.map((at, i): Knot => {
@@ -98,9 +110,9 @@ export function swingChain(
   });
   const end = endOf(chain);
   const held = hands && {
-    x: end.x + (hands.x - end.x) * CATCHES,
-    y: end.y + (hands.y - end.y) * CATCHES,
-    z: end.z + (hands.z - end.z) * CATCHES,
+    x: end.x + (hands.x - end.x) * catches,
+    y: end.y + (hands.y - end.y) * catches,
+    z: end.z + (hands.z - end.z) * catches,
   };
   const part = held
     ? Math.max(ROPE.part, ((between(tie, held) - ROPE.handle) / ROPE.parts) * TIGHT)
@@ -117,9 +129,11 @@ export function swingChain(
       tighten(one, other, i === last ? ROPE.handle : part, share);
     }
   }
-  for (const knot of knots) {
-    if (!held) pushAside(knot, visitor);
+  const from = old.map((at): Knot => ({ ...at }));
+  knots.forEach((knot, i) => {
+    const was = from[i];
+    if (was && !held) letPass(knot, was, visitor);
     knot.y = Math.max(GROUND, knot.y);
-  }
-  return { knots, before: old, part };
+  });
+  return { knots, before: from, part };
 }
