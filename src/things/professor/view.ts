@@ -7,14 +7,14 @@ import { createBeam } from './beam.ts';
 import { createFamous } from './famous.ts';
 import { type Cardboard, isRepaired, LEAP } from './logic.ts';
 import { createPeople } from './people.ts';
-import { createBrassPlate } from './plates.ts';
+import { createBrassPlate, createPaperSign } from './plates.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;
 /** The file has these parts too, but boxes still stand in their places. */
 const STILL_BOXES = [
-  ...['prof', 'fan0', 'fan1', 'fan2'],
+  ...['fan0', 'fan1', 'fan2'],
   ...['flower0', 'flower1', 'flower2', 'flower3', 'flower4', 'flower5'],
 ];
 /** Where the brass plate sits on the pedestal, and where it lies in the grass after it has dropped off. */
@@ -30,14 +30,15 @@ interface ProfessorView {
 /** A famous professor made of cardboard, the broom behind him, and the small real one. */
 export function createProfessorView({ professor: model }: Models): ProfessorView {
   for (const part of Object.values(model.parts(STILL_BOXES))) part.scale.setScalar(0);
-  const { stage } = model.parts(['stage']);
+  const { stage, sign: hand } = model.parts(['stage', 'sign']);
   const plate = createBrassPlate();
   stage.rotation.y = TURN;
   stage.add(plate);
+  hand.add(createPaperSign());
   const famous = createFamous(model);
   const beam = createBeam();
   beam.view.position.y = PEDESTAL_HIGH;
-  const people = createPeople();
+  const people = createPeople(model);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;

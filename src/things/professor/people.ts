@@ -1,13 +1,19 @@
 import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
+import type { Model } from '../../shared/model.ts';
 import { type Cardboard, FALL_STEPS, LEAP } from './logic.ts';
-import { buildFans, buildFlowers, buildRealProfessor } from './parts.ts';
-import { createPaperSign } from './plates.ts';
+import { buildFans, buildFlowers } from './parts.ts';
 import { BOOKS, beside, FANS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
 
 const LEAP_HIGH = 1.5;
 /** On the pedestal nobody overlooks him any more. */
 const GROWS = 0.5;
+const HOP = { pace: 5, books: 0.14, pedestal: 0.05 };
+/** The pile sways under him, every book a little more than the one below. */
+const SWAY = { pace: 2.5, wide: 0.012, grows: 1.6, leans: 0.02 };
+const WAVES = { pace: 9, wide: 0.32 };
+/** He thanks everybody, again and again. */
+const BOW = { pace: 1.7, first: 1.2, deep: 0.85 };
 /** Flowers that already lie before the pedestal: along it and in front of it. */
 const LAID = [
   [-1.35, 1.25],
@@ -27,27 +33,38 @@ interface People {
   draw(card: Cardboard, fallen: number, cheer: number, now: number): void;
 }
 
-/** The real professor with his little sign, the people who admire the wrong one, and their flowers. */
-export function createPeople(): People {
-  const professor = new Group();
-  const plea = createPaperSign();
-  plea.position.set(0, 1.5, 0.05);
-  professor.add(buildRealProfessor(), plea);
+/** The real professor on his books, the people who do not see him, and their flowers. */
+export function createPeople(model: Model): People {
+  const names = ['prof', 'profWaist', 'profHead', 'profArmL', 'profArmR'] as const;
+  const { prof, profWaist, profHead, profArmL, profArmR } = model.parts(names);
+  const books = Object.values(model.parts(['book0', 'book1', 'book2', 'book3', 'book4']));
   const fans = buildFans(FANS.length);
   const flowers = buildFlowers(FANS.length + LAID.length);
   const view = new Group();
-  view.add(professor, fans, flowers);
+  view.add(fans, flowers);
   const place = new Object3D();
   place.rotation.order = 'YXZ';
 
-  function drawProfessor(fallen: number, now: number): void {
+  function drawProfessor(fallen: number, cheer: number, now: number): void {
     const part = Math.min(1, Math.max(0, (fallen - LEAP.from) / LEAP.steps));
     const way = 1 - smooth(part);
-    const hop = Math.abs(Math.sin(now * 5)) * (part === 0 ? 0.22 : 0.06);
+    const hop = Math.abs(Math.sin(now * HOP.pace)) * (part === 0 ? HOP.books : HOP.pedestal);
     const high = PEDESTAL_HIGH + (PILE_HIGH - PEDESTAL_HIGH) * way + LEAP_HIGH * arc(part);
-    professor.position.set(BOOKS.x * way, high + hop, BOOKS.z * way);
-    professor.scale.setScalar(1 + GROWS * (1 - way));
-    professor.rotation.set(0, Math.PI * 2 * (1 - way), Math.sin(now * 5) * 0.1 * way);
+    const sway = Math.sin(now * SWAY.pace) * way;
+    const swayAt = (i: number) => sway * SWAY.wide * i ** SWAY.grows;
+    books.forEach((book, i) => {
+      book.position.x = BOOKS.x + swayAt(i);
+      book.rotation.z = -sway * SWAY.leans * i;
+    });
+    prof.position.set(BOOKS.x * way + swayAt(books.length), high + hop, BOOKS.z * way);
+    prof.scale.setScalar(1 + GROWS * (1 - way));
+    prof.rotation.set(0, Math.PI * 2 * (1 - way), Math.sin(now * HOP.pace) * 0.08 * way);
+    const bow = Math.max(0, Math.sin((cheer - BOW.first) * BOW.pace)) ** 2 * BOW.deep;
+    profWaist.rotation.x = cheer > BOW.first ? bow : 0;
+    // While he bows, his sign stays upright.
+    profArmR.rotation.x = -profWaist.rotation.x;
+    profArmL.rotation.z = Math.sin(now * WAVES.pace) * WAVES.wide;
+    profHead.rotation.z = Math.sin(now * HOP.pace + 1) * 0.1;
   }
 
   function put(mesh: InstancedMesh, i: number): void {
@@ -63,7 +80,7 @@ export function createPeople(): People {
     const hop = Math.abs(Math.sin(now * 8 + i));
     const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
     const high = cheer > 0 ? hop * joy : Math.min(0.4, Math.abs(card.lean) * 1.6);
-    const goal = professor.position;
+    const goal = prof.position;
     const turn = card.fallen > 0 ? Math.atan2(goal.x - x, goal.z - z) : Math.atan2(-x, -z);
     place.position.set(x, high, z);
     place.rotation.set(isFooled ? Math.max(0, Math.sin(now * 2 + i * 2)) * 0.45 : 0, turn, 0);
@@ -95,7 +112,7 @@ export function createPeople(): People {
     view,
     draw(card, fallen, cheer, now) {
       const landed = Math.max(0, fallen - FALL_STEPS) / 20;
-      drawProfessor(fallen, now);
+      drawProfessor(fallen, cheer, now);
       for (let i = 0; i < FANS.length; i++) drawFan(i, card, cheer, now);
       for (let i = 0; i < FANS.length + LAID.length; i++) drawFlower(i, cheer, landed, now);
     },
