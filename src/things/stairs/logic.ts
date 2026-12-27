@@ -15,15 +15,10 @@ export interface Stairs {
   readonly hasSlipped: boolean;
   /** How long and how hard he has pulled, from 0 to 1. */
   readonly strain: number;
-  /** How far they lean, in radians. They swing like on a spring. */
-  readonly lean: number;
-  readonly swing: number;
+  /** How far they lean, for every meter of their height. */
+  readonly lean: Spring;
   readonly steps: number;
 }
-
-/** Over the head of the visitor. */
-const OVER_HIM = 1.5;
-const SPRING = { pull: 0.12, rest: 0.86, lean: 0.03 };
 
 const SIDES = [-1, 1];
 /** Nearer to the middle than this he keeps the rail that he has. */
@@ -38,42 +33,41 @@ const STRAIN = { haste: 0.045, gives: 0.85 };
 const PUSHES = 4.5;
 /** The door is on the right, and towards the camera is nearly as good. */
 const FRONT = 0.4;
-/** How the rails move when nobody holds them. */
+/** Over the head of the visitor. */
+const OVER_HIM = 1.5;
+/** How the rails move when nobody holds them, and how the stairs rock. */
 const SNAPS = { pull: 190, brake: 6 };
+const ROCKS = { pull: 150, brake: 5 };
+/** How far they lean to him when he pulls, how much their top stays behind the wheels, and how they feel a bump. */
+const LEANS = { pulled: 0.18, lags: 0.09, touched: 0.012 };
 /** So near he touches them. */
 const CLOSE = 0.35;
 
 /** Where the end of a rail is when nobody pulls it. */
-function homeOf(roll: Roll, rail: number): Point {
+function homeOf(roll: Roll, { at }: Spring, rail: number): Point {
   const spot = spotAt(roll.way);
   const { x, z } = pointFrom(spot, spot.turn, (SIDES[rail] ?? 1) * RAIL.aside, RAIL.out);
-  return { x, y: RAIL.high + heightOf(roll), z };
+  return { x: x + at.x * RAIL.high, y: RAIL.high + heightOf(roll), z: z + at.z * RAIL.high };
 }
 
 export const start: Stairs = {
   roll: STANDS,
-  rails: SIDES.map((_, rail) => ({ at: homeOf(STANDS, rail), speed: REST.speed })),
+  rails: SIDES.map((_, rail) => ({ at: homeOf(STANDS, REST, rail), speed: REST.speed })),
   chosen: 1,
   hasSlipped: false,
   strain: 0,
-  lean: 0,
-  swing: 0,
+  lean: REST,
   steps: 0,
 };
 
 export const isRepaired = ({ roll }: Stairs): boolean => isAtDoor(roll);
 
-export function gripOf({ roll, rails, chosen, hasSlipped }: Stairs): Grip | null {
+export function gripOf({ roll, rails, chosen, hasSlipped, lean }: Stairs): Grip | null {
   const rail = rails[chosen];
   if (roll.hop || hasSlipped || !rail) return null;
   // Only the last jump tears it out of his hands so hard that he falls over.
   const isSoft = roll.way < CATCHES - 0.1;
-  return { at: rail.at, root: homeOf(roll, chosen), ...LEASH, isSoft };
-}
-
-function sway({ lean, swing }: Stairs, speed: number) {
-  const next = (swing + (-speed * SPRING.lean - lean) * SPRING.pull) * SPRING.rest;
-  return { lean: lean + next, swing: next };
+  return { at: rail.at, root: homeOf(roll, lean, chosen), ...LEASH, isSoft };
 }
 
 /** Where he is, seen from the end of the rail on his side. */
@@ -90,13 +84,24 @@ function effortOf({ speedX, speedZ }: Walker, { x, z, far }: Away, isBeside: boo
   return x + z * FRONT > 0 ? tight : -tight;
 }
 
+/** They lean to him while he pulls, and rock when the wheels change their speed or when somebody runs into them. */
+function rock({ lean, strain, roll }: Stairs, next: Roll, away: Away, bump: Point): Spring {
+  const { turn } = spotAt(roll.way);
+  const kick = ((next.moved - roll.moved) / STEP_SECONDS) * LEANS.lags;
+  const { x, z } = lean.speed;
+  const speed = { x: x - kick * Math.cos(turn), y: 0, z: z + kick * Math.sin(turn) };
+  const pulled = (strain * LEANS.pulled) / away.far;
+  const to = { x: away.x * pulled + bump.x, y: 0, z: away.z * pulled + bump.z };
+  return swing({ at: lean.at, speed }, to, ROCKS);
+}
+
 /** One step. He always holds the rail on his side, so in front of the stairs he changes his hands. */
 export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
-  const { roll: before } = stairs;
+  const { roll: before, lean } = stairs;
   const { aside, out } = seenFrom(spotAt(before.way), visitor);
   const chosen = Math.abs(aside) < MIDDLE ? stairs.chosen : Number(aside > 0);
   const grip = isHeld ? gripOf({ ...stairs, chosen }) : null;
-  const home = homeOf(before, chosen);
+  const home = homeOf(before, lean, chosen);
   const [x, z] = [visitor.x - home.x, visitor.z - home.z];
   const away = { x, z, far: Math.hypot(x, z) || 1 };
   const isBeside = Math.abs(aside) < WIDE / 2 + CLOSE && out > -CLOSE && out < LONG + CLOSE;
@@ -110,15 +115,17 @@ export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
   const rails = stairs.rails.map((rail, i) =>
     grip && i === chosen && !roll.hop
       ? follow(rail, handsOf(visitor, stretchOf(grip, visitor)))
-      : swing(rail, homeOf(roll, i), SNAPS),
+      : swing(rail, homeOf(roll, lean, i), SNAPS),
   );
+  const bumps = isBeside && !roll.hop ? LEANS.touched : 0;
+  const bump = { x: visitor.speedX * bumps, y: 0, z: visitor.speedZ * bumps };
   return {
     roll,
     rails,
     chosen,
     hasSlipped: grip?.isSoft === true && !roll.jerk && away.far > SLIPS,
     strain: gives ? 0 : strain,
-    ...sway(stairs, roll.moved / STEP_SECONDS),
+    lean: rock(stairs, roll, away, bump),
     steps: stairs.steps + 1,
   };
 }

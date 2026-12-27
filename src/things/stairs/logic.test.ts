@@ -60,12 +60,13 @@ test('broken: they stand at the blank wall and stay there while nobody touches t
   expect(wayOf(now)).toBe(0);
 });
 
-test('running into them, climbing up and jumping around change nothing', () => {
+test('running into them, climbing up and jumping around change nothing, they only wobble', () => {
   const all = play(arrive(-2, 3), ({ visitor: { x, z } }, i) => {
     const [toX, toZ] = [Math.sin(i / 50) * 2 - 2, Math.cos(i / 31) * 2];
     return [Math.sign(toX - x), Math.sign(z - toZ)];
   });
   expect(all.every((now) => wayOf(now) === 0)).toBe(true);
+  expect(Math.max(...all.map(({ stairs }) => Math.abs(stairs.lean.at.x)))).toBeGreaterThan(0.02);
 });
 
 test('whoever only holds a rail does not move them', () => {
