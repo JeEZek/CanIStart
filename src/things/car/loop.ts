@@ -9,7 +9,7 @@ interface Tied {
   readonly y: number;
   readonly rope: Rope;
   readonly isHeld: boolean;
-  /** The visitor is close to the loop. */
+  /** The visitor is so close to the loop that he can take it. */
   readonly isClose: boolean;
   readonly steps: number;
 }
@@ -37,7 +37,8 @@ export const tiedAt = ({ x, y }: Pick<Tied, 'x' | 'y'>): Point => ({
   z: TIED.z,
 });
 
-export function gripOf(car: Tied): Grip | null {
+/** Where one can hold the rope now. */
+export function findGrip(car: Tied): Grip | null {
   const end = car.rope.at[LINKS];
   const neck = car.rope.at[LINKS - LOOP_LINKS];
   if (!end || !neck) return null;

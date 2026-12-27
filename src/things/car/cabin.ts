@@ -5,7 +5,7 @@ import type { Walker } from '../../core/walk.ts';
 
 /** The body of the car on its springs, and the driver in it. It only shows what happens, nothing depends on it. */
 export interface Cabin {
-  /** How far the body leans along the road, how much it is pressed down, and how far it leans to the camera. And how fast. */
+  /** How far the body leans along the road, how much higher it gets, and how far it leans to the camera. And how fast. */
   readonly leans: Point;
   readonly leaning: Point;
   /** So many steps longer the driver looks at the visitor, and so many he throws his arms up. */

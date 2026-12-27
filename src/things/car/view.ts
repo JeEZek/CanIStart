@@ -23,7 +23,7 @@ const STANDS_HIGHER = [0.1, 0.075, 0.055, 0.035, 0.02, 0.01, 0];
 const COLUMN = new Vector3(0.55, 0.62, 0).normalize();
 const STEERS = { pace: 13, perTurn: 7, most: 0.5 };
 /** Pulled hard, the car trembles. And as soon as the wheels are round, the motor runs. */
-const TREMBLES = { from: 0.6, far: 0.012, pace: 71 };
+const TREMBLES = { from: 0.6, far: 0.03, pace: 71 };
 const MOTOR = { shivers: 0.005, pace: 55 };
 /** The end of the exhaust pipe seen from the middle of the car, and the bumper with the rope seen from its body. */
 const PIPE = new Vector3(1.5, 0.42, 0.3);

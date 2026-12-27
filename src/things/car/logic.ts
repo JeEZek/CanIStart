@@ -1,7 +1,7 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Cabin, QUIET, shake } from './cabin.ts';
-import { drawLoop, gripOf as findGrip, isCloseTo, isTooFar, tiedAt } from './loop.ts';
+import { drawLoop, findGrip, isCloseTo, isTooFar, tiedAt } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { groundAt, isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
@@ -13,6 +13,7 @@ export interface Car extends Rolling {
   readonly tilt: number;
   readonly cabin: Cabin;
   readonly rope: Rope;
+  /** He holds the loop, or he is so close that he can take it. */
   readonly isHeld: boolean;
   readonly isClose: boolean;
   /** How hard the rope pulls, from -1 to 1. It grows softly, and after every crash from the beginning. */
