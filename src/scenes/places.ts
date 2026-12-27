@@ -103,8 +103,8 @@ export function placeThings(models: Models): Things {
   return {
     ...placed,
     done,
-    step(visitor) {
-      placed.step(visitor);
+    step(visitor, held) {
+      placed.step(visitor, held);
       placed.all.forEach(({ thing }, i) => {
         done[i] = thing.isRepaired;
       });

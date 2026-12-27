@@ -31,3 +31,16 @@ export function swing({ at, speed }: Spring, to: Point, feel: Feel): Spring {
     speed: { x: x.speed, y: y.speed, z: z.speed },
   };
 }
+
+/** The hands close softly, so in the first moment it is not there yet. */
+const CATCHES = 0.35;
+
+/** Somebody holds it, so it goes where his hands go. */
+export const follow = ({ at }: Spring, to: Point): Spring => ({
+  at: {
+    x: at.x + (to.x - at.x) * CATCHES,
+    y: at.y + (to.y - at.y) * CATCHES,
+    z: at.z + (to.z - at.z) * CATCHES,
+  },
+  speed: NOWHERE,
+});

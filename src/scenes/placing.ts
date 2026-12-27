@@ -54,7 +54,7 @@ function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
 interface Standing {
   readonly view: Object3D;
   readonly obstacles: readonly Circle[];
-  step?(visitor: Walker): void;
+  step?(visitor: Walker, isHeld: boolean): void;
   draw?(share: number): void;
   floorAt?(x: number, z: number): number;
 }
@@ -78,7 +78,8 @@ export interface Placed<T> {
   floorAt(x: number, z: number): number;
   /** Shows what the wave of the building has reached and what is not too far from the camera. */
   grow(grown: number, eye: Vector3): void;
-  step(visitor: Walker): void;
+  /** `held` is the one that he has in his hands. */
+  step(visitor: Walker, held?: T | null): void;
   draw(share: number): void;
 }
 
@@ -136,9 +137,9 @@ export function putDown<T extends Standing>(
         save(away);
       }
     },
-    step(visitor) {
+    step(visitor, held) {
       for (const { thing, holder, spot, height } of all)
-        if (holder.visible) thing.step?.(tellThing(spot, height, visitor));
+        if (holder.visible) thing.step?.(tellThing(spot, height, visitor), thing === held);
     },
     draw(share) {
       for (const { thing, holder } of all) if (holder.visible) thing.draw?.(share);

@@ -38,7 +38,7 @@ const ALL_FINGERS = Array.from({ length: FINGERS }, (_, slot): Finger => {
 
 export const RIGHT_FINGERS = ALL_FINGERS.filter((_, slot) => slot % 2 === 0);
 
-/** Where a finger that does not belong there grows out of the hand, and where its tip is. */
+/** Where a finger that does not belong there grows out of the hand, and where its tip is when nobody pulls. */
 interface Home {
   readonly root: Point;
   /** Out of the hand, 1 long. */

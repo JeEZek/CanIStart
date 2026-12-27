@@ -47,7 +47,7 @@ src/
     words.ts       what the panel says, with texts.ts
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
-    grabbing.ts    what the visitor wants to take in his hands
+    grabbing.ts    what the visitor holds in his hands
     learning.ts    notices that somebody knows how to run and jump
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
@@ -63,7 +63,7 @@ src/
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
-  core/            loop, input, walking and jumping, soft curves
+  core/            loop, input, walking and jumping, grabbing and pulling, soft curves
   shared/          colours, boxes, models, signs and notes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
@@ -121,8 +121,8 @@ The rules are ordinary functions. They take a state and return the next one:
 ```ts
 export const isRepaired = (hand: Hand): boolean => hand.fingers.every(({ flight }) => flight);
 
-/** One step of the hand. Whoever jumps in front of it knocks one finger off that does not belong there. */
-export function step(hand: Hand, visitor: Walker): Hand;
+/** One step of the hand. If he holds a finger, it is always the chosen one. */
+export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 ```
 
 `index.ts` keeps the state and fulfils the contract:
@@ -141,6 +141,8 @@ export function step(hand: Hand, visitor: Walker): Hand;
 A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world, how it is turned and how the ground leans there, and tells the thing in its own coordinates where the visitor is.
 
 A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
+
+Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping. When the grip is gone while he holds it, it has come off.
 
 The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a sheep that hops away, stands in its own rules.
 

@@ -13,44 +13,69 @@ export interface Grip {
   readonly at: Point;
   /** Where it is fastened. */
   readonly root: Point;
-  /** So far from the root it reaches. */
+  /** So far from the root he can stand without stretching it, and so far it stretches at most. */
   readonly free: number;
+  readonly most: number;
 }
 
 /** What the hands of the visitor do. */
 export interface Grasp {
-  /** The orange part that he looks at. */
+  /** The orange part that he looks at or holds. */
   readonly goal: Point | null;
+  readonly isHolding: boolean;
 }
 
-export const EMPTY_HANDS: Grasp = { goal: null };
+export const EMPTY_HANDS: Grasp = { goal: null, isHolding: false };
 
 /** So much farther than its free end he can still take it. */
 const REACH = 0.9;
 const TURNING = 0.22;
+/** Where his hands are when he holds something, seen from his feet. The more he leans back, the nearer they are. */
+const HANDS = { ahead: 0.25, leans: 0.1, high: 0.63 };
 
 const farFrom = ({ root }: Grip, { x, z }: Walker): number => Math.hypot(x - root.x, z - root.z);
 
-const isInReach = (grip: Grip, walker: Walker): boolean =>
+export const isInReach = (grip: Grip, walker: Walker): boolean =>
   farFrom(grip, walker) < grip.free + REACH;
+
+export const stretchOf = (grip: Grip, walker: Walker): number =>
+  Math.min(1, Math.max(0, (farFrom(grip, walker) - grip.free) / (grip.most - grip.free)));
+
+export function handsOf({ x, y, z, turn }: Walker, stretch: number): Point {
+  const ahead = HANDS.ahead - HANDS.leans * stretch;
+  return { x: x + Math.sin(turn) * ahead, y: y + HANDS.high, z: z + Math.cos(turn) * ahead };
+}
 
 function turnTo(walker: Walker, x: number, z: number): Walker {
   const way = Math.atan2(x - walker.x, z - walker.z) - walker.turn;
   return { ...walker, turn: walker.turn + Math.atan2(Math.sin(way), Math.cos(way)) * TURNING };
 }
 
-/** What the hands do, and how he stands. */
+/** What the hands do, how he stands, and what is left of his wish. */
 interface Handled {
   readonly grasp: Grasp;
   readonly walker: Walker;
+  readonly wish: Wish;
 }
 
 const isAsked = ({ right, ahead }: Wish): boolean => right !== 0 || ahead !== 0;
 
-/** One step of his hands, before he walks. Whoever stands near something orange turns to it. */
-export function handle(walker: Walker, wish: Wish, grip: Grip | null): Handled {
-  if (!grip || !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker };
-  const { at } = grip;
-  const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
-  return { grasp: { goal: at }, walker: looks };
+/**
+ * One step of his hands, before he walks. While he holds something, `grip` is that part and nothing else.
+ * If it is not there any more, it has come off.
+ */
+export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | null): Handled {
+  if (!grip) return { grasp: EMPTY_HANDS, walker, wish };
+  const { at, root } = grip;
+  if (!grasp.isHolding && !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker, wish };
+  if (!wish.grabs) {
+    const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
+    return { grasp: { ...EMPTY_HANDS, goal: at }, walker: looks, wish };
+  }
+  const stretch = stretchOf(grip, walker);
+  return {
+    grasp: { goal: handsOf(walker, stretch), isHolding: true },
+    walker: turnTo(walker, root.x, root.z),
+    wish: { ...wish, jump: false },
+  };
 }

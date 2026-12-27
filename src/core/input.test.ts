@@ -46,6 +46,14 @@ test('space: one press is one jump', () => {
   expect(ask().jump).toBe(false);
 });
 
+test('space: as long as it is held he wants to hold what is near', () => {
+  key('keydown', 'Space');
+  expect(ask().grabs).toBe(true);
+  expect(ask().grabs).toBe(true);
+  key('keyup', 'Space');
+  expect(ask()).toEqual(NOTHING);
+});
+
 test('a shortcut of the browser stops him', () => {
   key('keydown', 'KeyD');
   key('keydown', 'KeyA', { metaKey: true });

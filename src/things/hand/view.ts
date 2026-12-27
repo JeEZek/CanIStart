@@ -12,7 +12,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
-/** A finger leaves the hand straight for this part of its length, and for more of it when it bows. */
+/** A finger leaves the hand straight for this part of its length, and for more of it when it is pulled down. */
 const STRAIGHT = { least: 0.33, more: 0.2 };
 /** Thinner than this it would look like a thread. */
 const THINNEST = 0.42;
@@ -95,11 +95,12 @@ export function createHandView(): HandView {
   const extras = createRubberFingers(
     HOMES.map(({ long }) => {
       const parts = LONG.map((part) => (part * long) / LONG.reduce((sum, one) => sum + one));
-      return { shape: createFinger({ parts, radius: RADIUS * SIZE, isExtra: true }), long };
+      return createFinger({ parts, radius: RADIUS * SIZE, isExtra: true });
     }),
   );
   const sign = createSign(SIGN, SIGN_SMALL);
-  sign.position.set(2.7, 0, 0.7);
+  // Behind the hand, so that it does not hide who pulls to this side.
+  sign.position.set(3.4, 0, -0.9);
   sign.rotation.y = -0.35;
   const note = createNote(NOTE, 1);
   note.view.position.set(0, 1.45, 0.32);

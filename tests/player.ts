@@ -1,6 +1,7 @@
-import { shorten } from '../src/core/input.ts';
-import { type Land, standAt, walk } from '../src/core/walk.ts';
+import { shorten, type Wish } from '../src/core/input.ts';
+import { type Land, standAt, type Walker } from '../src/core/walk.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../src/scenes/extras.ts';
+import { canGrab, createGrabbing, type Grabbing } from '../src/scenes/grabbing.ts';
 import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
 import type { Models } from '../src/shared/model.ts';
 import { plantForest } from '../src/world/forest.ts';
@@ -22,6 +23,9 @@ const RIGHT = 'ArrowRight';
 const LEFT = 'ArrowLeft';
 const UP = 'ArrowUp';
 const DOWN = 'ArrowDown';
+const SPACE = 'Space';
+/** Less than this part of the way to one side is not worth a key. */
+const SLANTED = 0.38;
 /** The ways he tries when he is stuck, one after the other. */
 const WAYS = [RIGHT, UP, LEFT, DOWN];
 
@@ -32,15 +36,27 @@ const wayTo = (right: number, near: number): Keys => [
   ...(Math.abs(near) < 0.25 ? [] : [near > 0 ? DOWN : UP]),
 ];
 
-function wishFor(keys: Keys) {
+/** Holds it and runs away from where it is fastened, in one of the eight directions that the keys know. */
+function pullAt({ held, grip }: Grabbing, { x, z }: Walker): Keys {
+  if (!held || !grip) return [SPACE];
+  const [right, near] = [x - grip.root.x, z - grip.root.z];
+  const straight = Math.hypot(right, near) * SLANTED;
+  return [
+    SPACE,
+    ...wayTo(Math.abs(right) < straight ? 0 : right, Math.abs(near) < straight ? 0 : near),
+  ];
+}
+
+function wishFor(keys: Keys): Wish {
   const right = Number(keys.includes(RIGHT)) - Number(keys.includes(LEFT));
   const ahead = Number(keys.includes(UP)) - Number(keys.includes(DOWN));
-  return { ...shorten(right, ahead), jump: keys.includes('Space') };
+  const wish = { ...shorten(right, ahead), jump: false };
+  return keys.includes(SPACE) ? { ...wish, grabs: true } : wish;
 }
 
 /**
  * The keys of a visitor who repairs three things, move by move. He does not know how they work:
- * he runs back and forth at each of them and jumps until it is repaired.
+ * what is orange he holds and pulls, everywhere else he runs back and forth and jumps until it is repaired.
  * He plays the same rules in his head, so he finds his way after the map has changed too.
  */
 export function* play(models: Models): Generator<Keys> {
@@ -53,6 +69,8 @@ export function* play(models: Models): Generator<Keys> {
     obstacles: [...forest.obstacles, ...things.obstacles, ...placeExtras(models).obstacles],
   };
   let visitor = standAt(START.x, START.z, land);
+  const grabbing = createGrabbing(things.all);
+  let before: Keys = [];
 
   const { hand, pizza, professor } = PLACES;
   const count = () => things.done.filter(Boolean).length;
@@ -77,15 +95,19 @@ export function* play(models: Models): Generator<Keys> {
       }
       const way = wayTo(goal.x + side - visitor.x, goal.z - visitor.z);
       const other = WAYS[detours % WAYS.length] ?? UP;
-      const keys = [
+      const running = [
         ...(move < detourUntil ? [other] : way),
-        ...(move % JUMPS_EVERY === 0 ? ['Space'] : []),
+        ...(move % JUMPS_EVERY === 0 ? [SPACE] : []),
       ];
+      const pulls = grabbing.held !== null || canGrab(grabbing, visitor);
+      const keys = pulls ? pullAt(grabbing, visitor) : running;
       const wish = wishFor(keys);
+      const jumps = keys.includes(SPACE) && !before.includes(SPACE);
       for (let step = 0; step < STEPS; step++) {
-        visitor = walk(visitor, { ...wish, jump: wish.jump && step === 0 }, land);
-        things.step(visitor);
+        visitor = grabbing.step(visitor, { ...wish, jump: jumps && step === 0 }, land);
+        things.step(visitor, grabbing.held);
       }
+      before = keys;
       yield keys;
     }
   }

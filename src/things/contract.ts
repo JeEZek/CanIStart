@@ -11,10 +11,10 @@ export interface Thing {
   /** What nobody can walk through. */
   readonly obstacles: readonly Circle[];
   readonly isRepaired: boolean;
-  /** The orange part that the visitor can take now. */
+  /** The orange part that the visitor can take now. While he holds it, null means that it has come off. */
   readonly grip?: Grip | null;
-  /** Applies the rules for one step of the game. */
-  step(visitor: Walker): void;
+  /** Applies the rules for one step of the game. `isHeld` says that he holds the grip and pulls. */
+  step(visitor: Walker, isHeld: boolean): void;
   draw(share: number): void;
   /** Kirill does it himself: it goes right at once, with the same happy moment. */
   finish(): void;

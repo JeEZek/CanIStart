@@ -119,7 +119,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   }
 
   function stepThings(): void {
-    things.step(walker);
+    things.step(walker, grabbing.held);
     extras.step(walker);
     set.step(walker);
     if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
