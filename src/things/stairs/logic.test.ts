@@ -131,6 +131,31 @@ test('pulled to the left they roll to the end of the wall, and there the rail sl
   expect(repairedAfter(play(last(all), pull(1, 0)))).toBeGreaterThan(0);
 });
 
+test.each([1, 2, 3, 4, 5, 6, 7, 8])(
+  'whatever somebody has done before, he can walk away and repair it: %d',
+  (seed) => {
+    let dice = seed;
+    let keys: Keys = [0, 0];
+    const chaos = (_: Moment, i: number): Keys => {
+      if (i % 40 > 0) return keys;
+      dice = (dice * 48271) % 2147483647;
+      keys = [(dice % 3) - 1, ((dice >> 4) % 3) - 1, dice % 7 > 1];
+      return keys;
+    };
+    const now = last(play(arrive(0, 3), chaos, 30));
+    const { x, z } = now.visitor;
+    const ways: readonly Keys[] = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ];
+    const runs = ways.map((way) => last(play(now, () => way, 2)).visitor);
+    expect(Math.max(...runs.map((to) => Math.hypot(to.x - x, to.z - z)))).toBeGreaterThan(2);
+    expect(repairedAfter(play(arrive(0, 3, now.stairs), pull(1, 0)))).toBeGreaterThan(-1);
+  },
+);
+
 test('the man leaves the visitor his place', () => {
   const visitor = { ...STILL, x: 3.2, z: 0.4 };
   let man = moveFriend(null, DOWN_AFTER, visitor);
