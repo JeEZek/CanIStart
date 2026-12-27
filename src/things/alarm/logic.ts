@@ -31,8 +31,8 @@ export interface Alarm {
 }
 
 export const PULLS = 3;
-/** So far the sock slips out with every pull. While he is still pulling, it gives way so often and so much, with a jerk each time. */
-const SLIPS = { step: 0.31, jerks: 3, jerk: 0.035 };
+/** So far the sock slips out with every pull. While he is still pulling, it gives way so often and so much, and the bell lurches. */
+const SLIPS = { step: 0.31, jerks: 3, jerk: 0.035, lurch: 0.5 };
 const SLIDES = { pull: 190, brake: 13 };
 
 /** So far from the bell he can stand without stretching the rope. At the end of each pull it slides out of his hands, and the last one is the longest. */
@@ -106,6 +106,9 @@ function isAgainst({ slip }: Alarm, { x, y, z }: Walker): boolean {
   return isAtPost || (isUnderSock && y + tall > sole);
 }
 
+/** How often the sock has given way since he began to pull. */
+const jerksAt = (stretch: number): number => Math.floor(stretch * (SLIPS.jerks + 1));
+
 /** Counts how often the bell swings through its middle. */
 function countStrokes({ strokes, bell, away }: Alarm, before: Lean): number {
   const along = ({ x, z }: Lean, part: keyof Spring) => x[part] * away.x + z[part] * away.z;
@@ -141,11 +144,12 @@ export function step(alarm: Alarm, visitor: Walker, isHeld: boolean): Alarm {
   const isTight = stretch > 0;
   const leans = isTight ? LEANS.first + LEANS.more * stretch : 0;
   const goal = { x: away.x * leans, z: away.z * leans };
-  const bell = lean(alarm.bell, goal, isTight ? TIGHT : isFree ? RINGS : MUTE);
+  const jerks = jerksAt(stretch);
+  const swung = lean(alarm.bell, goal, isTight ? TIGHT : isFree ? RINGS : MUTE);
+  const bell = jerks > jerksAt(alarm.stretch) ? push(swung, away, SLIPS.lurch) : swung;
   const sock = lean(alarm.sock, { x: bell.x.at, z: bell.z.at }, DANGLES);
   const run = { x: visitor.speedX / RUN_SPEED, z: visitor.speedZ / RUN_SPEED };
   const isBumping = isAgainst(alarm, visitor);
-  const jerks = Math.floor(stretch * (SLIPS.jerks + 1));
   const blows = isFree ? 0 : far < WIND.from ? WIND.near : WIND.calm;
 
   const next: Alarm = {
