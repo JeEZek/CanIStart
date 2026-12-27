@@ -8,6 +8,8 @@ const SLOPE = X * Math.SQRT2 + ROOF.eaves;
 /** The light boards along the front and the back edge, and the round piece on top. */
 const VERGE = { thick: 0.05, high: 0.12 };
 const RIDGE = 0.13;
+/** How bright the boards are, all together. */
+const USUAL = 227;
 
 /** Rows of short boards like the scales of a fish. Every board has its own brightness. */
 function scales(): Part[] {
@@ -62,3 +64,18 @@ function edges(): Part[] {
 }
 
 export const roof = (): Part[] => [...scales(), ...edges()];
+
+/** From far away nobody sees the single boards. */
+export function farRoof(): Part[] {
+  const middle = (SLOPE / 2) * Math.SQRT1_2;
+  const slopes = [-1, 1].map(
+    (side): Part => ({
+      size: [SLOPE, ROOF.thick * 2, DEEP + ROOF.front * 2],
+      at: [side * (middle + 0.05), HIGH + X - middle, 0],
+      turn: [0, 0, -side * EIGHTH],
+      colour: USUAL * 0x010101,
+      paint: 'roof',
+    }),
+  );
+  return [...slopes, ...edges()];
+}
