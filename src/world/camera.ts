@@ -23,21 +23,41 @@ export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
   return out;
 }
 
-/** So much the camera looks down on the visitor, and this high is his own middle. */
-const LOOKS_DOWN = 28 * MathUtils.DEG2RAD;
+/** So high above his feet is the middle of his body. The camera is told from there. */
 const MIDDLE = 0.5;
-/** How far away from him it may stand. */
-export const AWAY = { near: 11, usual: 18, far: 26 };
+/** It stands so high above the visitor and so far behind him. */
+export const STANDS = { high: 4.9, behind: 12.6 };
+/** And it looks at a point above his head, a little ahead of him. */
+const LOOKS = { high: 1, ahead: 2.2 };
+/** The wheel brings it nearer and farther: so many times as far away from him as usual. */
+export const AWAY = { near: 0.75, usual: 1, far: 1.45 };
 
 /**
- * High behind somebody and always from the same side. So he sees the road behind him as well as the one ahead,
- * and left stays left wherever he runs.
+ * Behind somebody and always from the same side, so left stays left wherever he runs. He is a little below the middle
+ * of the picture: one sees some of the road behind him, and ahead of him everything up to the sky. All of it is
+ * stretched around his middle, so he stays at the same place of the picture however far away the camera is.
  */
-export function lookDownOn(x: number, y: number, z: number, away: number, out: Shot): Shot {
-  out.target.set(x, y + MIDDLE, z);
-  out.eye.set(x, y + MIDDLE + away * Math.sin(LOOKS_DOWN), z + away * Math.cos(LOOKS_DOWN));
+export function standBehind(x: number, y: number, z: number, away: number, out: Shot): Shot {
+  const middle = y + MIDDLE;
+  out.eye.set(x, middle + STANDS.high * away, z + STANDS.behind * away);
+  out.target.set(x, middle + LOOKS.high * away, z - LOOKS.ahead * away);
   return out;
 }
+
+/** So much lower than the middle of the picture he is, in radians. */
+const LOWER =
+  Math.atan2(STANDS.high, STANDS.behind) -
+  Math.atan2(STANDS.high - LOOKS.high, STANDS.behind + LOOKS.ahead);
+/** So far in front of the camera he is, along its look. */
+const DEEP = Math.hypot(STANDS.high, STANDS.behind) * Math.cos(LOWER);
+
+/** How high up in the picture he is: 0 is its middle and -1 its lower edge. */
+export const seesHimAt = ({ fov }: PerspectiveCamera): number =>
+  -Math.tan(LOWER) / Math.tan((fov / 2) * MathUtils.DEG2RAD);
+
+/** How far this camera sees to each side of him, in meters. */
+export const seesBeside = ({ fov, aspect }: PerspectiveCamera, away: number): number =>
+  Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * DEEP * away;
 
 /** The same shot from the place of this person. The camera never turns, it only goes along with him. */
 export function follow({ eye, target }: Shot, { x, y, z }: Walker, out: Shot): Shot {

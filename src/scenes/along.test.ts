@@ -1,7 +1,8 @@
-import { PerspectiveCamera } from 'three/webgpu';
+import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { viewAngle } from '../core/angle.ts';
 import { STILL, type Walker } from '../core/walk.ts';
-import { AWAY } from '../world/camera.ts';
+import { AWAY, STANDS } from '../world/camera.ts';
 import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import { createAlong } from './along.ts';
 
@@ -14,8 +15,11 @@ function standWith(visitor: Partial<Walker>, wheel = 0) {
   if (wheel !== 0)
     canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: wheel, deltaMode: 0 }));
   for (let i = 0; i < LONG; i++) along.look({ ...STILL, ...visitor });
-  const { eye, target } = along.shot();
-  return { eye, target, aside: along.aside, away: eye.distanceTo(target) };
+  const { eye } = along.shot();
+  const { x, y, z } = { ...STILL, ...visitor };
+  const middle = new Vector3(x, y + 0.5, z);
+  const away = eye.distanceTo(middle) / Math.hypot(STANDS.high, STANDS.behind);
+  return { eye, middle, him: along.him, away };
 }
 
 test('the camera stands on the same side of him wherever he runs', () => {
@@ -44,25 +48,51 @@ test('it hardly moves when he jumps, and climbs with him when he stays up', () =
   expect(along.shot().eye.y - low).toBeCloseTo(2.75);
 });
 
+test('it knows where in the picture he stands, on every screen and however far away it is', () => {
+  for (const [aspect, x, wheel] of [
+    [1.6, 0, 0],
+    [2.4, 47, 0],
+    [0.5, -47, 9000],
+    [1, 3, -9000],
+  ] as const) {
+    const canvas = new EventTarget() as HTMLElement;
+    const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
+    const along = createAlong(camera, canvas);
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: wheel, deltaMode: 0 }));
+    for (let i = 0; i < LONG; i++) along.look({ ...STILL, x });
+    const { eye, target } = along.shot();
+    camera.position.copy(eye);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const seen = new Vector3(x, STILL.y + 0.5, STILL.z).project(camera);
+    expect(along.him.right).toBeCloseTo(seen.x);
+    expect(along.him.up).toBeCloseTo(seen.y);
+  }
+});
+
 test('it stays away from the painted walls, and the visitor stays in the picture', () => {
   expect(standWith({ x: 20 }).eye.x).toBeCloseTo(20);
-  expect(standWith({ x: 20 }).aside).toBe(0);
+  expect(standWith({ x: 20 }).him.right).toBe(0);
   for (const side of [-1, 1]) {
-    const { eye, aside } = standWith({ x: side * 47 });
+    const { eye, him } = standWith({ x: side * 47 });
     expect(Math.abs(eye.x)).toBeLessThan(45);
-    expect(aside * side).toBeGreaterThan(0.3);
-    expect(aside * side).toBeLessThan(0.7);
+    expect(him.right * side).toBeGreaterThan(0.3);
+    expect(him.right * side).toBeLessThan(0.7);
   }
   expect(standWith({ x: 60 }).eye.x).toBeCloseTo(60);
 });
 
-test('no hill stands between the camera and the visitor, wherever he is', () => {
+test.each([
+  ['near', -9000],
+  ['usual', 0],
+  ['far', 9000],
+])('no hill stands between the camera and the visitor, wherever he is: %s', (_, wheel) => {
   for (let x = -HALF + 1; x < HALF; x += 3)
     for (let z = -HALF + 1; z < HALF; z += 3) {
       const y = heightAt(x, z);
-      const { eye, target } = standWith({ x, y, z });
+      const { eye, middle } = standWith({ x, y, z }, wheel);
       for (let part = 0.1; part <= 1; part += 0.1) {
-        const at = target.clone().lerp(eye, part);
+        const at = middle.clone().lerp(eye, part);
         if (isInside(at.x, at.z)) expect(at.y, `${x}, ${z}`).toBeGreaterThan(groundAt(at.x, at.z));
       }
     }

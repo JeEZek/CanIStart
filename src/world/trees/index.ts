@@ -26,9 +26,13 @@ const UP = new Vector3(0, 1, 0);
 /** Where nobody has decided what kind of tree it is, so many of them are firs. */
 const FIRS = 0.6;
 /** Trees that are nearer to the camera are built of cards, all others are flat. */
-const NEAR = 20;
-/** On a slow computer only the trees right beside the visitor are not flat. */
-const NEAR_IF_PLAIN = 15;
+const NEAR = 24;
+/** Where the forest is thick only so many are, the nearest ones in the picture. */
+const MOST_NEAR = 16;
+/** A tree of cards stays one for so much longer, or it would flicker at the border. */
+const SLACK = 2;
+/** On a slow computer only the trees between the camera and the visitor are not flat. */
+const NEAR_IF_PLAIN = 8;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
@@ -70,6 +74,7 @@ export function createTrees(
       colour: isFir ? firColour(roll) : leafColour(x, z, roll),
       distance: fromRobot(x, z),
       share: 0,
+      isNear: false,
       lean: 0,
       axis: new Vector3(),
     };
@@ -106,6 +111,7 @@ export function createTrees(
 
   const sight = createSight();
   const eye = new Vector3();
+  const distances: number[] = [];
   const now = createPose();
   let steps = 0;
   let nearUntil = NEAR;
@@ -113,6 +119,17 @@ export function createTrees(
   let pushed: Point | null = null;
   let wasPushed = false;
   let fallen = 0;
+  /** Chooses the trees that are built of cards. */
+  function chooseNear(): void {
+    distances.length = 0;
+    for (const { at, lean, share } of all) {
+      const away = at.distanceTo(eye);
+      if (share > 0 && away < nearUntil && sight.sees(at, lean)) distances.push(away);
+    }
+    const border = distances.sort((one, other) => one - other)[MOST_NEAR] ?? nearUntil;
+    for (const tree of all)
+      tree.isNear = tree.at.distanceTo(eye) < border + (tree.isNear ? SLACK : 0);
+  }
   return {
     view,
     simplify(isPlain) {
@@ -148,18 +165,18 @@ export function createTrees(
       eye.setFromMatrixPosition(camera.matrixWorld);
       const seconds = isWindy ? steps * STEP_SECONDS : 0;
       for (const one of crowds) one.clear();
+      chooseNear();
       for (const { trees, near, flat } of kinds)
         for (const tree of trees) {
           if (tree.share === 0) continue;
           const isSeen = sight.sees(tree.at, tree.lean);
           if (!isSeen && !sight.seesShadow(tree.at)) continue;
-          const isNear = tree.at.distanceTo(eye) < nearUntil;
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
           pose(tree, WIND.x * wind, WIND.z * wind, now);
-          if (isSeen && isNear) near.add(now, tree.colour, tree.turn, true);
+          if (isSeen && tree.isNear) near.add(now, tree.colour, tree.turn, true);
           // The flat ones also throw the shadows of the near ones.
-          flat.add(now, tree.colour, tree.turn, isSeen && !isNear);
+          flat.add(now, tree.colour, tree.turn, isSeen && !tree.isNear);
         }
       for (const one of crowds) one.finish();
     },

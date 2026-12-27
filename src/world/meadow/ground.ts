@@ -32,7 +32,7 @@ const SHADE = { near: 0.36, from: 19, to: 37 };
 /** So much the cobblestones are more or less in some patches. */
 const PATCHES = 0.5;
 /** The real shadows of the trees end somewhere behind the visitor. There the painted ones take over. */
-const PAINTED = { from: 34, to: 42 };
+const PAINTED = { from: 28, to: 36 };
 
 function createShape(): PlaneGeometry {
   const pieces = (HALF * 2) / PIECE;

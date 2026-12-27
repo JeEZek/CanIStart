@@ -170,10 +170,10 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   return {
     step() {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
-      if (isReading()) return void askWish(0);
+      if (isReading()) return void askWish(director.him);
       steps++;
       story = tale.tell(story, progress);
-      const wish = guide?.step(story, walker, hands) ?? askWish(director.aside);
+      const wish = guide?.step(story, walker, hands) ?? askWish(director.him);
       const isFree = tale.isFree(story);
       const asked = isFree ? wish : NO_WISH;
       move(asked);

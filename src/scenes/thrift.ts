@@ -3,10 +3,11 @@ import { Mesh, type Object3D } from 'three/webgpu';
 /** From so far away a part with a smaller radius is only a dot, for example a sign or a person. */
 const SMALL = 1.5;
 /**
- * Farther away than this a thing has no shadow, and then its small parts are left out too. While the camera goes
- * along with the visitor it never comes to that. But high above the village one sees everything at once.
+ * Farther away than this a thing has no shadow, and still farther away its small parts are left out. While the
+ * camera goes along with the visitor, the shadows end there anyway and no part is ever missing. But high above the
+ * village one sees everything at once.
  */
-const ALONG = { shadows: 46, small: 120 };
+const ALONG = { shadows: 41, small: 120 };
 const FROM_ABOVE = { shadows: 26, small: 40 };
 /** No camera shows this layer. */
 const LEFT_OUT = 1;

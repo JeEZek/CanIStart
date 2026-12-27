@@ -6,7 +6,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { AWAY, lookDownOn, shot } from '../camera.ts';
+import { AWAY, shot, standBehind } from '../camera.ts';
 import { plantForest } from '../forest.ts';
 import { groundAt } from '../map.ts';
 import { createTrees } from './index.ts';
@@ -58,7 +58,7 @@ function findMost(isPlain: boolean): number {
   let most = 0;
   for (let x = -42; x <= 42; x += 6)
     for (let z = -44; z <= 46; z += 6) {
-      const { eye, target } = lookDownOn(x, groundAt(x, z), z, AWAY.usual, here);
+      const { eye, target } = standBehind(x, groundAt(x, z), z, AWAY.usual, here);
       const { calls, triangles } = measure(eye.toArray(), target.toArray());
       expect(calls).toBeLessThanOrEqual(LIMIT.calls);
       most = Math.max(most, triangles);

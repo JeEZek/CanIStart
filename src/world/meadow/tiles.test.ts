@@ -3,12 +3,12 @@ import { HALF } from '../map.ts';
 import { digSoil } from './soil.ts';
 import { findGreen, keepsAt, LEVELS, SIGHT, TURF, turfInSight } from './tiles.ts';
 
-/** The camera of the game, 18 meters away from the visitor. */
-const eye = { x: 3, y: 9.6, z: 20, wide: 0.56, down: 0.47, begins: 7.6 };
+/** About what the camera of the game sees behind somebody in the meadow. */
+const eye = { x: 3, y: 6.1, z: 20, wide: 0.56, down: 0.255, begins: 8 };
 
 test('there is turf wherever the camera sees the ground from near', () => {
   const seen = turfInSight(eye);
-  for (let away = 7.6; away < SIGHT - 5; away += 0.7)
+  for (let away = 8; away < SIGHT - 5; away += 0.7)
     for (let side = -1; side <= 1; side += 0.1) {
       const x = eye.x + side * eye.wide * away;
       const z = eye.z - away;

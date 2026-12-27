@@ -111,7 +111,7 @@ The visitor starts at the front, because the camera always looks to the back. Th
 
 A road leads the visitor from the start to a free square with houses around it. One broken thing stands beside this road and two at the square, and a road leads to every other one. `world/roads.ts` has all roads in one table.
 
-The camera never turns. It stands high behind the visitor, who is always in the middle of the picture, and looks down on him (`lookDownOn` in `world/camera.ts`). So he sees the road he has come from as well as the one ahead. But of everything that stands on the land one only sees the front. That decides where something may stand:
+The camera never turns and never hurries ahead of the visitor. It stands behind him, not very high, and he is a little below the middle of the picture (`standBehind` in `world/camera.ts`). The wheel brings it nearer or farther. So he sees some of the road he has come from, and ahead of him everything up to the painted sky. But of everything that stands on the land one only sees the front. That decides where something may stand:
 
 - The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
 - Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.
@@ -202,7 +202,7 @@ The rails of the stairs bend without any code of their own. The file says how mu
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and no new shapes or materials are made while the game runs.
 
-The forest is the largest part of the picture. Only the trees near the camera are built of leaves. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. `simplify` makes the trees flat much sooner, for slow computers. How bright a leaf is, its corners know, the pixels only ask for the shadow.
+The forest is the largest part of the picture. Only the nearest trees are built of leaves, never more than a certain number. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. `simplify` makes the trees flat much sooner, for slow computers. How bright a leaf is, its corners know, the pixels only ask for the shadow.
 
 The size of the picture has a limit, a smaller one for phones. A weak device also gets a simpler picture. `core/rehearsal.ts` draws the finished world before the curtain opens and measures how long the graphics card needs, and `core/pace.ts` chooses one of six looks. First it takes away leaves and blades, then pixels, then the lens that makes far things soft. While somebody plays, it goes on measuring. It takes a simpler look only when pictures come too late and the graphics card is busy nearly all the time, and it tries to go back when there is time again.
 
