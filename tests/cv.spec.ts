@@ -5,6 +5,9 @@ const cvButton = (page: Page) => page.getByRole('button', { name: 'Kirill’s CV
 const cv = (page: Page) => page.getByRole('dialog', { name: 'The CV of Kirill Pomaskin' });
 const question = (page: Page) => page.getByRole('heading', { name: 'Can I start?' });
 
+/** The button of the CV does not need the code of the game, not even in an older browser: some lines in index.html help it there. */
+const withoutGame = (page: Page) => page.route('**/*.js', (route) => route.abort());
+
 async function openAndClose(page: Page): Promise<void> {
   await cvButton(page).click();
   await expect(cv(page)).toBeVisible();
@@ -13,12 +16,13 @@ async function openAndClose(page: Page): Promise<void> {
 }
 
 test('the CV opens without the game', async ({ page }) => {
-  await page.route('**/*.js', (route) => route.abort());
+  await withoutGame(page);
   await page.goto('/');
   await openAndClose(page);
 });
 
 test('the CV opens in a browser that does not know the command of its button', async ({ page }) => {
+  await withoutGame(page);
   await page.addInitScript(() => {
     Reflect.deleteProperty(HTMLButtonElement.prototype, 'commandForElement');
   });
