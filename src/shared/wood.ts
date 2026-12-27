@@ -28,7 +28,7 @@ const FROM_MIDDLE = 0.6;
 
 /** The first three numbers are the place in the tree with the fibres along Y, the last one is how much wood one sees. */
 const grain = attribute<'vec4'>('grain', 'vec4');
-const showsWood = grain.w;
+export const showsWood: Node<'float'> = grain.w;
 
 function createWoodColour(): Node<'vec3'> {
   const picture = paintGrain();
@@ -42,9 +42,13 @@ function createWoodColour(): Node<'vec3'> {
   return attribute<'vec3'>('color', 'vec3').mul(mix(vec3(1), tone, showsWood));
 }
 
+/** The colour of carved pieces, and how rough they are. For materials that add something, for example letters. */
+export const woodColour = createWoodColour();
+export const woodRoughness: Node<'float'> = mix(DULL, SHINY, showsWood.sqrt());
+
 const material = new MeshStandardNodeMaterial();
-material.colorNode = createWoodColour();
-material.roughnessNode = mix(DULL, SHINY, showsWood.sqrt());
+material.colorNode = woodColour;
+material.roughnessNode = woodRoughness;
 
 let pieces = 0;
 
