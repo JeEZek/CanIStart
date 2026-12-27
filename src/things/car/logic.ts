@@ -57,6 +57,7 @@ export const start: Car = {
   far: 0,
   rise: 0,
   dips: 0,
+  flipped: 0,
   cabin: QUIET,
   rope: layRope(knotOf(PARKED)),
   isHeld: false,

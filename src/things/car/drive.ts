@@ -1,3 +1,4 @@
+import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { RADIUS } from './road.ts';
@@ -10,8 +11,9 @@ export interface Driving extends Rolling {
   /** How high it is above the road, and how fast it goes up or falls. */
   readonly y: number;
   readonly rise: number;
-  /** How far its nose points down, in radians. */
+  /** How far its nose points down, in radians, and how much of its somersault is done, from 0 to 1. */
   readonly dips: number;
+  readonly flipped: number;
 }
 
 /** Once around the ring. */
@@ -22,6 +24,11 @@ const STROLLS = 2.3;
 /** So quickly it gets faster on the road and in the air, and so quickly it slows down. */
 const GAINS = { road: 11, air: 20, brakes: 5 };
 const LEAPS = { up: 10, gravity: 20, speed: 7.5 };
+/**
+ * Its first leap over him in the second half of the first lap is a somersault. If he is not in its way, it does it alone,
+ * so far before the end of the lap. If he is so far ahead, it waits, or it would come down on him.
+ */
+const FLIPS = { from: LAP / 2, before: 7.2, waits: 12, seconds: 0.92 };
 const LANDS = 3;
 /** How far its nose goes up and down with a leap. */
 const DIPS = { far: 0.03, haste: 0.25 };
@@ -31,6 +38,9 @@ const TOUCHES = { long: 1.8, inside: -1.2, outside: 1.4 };
 const LEAPS_BEFORE = { least: 2.6, seconds: 0.12 };
 /** It also looks where he will be after so many seconds. */
 const SOON = 0.2;
+
+export const tiltOf = ({ dips, flipped }: Driving): number =>
+  dips + (flipped < 1 ? smooth(flipped) * Math.PI * 2 : 0);
 
 /** So far ahead he is on the unrolled road, or will be there soon. Beside the road he is in nobody's way. */
 function aheadOf({ x, z, speedX, speedZ }: Walker): number {
@@ -57,14 +67,18 @@ function paceOf({ speed, far, y }: Driving): number {
 export function driveOn(car: Driving, him: Walker): Driving {
   const isUp = car.y > 0;
   const pace = paceOf(car);
-  const isInWay = aheadOf(him) < LEAPS_BEFORE.least + pace * LEAPS_BEFORE.seconds;
+  const ahead = aheadOf(him);
+  const isInWay = ahead < LEAPS_BEFORE.least + pace * LEAPS_BEFORE.seconds;
+  const isAlone = car.far > LAP - FLIPS.before && ahead > FLIPS.waits;
+  const flips = !isUp && car.flipped === 0 && (isAlone || (isInWay && car.far > FLIPS.from));
 
   let rise = isUp ? car.rise - LEAPS.gravity * STEP_SECONDS : 0;
-  if (!isUp && isInWay) rise = LEAPS.up;
+  if (!isUp && (isInWay || flips)) rise = LEAPS.up;
   const y = Math.max(0, car.y + rise * STEP_SECONDS);
   const isDown = isUp && y === 0;
   if (isDown) rise = 0;
   const moved = pace * STEP_SECONDS;
+  const turns = flips || car.flipped > 0 ? STEP_SECONDS / FLIPS.seconds : 0;
   return {
     way: car.way - moved,
     rolled: car.rolled - moved / wayOf(1, ROUND),
@@ -75,5 +89,6 @@ export function driveOn(car: Driving, him: Walker): Driving {
     y,
     rise,
     dips: car.dips - (rise * DIPS.far + car.dips) * DIPS.haste,
+    flipped: Math.min(1, car.flipped + turns),
   };
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
-import { LAP } from './drive.ts';
+import { LAP, tiltOf } from './drive.ts';
 import { type Car, finish, floorAt, isRepaired, start, step } from './logic.ts';
 import { CAR, isInItsRoom, RADIUS, type Spot, seenFrom, standAt, unroll } from './road.ts';
 
@@ -55,11 +55,20 @@ test('it is repaired after its first happy lap', () => {
   expect(round.way - later.way).toBeGreaterThan(LAP);
 });
 
-test('first it hurries, and then it drives slowly for ever', () => {
-  const { car } = drive(round, FAR_AWAY, 10 * SECOND);
-  const later = drive(car, FAR_AWAY, 60 * SECOND).car;
-  expect(later.y).toBe(0);
-  expect(car.way - later.way).toBeCloseTo(60 * 2.3, -1);
+test('first it hurries and turns over once in the air, and then it drives slowly for ever', () => {
+  let highest = 0;
+  let turned = 0;
+  const { car } = drive(round, FAR_AWAY, 10 * SECOND, (now) => {
+    highest = Math.max(highest, now.car.y);
+    if (Math.abs(tiltOf(now.car) - Math.PI) < 0.3) turned = now.car.y;
+  });
+  expect(highest).toBeGreaterThan(2);
+  expect(turned).toBeGreaterThan(1);
+  const check = createCheck();
+  const later = drive({ ...car, way: round.way - 1 }, FAR_AWAY, 60 * SECOND, check).car;
+  expect(later).toMatchObject({ y: 0, flipped: 1 });
+  expect(tiltOf(later)).toBeCloseTo(0);
+  expect(round.way - later.way).toBeCloseTo(60 * 2.3, -1);
 });
 
 test('it leaps over whoever stands on the road, wherever that is', () => {

@@ -4,6 +4,7 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createCord } from './cord.ts';
+import { tiltOf } from './drive.ts';
 import { createDriver } from './driver.ts';
 import { type Car, isRepaired, isRound } from './logic.ts';
 import { createRing } from './ring.ts';
@@ -65,15 +66,18 @@ export function createCarView({ car: model }: Models): CarView {
   /** The body leans on its springs, everything else follows the wheels. */
   function drawBody(before: Car, now: Car, seconds: number, share: number): void {
     const mix = (from: number, to: number) => from + (to - from) * share;
-    const from = before.cabin.leans;
-    const to = now.cabin.leans;
     const { x, z, turn } = standAt(mix(before.way, now.way));
     place.position.set(x, mix(before.y, now.y) + ROAD_HIGH, z);
     place.rotation.y = turn;
-    const tilt = mix(before.dips, now.dips);
+    // After a somersault it stands as before, so it takes the short way.
+    const old = tiltOf(before);
+    const turned = tiltOf(now) - old;
+    const tilt = old + Math.atan2(Math.sin(turned), Math.cos(turned)) * share;
     whole.rotation.z = tilt;
     // The zero point of the model is on the ground, but it turns around its middle.
     whole.position.set(Math.sin(tilt) * MIDDLE, (1 - Math.cos(tilt)) * MIDDLE, 0);
+    const from = before.cabin.leans;
+    const to = now.cabin.leans;
     const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
     const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
