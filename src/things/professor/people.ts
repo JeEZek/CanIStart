@@ -1,9 +1,9 @@
 import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { type Cardboard, FALL_STEPS, LEAP } from './logic.ts';
-import { buildFans, buildFlowers, buildRealProfessor, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
+import { buildFans, buildFlowers, buildRealProfessor } from './parts.ts';
 import { createPaperSign } from './plates.ts';
-import { BOOKS, beside, FANS } from './spots.ts';
+import { BOOKS, beside, FANS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
 
 const LEAP_HIGH = 1.5;
 /** On the pedestal nobody overlooks him any more. */

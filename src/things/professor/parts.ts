@@ -1,40 +1,9 @@
 import type { InstancedMesh, Mesh } from 'three/webgpu';
-import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import {
-  BLUE,
-  DARK_GREY,
-  FIR,
-  GREY,
-  INK,
-  LIGHT_GREY,
-  RED,
-  SKIN,
-  STEEL,
-  WHITE,
-  YELLOW,
-} from '../../shared/colours.ts';
+import { buildBlocks } from '../../shared/blocks.ts';
+import { BLUE, DARK_GREY, FIR, GREY, INK, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
-import { BOOKS, TURN } from './spots.ts';
 
-export const PEDESTAL_HIGH = 0.5;
-export const BOOK = 0.2;
 export const BROOM_LONG = 3;
-const PILE = [BLUE, LIGHT_GREY, STEEL, DARK_GREY, RED];
-export const PILE_HIGH = PILE.length * BOOK;
-
-/** What never moves: the pedestal and the books of the real professor. */
-export const buildPedestal = (): Mesh =>
-  buildBlocks([
-    { size: [3.5, PEDESTAL_HIGH, 1.05], at: [0, 0, 0], colour: WHITE, turn: [0, TURN, 0] },
-    ...PILE.flatMap((colour, i): Block[] => {
-      const turn = [0, (i % 2 ? -0.16 : 0.12) * (i + 1) * 0.5, 0] as const;
-      const at = [BOOKS.x, i * BOOK, BOOKS.z] as const;
-      return [
-        { size: [1.05, BOOK, 0.75], at, colour, turn },
-        { size: [0.95, BOOK * 0.6, 0.8], at: [at[0], at[1] + 0.04, at[2]], colour: WHITE, turn },
-      ];
-    }),
-  ]);
 
 /** It stands on its brush at the zero point. */
 export const buildBroom = (): Mesh =>

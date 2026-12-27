@@ -8,6 +8,10 @@ interface Spot {
 /** The pedestal and the cardboard are turned, so that everybody sees how thin he is, and the evening sun shines on him. */
 export const TURN = -0.5;
 
+/** So high the famous one stands, and so high the real one. */
+export const PEDESTAL_HIGH = 0.62;
+export const PILE_HIGH = 1;
+
 /** A place in front of the turned pedestal: `across` along it, `before` in front of it. */
 export const beside = (across: number, before: number): Spot => ({
   x: across * Math.cos(TURN) + before * Math.sin(TURN),
