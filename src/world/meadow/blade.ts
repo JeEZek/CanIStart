@@ -23,9 +23,10 @@ import {
 import { HALF } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
-import { FULL, SIGHT } from './tiles.ts';
+import { FULL, SIGHT, THINS } from './tiles.ts';
 
-const BLADE = { short: 0.09, tall: 0.21, wide: 0.0125, leans: 0.4 };
+/** Far away there are fewer blades, so they are wider. */
+const BLADE = { short: 0.09, tall: 0.21, wide: 0.014, widens: 1.9, widest: 0.034, leans: 0.4 };
 const WIND = { strong: 0.1, speed: 1.7 };
 /** Under the feet of the visitor the grass lies down. */
 const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
@@ -65,9 +66,9 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const toEye = root.xz.distance(eye.xz);
   const isHere = smoothstep(chance.y, chance.y.add(0.12), soil.b.mul(1.12));
   const isNear = smoothstep(FADES.from, FADES.to, toEye).oneMinus();
-  // The same as `keepsAt`: farther away fewer blades grow, but together they cover as much.
-  const wider = toEye.div(FULL).max(1);
-  const keeps = share.div(wider.mul(wider));
+  // The same as `keepsAt`.
+  const farther = toEye.div(FULL).max(1);
+  const keeps = share.div(farther.pow(THINS));
   const stays = keeps.div(root.y).sub(1).div(GOES).clamp(0, 1);
   const patch = soil.a;
   const away = root.xz.sub(feet.xz);
@@ -87,9 +88,11 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     .mul(tall)
     .add(away.normalize().mul(isTrodden).mul(FEET.aside));
   // The camera never turns, so every blade shows it its flat side.
-  const wide = wider
-    .div(share)
+  const wide = farther
+    .pow(BLADE.widens)
     .mul(BLADE.wide)
+    .min(BLADE.widest)
+    .div(share)
     .mul(smoothstep(0, 0.05, tall));
 
   // Some blades catch the low sun and some do not, that makes the meadow sparkle.

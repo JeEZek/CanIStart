@@ -16,22 +16,25 @@ const soft = (part: number) => part * part * part * (part * (part * 6 - 15) + 10
 /** Soft hills and valleys around 0, about one for every unit. After `period` units they begin again. */
 export function createNoise(seed: number, period: number): (x: number, y: number) => number {
   const roll = dice(seed);
-  const slopes = Float32Array.from({ length: period * period }, () => roll() * Math.PI * 2);
+  const turns = Float32Array.from({ length: period * period }, () => roll() * Math.PI * 2);
+  const slopeX = turns.map(Math.cos);
+  const slopeY = turns.map(Math.sin);
   const wrap = (i: number) => ((i % period) + period) % period;
   /** What the slope at one corner says about a place that is so far away from it. */
-  const lift = (column: number, row: number, x: number, y: number) => {
-    const slope = slopes[wrap(row) * period + wrap(column)] ?? 0;
-    return Math.cos(slope) * x + Math.sin(slope) * y;
-  };
+  const lift = (corner: number, x: number, y: number) =>
+    (slopeX[corner] ?? 0) * x + (slopeY[corner] ?? 0) * y;
   return (x, y) => {
     const column = Math.floor(x);
     const row = Math.floor(y);
-    const [right, up] = [x - column, y - row];
+    const right = x - column;
+    const up = y - row;
+    const [west, east] = [wrap(column), wrap(column + 1)];
+    const [near, far] = [wrap(row) * period, wrap(row + 1) * period];
     const across = soft(right);
-    const near = lift(column, row, right, up);
-    const far = lift(column, row + 1, right, up - 1);
-    const low = near + (lift(column + 1, row, right - 1, up) - near) * across;
-    const high = far + (lift(column + 1, row + 1, right - 1, up - 1) - far) * across;
+    const nearWest = lift(near + west, right, up);
+    const farWest = lift(far + west, right, up - 1);
+    const low = nearWest + (lift(near + east, right - 1, up) - nearWest) * across;
+    const high = farWest + (lift(far + east, right - 1, up - 1) - farWest) * across;
     return (low + (high - low) * soft(up)) * STRONG;
   };
 }
