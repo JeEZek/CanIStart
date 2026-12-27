@@ -82,16 +82,10 @@ test('before that there is no way up, only flowers', () => {
 });
 
 describe('Kirill does it himself', () => {
-  const hopping: Stairs = {
-    ...start,
-    way: 1,
-    hop: { from: 1, to: 3, high: 1, steps: 5, isLast: false },
-  };
   const states: readonly Stairs[] = [
     start,
     { ...start, way: -3, speed: -4 },
     { ...start, way: DOOR - ROUND / 2 },
-    hopping,
   ];
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);

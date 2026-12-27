@@ -11,30 +11,17 @@ const PLOUGH = { from: LONG - 0.45, to: LONG + 0.4 };
 const FRONT = 0.3;
 /** Metres in one step. */
 const FASTEST = 0.15;
-/** Over the head of the visitor, and so far behind him. */
-const OVER_HIM = { behind: 0.2, farthest: 4 };
 
 export const clamp = (value: number, most: number) => Math.min(most, Math.max(-most, value));
 
-/** So far they have to jump to come down behind him. */
-function overHim(way: number, visitor: Walker): number {
-  const spot = spotAt(way);
-  const { aside, out } = seenFrom(spot, visitor);
-  const far = (aside + BESIDE) / Math.max(FRONT, reachAt(spot, out));
-  return Math.min(OVER_HIM.farthest, far + OVER_HIM.behind);
-}
-
-/** What he does to the stairs: the way they have to go, and the way over his head. */
-export function touch(
-  way: number,
-  visitor: Walker,
-): { readonly push: number; readonly over: number } {
+/** The way that the stairs have to go when he runs into them. */
+export function touch(way: number, visitor: Walker): number {
   const spot = spotAt(way);
   const { aside, out } = seenFrom(spot, visitor);
   const plough = Math.min(1, Math.max(0, (PLOUGH.to - out) / (PLOUGH.to - PLOUGH.from)));
   const wide = out < 0 ? 0 : BESIDE * plough;
-  if (Math.abs(aside) >= wide) return { push: 0, over: 0 };
+  if (Math.abs(aside) >= wide) return 0;
   const reach = Math.max(FRONT, reachAt(spot, out));
   const missing = aside < FRONT ? aside + wide : aside - wide;
-  return { push: clamp(missing / reach, FASTEST), over: overHim(way, visitor) };
+  return clamp(missing / reach, FASTEST);
 }
