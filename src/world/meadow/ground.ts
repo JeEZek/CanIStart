@@ -5,6 +5,7 @@ import {
   positionLocal,
   smoothstep,
   texture,
+  transformNormalToView,
   varying,
   vec2,
   vec3,
@@ -15,6 +16,7 @@ import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
 import { NOISE_WIDE } from './noise.ts';
+import { layStones, leaning } from './paving.ts';
 
 const PIECE = 1.2;
 /** Before the wave comes the land hides right under the white floor. */
@@ -27,6 +29,8 @@ const TIPS = 0x7a9420;
 const PEAK = { from: 6.4, to: 4.6 };
 /** Between thick blades hardly any light comes down. Where they end, the ground must look like grass itself. */
 const SHADE = { near: 0.36, from: 13, to: 27 };
+/** So much the cobblestones are more or less in some patches. */
+const PATCHES = 0.5;
 /** The real shadows of the trees end somewhere behind the visitor. There the painted ones take over. */
 const PAINTED = { from: 20, to: 27 };
 
@@ -46,7 +50,7 @@ interface Pictures {
   readonly noise: DataTexture;
 }
 
-/** The earth under the grass, with the trail and the sand around the lake. */
+/** The earth under the grass, with the roads, the square and the sand around the lake. */
 export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const { x, y, z } = positionLocal;
   const onLand = positionLocal.xz.div(HALF * 2).add(0.5);
@@ -61,7 +65,15 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const meadow = mix(colourNode(EARTH), grass, spots.mul(0.3).add(0.72))
     .mul(grain.mul(0.5).add(0.7))
     .mul(mix(SHADE.near, 1, isFar));
-  const trail = colourNode(TRAIL).mul(grain.mul(0.14).add(dust.mul(0.12)).add(0.84));
+  const trodden = colourNode(TRAIL).mul(grain.mul(0.14).add(dust.mul(0.12)).add(0.84));
+  // Some patches of the square have lost more stones than others.
+  const share = soil.g.sub(1).clamp(0, 1).add(spots.sub(0.5).mul(PATCHES));
+  const paving = layStones(positionLocal.xz, share.mul(smoothstep(1, 1.05, soil.g)));
+  const road = mix(
+    trodden.mul(paving.light),
+    paving.colour.mul(dust.mul(0.2).add(0.86)),
+    paving.isStone,
+  );
   const sand = colourNode(SAND).mul(dust.mul(0.25).add(0.82));
   const toPeak = varying(positionLocal.xz.distance(vec2(HILL.x, HILL.z)));
   const isPeak = smoothstep(PEAK.from, PEAK.to, toPeak.add(grain));
@@ -71,12 +83,13 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
     sand,
     isShore,
   );
-  const isTrail = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
+  const isRoad = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
 
   const isThere = varying(wave.isThere);
-  const colour = mix(colourNode(WHITE), mix(land, trail, isTrail), isThere);
+  const colour = mix(colourNode(WHITE), mix(land, road, isRoad), isThere);
   const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isThere);
   const material = createMatte({ colour, normal: normalLocal, shade });
+  material.normalNode = transformNormalToView(leaning(normalLocal, paving.slope));
   material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;

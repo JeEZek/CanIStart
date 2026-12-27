@@ -52,7 +52,7 @@ const PIECES = [
 ];
 
 /** Little stones. Feet have pushed most of them to the edges of the roads. */
-function strewStones({ road }: Soil, { all, small, large, sunk }: typeof STONES): Piece[] {
+function strewStones({ road, paved }: Soil, { all, small, large, sunk }: typeof STONES): Piece[] {
   return Array.from({ length: all }, () => {
     const piece = PIECES[Math.floor(roll() * PIECES.length)];
     if (!piece) throw new Error('There are no roads.');
@@ -68,11 +68,12 @@ function strewStones({ road }: Soil, { all, small, large, sunk }: typeof STONES)
     const at = middle.clone().addScaledVector(aside, out);
     const beside = middle.addScaledVector(aside, side * (wide + BESIDE));
     const isJunction = soilAt(road, beside.x, beside.z) > 0.5;
+    const isInTheWay = isAtEdge ? isJunction : soilAt(paved, at.x, at.z) > roll();
     const size = small + (large - small) * roll() ** 3;
     at.y = groundAt(at.x, at.z) + size * sunk;
     const scale = new Vector3(0.8 + roll() * 0.5, 0.5 + roll() * 0.3, 0.8 + roll() * 0.5);
     const stone = lay(at, 0.5, scale.multiplyScalar(size), pick(GREYS));
-    return isAtEdge && isJunction ? [] : [stone];
+    return isInTheWay ? [] : [stone];
   }).flat();
 }
 
