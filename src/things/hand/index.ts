@@ -1,5 +1,5 @@
 import type { Thing } from '../contract.ts';
-import { finish, isRepaired, start, touch } from './logic.ts';
+import { finish, isRepaired, start, step } from './logic.ts';
 import { createHandView } from './view.ts';
 
 /** A hand with eight fingers. The visitor jumps and knocks three of them off. */
@@ -15,7 +15,7 @@ export function createHand(): Thing {
     },
     step(visitor) {
       steps++;
-      hand = touch(hand, visitor);
+      hand = step(hand, visitor);
     },
     finish() {
       hand = finish(hand);
