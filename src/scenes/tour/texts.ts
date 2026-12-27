@@ -44,6 +44,7 @@ export function sheetOf(result: TourResult): Sheet {
     small: [
       `${result.system}, ${result.chip}`,
       `Window ${result.windowWidth} × ${result.windowHeight}, density ${result.density}, drawn ${result.drawnWidth} × ${result.drawnHeight} pixels, ${result.cores} processor cores`,
+      `The curtain opened after ${result.opensAfterMs} ms`,
       result.browser,
     ],
     copy: 'Copy',

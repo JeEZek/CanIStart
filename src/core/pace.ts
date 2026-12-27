@@ -7,14 +7,15 @@ const PAUSE = 250;
 /** If the simplest picture saves less than this, it is not the picture that is slow. */
 const SAVES = 0.15;
 
+export const FULL_BEAUTY = { hasLens: true, pixels: 1 } as const;
 /** From full beauty to the simplest picture: through the lens or not, and what part of the pixels is drawn. */
 export const LOOKS = [
-  { hasLens: true, pixels: 1 },
+  FULL_BEAUTY,
   { hasLens: true, pixels: 0.6 },
   { hasLens: false, pixels: 0.6 },
   { hasLens: false, pixels: 0.35 },
 ] as const;
-type Look = (typeof LOOKS)[number];
+export type Look = (typeof LOOKS)[number];
 
 /** Watches how long the pictures take. On a slow computer it makes them simpler, step by step. */
 export class Pace {
@@ -28,7 +29,7 @@ export class Pace {
   take(milliseconds: number): Look {
     if (!this.#isGivenUp && milliseconds < PAUSE) this.#times.push(milliseconds);
     if (this.#times.length === WATCHED) this.#decide();
-    return LOOKS[this.#look] ?? LOOKS[0];
+    return LOOKS[this.#look] ?? FULL_BEAUTY;
   }
 
   #decide(): void {

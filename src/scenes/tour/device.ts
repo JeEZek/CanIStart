@@ -1,3 +1,4 @@
+import { CURTAIN } from '../../core/rehearsal.ts';
 import type { Stage } from '../../core/stage.ts';
 import type { Device } from './result.ts';
 
@@ -11,6 +12,9 @@ function nameChip(adapter: GPUAdapterInfo | null): string {
   const known = [name, description, `${vendor} ${architecture}`.trim()];
   return known.filter(Boolean).join(', ') || 'unknown';
 }
+
+const noted = (name: string) => performance.getEntriesByName(name).at(-1);
+const rounded = (milliseconds = 0) => Math.round(milliseconds * 10) / 10;
 
 /** Ask at the end of the tour, because it opens a second canvas for a moment. */
 export function describeDevice({ renderer }: Stage): Device {
@@ -26,5 +30,6 @@ export function describeDevice({ renderer }: Stage): Device {
     density: devicePixelRatio,
     drawnWidth: domElement.width,
     drawnHeight: domElement.height,
+    opensAfterMs: rounded(noted(CURTAIN)?.startTime),
   };
 }

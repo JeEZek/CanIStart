@@ -42,7 +42,8 @@ interface Director {
   readonly eye: Vector3;
   /** How far a painted wall pushes the visitor out of the middle of the picture: 1 is its right edge, -1 its left one. */
   readonly aside: number;
-  step(story: Story, walker: Walker): void;
+  /** `isAtOnce` does not fly there, it stands there right away. */
+  step(story: Story, walker: Walker, isAtOnce?: boolean): void;
   draw(share: number): void;
 }
 
@@ -88,12 +89,12 @@ export function createDirector(
     get aside() {
       return aside;
     },
-    step(story, visitor) {
+    step(story, visitor, isAtOnce = false) {
       const walker = getsOn(visitor);
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
       const go = (to: Shot, haste: number, cuts = isCalm) =>
-        cuts && isNew ? cameraMan.cut(to) : cameraMan.step(to, haste);
+        isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
         case 'asks':
           return go(NEAR, HASTE.grows);

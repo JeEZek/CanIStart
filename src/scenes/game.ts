@@ -27,12 +27,12 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
-/** So long it takes until all 99 others are there. */
-const BOASTS_SECONDS = 5;
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
 const LEARNS_WAY = 15;
 const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
+/** The world is built and the visitor stands at its beginning. */
+const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, models: Models, guide?: Guide): Play {
@@ -127,11 +127,32 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     scenery.fall(extras.all.find(({ thing }) => thing.fellsForest)?.spot ?? null);
   }
 
-  function boast(): void {
-    const part = tale.partOf(story, BOASTS_SECONDS);
-    if (story.chapter === 'boasts') set.boast(part);
-    else if (story.chapter === 'makes more') set.boast(1 + part);
-    else if (story.chapter !== 'begs') set.boast(0);
+  function draw(part: number): void {
+    if (!isReading()) shown = part;
+    const share = shown;
+    const now = (steps + share) * STEP_SECONDS;
+    const eye = camera.position;
+    const built = tale.builtPart(story);
+    const grown = waveAt(built, FARTHEST);
+    set.grow(built, grown, camera);
+    set.draw(share);
+    scenery.grow(grown);
+    things.grow(grown, eye);
+    extras.grow(grown, eye);
+    things.draw(built === 1 ? share : 0);
+    extras.draw(built === 1 ? share : 0);
+    host.draw(story, now, share, grown, eye);
+    visitor.nose.visible = set.isNoseBlue;
+    const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
+    visitor.draw(before, walker, share, now, isPuzzled);
+    visitor.view.visible =
+      built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
+    pointer.draw(share);
+    set.boast(tale.boasted(story));
+    daylight.follow(walker.x, walker.z, eye.y);
+    director.draw(share);
+    // Without motion there is no wind.
+    meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
   }
 
   return {
@@ -153,32 +174,14 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
       const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
       talk.step(story, { walker, done: things.done, progress, knowsHow });
     },
-    draw(part) {
-      if (!isReading()) shown = part;
-      const share = shown;
-      const now = (steps + share) * STEP_SECONDS;
-      const eye = camera.position;
-      const built = tale.builtPart(story);
-      const grown = waveAt(built, FARTHEST);
-      set.grow(built, grown, camera);
-      set.draw(share);
-      scenery.grow(grown);
-      things.grow(grown, eye);
-      extras.grow(grown, eye);
-      things.draw(built === 1 ? share : 0);
-      extras.draw(built === 1 ? share : 0);
-      host.draw(story, now, share, grown, eye);
-      visitor.nose.visible = set.isNoseBlue;
-      const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-      visitor.draw(before, walker, share, now, isPuzzled);
-      visitor.view.visible =
-        built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
-      pointer.draw(share);
-      boast();
-      daylight.follow(walker.x, walker.z, eye.y);
-      director.draw(share);
-      // Without motion there is no wind.
-      meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
+    draw,
+    rehearse() {
+      const told = story;
+      story = FINISHED;
+      director.step(story, walker, true);
+      draw(0);
+      story = told;
+      director.step(story, walker, true);
     },
   };
 }

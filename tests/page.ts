@@ -64,7 +64,11 @@ export async function open(page: Page, address = '/?speed'): Promise<void> {
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
   await page.goto(address);
-  await expect(page.locator('.panel')).toBeAttached();
+  // Behind the curtain the play is rehearsed. That needs a few pictures, and nobody knows how many.
+  await expect(async () => {
+    await page.clock.fastForward(PICTURE_MS);
+    await expect(page.locator('.is-open')).toBeAttached({ timeout: 50 });
+  }).toPass({ intervals: [20] });
   await pass(page, 1);
 }
 

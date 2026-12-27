@@ -94,7 +94,7 @@ test.describe('there is a sentence instead of an empty page', () => {
 
   test('when the browser takes the graphics away', async ({ page }) => {
     await withoutWebGpu(page);
-    await page.goto('/?speed');
+    await open(page);
     await expect(page.getByRole('status')).toContainText('WebGL 2');
     await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
