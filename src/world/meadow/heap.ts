@@ -1,0 +1,93 @@
+import { normalWorldGeometry, positionLocal, vec3 } from 'three/tsl';
+import {
+  type BufferGeometry,
+  type Color,
+  DoubleSide,
+  InstancedMesh,
+  type Matrix4,
+  type Vector3,
+} from 'three/webgpu';
+import type { Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
+import { type Eye, sideAt } from './sight.ts';
+
+/** So deep everything lies under the white floor before the wave brings it up. */
+const HIDDEN = 4;
+/** A piece at the border of the picture still counts. */
+const BORDER = 0.3;
+
+export interface Piece {
+  readonly at: Vector3;
+  readonly place: Matrix4;
+  readonly colour: Color;
+}
+
+export interface Limits {
+  /** Never more are in the picture. If there are too many, the farthest ones are missing. */
+  readonly most: number;
+  /** Farther away they are too small. */
+  readonly sight: number;
+}
+
+/** Many small pieces of the same shape. Only the ones that the camera sees are drawn, all of them at once. */
+export interface Heap {
+  readonly view: InstancedMesh;
+  lay(eye: Eye): void;
+}
+
+/**
+ * `pieces` may lie anywhere on the land. They are sorted by rows, so it only has to look at the ones
+ * between the lower edge of the picture and the end of the sight.
+ */
+export function createHeap(
+  shape: BufferGeometry,
+  all: readonly Piece[],
+  { most, sight }: Limits,
+  wave: Wave,
+): Heap {
+  const pieces = all.toSorted((one, other) => other.at.z - one.at.z);
+  const material = createMatte(
+    { normal: normalWorldGeometry },
+    { side: DoubleSide, vertexColors: shape.hasAttribute('color') },
+  );
+  const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
+  material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
+  const view = new InstancedMesh(shape, material, most);
+  view.receiveShadow = true;
+  view.frustumCulled = false;
+
+  /** The number of the first piece that lies at least so far to the back. */
+  function firstBehind(z: number): number {
+    let [from, to] = [0, pieces.length];
+    while (from < to) {
+      const middle = (from + to) >> 1;
+      if ((pieces[middle]?.at.z ?? z) > z) from = middle + 1;
+      else to = middle;
+    }
+    return from;
+  }
+  return {
+    view,
+    lay(eye) {
+      const { x, y, z, begins } = eye;
+      const end = z - sight;
+      let count = 0;
+      if (y < sight)
+        for (let i = firstBehind(z - begins); i < pieces.length && count < most; i++) {
+          const piece = pieces[i];
+          if (!piece || piece.at.z < end) break;
+          if (Math.abs(piece.at.x - x) > sideAt(eye, z - piece.at.z) + BORDER) continue;
+          view.setMatrixAt(count, piece.place);
+          view.setColorAt(count++, piece.colour);
+        }
+      view.count = count;
+      view.visible = count > 0;
+      for (const changed of [view.instanceMatrix, view.instanceColor]) {
+        if (!changed) continue;
+        changed.clearUpdateRanges();
+        changed.addUpdateRange(0, count * changed.itemSize);
+        changed.needsUpdate = true;
+      }
+    },
+  };
+}
