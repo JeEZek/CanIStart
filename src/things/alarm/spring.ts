@@ -21,6 +21,9 @@ export function swing({ at, speed }: Spring, to: number, { pull, brake }: Feel):
 export const seen = ({ at, speed }: Spring, share: number): number =>
   at - speed * (1 - share) * STEP_SECONDS;
 
+/** Trembles from 1 to 0, so many seconds after a blow. */
+export const fade = (age: number): number => Math.exp(-6 * age) * Math.cos(24 * age);
+
 /** How far something that hangs swings to the right and to the camera, in radians. */
 export interface Lean {
   readonly x: Spring;

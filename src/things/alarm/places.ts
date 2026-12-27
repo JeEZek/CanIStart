@@ -6,7 +6,7 @@ export const PIVOT = { y: 4.15, z: -0.5 };
 export const TIE = { x: -0.687, y: -1.36, z: 0.618 };
 
 /** Two posts carry its roof. They stand behind it, so the space around the rope stays free. */
-const POSTS = [-1.5, 1.5].map((x) => ({ x, z: -1.55, radius: 0.3 }));
+export const POSTS: readonly Circle[] = [-1.5, 1.5].map((x) => ({ x, z: -1.55, radius: 0.3 }));
 export const HOUSE = { x: 3.1, z: -3.3 };
 /** Behind everybody who pulls to the left. */
 export const SIGN_AT = { x: -5.6, z: -1.3, turn: 0.25 };

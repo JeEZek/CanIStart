@@ -1,10 +1,13 @@
 import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
-import type { Walker } from '../../core/walk.ts';
+import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { type Chain, endOf, hangDown, swingChain, tieOf } from './chain.ts';
+import { PIVOT, POSTS } from './places.ts';
 import { type Lean, lean, push, type Spring, swing, UPRIGHT, type Way } from './spring.ts';
 
 export interface Alarm {
   readonly bell: Lean;
+  /** The sock hangs in the bell and follows it, a little later. */
+  readonly sock: Lean;
   /** How far the sock is out of the bell. */
   readonly slip: Spring;
   readonly rope: Chain;
@@ -16,6 +19,10 @@ export interface Alarm {
   readonly sincePull: number;
   /** To this side he has pulled, 1 long. */
   readonly away: Way;
+  /** There the sock comes down. */
+  readonly lands: Point;
+  /** He runs against something that makes the sock swing. */
+  readonly isBumping: boolean;
   /** How often the bell has swung through its middle. */
   readonly strokes: number;
   readonly steps: number;
@@ -42,17 +49,27 @@ const MUTE = { pull: WEIGHT, brake: 0.9 };
 const RINGS = { pull: WEIGHT, brake: 0.35 };
 const SHOT = 1;
 const SLOWEST_STROKE = 0.35;
+const DANGLES = { pull: 75, brake: 3.2 };
 
 /** How low the sole of the sock hangs below the bell, and how far it slides until it is out. */
 export const SOCK = { sole: 2.25, way: 1.27 };
+/** Here his hair touches it: its leg hangs behind the rope, its foot looks to the right. `post` is how near he comes to a post. */
+const TOUCH = { from: -0.8, to: 1.7, deep: 0.8, tall: 1.15, post: 0.35 };
+const BUMP = 2.4;
 
 /** The rope swings in the wind. When he is near it swings more, so that he sees what he can take. */
 const WIND = { pace: 0.045, calm: 0.00006, near: 0.0003, from: 4.5 };
+
+/** The sock flies over his head and comes down there: so far beside the place where he falls, and nearer to the camera. */
+const LANDS = { falls: 0.6, beside: 1.9, nearer: 1, least: 0.6 };
+/** Behind the bell there is only room between the bed and the house. */
+const BACK = { from: -0.4, wide: 0.9, z: -4.4 };
 
 const TIED = tieOf(UPRIGHT);
 
 export const start: Alarm = {
   bell: UPRIGHT,
+  sock: UPRIGHT,
   slip: { at: 0, speed: 0 },
   rope: hangDown(TIED),
   isHeld: false,
@@ -60,6 +77,8 @@ export const start: Alarm = {
   pulls: 0,
   sincePull: 1000,
   away: { x: 0, z: 1 },
+  lands: { x: 1.4, y: 0, z: 2.6 },
+  isBumping: false,
   strokes: 0,
   steps: 0,
 };
@@ -80,6 +99,25 @@ export function gripOf(alarm: Alarm): Grip | null {
 function awayFrom({ x, z }: Point, visitor: Walker): Way {
   const far = Math.hypot(visitor.x - x, visitor.z - z) || 1;
   return { x: (visitor.x - x) / far, z: (visitor.z - z) / far };
+}
+
+function landingOf({ x, y, z }: Walker, away: Way): Point {
+  if (away.z < BACK.from) return { x: Math.min(BACK.wide, Math.max(-BACK.wide, x)), y, z: BACK.z };
+  const { falls, beside, nearer, least } = LANDS;
+  return {
+    x: x + away.x * falls + (away.x < 0 ? -beside : beside),
+    y,
+    z: Math.max(least, z + away.z * falls + nearer),
+  };
+}
+
+/** Does he run against a post, or against the sock as soon as it hangs low enough? */
+function isAgainst({ slip }: Alarm, { x, y, z }: Walker): boolean {
+  const { from, to, deep, tall, post } = TOUCH;
+  const sole = PIVOT.y - SOCK.sole - slip.at * SOCK.way;
+  const isUnderSock = x > from && x < to && Math.abs(z - PIVOT.z) < deep;
+  const isAtPost = POSTS.some((one) => Math.hypot(x - one.x, z - one.z) < one.radius + post);
+  return isAtPost || (isUnderSock && y + tall > sole);
 }
 
 /** Counts how often the bell swings through its middle. */
@@ -114,12 +152,15 @@ export function step(alarm: Alarm, visitor: Walker, isHeld: boolean): Alarm {
   const stretch = isHeld ? stretchOf({ at: TIED, root: TIED, ...LEASH }, visitor) : 0;
   const away = isHeld ? awayFrom(TIED, visitor) : alarm.away;
   const isTight = stretch > 0;
+  const isBumping = isAgainst(alarm, visitor);
   const steps = alarm.steps + 1;
 
   const jerks = Math.floor(stretch * (SLIPS.jerks + 1));
   const leans = isTight ? LEANS.first + LEANS.more * stretch : 0;
   const goal = { x: away.x * leans, z: away.z * leans };
   const bell = lean(alarm.bell, goal, isTight ? TIGHT : isFree ? RINGS : MUTE);
+  const sock = lean(alarm.sock, { x: bell.x.at, z: bell.z.at }, DANGLES);
+  const run = { x: visitor.speedX / RUN_SPEED, z: visitor.speedZ / RUN_SPEED };
   const isNear = Math.hypot(visitor.x - TIED.x, visitor.z - TIED.z) < WIND.from;
   const blows = isFree || isHeld ? 0 : isNear ? WIND.near : WIND.calm;
   const hands = isHeld && stretch < 1 ? handsOf(visitor, stretch) : null;
@@ -128,12 +169,15 @@ export function step(alarm: Alarm, visitor: Walker, isHeld: boolean): Alarm {
   const next: Alarm = {
     ...alarm,
     bell,
+    sock: isBumping && !alarm.isBumping ? push(sock, run, BUMP) : sock,
     slip: swing(alarm.slip, alarm.pulls * SLIPS.step + jerks * SLIPS.jerk, SLIDES),
     rope: swingChain(alarm.rope, tieOf(bell), hands, visitor, wind),
     isHeld,
     stretch,
     sincePull: alarm.sincePull + 1,
     away,
+    lands: isHeld ? landingOf(visitor, away) : alarm.lands,
+    isBumping,
     steps,
   };
   const counted = { ...next, strokes: countStrokes(next, alarm.bell) };
