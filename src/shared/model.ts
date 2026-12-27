@@ -9,7 +9,7 @@ import {
 import { clearUp } from './seeThrough.ts';
 
 /** Every name is a file in `world/models`. */
-export const MODELS = ['whale'] as const;
+export const MODELS = ['quarrel', 'whale'] as const;
 export type ModelName = (typeof MODELS)[number];
 export type Models = Readonly<Record<ModelName, Model>>;
 
@@ -19,7 +19,7 @@ const ROOM_TO_MOVE = 1.5;
 type Parts<Name extends string> = Readonly<Record<Name, Object3D>>;
 
 /** Something from our own Blender scripts, ready for the stage. */
-interface Model {
+export interface Model {
   readonly view: Object3D;
   /** The parts with these names. In the file nothing is turned, and each part turns around its own zero point. */
   parts<Name extends string>(names: readonly Name[]): Parts<Name>;

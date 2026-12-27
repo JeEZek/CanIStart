@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { readModels } from '../../../tests/models.ts';
 import { STILL, type Walker } from '../../core/walk.ts';
 import type { Extra } from './contract.ts';
 import { createQuarrel } from './quarrel.ts';
@@ -10,6 +11,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const models = await readModels();
 
 const at = (z: number, rise = 0): Walker => ({ ...STILL, z, rise });
 
@@ -27,16 +30,16 @@ function listen(extra: Extra, visitor: Walker, steps: number): string[] {
 }
 
 test('nobody quarrels while nobody is there', () => {
-  expect(listen(createQuarrel(), at(20), 1000)).toEqual(['']);
+  expect(listen(createQuarrel(models), at(20), 1000)).toEqual(['']);
 });
 
 test('they shout in turn when somebody comes, the crab begins', () => {
-  const heard = listen(createQuarrel(), at(6), 300).filter((words) => !words.includes(' '));
+  const heard = listen(createQuarrel(models), at(6), 300).filter((words) => !words.includes(' '));
   expect(heard.slice(0, 4)).toEqual(['', 'Rust!', 'Python!', 'Rust!']);
 });
 
 test('they fall silent when he stands between them, and both shout when he jumps', () => {
-  const quarrel = createQuarrel();
+  const quarrel = createQuarrel(models);
   listen(quarrel, at(6), 200);
   expect(listen(quarrel, at(1), 400).at(-1)).toBe('');
   listen(quarrel, at(1, 5), 1);
@@ -44,11 +47,11 @@ test('they fall silent when he stands between them, and both shout when he jumps
 });
 
 test('the python hides again when he leaves', () => {
-  const quarrel = createQuarrel();
-  // Only the python is a chain of equal boxes.
-  const python = () => quarrel.view.getObjectByProperty('isInstancedMesh', true)?.parent;
+  const quarrel = createQuarrel(models);
+  const height = () => quarrel.view.getObjectByName('python')?.position.y;
   listen(quarrel, at(6), 100);
-  expect(python()?.visible).toBe(true);
+  expect(height()).toBe(0);
   listen(quarrel, at(20), 100);
-  expect(python()?.visible).toBe(false);
+  // He is not two meters long.
+  expect(height()).toBeLessThan(-2);
 });
