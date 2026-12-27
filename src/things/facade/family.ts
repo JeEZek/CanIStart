@@ -2,8 +2,7 @@ import { type Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { DOOR, FAMILY, HALF, TABLE, WINDOWS } from './frame.ts';
-import type { Facade } from './logic.ts';
-import { allOf } from './parts.ts';
+import { allOf, type Moment } from './parts.ts';
 
 const SEAT = 0.33;
 const UP = new Vector3(0, 1, 0);
@@ -18,7 +17,6 @@ const SHIELD = { higher: 0.12, back: 0.16, aside: 0.24 };
 const SPOON = { pace: 1.9, up: 0.8 };
 const LETS_GO = 0.9;
 const WAVE = { pace: 9, wide: 0.3, up: 1.1, out: 0.35 };
-const LONG_AGO = -100;
 
 /** Where somebody is when the house is whole, and from where he comes. At a window one kneels on a chair and leans out. */
 const atWindow = (deep: number) => ({
@@ -127,25 +125,18 @@ export function createFamily(model: Model) {
   const everybody = gather(model);
   const { pot } = model.parts(['pot']);
   const potAt = pot.position.clone();
-  let wasHeld = false;
-  let startledAt = LONG_AGO;
   return {
-    /** `since` seconds ago the house has become whole. */
-    draw(facade: Facade, now: number, since: number) {
-      if (facade.hold && !wasHeld) startledAt = now;
-      wasHeld = facade.hold !== null;
+    draw(moment: Moment) {
+      const { now, jumped, since } = moment;
       everybody.forEach((one, i) => {
-        if (i < facade.dry) one.driedAt = Math.min(one.driedAt, now);
+        if (i < moment.dry) one.driedAt = Math.min(one.driedAt, now);
         const dry = Math.max(0, now - one.driedAt);
         const runs = (since - RUNS.begins - i * RUNS.later) / RUNS.seconds;
         if (runs > 0) {
           lookOut(one, i, now, smooth(runs));
           return;
         }
-        const time =
-          since > 0
-            ? (now + i * 0.13) % HOP.seconds
-            : Math.min(now - startledAt, dry > 0 ? dry : HOP.seconds, HOP.seconds);
+        const time = since > 0 ? (now + i * 0.13) % HOP.seconds : Math.min(jumped, HOP.seconds);
         sit(one, i, now, dry, Math.max(0, Math.sin((time / HOP.seconds) * Math.PI)));
       });
       pot.position.copy(potAt);

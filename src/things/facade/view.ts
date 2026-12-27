@@ -1,4 +1,4 @@
-import { Group } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
@@ -7,9 +7,11 @@ import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { HOUSE } from './frame.ts';
 import { type Facade, isRepaired } from './logic.ts';
-import { createProps } from './prop.ts';
+import { createLoop } from './loop.ts';
+import { createProp } from './prop.ts';
 import { createRain } from './rain.ts';
 import { createSky } from './sky.ts';
+import type { Spring } from './spring.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 /** So far to the left that one sees the door beside it. */
@@ -20,20 +22,29 @@ const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
-const LONG_AGO = -100;
+/** So far and so fast the edge trembles. */
+const TREMBLES = { far: 0.022, haste: 70 };
+
+const between = (from: Spring, to: Spring, share: number) => from.at + (to.at - from.at) * share;
 
 interface FacadeView {
   readonly view: Group;
-  draw(facade: Facade, depth: number, steps: number, share: number): void;
+  draw(before: Facade, now: Facade, share: number): void;
 }
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
   const sky = createSky(model);
   const rain = createRain(model);
-  const parts = [createBody(model), createFolds(model), sky, rain];
-  const props = createProps(model);
-  const family = createFamily(model);
+  const parts = [
+    createBody(model),
+    createFolds(model),
+    createLoop(model),
+    createProp(model),
+    createFamily(model),
+    sky,
+    rain,
+  ];
   // The file also holds one drop and one puff. Only their copies are shown.
   for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
   const house = new Group();
@@ -47,6 +58,8 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const view = new Group();
   view.add(house, sign, note.view);
+  house.updateMatrix();
+  const toHouse = house.matrix.clone().invert();
 
   const moment = {
     now: 0,
@@ -56,25 +69,32 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     dry: 0,
     depth: 0,
     lean: 0,
+    trembles: 0,
+    end: new Vector3(),
     raised: 0,
   };
-  let jumpedAt = LONG_AGO;
   return {
     view,
-    draw(facade, depth, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
-      if (facade.folds > moment.folds) jumpedAt = now;
+    draw(before, facade, share) {
+      const { edge, loop, lean, folds, effort, lift } = facade;
+      const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
-      moment.jumped = now - jumpedAt;
-      moment.folds = facade.folds;
+      moment.jumped = (facade.calm + share) * STEP_SECONDS;
+      moment.folds = folds;
       moment.dry = facade.dry;
-      moment.depth = depth;
-      moment.lean = facade.lean;
-      moment.raised = facade.lift * LIFTS;
+      moment.trembles = Math.sin(now * TREMBLES.haste) * effort;
+      moment.depth = between(before.edge, edge, share) + moment.trembles * TREMBLES.far;
+      moment.lean = between(before.lean, lean, share);
+      moment.end
+        .set(
+          between(before.loop.x, loop.x, share),
+          between(before.loop.y, loop.y, share),
+          between(before.loop.z, loop.z, share),
+        )
+        .applyMatrix4(toHouse);
+      moment.raised = lift * LIFTS;
       for (const part of parts) part.draw(moment);
-      props.draw(facade, depth, now);
-      family.draw(facade, now, moment.since);
     },
   };
 }

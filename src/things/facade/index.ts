@@ -1,7 +1,7 @@
 import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { FULL, fromHouse, SANDBAG, TABLE } from './frame.ts';
+import { fromHouse, SANDBAG, TABLE } from './frame.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { createFacadeView, SIGN_AT } from './view.ts';
 
@@ -18,9 +18,8 @@ const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
 /** A house that is only a front. The visitor pulls the rest out over the family that sits in the rain. */
 export function createFacade(models: Models): Thing {
   const { view, draw } = createFacadeView(models);
-  let before = start;
   let facade = start;
-  let steps = 0;
+  let before = facade;
   return {
     view,
     obstacles: [
@@ -36,7 +35,6 @@ export function createFacade(models: Models): Thing {
       return gripOf(facade);
     },
     step(visitor, isHeld) {
-      steps++;
       before = facade;
       facade = step(facade, visitor, isHeld);
     },
@@ -44,8 +42,7 @@ export function createFacade(models: Models): Thing {
       facade = finish(facade);
     },
     draw(share) {
-      const depth = before.depth + (facade.depth - before.depth) * share;
-      draw(facade, Math.min(FULL, depth), steps, share);
+      draw(before, facade, share);
     },
   };
 }

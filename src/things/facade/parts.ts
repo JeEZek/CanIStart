@@ -1,4 +1,4 @@
-import type { Object3D } from 'three/webgpu';
+import type { Object3D, Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
 
 /** Parts that are there several times: `rod0`, `rod1` and so on. */
@@ -19,6 +19,10 @@ export interface Moment {
   readonly depth: number;
   /** How far the front leans back, in radians. */
   readonly lean: number;
+  /** From -1 to 1: everything trembles while he works on a fold, more and more until it springs open. */
+  readonly trembles: number;
+  /** The end of the orange loop. */
+  readonly end: Vector3;
   /** How high walls and roof are above their place, because somebody is inside. */
   readonly raised: number;
 }
