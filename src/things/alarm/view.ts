@@ -86,9 +86,9 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       puffs.clear();
       drops.clear();
       bell.draw(lean, isDone, struck);
-      sock.draw(alarm, lean, now, since, jerk);
+      sock.draw(alarm, lean, share, now, since, jerk);
       rope.draw(alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
-      crew.draw(now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
+      crew.draw(now, since, isDone ? 0 : Math.max(0, jerk) * alarm.slip.at);
       fire.draw(puffs, drops, now, since);
       if (isDone) drawRing(drops, struck, lean);
       else drawJerk(drops, pulled, lean);
