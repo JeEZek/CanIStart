@@ -10,7 +10,7 @@ The CV is a plain HTML dialog in `index.html`. It opens at once and does not nee
 
 Four rules keep the code simple:
 
-1. **One broken thing, one folder.** Everything about it lives there.
+1. **One broken thing, one folder.** Its rules, its movement and its signs live there.
 2. **Rules do not know about pictures.** What happens is decided in plain TypeScript, Three.js only shows it.
 3. **Imports go one way**, from the top of the picture below to the bottom. Never back.
 4. **One loop.** Nothing else moves the game forward.
@@ -18,6 +18,7 @@ Four rules keep the code simple:
 ```mermaid
 flowchart TD
   main --> scenes
+  main --> world
   main --> ui
   main --> core
   scenes --> things
@@ -36,42 +37,65 @@ flowchart TD
 
 ```
 src/
-  main.ts          creates the stage and opens the game
+  main.ts          creates the stage, loads the models and opens the game
+  page.css         how the page looks, with checklist.css, hint.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds
     director.ts    what the camera shows in every chapter
+    along.ts       how the camera goes along with the visitor
     places.ts      where every thing stands, in the order of the list on the note
     extras.ts      where the small jokes stand
-    placing.ts     puts things and jokes down and hides what nobody can see
+    placing.ts     puts things and jokes down and tells them where the visitor is
+    thrift.ts      leaves out shadows and small parts that are far away
+    talk.ts        what stands over the picture: the panel and the yellow note
     words.ts       what the panel says, with texts.ts
+    sketch.ts      what the map on the back of the note shows
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
     handle.ts      where that is in the picture, and the hint beside it
-    learning.ts    notices that somebody knows how to run and jump
+    learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
-  world/           village, roads, forest, light, camera, visitor, robot
-    map.ts         the plan: where things are, how high the ground is, where the walls stand
-    roads.ts       all roads and how far a point is from them, with square.ts and village.ts
+  world/           everything around the broken things
+    map.ts         the plan: where the square, the houses and the lake are, how high the ground is, where the walls stand
+    roads.ts       all roads and how far a point is from them, with square.ts
+    village.ts     where the lamps and the benches stand
     views.ts       what the camera shows to somebody on a road
     forest.ts      plants the trees, with wood.ts, which says where the forest is thick
+    scenery.ts     shows the village and the forest, with buildings/ and trees/
+    meadow/        the ground with its roads, the grass, the water and what lies between the blades
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
-  ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
-  core/            loop, input, walking and jumping, grabbing and pulling, soft curves
+    visitor.ts     the visitor, visitor/ moves him
+    robot.ts       the robot, robot/ moves him
+    models/        the files out of Blender, assets.ts loads them
+    camera.ts      where the camera stands and how it gets there
+    daylight.ts    the evening sun and its shadows, with evening.ts
+    growth.ts      the wave in which the world grows, with wave.ts
+    fall.ts        how the whole forest falls over
+    dice.ts        chance that is the same every time
+  ui/              the dark panel of the robot, the yellow note with its list and its map, the hint beside an orange part, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+  core/            the base: time, picture, input and movement
+    stage.ts       the loop, with steps.ts
+    painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
+    pace.ts        how simple the picture has to be, with rehearsal.ts and card.ts, which measure it
+    input.ts       keys, mouse and fingers, with wheel.ts
+    walk.ts        running and jumping
+    grab.ts        grabbing and pulling
+    curves.ts      soft curves
   shared/          colours, boxes, models, signs and notes, small helpers for drawing
 public/            the icon
 scripts/           small helpers for the checks
-tests/             borders between folders, the whole site in a real browser
+tests/             the borders between the folders, the rules for the code, the whole site in a real browser
 ```
 
-`core` knows nothing about worlds and robots. `things` know nothing about each other.
+`scenes` knows the story, `world` does not: it is told what to show. `things` know nothing about each other, and `core` knows nothing about worlds and robots.
 
 ## The world is a stage set
 
@@ -85,7 +109,7 @@ The visitor starts at the front, because the camera always looks to the back. Th
 
 ## The village
 
-A road leads the visitor from the start to a free square with houses around it, and from the square one road leads to every broken thing. `world/roads.ts` has all of them in one table.
+A road leads the visitor from the start to a free square with houses around it. One broken thing stands beside this road and two at the square, and a road leads to every other one. `world/roads.ts` has all roads in one table.
 
 The camera never turns. It stands high behind the visitor, who is always in the middle of the picture, and looks down on him (`lookDownOn` in `world/camera.ts`). So he sees the road he has come from as well as the one ahead. But of everything that stands on the land one only sees the front. That decides where something may stand:
 
@@ -94,7 +118,7 @@ The camera never turns. It stands high behind the visitor, who is always in the 
 - `world/views.ts` goes along all roads and marks what the camera shows there. No tree grows where it would hide a sign, and only few grow between the camera and the visitor himself. Nobody has to think of a tree when he moves a thing.
 - `world/wood.ts` says how thick the forest is: a ring at the walls, a real forest in the north west, an open wood at the front, and small groups in the meadows.
 
-Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something only has to change one number and to run them.
+Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something changes its place and runs them. If a road ends there, he moves its end too. The place of the car stands in three files: in `scenes/places.ts`, in `world/roads.ts`, where two roads end at its ring, and in `world/map.ts`, which makes the ground under it flat. The tests do not always notice when one of them is forgotten.
 
 ## One frame
 
@@ -103,12 +127,12 @@ Some of this is written down as tests, in `scenes/places.test.ts` and `world/roa
 
 A slow phone draws fewer frames, but it runs the same game.
 
-The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground, the grass, the people of the story, the sky, the notes of Kirill, and what he holds in his hands: the rubber fingers, the rope of the bell, the slices of pizza and of salmon. `scenes/director.ts` says in every picture where he is.
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the sky, the people of the story, the notes of Kirill, the light on the professor, the bowl of the goldfish, and most of what he can hold: the rubber fingers, the ropes of the car and of the bell, the tape of the professor, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
 
 ## A broken thing
 
 ```
-things/hand/
+things/hand/      every thing has at least these five files
   index.ts        the only door to the outside
   logic.ts        the rules, no Three.js here
   logic.test.ts   broken, being repaired, repaired
@@ -138,29 +162,29 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 | `finish`     | goes right at once, when Kirill does it himself     |
 | `floorAt`    | how high one can stand on it, for example on stairs |
 
-A thing stands in the middle of its own small world. `scenes/places.ts` knows where that is in the world, how it is turned and how the ground leans there, and tells the thing in its own coordinates where the visitor is.
+A thing stands in the middle of its own small world. `scenes/places.ts` says where that is and how it is turned. `scenes/placing.ts` puts it there and tells it in its own coordinates where the visitor is.
 
-A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
+A thing does not announce that it is repaired. The scene asks after every step and counts. That is why there is no event bus and no global object.
 
-Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over.
+Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands.
 
-The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a sheep that hops away, stands in its own rules.
+The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a salmon that swims away, stands in its own rules.
 
 ## A model
 
-The animals of the lake come out of our own Blender scripts, one `.glb` for each joke or thing. All of them go the same way:
+The jokes and the broken things come out of our own Blender scripts, one `.glb` for each. Only the hand and the bush are built in code, like the houses and the trees. All files go the same way:
 
 1. The script builds the parts by hand from simple shapes and gives each one a name and the point around which it turns. Nothing is turned in the file.
 2. The export makes one mesh with bones out of all parts, so a joke costs one draw call and one for its shadow, however many parts move. Something that is there many times, like the salmon, stays a mesh of its own. Colours with soft shadows lie in the corners of the mesh. There are no pictures.
-3. A small script packs the file: positions with 16 bits, everything else with 8 (`KHR_mesh_quantization`, the loader of Three.js reads it).
+3. A small script packs the file: positions with 16 bits, normals, colours and weights with 8 (`KHR_mesh_quantization`, the loader of Three.js reads it).
 4. The file goes to `world/models/`, its name to `MODELS` in `shared/model.ts`. Then `world/assets.ts` loads it before the curtain opens, and every joke and thing gets it as `models.<name>`.
 5. `model.parts([...])` gives the parts by name. `draw` turns them, and what it shows follows only from the state and the time of the game. `model.mesh(name)` gives a mesh for `repeat` or `createCrowd`.
 
-`shared/model.ts` gives all of them one matte material. The tests read the real files, so they notice when a part is missing.
+`shared/model.ts` gives all of them one matte material. The tests read the real files, so they notice when a part is missing. The robot and the visitor come out of Blender too, but `world/models/figure.ts` makes them ready.
 
 A few surfaces need a trick. A roughness of 0 says that something shines by itself, like the flame on the cake, and one of 0.05 is chrome: it shows the evening sky like a mirror, for example on the car. The reflections of bronze and brass are painted into the colours, because the camera never turns.
 
-Wood, paper and cloth with words on them do not need a file. `shared/cut.ts` cuts them out in code, so they get the same fibres and letters as every sign. A joke has three draw calls: one for what carries the words, one for its model, and one for the shadow of the larger of the two. If the model throws the shadow, it hides a thin board inside of the sign. `world/extras/foliage.ts` makes leaves, stars and glitter out of one folded leaf.
+Wood, paper and cloth with words on them do not need a file. They are cut out in code, most of them by `shared/cut.ts`, so they get the same fibres and letters as every sign. Most jokes have three draw calls: one for what carries the words, one for the model, and one for the shadow of the larger of the two. If the model throws the shadow, it can hide a thin board inside of the sign. `world/extras/foliage.ts` makes leaves, stars and glitter out of one folded leaf.
 
 The pizza is one file with its table, its bottle, three chairs and everybody who pulls at it: 50 bones, one draw call. In the file its parts lie inside each other, because parts that are close together need fewer digits. The game puts each of them to its place in every picture. Only the glue is bent in code: `things/pizza/strands.ts` keeps all threads in one mesh and writes them anew for every picture, always into the same memory.
 
@@ -174,15 +198,17 @@ The rails of the stairs bend without any code of their own. The file says how mu
 
 ## Speed
 
-The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
+The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and no new shapes or materials are made while the game runs.
 
-The forest is the largest part of the picture. Only the trees around the visitor are built of leaves. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. `setPlain` makes the trees flat much sooner, for slow computers. How bright a leaf is, its corners know, the pixels only ask for the shadow.
+The forest is the largest part of the picture. Only the trees near the camera are built of leaves. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. `simplify` makes the trees flat much sooner, for slow computers. How bright a leaf is, its corners know, the pixels only ask for the shadow.
 
-The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence and the button of the CV.
+The size of the picture has a limit, a smaller one for phones. A weak device also gets a simpler picture. `core/rehearsal.ts` draws the finished world before the curtain opens and measures how long the graphics card needs, and `core/pace.ts` chooses one of six looks. First it takes away leaves and blades, then pixels, then the lens that makes far things soft. While somebody plays, it goes on measuring. It takes a simpler look only when pictures come too late and the graphics card is busy nearly all the time, and it tries to go back when there is time again.
+
+Without 3D the visitor sees a sentence and the button of the CV.
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera.
 
-How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person. `tour/result.ts` describes the numbers that `?tour=send` sends to `/speed`.
+How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard. He runs by the same rules as a person, but he pulls at nothing. `scenes/tour/result.ts` describes the numbers. `?tour=send` also sends them to `/speed`, but nothing in this repository answers there.
 
 ## Tests
 
@@ -197,9 +223,8 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 ## Not built yet
 
 - The CV as its own page and a picture for browsers without 3D.
-- Sound, final models for the other jokes and things, a loading screen.
+- Sound and a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
-- A simpler picture on a weak device: fewer pixels, then shadows, then details.
 
 ## Left out on purpose
 
