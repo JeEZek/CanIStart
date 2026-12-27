@@ -1,0 +1,28 @@
+import type { Thing } from '../contract.ts';
+import { finish, isRepaired, start, step } from './logic.ts';
+import { OBSTACLES } from './spots.ts';
+import { createProfessorView } from './view.ts';
+
+/** A famous professor made of cardboard. The visitor runs into him until he falls. */
+export function createProfessor(): Thing {
+  const { view, draw } = createProfessorView();
+  let card = start;
+  let steps = 0;
+  return {
+    view,
+    obstacles: OBSTACLES,
+    get isRepaired() {
+      return isRepaired(card);
+    },
+    step(visitor) {
+      steps++;
+      card = step(card, visitor);
+    },
+    finish() {
+      card = finish(card);
+    },
+    draw(share) {
+      draw(card, steps, share);
+    },
+  };
+}

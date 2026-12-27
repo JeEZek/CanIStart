@@ -49,7 +49,7 @@ src/
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
-    hand/ car/ pizza/ salmon/
+    hand/ car/ pizza/ salmon/ professor/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes

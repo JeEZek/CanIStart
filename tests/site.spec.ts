@@ -33,7 +33,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   }
   await hold(page, held, []);
   await pass(page, 1);
-  await expect(page.getByText('3 of 4')).toBeVisible();
+  await expect(page.getByText('3 of 5')).toBeVisible();
 
   // Now he is tired. Kirill does the rest, and the robot comes back.
   const map = page.getByRole('img', { name: 'Map' });
@@ -42,7 +42,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await page.getByRole('button', { name: 'Let Kirill do the rest' }).click();
   await pass(page, 7.5);
   await expect(map).toBeHidden();
-  await expect(page.getByText('4 of 4')).toBeVisible();
+  await expect(page.getByText('5 of 5')).toBeVisible();
   await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();
   await pass(page, 8);
   await expect(page.getByRole('heading', { name: 'Can you check them too?' })).toBeVisible();

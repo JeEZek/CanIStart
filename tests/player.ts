@@ -49,10 +49,10 @@ export function* play(): Generator<Keys> {
   const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let visitor = standAt(START.x, START.z, land);
 
-  const { hand, car, pizza } = PLACES;
+  const { hand, pizza, professor } = PLACES;
   const count = () => things.done.filter(Boolean).length;
   let detours = 0;
-  for (const goal of [hand, car, pizza]) {
+  for (const goal of [hand, pizza, professor]) {
     const repaired = count();
     let old = visitor;
     let side = -ASIDE;

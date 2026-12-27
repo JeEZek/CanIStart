@@ -2,6 +2,7 @@ import type { Circle, Walker } from '../core/walk.ts';
 import { createCar } from '../things/car/index.ts';
 import { createHand } from '../things/hand/index.ts';
 import { createPizza } from '../things/pizza/index.ts';
+import { createProfessor } from '../things/professor/index.ts';
 import { createSalmon } from '../things/salmon/index.ts';
 import { LAKE } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
@@ -13,6 +14,7 @@ export const PLACES = {
   car: { create: createCar, x: 17.5, z: 18, radius: 7, slope: 0.043 },
   pizza: { create: createPizza, x: -5, z: 8, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
+  professor: { create: createProfessor, x: -8, z: -9, radius: 6.2 },
 } satisfies Record<string, Place>;
 
 const ALL: readonly Place[] = Object.values(PLACES);

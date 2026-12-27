@@ -10,7 +10,7 @@ test('the yellow note has a list on its front and a map on its back', async ({ p
 
   await page.getByRole('button', { name: '1. Yes' }).click();
   await pass(page, 18);
-  await expect(note.getByText('0 of 4')).toBeVisible();
+  await expect(note.getByText('0 of 5')).toBeVisible();
   // On a phone the note begins folded, there one tap opens it.
   if (!(await page.getByText('Count the fingers').isVisible()))
     await note.locator('summary').click();

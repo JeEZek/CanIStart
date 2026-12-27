@@ -1,0 +1,56 @@
+import { Group } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
+import { createNote, createSign } from '../../shared/board.ts';
+import { buildCardboard } from './cardboard.ts';
+import { type Cardboard, FALL_STEPS, isRepaired } from './logic.ts';
+import { buildPedestal, PEDESTAL_HIGH } from './parts.ts';
+import { SIGN_AT, TURN } from './spots.ts';
+import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
+
+const NOTE_SIZE = 1.6;
+const LYING = Math.PI / 2;
+/** Where his lower edge stands on the pedestal, and where it lies behind it. */
+const STANDS = { y: PEDESTAL_HIGH, z: 0.2 };
+const LIES = { y: 0.16, z: -0.75 };
+
+interface ProfessorView {
+  readonly view: Group;
+  draw(card: Cardboard, steps: number, share: number): void;
+}
+
+/** A famous professor made of cardboard on his pedestal. */
+export function createProfessorView(): ProfessorView {
+  const famous = buildCardboard();
+  const turned = new Group();
+  turned.rotation.y = TURN;
+  turned.add(famous);
+  const sign = createSign(SIGN, SIGN_SMALL);
+  sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
+  sign.rotation.y = SIGN_AT.turn;
+  const note = createNote(NOTE, NOTE_SIZE);
+  note.view.position.y = PEDESTAL_HIGH + NOTE_SIZE / 2;
+  const view = new Group();
+  view.add(buildPedestal(), turned, sign, note.view);
+
+  /** The wind moves him a little, a bump much more. */
+  function drawFamous(card: Cardboard, fallen: number, now: number, share: number): void {
+    const part = fallen / FALL_STEPS;
+    const lean = card.lean + card.speed * share * STEP_SECONDS + Math.sin(now * 1.6) * 0.025;
+    const back = fallen > 0 ? card.lean + (LYING - card.lean) * part ** 2 : lean;
+    const slide = smooth(part);
+    famous.position.y = STANDS.y + (LIES.y - STANDS.y) * slide ** 2;
+    famous.position.z = STANDS.z + (LIES.z - STANDS.z) * slide;
+    famous.rotation.x = -back;
+  }
+
+  return {
+    view,
+    draw(card, steps, share) {
+      const now = (steps + share) * STEP_SECONDS;
+      const isFalling = card.fallen > 0 && !isRepaired(card);
+      drawFamous(card, card.fallen + (isFalling ? share : 0), now, share);
+      note.draw(isRepaired(card), now);
+    },
+  };
+}
