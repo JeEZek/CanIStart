@@ -1,7 +1,8 @@
-import { type Grip, stretchOf } from '../../core/grab.ts';
+import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { CRUST } from './layout.ts';
+import { CRUST, OUT } from './layout.ts';
+import { follow, REST, type Spring, swing } from './spring.ts';
 
 /** The bottle rolls only towards the camera and back. */
 export interface Bottle {
@@ -10,6 +11,8 @@ export interface Bottle {
 }
 
 export interface Pizza {
+  /** Where hands hold the orange crust: at the table, away from it, or on its way back. */
+  readonly crust: Spring;
   /** He holds the slice. If he held it when the last thread tore, he has it. */
   readonly isHeld: boolean;
   /** How far he stretches the glue, from 0 to 1. */
@@ -19,7 +22,8 @@ export interface Pizza {
   /** 1 when a thread tears, then it fades. Everything shakes with it. */
   readonly jolt: number;
   /** Where the visitor is. */
-  readonly at: { readonly x: number; readonly y: number; readonly z: number };
+  readonly at: Point;
+  readonly steps: number;
   /** Steps since the last thread tore. */
   readonly stepsFree: number;
   readonly bottle: Bottle;
@@ -35,15 +39,21 @@ export const BOTTLE_X = { from: 1.9, to: 3.5 };
 const LEASH = { free: 0.3, most: 1.45, longer: 0.85 };
 /** The part of the glue that gives up in one step when he pulls as hard as he can. */
 const WEARS = 0.17 * STEP_SECONDS;
+/** The crust wants to be taken: how high it lifts itself, how far it goes up and down, and how fast. */
+const BECKONS = { high: 0.12, far: 0.08, haste: 0.085 };
+/** How the slice snaps back to the table. */
+const SNAPS = { pull: 90, brake: 13 };
 const FADES = 0.93;
 const ROLL = { near: 1.9, far: 4.3, start: 0.07, slows: 0.97, kick: 0.09, reach: 0.65, high: 0.6 };
 
 export const start: Pizza = {
+  crust: { at: CRUST, speed: REST.speed },
   isHeld: false,
   stretch: 0,
   worn: 0,
   jolt: 0,
   at: { x: 0, y: 0, z: 9 },
+  steps: 0,
   stepsFree: 0,
   bottle: { z: ROLL.near, speed: ROLL.start },
 };
@@ -57,7 +67,7 @@ export function gripOf(pizza: Pizza): Grip | null {
   if (isRepaired(pizza)) return null;
   const more = (THREADS - threadsLeft(pizza)) * LEASH.longer;
   return {
-    at: CRUST,
+    at: pizza.crust.at,
     root: CRUST,
     free: pizza.isHeld ? LEASH.free + more : 0,
     most: LEASH.most + more,
@@ -75,19 +85,34 @@ function roll({ z, speed }: Bottle, visitor: Walker): Bottle {
   return { z: next, speed: now };
 }
 
+/** The place of the crust when nobody holds it. Without the glue the slice slips back into the pizza. */
+function homeOf(pizza: Pizza): Point {
+  if (isRepaired(pizza)) return { ...CRUST, z: CRUST.z - OUT };
+  const { high, far, haste } = BECKONS;
+  return { ...CRUST, y: CRUST.y + high + Math.sin(pizza.steps * haste) * far };
+}
+
+/** In his hands it goes with him, otherwise it swings back to its place. The slice that he has torn off is his. */
+function moveCrust(pizza: Pizza, hands: Point | null): Spring {
+  if (hands) return follow(pizza.crust, hands);
+  return pizza.isHeld ? pizza.crust : swing(pizza.crust, homeOf(pizza), SNAPS);
+}
+
 /** One step. The harder he pulls, the faster the glue gives up, one thread after the other. */
 export function step(pizza: Pizza, visitor: Walker, isHeld: boolean): Pizza {
   const { x, y, z } = visitor;
-  const moved = { ...pizza, at: { x, y, z }, jolt: pizza.jolt * FADES };
+  const steps = pizza.steps + 1;
+  const moved = { ...pizza, at: { x, y, z }, steps, jolt: pizza.jolt * FADES };
   if (isRepaired(pizza)) {
     const stepsFree = pizza.stepsFree + 1;
     const bottle = stepsFree > FALL_STEPS ? roll(pizza.bottle, visitor) : pizza.bottle;
-    return { ...moved, stretch: 0, stepsFree, bottle };
+    return { ...moved, crust: moveCrust(moved, null), stretch: 0, stepsFree, bottle };
   }
   const grip = isHeld ? gripOf({ ...pizza, isHeld }) : null;
   const stretch = grip ? stretchOf(grip, visitor) : 0;
   const worn = Math.min(1, pizza.worn + stretch ** 2 * WEARS);
-  const next = { ...moved, isHeld, stretch, worn };
+  const crust = moveCrust({ ...moved, isHeld }, grip && handsOf(visitor, stretch));
+  const next = { ...moved, crust, isHeld, stretch, worn };
   return threadsLeft(next) < threadsLeft(pizza) ? { ...next, jolt: 1 } : next;
 }
 

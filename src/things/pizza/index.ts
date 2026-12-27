@@ -7,9 +7,8 @@ import { createPizzaView } from './view.ts';
 /** A pizza full of glue. The visitor takes a slice by its orange crust and pulls until the last thread tears. */
 export function createPizza({ pizza: model }: Models): Thing {
   const { view, draw } = createPizzaView(model);
-  let before = start;
   let pizza = start;
-  let steps = 0;
+  let before = pizza;
   return {
     view,
     obstacles: OBSTACLES,
@@ -20,7 +19,6 @@ export function createPizza({ pizza: model }: Models): Thing {
       return gripOf(pizza);
     },
     step(visitor, isHeld) {
-      steps++;
       before = pizza;
       pizza = step(pizza, visitor, isHeld);
     },
@@ -28,7 +26,7 @@ export function createPizza({ pizza: model }: Models): Thing {
       pizza = finish(pizza);
     },
     draw(share) {
-      draw(before, pizza, steps, share);
+      draw(before, pizza, share);
     },
   };
 }
