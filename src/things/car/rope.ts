@@ -14,6 +14,8 @@ export interface Draws {
 }
 
 export const LINKS = 10;
+/** So many of them at the end are the loop. */
+export const LOOP_LINKS = 3;
 export const THICK = 0.052;
 /** The loop lies on the road, so far from where the rope is tied, and so quickly it falls back there. */
 const LIES = { x: -0.88, y: -0.56, z: 0.75, haste: 0.12 };
