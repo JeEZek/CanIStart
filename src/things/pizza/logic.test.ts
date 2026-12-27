@@ -29,12 +29,10 @@ interface Game {
   readonly walker: Walker;
   readonly steps: number;
 }
-const comeTo = (x: number, z: number): Game => ({
-  pizza: start,
-  grasp: EMPTY_HANDS,
-  walker: standAt(x, z, LAND),
-  steps: 0,
-});
+const comeTo = (x: number, z: number): Game => {
+  const walker = standAt(x, z, LAND);
+  return { pizza: { ...start, him: walker }, grasp: EMPTY_HANDS, walker, steps: 0 };
+};
 
 /** The same order as in the game: his hands, his legs, the pizza. */
 function play(game: Game, wish: Wish, steps: number, isOver = (_: Game) => false): Game {
@@ -79,15 +77,19 @@ test('running into the table and jumping at it repairs nothing', () => {
   }
 });
 
-test('wherever he can take it, holding space is enough: he goes there and has it in his hands', () => {
-  for (let x = -4; x <= 4; x += 0.5)
-    for (let z = -4; z <= 5.5; z += 0.5) {
-      const isInside = OBSTACLES.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius + 0.3);
+test('wherever he sees it, holding space is enough: he goes there and has it in his hands', () => {
+  let farthest = 0;
+  for (let x = -6; x <= 6; x += 0.5)
+    for (let z = -4; z <= 8; z += 0.5) {
+      if (OBSTACLES.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius + 0.3)) continue;
       const game = comeTo(x, z);
-      const grip = gripOf(start);
-      if (isInside || !grip || !isNear(grip, game.walker)) continue;
-      expect(play(game, HOLD, 300).grasp.isHolding, `${x}, ${z}`).toBe(true);
+      const grip = gripOf(game.pizza);
+      if (!grip || !isNear(grip, game.walker)) continue;
+      expect(play(game, HOLD, 400).grasp.isHolding, `${x}, ${z}`).toBe(true);
+      farthest = Math.max(farthest, x);
     }
+  expect(farthest).toBeGreaterThan(4.5);
+  expect(gripOf(comeTo(0, -3).pizza)).toBeNull();
 });
 
 test('who only holds it and does not pull tears nothing', () => {

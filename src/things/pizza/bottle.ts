@@ -53,12 +53,12 @@ export function createBottle(model: Model, table: Object3D) {
   bottle.add(createLabel());
   return {
     /** `z` is how far the bin has rolled with the bottle. */
-    draw(z: number, { since, now, pizza }: Moment) {
+    draw(z: number, { since, now, jolt }: Moment) {
       bin.scale.setScalar(pop(since / BIN.opensSeconds));
       if (since === 0) {
         bottle.position.set(0, STANDS, -0.1).applyMatrix4(table.matrix);
         bottle.quaternion.copy(table.quaternion);
-        bottle.rotateZ(Math.sin(now * 34) * 0.08 * pizza.jolt);
+        bottle.rotateZ(Math.sin(now * 34) * 0.08 * jolt);
         return;
       }
       const fallen = Math.min(1, since / (FALL_STEPS * STEP_SECONDS));

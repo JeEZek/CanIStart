@@ -14,8 +14,8 @@ const RINGS = 10;
 const SIDES = 6;
 const CORNERS = RINGS * SIDES;
 const INDICES = (RINGS - 1) * SIDES * 6;
-/** So far from its ends a thread gets thin, in meters. */
-const FLARE = 0.075;
+/** So far from its ends a thread gets thin, in meters, and so much farther for every meter that it is long. */
+const FLARE = { near: 0.075, more: 0.1 };
 /** It stands upright on the table and comes from below to what it holds: at most so far, and not more than this part of its length. */
 const UPRIGHT = { most: 0.2, part: 0.4 };
 const ABOVE = new Vector3(0, 1, 0);
@@ -24,8 +24,11 @@ interface Strands {
   readonly view: Mesh;
   /** Before every picture: there is no glue. */
   clear(): void;
-  /** Glue from the table up to something, like chewing gum: `wide` at its ends, `thin` in the middle, which hangs down by `sag`. */
-  stretch(from: Vector3, to: Vector3, wide: number, thin: number, sag: number): void;
+  /**
+   * Glue from the table up to something, like chewing gum: `wide` at its ends, `thin` in the middle, which hangs down by
+   * `sag` and swings to the side by `sway`.
+   */
+  stretch(from: Vector3, to: Vector3, wide: number, thin: number, sag: number, sway?: number): void;
   /** A round piece of glue from one point to another, `wide` in its middle. */
   drop(from: Vector3, to: Vector3, wide: number): void;
 }
@@ -95,9 +98,10 @@ export function createStrands(most: number): Strands {
       count = 0;
       view.visible = false;
     },
-    stretch(from, to, wide, thin, sag) {
+    stretch(from, to, wide, thin, sag, sway = 0) {
       if (count === most) return;
       const long = begin(from, to);
+      const flares = FLARE.near + long * FLARE.more;
       const upright = Math.min(UPRIGHT.most, long * UPRIGHT.part) * 3;
       for (let ring = 0; ring < RINGS; ring++) {
         // At the ends, where it gets thick, the rings stand closer to each other.
@@ -107,10 +111,11 @@ export function createStrands(most: number): Strands {
         const soft = part * part * (3 - 2 * part);
         middle.copy(from).addScaledVector(way, soft);
         middle.y += part * rest * (upright * (rest - part) - 4 * sag);
+        middle.addScaledVector(aside, part * rest * 4 * sway);
         along.copy(way).multiplyScalar(6 * part * rest);
         along.y += upright * (1 - 6 * part * rest) - 4 * sag * (rest - part);
-        const flare = Math.exp((-Math.min(part, rest) * long) / FLARE);
-        const slope = (Math.sign(part - rest) * (wide - thin) * flare) / FLARE;
+        const flare = Math.exp((-Math.min(part, rest) * long) / flares);
+        const slope = (Math.sign(part - rest) * (wide - thin) * flare) / flares;
         layRing(ring, thin + (wide - thin) * flare, slope);
       }
       count++;

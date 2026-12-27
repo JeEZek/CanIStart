@@ -5,12 +5,12 @@ import { heave } from './guests.ts';
 import { CHAIRS } from './layout.ts';
 import type { Moment } from './moment.ts';
 
-/** The table follows him, but it stays near its place. */
-const FOLLOWS = 0.55;
-const TILTS = 0.17;
-const HOPS = { often: 15, high: 0.16 };
+/** How far it leans towards him for every meter that he has pulled it. It hops after him on its legs. */
+const TILTS = 0.31;
+const HOPS = { often: 15, high: 0.12 };
 /** The guests lift the back of the table. It stands on its front legs, so far from its middle. */
 const LIFTED = { tilt: 0.1, more: 0.035, legs: 1.2 };
+const SHAKES = { often: 38, tilt: 0.05, high: 0.06 };
 const FALLS_BACK = { fades: 4, often: 22, tilt: 0.16 };
 /** The first chair has fallen on its side. When the table bangs down, it jumps up and stands again. */
 const FALLEN = { high: 0.24, side: Math.PI / 2, turn: 1.3 };
@@ -18,26 +18,23 @@ const GETS_UP = { after: 0.1, seconds: 0.7, high: 0.8 };
 /** The others only get a fright. */
 const FRIGHT = { high: 0.18, tilt: 0.12 };
 
-function drawTable(table: Object3D, { pizza, at, now, since }: Moment) {
+function drawTable(table: Object3D, { pulled, tight, now, jolt, since }: Moment) {
+  const { x, z } = pulled;
   if (since > 0) {
     const rest = Math.exp(-since * FALLS_BACK.fades);
-    table.position.set(0, Math.abs(Math.sin(since * 12)) * 0.2 * rest, 0);
+    table.position.set(x, Math.abs(Math.sin(since * 12)) * 0.2 * rest, z);
     table.rotation.set(Math.cos(since * FALLS_BACK.often) * FALLS_BACK.tilt * rest, 0, 0);
     return;
   }
-  const effort = pizza.stretch;
-  const away = Math.hypot(at.x, at.z) || 1;
-  const toX = at.x / away;
-  const toZ = at.z / away;
-  const far = effort * FOLLOWS;
   const lift = LIFTED.tilt + (heave(1, now) + heave(2, now)) * LIFTED.more;
   const lean = (heave(1, now) - heave(2, now)) * 0.02 - heave(0, now) * 0.03;
-  const hop = Math.abs(Math.sin(now * HOPS.often)) * HOPS.high * effort;
-  table.position.set(toX * far, Math.sin(lift) * LIFTED.legs + hop + pizza.jolt * 0.06, toZ * far);
+  const hop = Math.abs(Math.sin(now * HOPS.often)) * HOPS.high * tight;
+  const shake = jolt * SHAKES.tilt;
+  table.position.set(x, Math.sin(lift) * LIFTED.legs + hop + jolt * SHAKES.high, z);
   table.rotation.set(
-    lift + toZ * TILTS * effort + Math.sin(now * 38) * 0.05 * pizza.jolt,
+    lift + z * TILTS + Math.sin(now * SHAKES.often) * shake,
     0,
-    lean - toX * TILTS * effort + Math.sin(now * 31) * 0.05 * pizza.jolt,
+    lean - x * TILTS + Math.cos(now * SHAKES.often) * shake,
   );
 }
 

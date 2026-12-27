@@ -18,6 +18,8 @@ const POSES = [
 ];
 /** Every pull stretches the glue: how far they lean back, get away from the table and throw their heads back. */
 const HEAVE = { lean: 0.13, away: 0.1, head: 0.25, pace: 4.5, later: 2.1 };
+/** When somebody else pulls, they look at him, as far as a neck turns. */
+const NECK = 1.15;
 /** When the glue gives up they turn over once in the air, land farther away and come back in hops. */
 const FLIGHT = { seconds: 0.8, lands: FEET + 1.15, up: 1.3 };
 const WAY_BACK = { seconds: 1.1, hops: 3, high: 0.3 };
@@ -76,16 +78,24 @@ function setArms({ arms }: Guest, turn: number) {
   for (const arm of arms) arm.rotation.x = turn;
 }
 
+/** How far he turns his head to see the crust, wherever it is. */
+function lookAt({ body }: Guest, { x, z }: Vector3): number {
+  const way = Math.atan2(x - body.position.x, z - body.position.z) - body.rotation.y;
+  return MathUtils.clamp(Math.atan2(Math.sin(way), Math.cos(way)), -NECK, NECK);
+}
+
 /** The feet are at the edge of the table, so it carries them along when somebody pulls it away. */
-function pull(guest: Guest, i: number, { now, pizza }: Moment, table: Object3D) {
+function pull(guest: Guest, i: number, { now, jolt, crust, tight }: Moment, table: Object3D) {
   const { body, head, pose, toX, toZ } = guest;
   const effort = heave(i, now);
-  const shake = Math.sin(now * 40 + i) * 0.12 * pizza.jolt;
+  const cares = Math.min(1, tight * 2);
+  const shake = Math.sin(now * 40 + i) * 0.12 * jolt;
   const lean = HANGS.lean + effort * HEAVE.lean + shake;
   const away = EDGE + effort * HEAVE.away;
   body.position.set(toX * away, HANGS.high, toZ * away).applyMatrix4(table.matrix);
   body.rotation.x = -lean;
-  head.rotation.set(-effort * HEAVE.head, pose.looks, 0);
+  const looks = MathUtils.lerp(pose.looks, lookAt(guest, crust), cares);
+  head.rotation.set(-effort * HEAVE.head * (1 - cares), looks, 0);
   setArms(guest, RESTS.arms + lean - pose.arms);
   smile(guest, -effort * BROWS.frown);
 }
