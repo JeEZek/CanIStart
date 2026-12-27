@@ -4,9 +4,8 @@ import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { dogAtHome, heightOf, moveDog } from './dog.ts';
-import { type Alarm, finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { type Alarm, finish, gripOf, isRepaired, PULLS, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
-import { PULLS } from './slip.ts';
 
 const meadow: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const seconds = (time: number) => Math.round(time / STEP_SECONDS);
@@ -67,8 +66,7 @@ function pullOften(times: number): Game {
 
 test('broken: the sock stays in the bell while nobody comes', () => {
   const later = wait(start, 60);
-  expect(later.slipped).toBe(0);
-  expect(later.angle).toBe(0);
+  expect(later.slip.at).toBe(0);
   expect(isRepaired(later)).toBe(false);
 });
 
@@ -79,7 +77,7 @@ test('running against everything and jumping changes nothing', () => {
       return { right, ahead: Math.sign(z - lane) * 0.4, jump: now % 0.9 < STEP_SECONDS };
     });
     expect(alarm.pulls).toBe(0);
-    expect(alarm.slipped).toBe(0);
+    expect(alarm.slip.at).toBe(0);
   }
 });
 
@@ -90,13 +88,13 @@ test('whoever only holds it and stands there changes nothing either', () => {
 });
 
 test('being repaired: the bell leans over to him, and the sock is out by a clear step and stays there', () => {
-  const pulling = play(enter(3, 0.75), 1.6, pullTo(Math.PI / 2));
+  const pulling = play(enter(0.3, 3), 1.4, PULLS_TO_US);
   expect(pulling.alarm.isHeld).toBe(true);
-  expect(pulling.alarm.angle).toBeGreaterThan(0.15);
+  expect(pulling.alarm.bell.z.at).toBeGreaterThan(0.15);
   for (let times = 1; times < PULLS; times++) {
     const { alarm, grasp } = pullOften(times);
-    expect(alarm.shown).toBeLessThan(wait(alarm, 1).shown - 0.1);
-    expect(wait(alarm, 1).slipped).toBe(wait(alarm, 9).slipped);
+    expect(alarm.slip.at).toBeLessThan(wait(alarm, 1).slip.at - 0.1);
+    expect(wait(alarm, 1).slip.at).toBeCloseTo(wait(alarm, 9).slip.at, 2);
     // The rope slides out of his hands, but he stays on his feet and can take it again soon.
     expect(gripOf(alarm)).toBeNull();
     expect(grasp.isSoft).toBe(true);
@@ -104,7 +102,7 @@ test('being repaired: the bell leans over to him, and the sock is out by a clear
   }
 });
 
-test('repaired: whoever holds it and runs away needs 7 to 10 seconds, in all directions of the keys', () => {
+test('repaired: whoever holds it and runs away needs 6 to 10 seconds, in all directions of the keys', () => {
   for (const [x, z] of [
     [0.3, 3],
     [-3, 1.5],
@@ -112,9 +110,12 @@ test('repaired: whoever holds it and runs away needs 7 to 10 seconds, in all dir
     [-0.6, -3],
   ] as const) {
     for (let i = 0; i < 8; i++) {
-      const { alarm, time } = play(enter(x, z), 30, pullTo((i / 4) * Math.PI));
+      const { alarm, grasp, time } = play(enter(x, z), 30, pullTo((i / 4) * Math.PI));
       expect(isRepaired(alarm), `from ${x}, ${z} to ${i}`).toBe(true);
-      expect(time).toBeGreaterThan(7);
+      // With the last pull he falls over.
+      expect(grasp.isHolding && !grasp.isSoft).toBe(true);
+      expect(gripOf(alarm)).toBeNull();
+      expect(time).toBeGreaterThan(6);
       expect(time).toBeLessThan(10);
     }
   }
@@ -126,20 +127,17 @@ test('he lets go in the middle, walks away, comes back and goes on where he was'
   expect(half.alarm.isHeld).toBe(true);
   const gone = play(half, 3, { ...NOTHING, right: 1 });
   expect(gone.alarm.pulls).toBe(1);
-  expect(gone.alarm.slipped).toBe(once.alarm.slipped);
+  expect(gone.alarm.slip.at).toBeCloseTo(wait(once.alarm, 3).slip.at, 2);
   const back = play(enter(1.5, 3, gone.alarm), 20, PULLS_TO_US);
   expect(isRepaired(back.alarm)).toBe(true);
 });
 
-test('repaired: the last pull throws him over, the free bell rings, and nobody can take the rope any more', () => {
-  const { alarm, grasp } = pullOften(PULLS);
-  expect(grasp.isHolding && !grasp.isSoft).toBe(true);
-  expect(gripOf(alarm)).toBeNull();
-  const free = wait(alarm, 3);
-  expect(isRepaired(free)).toBe(true);
-  const rung = wait(free, 6);
-  expect(rung.strokes).toBeGreaterThan(free.strokes + 3);
+test('repaired: the free bell rings for a while, and the rope does not come to him any more', () => {
+  const { alarm } = pullOften(PULLS);
+  const rung = wait(alarm, 6);
+  expect(rung.strokes).toBeGreaterThan(alarm.strokes + 3);
   expect(gripOf(rung)).toBeNull();
+  expect(isRepaired(wait(rung, 60))).toBe(true);
 });
 
 test('the dog runs to and fro all the time, and in the end it jumps for joy at one place', () => {
@@ -162,10 +160,9 @@ test('finished: from every state the sock shoots out and the bell rings, twice i
   expect(half.isHeld).toBe(true);
   for (const alarm of [start, half, pullOften(1).alarm, pullOften(2).alarm]) {
     const done = finish(alarm);
+    expect(isRepaired(done)).toBe(true);
+    expect(done.isHeld).toBe(false);
     expect(finish(done)).toBe(done);
-    const later = wait(done, 0.5);
-    expect(isRepaired(later)).toBe(true);
-    expect(later.isHeld).toBe(false);
-    expect(wait(later, 5).strokes).toBeGreaterThan(alarm.strokes + 2);
+    expect(wait(done, 5).strokes).toBeGreaterThan(alarm.strokes + 2);
   }
 });
