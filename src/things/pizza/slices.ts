@@ -1,4 +1,4 @@
-import { type Group, Object3D, Vector3 } from 'three/webgpu';
+import { type Group, Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import { angleOf, LONG, SLICES, TOP } from './layout.ts';
@@ -11,7 +11,7 @@ const BITES = [1.1, 1.6, 2.1];
 /** How far the loose slice sticks out, so that one sees it. */
 const STICKS_OUT = 0.24;
 
-interface Moment {
+export interface Moment {
   readonly pizza: Pizza;
   /** Where the visitor is in this picture. */
   readonly at: Vector3;
@@ -31,7 +31,7 @@ function pullOut(place: Object3D, end: Vector3): void {
 }
 
 /** All slices: on the table, and the one that sticks to the visitor. */
-export function createSlices(view: Group) {
+export function createSlices(table: Object3D, view: Group) {
   const slices = repeat(buildSlice(), SLICES);
   const crust = buildOrangeCrust();
   crust.matrixAutoUpdate = false;
@@ -39,6 +39,7 @@ export function createSlices(view: Group) {
   const place = new Object3D();
   place.rotation.order = 'YXZ';
   const end = new Vector3();
+  const places = Array.from({ length: SLICES }, () => new Matrix4());
 
   function layOnTable(slice: number, out: number, up: number) {
     const angle = angleOf(slice);
@@ -46,6 +47,7 @@ export function createSlices(view: Group) {
     place.rotation.set(-up, angle, 0);
     place.scale.setScalar(1);
     place.updateMatrix();
+    place.matrix.premultiply(table.matrix);
   }
 
   function stickToVisitor({ pizza, at, now, since }: Moment) {
@@ -66,12 +68,15 @@ export function createSlices(view: Group) {
   }
 
   return {
+    /** Where every slice is now. The threads of glue hang on them. */
+    places,
     draw(moment: Moment) {
       const { pizza, now } = moment;
       for (let slice = 0; slice < SLICES; slice++) {
         if (slice !== pizza.mine) layOnTable(slice, 0, 0);
         else if (pizza.isHeld) stickToVisitor(moment);
         else layOnTable(slice, STICKS_OUT, 0.09 + Math.sin(now * 5) * 0.06);
+        places[slice]?.copy(place.matrix);
         slices.setMatrixAt(slice, place.matrix);
         if (slice === pizza.mine) crust.matrix.copy(place.matrix);
       }

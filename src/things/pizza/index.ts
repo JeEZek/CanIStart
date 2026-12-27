@@ -3,7 +3,7 @@ import { OBSTACLES } from './layout.ts';
 import { isRepaired, start, step } from './logic.ts';
 import { createPizzaView } from './view.ts';
 
-/** A pizza full of glue. A slice sticks to the visitor, and he runs away until the glue gives up. */
+/** A pizza full of glue. A slice sticks to the visitor, and he runs away until the last thread tears. */
 export function createPizza(): Thing {
   const { view, draw } = createPizzaView();
   let before = start;
