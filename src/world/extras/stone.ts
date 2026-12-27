@@ -1,50 +1,51 @@
-import { Group } from 'three/webgpu';
-import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { createPlate, nail } from '../../shared/board.ts';
-import { DARK_GREY, LIGHT_GREY, ROCK } from '../../shared/colours.ts';
+import { Group, IcosahedronGeometry } from 'three/webgpu';
+import { paint, show } from '../../shared/board.ts';
+import { cutOut, layRod, roundOff } from '../../shared/cut.ts';
+import { createLettered, layLetters, leaveEmpty } from '../../shared/letters.ts';
+import type { Models } from '../../shared/model.ts';
+import { clearUp } from '../../shared/seeThrough.ts';
+import { carve, glue, NO_WOOD, SAWN } from '../../shared/wood.ts';
 import type { Extra } from './contract.ts';
 import { STONE_ANSWER, STONE_TITLE } from './texts.ts';
 
 const BOARD = 0.65;
-/** Two posts carry sticks with the question, and the answer hangs below them on a long sheet of paper. */
-const TITLE = { wide: 2.9, high: 0.8, y: 2.35 };
-const ANSWER = { wide: 2.7, high: 1.5, y: 1.13 };
-const POSTS = { high: 2.95, aside: 1.05 };
+/** One long sheet of paper on two posts: the question, some praise for it and the answer. */
+const SHEET = { width: 2.8, height: 2.38 };
+const MIDDLE = 1.57;
+const PAPER = 0xfffaee;
+const TITLES = [0.155, 0.11];
+const GAP = 0.04;
+const ANSWER = 0.046;
+const POST = { aside: 1.05, high: 2.95, wide: [0.06, 0.05], colour: 0xe3b985 } as const;
 const STONE = { x: -1.75, z: 0.5 };
+/** A ball inside of the stone throws its shadow, that costs no draw call. */
+const SHADOW = { size: 0.27, high: 0.12 };
+
+const LINES = [
+  ...STONE_TITLE.map((text, i) => paint(text, TITLES[i] ?? 0, i === 0)),
+  paint('', GAP),
+  ...STONE_ANSWER.map((text) => paint(text, ANSWER)),
+];
 
 /** A small stone and an answer that is much longer than the question. */
-export function createStone(): Extra {
-  const view = new Group();
-  const title = createPlate(TITLE.wide, TITLE.high, STONE_TITLE);
-  title.position.set(BOARD, TITLE.y, 0.08);
-  const answer = createPlate(ANSWER.wide, ANSWER.high, STONE_ANSWER, LIGHT_GREY);
-  answer.position.set(BOARD, ANSWER.y, 0.08);
-  view.add(
-    title,
-    nail(
-      answer,
-      buildBlocks([
-        ...[-POSTS.aside, POSTS.aside].map(
-          (x): Block => ({
-            size: [0.12, POSTS.high, 0.08],
-            at: [BOARD + x, -0.2, 0],
-            colour: DARK_GREY,
-          }),
-        ),
-        { size: [0.62, 0.32, 0.5], at: [STONE.x, -0.05, STONE.z], colour: ROCK, turn: [0, 0.3, 0] },
-        {
-          size: [0.44, 0.42, 0.34],
-          at: [STONE.x, -0.05, STONE.z],
-          colour: ROCK,
-          turn: [0, 0.3, 0],
-        },
-      ]),
-    ),
+export function createStone({ stone: model }: Models): Extra {
+  const sheet = cutOut(roundOff(SHEET.width, SHEET.height, 0.05), 0.04, PAPER);
+  const posts = [-POST.aside, POST.aside].map((x) =>
+    layRod([BOARD + x, -0.2, -0.06], [BOARD + x, POST.high, -0.06], POST.wide, POST.colour, SAWN),
   );
+  const inside = carve(new IcosahedronGeometry(SHADOW.size), 0, NO_WOOD);
+  const parts = [...posts, inside.translate(STONE.x, SHADOW.high, STONE.z)].map(leaveEmpty);
+  const board = show(
+    glue([layLetters(sheet, SHEET).translate(BOARD, MIDDLE, 0.02), ...parts]),
+    clearUp(createLettered(SHEET, LINES)),
+  );
+  const stone = model.mesh('stone');
+  stone.receiveShadow = true;
+  stone.position.set(STONE.x, 0, STONE.z);
   return {
-    view,
+    view: new Group().add(board, stone),
     obstacles: [
-      { x: STONE.x, z: STONE.z, radius: 0.3 },
+      { ...STONE, radius: 0.3 },
       ...[-1.25, -0.75, -0.25, 0.25, 0.75, 1.25].map((x) => ({ x: BOARD + x, z: 0, radius: 0.27 })),
     ],
   };

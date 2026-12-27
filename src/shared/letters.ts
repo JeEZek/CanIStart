@@ -18,6 +18,7 @@ const FILLS = 0.9;
 const PRESSED = 0.75;
 const RED_PAINT = 0xd23318;
 const GREEN_PAINT = 0x1c4030;
+const GOLD = 0xf2c25e;
 /** Paint is thick, so it throws a small shadow on the wood, away from the sun. */
 const SHADOW = { away: 0.035, blur: 0.06, dark: 0.45 };
 /** A point of the picture without a letter, for everything that has no words on it. */
@@ -112,6 +113,13 @@ export function createLettered({ width, height }: Size, lines: readonly Line[], 
   const material = new MeshStandardNodeMaterial({ map });
   material.colorNode = ink === INK ? letteredColour : withLetters(ink);
   material.roughnessNode = woodRoughness;
+  return material;
+}
+
+/** The same on a plate of metal. All its letters are of gold. */
+export function createEngraved(size: Size, lines: readonly Line[]) {
+  const material = createLettered(size, lines);
+  material.colorNode = mix(woodColour, paint(GOLD), letters.g);
   return material;
 }
 
