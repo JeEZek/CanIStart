@@ -1,8 +1,10 @@
 import type { Grip } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import { fight, LEASH } from './fight.ts';
+import { fight, LEASH, SLAPS_EVERY } from './fight.ts';
 import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts';
+import { hopOf } from './hop.ts';
 import { bodyOf, jumpUp, popOut } from './leap.ts';
+import { type Splash, splashAt, splashOn } from './splash.ts';
 import { SLICE, swim } from './swim.ts';
 
 export interface Shoal {
@@ -11,6 +13,9 @@ export interface Shoal {
   readonly chosen: number;
   /** For so many steps he has been holding it. */
   readonly held: number;
+  readonly splashes: readonly Splash[];
+  /** How high the visitor was one step ago. */
+  readonly high: number;
   /** Steps since the last slice became a fish. */
   readonly joy: number;
   /** Kirill has done it himself, so nobody has to wait until they jump together. */
@@ -33,6 +38,10 @@ const PATIENCE = { first: 48, more: 9 };
 /** So far behind him and beside him it falls back into the water. */
 const LANDS = { behind: 0.5, aside: 1.8 };
 const JUMPS_AHEAD = 1.65;
+/** Whoever comes down so far in one step has fallen into the water. */
+const FALLS = 0.15;
+/** 1 is the largest. */
+const SPLASHES = { leap: 1, hop: 0.55, slap: 0.5, feet: 0.25, visitor: 1 };
 
 const placeOf = (i: number): number => (i / FISH) * Math.PI * 2;
 
@@ -55,6 +64,8 @@ export const start: Shoal = {
   fish: Array.from({ length: FISH }, createSlice),
   chosen: 0,
   held: 0,
+  splashes: [],
+  high: 0,
   joy: 0,
   isFinished: false,
 };
@@ -107,6 +118,13 @@ function giveUp(fish: Fish, { x, z }: Walker): Fish {
   return { ...fish, leap: popOut(bodyOf(fish.tail, fish.nose), to, HALF * 2) };
 }
 
+/** What this fish does to the water in this step. */
+function splashesOf(before: Fish, now: Fish, i: number): Splash[] {
+  if ((now.leap && !before.leap) || now.landed === 0) return [splashAt(now, SPLASHES.leap)];
+  if (hopOf(now, i, 0).sinceWater === 0) return [splashAt(now, SPLASHES.hop)];
+  return [];
+}
+
 /** One step. If he holds a slice, it is always the chosen one. */
 export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
   const held = isHeld ? shoal.held + 1 : 0;
@@ -124,7 +142,14 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
     const pulled = fight(one, visitor, held, patience);
     return pulled.tired < 1 ? pulled : giveUp(pulled, visitor);
   });
-  return { ...shoal, fish, chosen, held, joy };
+
+  const fresh = fish.flatMap((one, i) => splashesOf(shoal.fish[i] ?? one, one, i));
+  const { nose } = fish[chosen] ?? {};
+  if (nose && held % SLAPS_EVERY === 1)
+    fresh.push(splashAt(nose, SPLASHES.slap), splashAt(visitor, SPLASHES.feet));
+  const high = visitor.y;
+  if (high < 0 && shoal.high - high > FALLS) fresh.push(splashAt(visitor, SPLASHES.visitor));
+  return { ...shoal, fish, chosen, held, splashes: splashOn(shoal.splashes, fresh), high, joy };
 }
 
 /** Every slice jumps at once, wherever it swims, and comes back as a fish. */

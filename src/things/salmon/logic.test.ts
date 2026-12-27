@@ -71,6 +71,13 @@ test('somebody who only holds a slice does not get it out of the water', () => {
   expect(held.fish[held.chosen]?.tired).toBe(0);
 });
 
+test('it splashes when he falls into the water, but not when he walks into it', () => {
+  const walked = step({ ...start, high: 0.02 }, at(0, 7, -0.01), false);
+  expect(walked.splashes).toHaveLength(0);
+  const fallen = step({ ...start, high: 0 }, at(0, 5), false);
+  expect(fallen.splashes).toMatchObject([{ x: 0, z: 5 }]);
+});
+
 test('being repaired: pulled hard, one slice comes out and falls back alive, the others do not', () => {
   const pulled = hold(wait(start, 1), HARD, 300);
   expect(inTheAir(pulled)).toBe(1);

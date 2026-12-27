@@ -14,7 +14,7 @@ const STEERING = 0.1;
 const TIRES_FROM = 0.6;
 /** Its nose whips from side to side, so far and so high, and in between it slaps the water. */
 const WHIPS = { far: 0.45, high: 0.25 };
-const SLAPS_EVERY = 15;
+export const SLAPS_EVERY = 15;
 /** The more tired it is, the farther it is out of the water. */
 const COMES_OUT = 0.55;
 
