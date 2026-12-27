@@ -39,6 +39,7 @@ export function createBody(model: Model) {
         half.scale.set(wide, 2 - wide, 1);
       }
       shell.position.y += raised;
+      shell.updateMatrix();
 
       edge.position.z = back.position.z = -depth;
       edge.scale.setScalar(since > 0 ? 0 : 1);

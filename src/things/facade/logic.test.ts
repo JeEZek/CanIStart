@@ -81,7 +81,7 @@ test('whoever only runs across it and jumps changes nothing', () => {
     }
 });
 
-test('being repaired: the strap gives a little, and after a while a fold springs open', () => {
+test('being repaired: the loop gives a little, and after a while a fold springs open', () => {
   const held = playUntil(enter(0.5, 4), RIGHT, ({ facade }) => facade.effort > 0.9);
   expect(held.facade.folds).toBe(0);
   expect(held.facade.edge.at).toBeGreaterThan(FOLDED + 0.2);

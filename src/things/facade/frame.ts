@@ -33,7 +33,7 @@ export const WINDOWS = [BEHIND + PANEL * 3, BEHIND + PANEL * 7] as const;
 /** The upper end of the chimney. */
 export const CHIMNEY = { x: 0.72, y: 4.22, z: -2.55 };
 /** It lies on the foot of the beam that holds the front. */
-export const SANDBAG: Spot = { x: 2.4, deep: 1.25 };
+export const SANDBAG: Spot = { x: 1.2, deep: 1.3 };
 /** The table with the family, from the one next to the front to the one at the back. */
 export const TABLE: Spot = { x: 0, deep: 2.5 };
 export const FAMILY: readonly Spot[] = [
