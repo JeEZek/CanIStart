@@ -6,12 +6,20 @@ import {
   If,
   mix,
   mx_noise_float,
+  output,
   positionGeometry,
   select,
   smoothstep,
   vec3,
 } from 'three/tsl';
-import { Mesh, type Node, type Object3D, SkinnedMesh, Vector3 } from 'three/webgpu';
+import {
+  Mesh,
+  type MeshStandardNodeMaterial,
+  type Node,
+  type Object3D,
+  SkinnedMesh,
+  Vector3,
+} from 'three/webgpu';
 import { createPaint } from '../../shared/model.ts';
 import { woodTone } from '../../shared/wood.ts';
 
@@ -19,7 +27,16 @@ type Value = Node<'float'>;
 type Place = Node<'vec3'>;
 
 /** In the file these numbers stand in the place of the roughness, as parts of 255. Wood has its fibres along X, Y or Z. */
-const KINDS = { sand: 226, woodX: 230, woodY: 233, woodZ: 236, knitted: 248, woven: 251 };
+const KINDS = {
+  handle: 183,
+  sand: 226,
+  woodX: 230,
+  woodY: 233,
+  woodZ: 236,
+  rope: 245,
+  knitted: 248,
+  woven: 251,
+};
 /** Sand has spots and grains: how many in a meter, and how much brighter or darker they are. */
 const SAND = { spots: 3, uneven: 0.16, grains: 34, rough: 0.22 };
 /** How much of the wood one sees under the paint of the model. */
@@ -57,10 +74,11 @@ function knit(place: Place): Value {
   );
 }
 
+const kind = attribute<'vec4'>('color', 'vec4').a.mul(255);
+const is = (one: number) => kind.sub(one).abs().lessThan(1);
+
 /** What the material does to the colour at this place of the file. */
 function createPattern(place: Place): Node<'vec3'> {
-  const kind = attribute<'vec4'>('color', 'vec4').a.mul(255);
-  const is = (one: number) => kind.sub(one).abs().lessThan(1);
   const along = select(is(KINDS.woodX), place.x, select(is(KINDS.woodY), place.y, place.z));
   const across = select(
     is(KINDS.woodX),
@@ -94,6 +112,13 @@ function createPattern(place: Place): Node<'vec3'> {
   })();
 }
 
+/** One sees through everything that hides him, but not through what he holds in his hands. */
+function keepRope(paint: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
+  const isHeld = is(KINDS.rope).or(is(KINDS.handle));
+  paint.outputNode = select(isHeld, output, paint.outputNode as Node<'vec4'>);
+  return paint;
+}
+
 /** Gives a mesh fibres and stitches. They stay where they are on every part, however it moves. */
 function dress(mesh: Mesh): void {
   const size = new Vector3(1, 1, 1);
@@ -107,7 +132,7 @@ function dress(mesh: Mesh): void {
     }
   }
   const place = positionGeometry.mul(vec3(...size.toArray())).add(vec3(...middle.toArray()));
-  mesh.material = createPaint(createPattern(place));
+  mesh.material = keepRope(createPaint(createPattern(place)));
 }
 
 /** Makes everything in this view of wood, wool and brass instead of paint. */

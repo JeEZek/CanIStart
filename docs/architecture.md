@@ -167,7 +167,7 @@ The pizza is one file with its table, its bottle, three chairs and everybody who
 
 The rope of the car is bent in code too. `things/car/rope.ts` moves a chain of points that hang through, lie on the ground and pull at each other, and `cord.ts` lays one mesh along them. The car itself moves, so it cannot have obstacles: its `floorAt` says that the ground is too high there for every jump, and also where the rope is at its end.
 
-The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the sock and the blankets, gives the posts their fibres and the ground its sand. In the file a number in the place of the roughness says what a surface is made of. The pattern follows the place that a point has in the file, so it goes along with every part, however it moves.
+The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the sock and the blankets, gives the posts their fibres and the ground its sand. In the file a number in the place of the roughness says what a surface is made of. The pattern follows the place that a point has in the file, so it goes along with every part, however it moves. Rope and handle have such a number too, so that one never looks through them while he holds them. The rope is a chain of knots, `things/alarm/chain.ts`, and hangs on one bone of the model for each of them.
 
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.
 

@@ -20,7 +20,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const MOST = { puffs: 12, drops: 40 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
-const NOTE_AT = { x: -2.1, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
+const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
 
 /** Trembles from 1 to 0, so many seconds after a blow. */
@@ -28,7 +28,7 @@ const fade = (age: number) => Math.exp(-6 * age) * Math.cos(24 * age);
 
 interface AlarmView {
   readonly view: Group;
-  draw(alarm: Alarm, dog: Dog, steps: number, share: number): void;
+  draw(alarm: Alarm, dog: Dog, share: number): void;
 }
 
 /** The bed is a mesh of its own, because it stands there twice. */
@@ -71,8 +71,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   let struckAt = LONG_AGO;
   return {
     view,
-    draw(alarm, dog, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
+    draw(alarm, dog, share) {
+      const now = (alarm.steps + share) * STEP_SECONDS;
       const isDone = isRepaired(alarm);
       const since = note.draw(isDone, now);
       if (alarm.strokes !== strokes) {
@@ -88,7 +88,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       drops.clear();
       bell.draw(alarm.bell, share, isDone, struck);
       sock.draw(alarm, share, now, since, jerk);
-      rope.draw(alarm, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
+      rope.draw(alarm.rope, share);
       crew.draw(now, since, isDone ? 0 : Math.max(0, jerk) * alarm.slip.at);
       fire.draw(puffs, drops, now, since);
       if (isDone) drawRing(drops, struck, lean);

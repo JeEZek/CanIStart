@@ -1,32 +1,53 @@
-import { type Object3D, Vector3 } from 'three/webgpu';
+import { Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
-import type { Alarm } from './logic.ts';
+import { type Chain, ROPE } from './chain.ts';
+import { TIE } from './places.ts';
 
 const DOWN = new Vector3(0, -1, 0);
-/** So long the rope is in the file. */
-const LONG = 1.95;
-/** From the zero point of the handle down to the knob where he holds it. */
+/** From the zero point of the handle down to the knob where he holds it. The rope reaches a little into its other end. */
 const HOLDS = 0.43;
+const INSIDE = 0.05;
 
-/** The rope goes from the bell to its end, wherever somebody has pulled it. */
+/** The rope hangs on one bone for every knot. Between them it bends softly, and whoever pulls makes it longer and thinner. */
 export function createRope(model: Model) {
-  const { bell, rope, handle } = model.parts(['bell', 'rope', 'handle']);
-  /** Here the rope is tied to the bell, seen from the point where the bell hangs. */
-  const tied = rope.position.clone().sub(bell.position);
+  const parts = model.parts([
+    'bell',
+    'rope0',
+    'rope1',
+    'rope2',
+    'rope3',
+    'rope4',
+    'rope5',
+    'handle',
+  ]);
+  const { bell, rope0, rope1, rope2, rope3, rope4, rope5, handle } = parts;
+  const bones = [rope0, rope1, rope2, rope3, rope4, rope5];
+  const hands = new Vector3();
+  const places = [...bones.map(({ position }) => position), hands];
   const way = new Vector3();
-  const lean = (part: Object3D) => part.quaternion.setFromUnitVectors(DOWN, way);
   return {
-    /** `size` is how large its handle is. */
-    draw({ end }: Alarm, size: number) {
-      rope.position.copy(tied).applyQuaternion(bell.quaternion).add(bell.position);
-      way.set(end.x, end.y, end.z).sub(rope.position);
-      const long = way.length() - HOLDS;
-      way.normalize();
-      lean(rope);
-      rope.scale.y = long / LONG;
-      handle.position.copy(rope.position).addScaledVector(way, long);
-      lean(handle);
-      handle.scale.setScalar(size);
+    draw({ knots, before, part }: Chain, share: number) {
+      places.forEach((place, i) => {
+        const from = before[i];
+        const to = knots[i];
+        if (from && to) place.lerpVectors(from, to, share);
+      });
+      // The bell is already where it is in this picture.
+      rope0.position.set(TIE.x, TIE.y, TIE.z).applyQuaternion(bell.quaternion).add(bell.position);
+      way.subVectors(hands, rope5.position).normalize();
+      rope5.position.copy(hands).addScaledVector(way, INSIDE - ROPE.handle);
+      handle.position.copy(hands).addScaledVector(way, -HOLDS);
+      handle.quaternion.setFromUnitVectors(DOWN, way);
+
+      const long = part / ROPE.part;
+      const thin = 1 / Math.sqrt(long);
+      bones.forEach((bone, i) => {
+        const above = bones[i - 1] ?? bone;
+        const below = bones[i + 1] ?? handle;
+        way.subVectors(below.position, above.position).normalize();
+        bone.quaternion.setFromUnitVectors(DOWN, way);
+        bone.scale.set(thin, long, thin);
+      });
     },
   };
 }

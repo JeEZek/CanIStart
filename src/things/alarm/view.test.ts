@@ -1,6 +1,7 @@
 import { Vector3 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
+import { handsOf } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { STILL } from '../../core/walk.ts';
 import type { Thing } from '../contract.ts';
@@ -42,6 +43,20 @@ test('while nobody rings, both firemen lie in their beds and their helmets hang 
     expect(helmet?.distanceTo(new Vector3(x, 1, z))).toBeLessThan(1.3);
     expect(helmet?.distanceTo(head ?? new Vector3())).toBeGreaterThan(0.4);
   });
+});
+
+test('while he pulls, the handle is in his hands and the rope reaches from the bell to it', async () => {
+  const alarm = createAlarm(await readModels());
+  const visitor = { ...STILL, x: 1, z: 1.4, turn: Math.PI };
+  for (let i = 0; i < 60; i++) alarm.step(visitor, true);
+  alarm.draw(1);
+  const { x, y, z } = handsOf(visitor, 0);
+  const [handle, tied, end] = ['handle', 'rope0', 'rope5'].map((part) => placeOf(alarm, part));
+  // Its zero point is a little above the knob that he holds.
+  expect(handle?.distanceTo(new Vector3(x, y, z))).toBeLessThan(0.5);
+  expect(end?.distanceTo(handle ?? new Vector3())).toBeLessThan(0.2);
+  expect(tied?.distanceTo(placeOf(alarm, 'bell'))).toBeLessThan(1.7);
+  expect(placeOf(alarm, 'bell').y - (tied?.y ?? 0)).toBeGreaterThan(0.8);
 });
 
 test('after the alarm they stand at the house with their helmets on, and the sock lies in the grass', async () => {
