@@ -6,15 +6,18 @@ import type { Boxes } from './boxes.ts';
 import { buildFireman } from './parts.ts';
 import { BED_HEIGHT, BEDS } from './places.ts';
 
-/** Here they land. */
-const LANDS = [
+/** Here they land and spray the water. */
+export const HOSES = [
   { x: 1.2, z: -1.3 },
   { x: 2.5, z: -1.4 },
 ] as const;
 const FLIGHT_SECONDS = 0.8;
 /** The second fireman is a little slower. */
 const LATER = 0.12;
+export const HOSES_START = FLIGHT_SECONDS + LATER;
+const SPRAY_SECONDS = 1.7;
 const CHEER_SECONDS = 4;
+const UPRIGHT = new Vector3(0, 1, 0);
 const QUILT_SECONDS = 1.5;
 /** The bars of a Z: how high, how it is turned and how long. */
 const BARS = [
@@ -36,7 +39,8 @@ const standing = new Quaternion();
 
 interface Crew {
   readonly view: InstancedMesh;
-  draw(boxes: Boxes, now: number, since: number): void;
+  /** `shake` is how much the bell disturbs them in their sleep. */
+  draw(boxes: Boxes, now: number, since: number, shake: number): void;
 }
 
 function drawSleep({ box, put }: Boxes, now: number) {
@@ -56,10 +60,10 @@ function drawSleep({ box, put }: Boxes, now: number) {
 }
 
 /** The quilts fly up. One of them comes down on the sock. */
-function drawQuilts({ box, put }: Boxes, now: number, since: number) {
+function drawQuilts({ box, put }: Boxes, now: number, since: number, shake: number) {
   const part = Math.min(1, since / QUILT_SECONDS);
   for (const { x, z, side } of BEDS) {
-    const breath = Math.sin(now * 1.8 + side) * 0.03 * (1 - part);
+    const breath = Math.sin(now * 1.8 + side) * 0.03 * (1 - part) + shake * 0.25;
     const lands = side > 0 ? 0.62 : 0;
     box.position.set(
       x - side * 0.4 + part * lands * 0.75,
@@ -77,18 +81,20 @@ export function createCrew(): Crew {
   const view = repeat(buildFireman(), BEDS.length);
   const man = new Object3D();
 
-  function place(i: number, since: number) {
+  function place(i: number, since: number, shake: number) {
     const bed = BEDS[i];
-    const lands = LANDS[i];
+    const hose = HOSES[i];
     const lies = lying[i];
-    if (!bed || !lands || !lies) return;
+    if (!bed || !hose || !lies) return;
     const time = since - i * LATER;
     const part = smooth(time / FLIGHT_SECONDS);
     const x = bed.x - bed.side * 0.4;
-    man.position.set(x + (lands.x - x) * part, 0, bed.z + (lands.z - bed.z) * part);
-    man.position.y = (BED_HEIGHT + 0.16) * (1 - part) + 3 * arc(part);
+    man.position.set(x + (hose.x - x) * part, 0, bed.z + (hose.z - bed.z) * part);
+    man.position.y = (BED_HEIGHT + 0.16 + shake * 0.3) * (1 - part) + 3 * arc(part);
+    const back = smooth((time - FLIGHT_SECONDS - SPRAY_SECONDS) / 0.3);
+    standing.setFromAxisAngle(UPRIGHT, Math.PI * (1 - back));
     man.quaternion.slerpQuaternions(lies, standing, part);
-    const cheer = time - FLIGHT_SECONDS;
+    const cheer = time - FLIGHT_SECONDS - SPRAY_SECONDS;
     if (cheer > 0 && cheer < CHEER_SECONDS) man.position.y = 0.5 * arc((cheer * 2) % 1);
     man.updateMatrix();
     view.setMatrixAt(i, man.matrix);
@@ -96,13 +102,13 @@ export function createCrew(): Crew {
 
   return {
     view,
-    draw(boxes, now, since) {
+    draw(boxes, now, since, shake) {
       BEDS.forEach((_, i) => {
-        place(i, since);
+        place(i, since, shake);
       });
       view.instanceMatrix.needsUpdate = true;
       if (since === 0) drawSleep(boxes, now);
-      drawQuilts(boxes, now, since);
+      drawQuilts(boxes, now, since, shake);
     },
   };
 }

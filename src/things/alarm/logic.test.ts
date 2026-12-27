@@ -49,7 +49,6 @@ function wait(alarm: Alarm, time: number, visitor: Walker): Alarm {
 }
 
 const far = { ...STILL, x: 8, z: 8 };
-const isSwinging = ({ angle, speed }: Alarm) => Math.abs(angle) + Math.abs(speed) > 0.2;
 
 test('broken: the sock stays in the bell while nobody comes', () => {
   const later = wait(start, 60, far);
@@ -60,15 +59,15 @@ test('broken: the sock stays in the bell while nobody comes', () => {
 
 test('being repaired: the first pull moves the bell and the sock, but one is not enough', () => {
   const { alarm } = play(standAt(-2.4, ROPE.z, meadow), 1.3, () => ({ right: 1 }));
-  expect(isSwinging(alarm)).toBe(true);
   const later = wait(alarm, 20, far);
+  expect(later.strokes).toBeGreaterThan(0);
   expect(later.slipped).toBeGreaterThan(0.1);
   expect(later.slipped).toBeLessThan(0.6);
 });
 
 test('whoever runs straight through the rope makes it swing too', () => {
   const { alarm } = play(standAt(ROPE.x, 4, meadow), 1.6, () => ({ ahead: 1 }));
-  expect(isSwinging(alarm)).toBe(true);
+  expect(Math.abs(alarm.speed) + Math.abs(alarm.angle)).toBeGreaterThan(0.2);
 });
 
 test('repaired: running to and fro with the rope takes 4 to 15 seconds', () => {
@@ -103,10 +102,10 @@ test('he is never held: he stands still, and the rope slips out of his hands', (
   expect(step(alarm, far).isHeld).toBe(false);
 });
 
-test('repaired stays repaired, and the free bell swings for a while', () => {
+test('repaired stays repaired, and the free bell can still be rung', () => {
   const { alarm } = play(standAt(-2.4, ROPE.z, meadow), 30, runner(2, ROPE.z));
   const rung = wait(alarm, 5, far);
-  expect(isSwinging(rung)).toBe(true);
+  expect(rung.strokes).toBeGreaterThan(alarm.strokes);
   expect(isRepaired(wait(rung, 60, far))).toBe(true);
 });
 
@@ -133,7 +132,7 @@ test('finished: from every state the sock shoots out and the bell rings, twice i
     const later = wait(done, 0.5, far);
     expect(isRepaired(later)).toBe(true);
     expect(later.isHeld).toBe(false);
-    expect(isSwinging(wait(later, 5, far))).toBe(true);
+    expect(wait(later, 5, far).strokes).toBeGreaterThan(alarm.strokes + 2);
     expect(finish(later)).toBe(later);
   }
 });

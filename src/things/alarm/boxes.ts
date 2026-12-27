@@ -15,7 +15,7 @@ export interface Boxes {
 /** Boxes of every size and colour that are placed anew in every frame. All of them are one draw call. */
 export function createBoxes(most: number): Boxes {
   const view = repeat(buildBlocks([{ size: [1, 1, 1], at: [0, -0.5, 0], colour: WHITE }]), most);
-  // Letters in the air have no shadow.
+  // Fire, water and rings have no shadow.
   view.castShadow = false;
   view.receiveShadow = false;
   const box = new Object3D();
