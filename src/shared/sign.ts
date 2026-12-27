@@ -8,18 +8,26 @@ interface Spot {
   readonly turn?: number;
 }
 
-const RADIUS = 0.3;
-/** So far before the ends of the board the last circles have their middle. */
+/** How large the circles are. At both ends of the row they are smaller, so that one slides off there. */
+const RADIUS = { row: 0.3, end: 0.25 };
+/** So far before the ends of the board the last ones have their middle. */
 const END = 0.4;
-/** About so far they are from each other. */
-const APART = 0.95;
+/** About so far they are from each other. In wider gaps whoever runs slanting at the sign would be caught. */
+const APART = 0.24;
 
 /** What nobody can walk through at a sign: circles in a row along its board. One of them is in the middle. */
 export function solidSign({ x, z, turn = 0 }: Spot) {
   const last = SIGN.width / 2 - END;
   const count = Math.round(last / APART) * 2 + 1;
   return Array.from({ length: count }, (_, i) => {
-    const aside = last * ((i * 2) / (count - 1) - 1);
-    return { x: x + aside * Math.cos(turn), z: z - aside * Math.sin(turn), radius: RADIUS };
+    // First every second one. They push him out one after the other, and in the order of the row they would
+    // also push him along it: nobody could stand there and read.
+    const place = (i * 2) % count;
+    const aside = last * ((place * 2) / (count - 1) - 1);
+    return {
+      x: x + aside * Math.cos(turn),
+      z: z - aside * Math.sin(turn),
+      radius: place === 0 || place === count - 1 ? RADIUS.end : RADIUS.row,
+    };
   });
 }
