@@ -3,8 +3,8 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { buildBlocks } from '../../shared/blocks.ts';
 import { DARK_GREY, GREY, ORANGE, WHITE } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
+import { CHIMNEY } from './frame.ts';
 import { type Facade, HALF, isRepaired } from './logic.ts';
-import { CHIMNEY } from './parts.ts';
 
 const CLOUD: readonly (readonly [x: number, y: number, z: number, size: number])[] = [
   [0, 4.6, -2.6, 1.6],

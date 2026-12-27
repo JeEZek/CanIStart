@@ -2,8 +2,8 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { buildBlocks } from '../../shared/blocks.ts';
 import { BLUE } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
+import { SLOPE, TOP } from './frame.ts';
 import { FAMILY, type Facade, FULL, HALF } from './logic.ts';
-import { SLOPE, TOP } from './parts.ts';
 
 const DROPS = 100;
 const FROM = 4.3;

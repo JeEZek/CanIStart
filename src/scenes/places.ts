@@ -49,8 +49,8 @@ export const PLACES = {
     z: -20.4,
     radius: 6.5,
     floors: [
-      { x: 0.22, z: -0.3, turn: -0.96, wide: 3.6, deep: 4.2 },
-      { x: -2.5, z: 0.69, turn: -0.96, wide: 1, deep: 1.3 },
+      { x: 0.52, z: -0.57, turn: -0.96, wide: 2.3, deep: 1.75 },
+      { x: -2.34, z: 0.57, turn: -0.96, wide: 0.9, deep: 1 },
     ],
   },
 } satisfies Record<string, Place<Thing>>;
