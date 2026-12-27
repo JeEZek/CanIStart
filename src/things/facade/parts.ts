@@ -10,10 +10,15 @@ export interface Moment {
   readonly now: number;
   /** So long ago the house has become whole, 0 before. */
   readonly since: number;
-  /** So many of the family have a roof over their heads. */
+  /** So long ago a fold has sprung open. */
+  readonly jumped: number;
+  /** So many folds are open, and so many of the family have a roof over their heads. */
+  readonly folds: number;
   readonly dry: number;
   /** How far behind the front the edge is. */
   readonly depth: number;
+  /** How far the front leans back, in radians. */
+  readonly lean: number;
   /** How high walls and roof are above their place, because somebody is inside. */
   readonly raised: number;
 }
