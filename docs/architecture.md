@@ -41,7 +41,7 @@ src/
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds
     director.ts    what the camera shows in every chapter
-    places.ts      where every thing stands, in the order of the trail
+    places.ts      where every thing stands, in the order of the list on the note
     extras.ts      where the small jokes stand
     placing.ts     puts things and jokes down and hides what nobody can see
     words.ts       what the panel says, with texts.ts
@@ -55,7 +55,7 @@ src/
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
   world/           forest, roads, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
-    roads.ts       all roads and how far a point is from them
+    roads.ts       all roads and how far a point is from them, with square.ts
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
@@ -72,11 +72,15 @@ tests/             borders between folders, the whole site in a real browser
 
 The robot builds in the empty scene in which he has waited, and what he builds stays in it: a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest. At the end the camera rises, and one sees that it is a box among 99 others.
 
-`world/map.ts` is the plan: where the trail starts, where the lake lies, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. In the beginning they are white in front of white, and nobody sees them until the sky is painted. The wood behind them only shows itself to somebody who is outside.
+`world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. In the beginning they are white in front of white, and nobody sees them until the sky is painted. The wood behind them only shows itself to somebody who is outside.
 
-The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the trail. At the end 99 more worlds stand there, all around ours.
+The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road. At the end 99 more worlds stand there, all around ours.
 
-The visitor starts at the front, because the camera always looks to the back, and one trail leads him past every broken thing. The wave of the building begins at the robot.
+The visitor starts at the front, because the camera always looks to the back. The wave of the building begins at the robot.
+
+## The roads
+
+A road leads the visitor from the start to a free square, and from there other roads lead to the broken things. `world/roads.ts` has all of them in one table.
 
 ## One frame
 

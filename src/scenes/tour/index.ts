@@ -1,12 +1,12 @@
 import type { Stage } from '../../core/stage.ts';
 import { showSheet } from '../../ui/sheet.ts';
-import { ROADS } from '../../world/roads.ts';
 import type { Guide } from '../guide.ts';
 import { describeDevice } from './device.ts';
 import { createPlan } from './plan.ts';
 import type { TourResult } from './result.ts';
 import { Stopwatch } from './speed.ts';
 import * as texts from './texts.ts';
+import { WAY } from './way.ts';
 
 const SPEED_ADDRESS = '/speed';
 
@@ -32,7 +32,7 @@ async function send(result: TourResult): Promise<boolean> {
  * or with ?tour=send to send the numbers to the server of the page as well. Escape stops it.
  */
 export function openTour(stage: Stage, isSending: boolean): Guide {
-  const plan = createPlan(ROADS.trail.points);
+  const plan = createPlan(WAY);
   const watch = new Stopwatch();
   const letSleep = keepAwake();
   const ears = new AbortController();

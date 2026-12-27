@@ -65,7 +65,7 @@ export function sketchWorld(places: readonly Point[], trees: readonly Circle[]):
     reach: HALF + PAPER,
     land: byHand(LAND),
     lake: byHand(SHORE),
-    trail: ROADS.trail.points.filter((_, i) => i % 8 === 0),
+    trail: [...ROADS.toSquare.points, ...ROADS.trail.points].filter((_, i) => i % 8 === 0),
     hill: HILL,
     trees: trees.filter((_, i) => i % EVERY_TREE === 0).filter(hasRoom),
     places,

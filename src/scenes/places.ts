@@ -9,25 +9,23 @@ import { createPizza } from '../things/pizza/index.ts';
 import { createProfessor } from '../things/professor/index.ts';
 import { createSalmon } from '../things/salmon/index.ts';
 import { createStairs } from '../things/stairs/index.ts';
-import { LAKE } from '../world/map.ts';
+import { LAKE, SQUARE } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
-/** Where every broken thing stands, in the order in which the trail passes them. */
+/** Where every broken thing stands, in the order of the list on the yellow note. */
 export const PLACES = {
-  hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
-  // The long road lies on the ground like the ground itself, a little higher on its right.
+  hand: { create: createHand, x: -6.8, z: 27.8, turn: 0.1, radius: 5 },
   car: {
     create: createCar,
-    x: 17.5,
-    z: 18,
+    x: 22,
+    z: 23.4,
     radius: 7,
-    slope: 0.043,
     floors: [{ x: 0, z: 0, turn: 0, wide: 10.2, deep: 2.3 }],
   },
-  pizza: { create: createPizza, x: -5, z: 8, radius: 6.3 },
+  pizza: { create: createPizza, x: -13, z: 5.4, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
-  professor: { create: createProfessor, x: -8, z: -9, radius: 6.2 },
+  professor: { create: createProfessor, x: SQUARE.x, z: SQUARE.z, radius: 6.2 },
   stairs: { create: createStairs, x: -27, z: -14, radius: 6.5 },
   alarm: {
     create: createAlarm,

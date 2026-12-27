@@ -1,7 +1,8 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
-import { groundAt, HALF, HOUSES, type Spot } from '../map.ts';
+import { groundAt, HALF, HOUSES, type Spot, SQUARE } from '../map.ts';
 import { ROADS } from '../roads.ts';
+import { fromSquare } from '../square.ts';
 import { createNoise } from './noise.ts';
 
 /** So many points of the land has one side of the picture, about 19 centimeters each. */
@@ -13,6 +14,8 @@ const SOFT = 0.3;
 const BOW = 1.9;
 /** Farther away from a road nobody asks how far it is. */
 const FAR = 4;
+/** Far away from the square nobody has to ask how far it is. */
+const AROUND_SQUARE = SQUARE.radius + 14;
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
@@ -68,9 +71,13 @@ function join(one: number, other: number, bow: number): number {
   return Math.min(one, other) - (alike ** 2 * bow) / 4;
 }
 
-/** How far every point is from the edge of the roads. */
+/** How far every point is from the edge of the roads and of the square. */
 function measureRoads(): Float32Array {
   const away = new Float32Array(SIDE * SIDE).fill(FAR);
+  around(SQUARE.x, SQUARE.z, AROUND_SQUARE, (at) => {
+    const toSquare = fromSquare(placeOf(at % SIDE), placeOf(Math.floor(at / SIDE)));
+    away[at] = Math.min(FAR, toSquare);
+  });
   const own = new Float32Array(away.length).fill(FAR);
   for (const { wide, points } of Object.values(ROADS)) {
     const beside: number[] = [];

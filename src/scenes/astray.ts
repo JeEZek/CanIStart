@@ -17,7 +17,7 @@ export const wayOutside = (way: number, before: Walker, now: Walker): number =>
 /** He has run too far, or he wants to go around the corner. What is behind the world is a surprise for the end. */
 export const isAstray = (way: number, { z }: Walker): boolean => way > FAR || (way > 0 && z < HALF);
 
-/** Where the visitor is when the robot has thrown him back to the trail. `part` of the throw is over, from 0 to 1. */
+/** Where the visitor is when the robot has thrown him back to the road. `part` of the throw is over, from 0 to 1. */
 export function flyHome(from: Walker, part: number, land: Land): Walker {
   const home = { ...standAt(START.x, START.z, land), way: from.way };
   if (part === 1) return home;

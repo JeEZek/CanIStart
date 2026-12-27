@@ -20,18 +20,17 @@ export interface Spot extends Point {
 export const START: Point = { x: 0, z: 40 };
 /** Here the robot asks and builds. */
 export const ROBOT: Point = { x: 0, z: 36 };
+/** The free middle of the land. Everybody comes through here. */
+export const SQUARE: Circle = { x: 0, z: 5, radius: 10.5 };
 export const HILL: Point = { x: 31, z: -28 };
 /** The lake is long. The salmon swims at this end of it and the whale at the other one. */
-export const LAKE: Point = { x: 14, z: -5 };
-export const BAY: Point = { x: 23, z: -10 };
+export const LAKE: Point = { x: 26, z: -2.4 };
+export const BAY: Point = { x: 35.4, z: -7.4 };
 /** Here the shore of the lake begins. The water reaches about 2.5 less far. */
 export const LAKE_REACH = 10;
 
 export const HOUSES: readonly Spot[] = [
-  { x: 14, z: 36, turn: -0.5 },
   { x: -17, z: 37, turn: 0.6 },
-  { x: 29, z: 12, turn: -0.7 },
-  { x: -36, z: 0, turn: 1.1 },
   { x: -21, z: -35, turn: 0.4 },
   { x: 21, z: -40, turn: -0.4 },
 ];
@@ -87,11 +86,19 @@ function fromLake(x: number, z: number): number {
 export const PLAIN = 0.7;
 /** At its edge the land is flat, so that the cut is straight. */
 const FLAT = 6;
+/** Somebody has levelled the ground of the square and of the car. So far around it the waves begin again. */
+const LEVEL: readonly Circle[] = [
+  { ...SQUARE, radius: 14 },
+  { x: 22, z: 23.4, radius: 6 },
+];
+const SOFTLY = 9;
 
 /** The height of the land that one sees, without the walls. */
 export function groundAt(x: number, z: number): number {
-  const waves = 0.35 * Math.sin(x * 0.17) * Math.cos(z * 0.14);
-  const plain = PLAIN + waves * smooth(fromEdge(x, z) / FLAT);
+  let waves = 0.35 * Math.sin(x * 0.17) * Math.cos(z * 0.14) * smooth(fromEdge(x, z) / FLAT);
+  for (const level of LEVEL)
+    waves *= smooth((Math.hypot(x - level.x, z - level.z) - level.radius) / SOFTLY);
+  const plain = PLAIN + waves;
   const hill = 6 * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / 80);
   const lake = smooth((LAKE_REACH - fromLake(x, z)) / 4);
   const bottom = Math.min(plain, -0.26);

@@ -34,7 +34,7 @@ test('he leaves everybody in peace who is inside or comes back in time', () => {
   expect(wayOutside(6, outside, inside)).toBe(0);
 });
 
-test('he throws him in a high arc back to the trail', () => {
+test('he throws him in a high arc back to the road', () => {
   const from = { ...standAt(3, HALF + 8, land), way: 40 };
   const flight = Array.from({ length: 101 }, (_, i) => flyHome(from, i / 100, land));
   expect(flight[0]).toMatchObject({ x: 3, y: from.y, z: from.z, rise: 0 });

@@ -1,18 +1,5 @@
-import { START } from './map.ts';
-
-/** The trail bends like a river and passes every broken thing, from the front to the back of the world. */
+/** The trail bends like a river. From the square it passes one broken thing after the other, up to the back of the world. */
 export const TRAIL: readonly (readonly [x: number, z: number])[] = [
-  [-0.6, 47.9],
-  [START.x, START.z],
-  [1.2, 34],
-  [2.5, 28],
-  [9, 25],
-  [9.4, 19.5],
-  [1.5, 15],
-  [2.4, 8.5],
-  [5, 2],
-  [5.9, -1.6],
-  [2.6, -4.2],
   [-2.5, -3.2],
   [-8, -2],
   [-16, -4],

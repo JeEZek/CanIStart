@@ -3,14 +3,14 @@ import { readModels } from '../../../tests/models.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { plantForest } from '../../world/forest.ts';
 import { heightAt, isInside, START } from '../../world/map.ts';
-import { ROADS } from '../../world/roads.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../extras.ts';
-import { placeThings, ROOM } from '../places.ts';
+import { PLACES, placeThings, ROOM } from '../places.ts';
 import { createRun } from './run.ts';
+import { WAY } from './way.ts';
 
 const models = await readModels();
 const STEPS_PER_SECOND = 60;
-const LONGEST = 60 * STEPS_PER_SECOND;
+const LONGEST = 120 * STEPS_PER_SECOND;
 
 /** Runs until he has arrived and returns every step of his way. */
 function follow(land: Land, trail: Parameters<typeof createRun>[0], meet = (_: Walker) => {}) {
@@ -33,7 +33,7 @@ beforeAll(() => {
   Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
 });
 
-test('he gets from the start to the end of the trail past everything that stands there', () => {
+test('he gets from the start once around the square past everything that is broken', () => {
   const things = placeThings(models);
   const extras = placeExtras(models);
   const land: Land = {
@@ -44,16 +44,18 @@ test('he gets from the start to the end of the trail past everything that stands
       ...extras.obstacles,
     ],
   };
-  const { points } = ROADS.trail;
-  const { way, jumps, last } = follow(land, points, things.step);
-  const end = points.at(-1) ?? START;
+  const { way, jumps, last } = follow(land, WAY, things.step);
+  const end = WAY.at(-1) ?? START;
   expect(Math.hypot(last.x - end.x, last.z - end.z)).toBeLessThan(1);
-  expect(way.length / STEPS_PER_SECOND).toBeGreaterThan(30);
-  expect(way.length / STEPS_PER_SECOND).toBeLessThan(45);
+  expect(way.length / STEPS_PER_SECOND).toBeGreaterThan(60);
+  expect(way.length / STEPS_PER_SECOND).toBeLessThan(90);
   expect(jumps).toBeGreaterThan(5);
   expect(way.every(({ x, z }) => isInside(x, z))).toBe(true);
-  for (const { x, z } of ROOM)
-    expect(Math.min(...way.map((step) => Math.hypot(step.x - x, step.z - z)))).toBeLessThan(10);
+  for (const place of ROOM) {
+    const nearest = Math.min(...way.map((step) => Math.hypot(step.x - place.x, step.z - place.z)));
+    // The salmon swims in the middle of the lake, and he only runs along its shore.
+    expect(nearest).toBeLessThan(place === PLACES.salmon ? 13 : 10);
+  }
   // Nothing but the robot may end his run, so there must still be something to repair.
   expect(things.done).toContain(false);
 });

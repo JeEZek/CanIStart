@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
-import { HALF, HILL, HOUSES, heightAt, START } from '../world/map.ts';
-import { ROADS } from '../world/roads.ts';
-import { AT_THE_LAKE, EXTRAS_ROOM, IN_THE_FOREST } from './extras.ts';
+import { plantForest } from '../world/forest.ts';
+import { HALF, HILL, HOUSES, heightAt, type Point, START } from '../world/map.ts';
+import { fromRoads } from '../world/roads.ts';
+import { fromSquare } from '../world/square.ts';
+import { AT_THE_LAKE, EXTRAS_LOOKS, EXTRAS_ROOM, IN_THE_FOREST } from './extras.ts';
 import { PLACES, ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
 const HILL_ROOM = 4.5;
+const between = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - other.z);
 
 function expectRoom(all: readonly Circle[]): void {
   all.forEach((one, i) => {
@@ -44,26 +47,24 @@ test('it is nearly flat under every thing', () => {
   }
 });
 
-test('nobody has to run far for the first thing, and never far for the next one', () => {
-  const ways = ROOM.map(({ x, z }, i) => {
-    const from = ROOM[i - 1] ?? START;
-    return Math.hypot(x - from.x, z - from.z);
-  });
-  expect(ways[0]).toBeGreaterThan(10);
-  expect(ways[0]).toBeLessThan(14);
-  for (const way of ways.slice(1)) {
-    expect(way).toBeGreaterThan(15);
-    expect(way).toBeLessThan(25);
-  }
+test('nobody has to run far for the first thing', () => {
+  expect(between(PLACES.hand, START)).toBeGreaterThan(10);
+  expect(between(PLACES.hand, START)).toBeLessThan(14);
 });
 
-test('the trail passes all things in the order of the table', () => {
-  const nearest = ROOM.map(({ x, z }) => {
-    const ways = ROADS.trail.points.map((point) => Math.hypot(x - point.x, z - point.z));
-    expect(Math.min(...ways), `${x}, ${z}`).toBeLessThan(9);
-    return ways.indexOf(Math.min(...ways));
+test('every thing stands near a road, and none of them near to another one', () => {
+  ROOM.forEach((place, i) => {
+    expect(fromRoads(place.x, place.z), `${place.x}, ${place.z}`).toBeLessThan(
+      place === PLACES.salmon ? 15 : 7,
+    );
+    for (const other of ROOM.slice(i + 1)) expect(between(place, other)).toBeGreaterThan(12.5);
   });
-  expect(nearest).toEqual([...nearest].sort((a, b) => a - b));
+});
+
+test('the square stays free, only the professor stands in its middle', () => {
+  const { obstacles } = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
+  for (const { x, z } of [...obstacles, ...EXTRAS_ROOM])
+    expect(fromSquare(x, z), `${x}, ${z}`).toBeGreaterThan(0);
 });
 
 test('everything lies ahead of the visitor and inside of the land', () => {
@@ -77,4 +78,11 @@ test('nobody takes a joke for a part of the thing beside it', () => {
   for (const joke of EXTRAS_ROOM)
     for (const { x, z } of ROOM)
       expect(Math.hypot(joke.x - x, joke.z - z), `${joke.x}, ${joke.z}`).toBeGreaterThan(10);
+});
+
+test('every joke stands alone', () => {
+  EXTRAS_ROOM.forEach((joke, i) => {
+    for (const other of EXTRAS_ROOM.slice(i + 1))
+      expect(between(joke, other), `${joke.x}, ${joke.z}`).toBeGreaterThan(6.5);
+  });
 });
