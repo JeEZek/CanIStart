@@ -5,11 +5,11 @@ import { placeOf, SIDE, type Soil } from './soil.ts';
 /** The land is covered with square pieces of turf that are so wide. */
 export const TURF = 2;
 /** Farther away nobody sees single blades. */
-export const SIGHT = 26;
+export const SIGHT = 34;
 /** So many blades has a piece of turf near the camera. */
 export const BLADES = 1200;
 /** Up to here all of them grow. Farther away there are fewer, and each of them is wider. */
-export const FULL = 9;
+export const FULL = 10;
 /** How quickly the blades get fewer. */
 export const THINS = 2.5;
 /** From the middle of a piece to its corner. */
@@ -21,7 +21,7 @@ const BORDER = 1;
 export const keepsAt = (away: number): number => Math.min(1, (FULL / away) ** THINS);
 
 /** Pieces from this distance on need no more blades than this part. */
-export const LEVELS = [0, 12, 14, 17, 21].map((from) => ({
+export const LEVELS = [0, 13, 15.5, 18.5, 22, 27].map((from) => ({
   from,
   part: from === 0 ? 1 : keepsAt(from - CORNER),
 }));

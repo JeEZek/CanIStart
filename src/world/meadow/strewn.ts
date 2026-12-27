@@ -9,14 +9,14 @@ import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './sight.ts';
 import { type Soil, soilAt } from './soil.ts';
 
-const STONES = { all: 13000, most: 1400, sight: 17, small: 0.024, large: 0.06, sunk: 0.35 };
-const ROCKS = { all: 1100, most: 220, sight: 26, small: 0.055, large: 0.13, sunk: 0.4 };
+const STONES = { all: 13000, most: 1500, sight: 18, small: 0.024, large: 0.06, sunk: 0.35 };
+const ROCKS = { all: 1100, most: 260, sight: 27, small: 0.055, large: 0.13, sunk: 0.4 };
 /** Most stones lie at the edge of a road: so far inside and outside of it. */
 const AT_EDGE = { share: 0.84, inside: 0.1, outside: 0.2 };
 /** So far beside the edge there has to be a meadow. If it is a road again, two of them meet here. */
 const BESIDE = 0.55;
-const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
-const FLOWERS = { spots: 420, inASpot: 9, most: 560, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
+const LEAVES = { all: 24000, most: 2900, sight: 36, size: 0.13, high: 0.21 };
+const FLOWERS = { spots: 420, inASpot: 9, most: 900, sight: 36, wide: 0.6, high: 0.2, size: 0.19 };
 /** Around every house somebody has planted some more, between these distances from its middle. */
 const GARDEN = { spots: 5, from: 1.9, to: 3.2 };
 /** On a slow computer they are only shown on this part of the way. */
