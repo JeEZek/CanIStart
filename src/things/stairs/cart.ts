@@ -6,11 +6,9 @@ import { spotAt } from './track.ts';
 const WHEEL = 0.235;
 const WHEELS = ['wheel0', 'wheel1', 'wheel2', 'wheel3'] as const;
 
-/** They shiver from time to time while nobody has touched them, and shake when he is wedged. */
-function shiverOf({ way, wedged }: Stairs, now: number): number {
-  if (wedged > 0) return Math.sin(now * 45) * 0.06;
-  return way === 0 ? Math.max(0, Math.sin(now * 2.2)) * Math.sin(now * 38) * 0.025 : 0;
-}
+/** They shiver from time to time while nobody has touched them. */
+const shiverOf = ({ way }: Stairs, now: number): number =>
+  way === 0 ? Math.max(0, Math.sin(now * 2.2)) * Math.sin(now * 38) * 0.025 : 0;
 
 /** The stairs on their wheels. */
 export function createCart(model: Model) {
