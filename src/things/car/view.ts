@@ -25,8 +25,9 @@ const COLUMN = new Vector3(0.55, 0.62, 0).normalize();
 const STEERS = { pace: 13, perTurn: 7, most: 0.5 };
 /** The motor runs as soon as the wheels are round. */
 const MOTOR = { shivers: 0.005, pace: 55 };
-/** The end of the exhaust pipe, seen from the middle of the car. */
+/** The end of the exhaust pipe seen from the middle of the car, and the bumper with the rope seen from its body. */
 const PIPE = new Vector3(1.5, 0.42, 0.3);
+const BUMPER = new Vector3(-1.5, 0.14, 0.3);
 /** So many seconds after a tuft of smoke comes the next one. On its way the car leaves a whole trail behind. */
 const SMOKES = { driving: 0.08, waiting: 0.7 };
 /** So many seconds after it has come off the rope gets smaller, until it is gone. */
@@ -51,7 +52,7 @@ export function createCarView({ car: model }: Models): CarView {
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(1.05, 2.2, -1.9);
   const low = body.position.y;
-  const pipe = new Vector3();
+  const spot = new Vector3();
 
   let landedAt = LONG_AGO;
   let roundAt: number | null = null;
@@ -87,6 +88,7 @@ export function createCarView({ car: model }: Models): CarView {
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
     body.scale.y = 1 - shake * SHAKES.squeezes;
     whole.updateMatrix();
+    body.updateMatrix();
   }
 
   return {
@@ -104,10 +106,12 @@ export function createCarView({ car: model }: Models): CarView {
       wheels.show(now.grinds, before.rolled + turned * share);
       driver.draw(seconds, gladFor);
       const looseFor = now.sinceRound * STEP_SECONDS;
-      cord.draw(now.rope, 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks), share);
+      spot.copy(BUMPER).applyMatrix4(body.matrix).applyMatrix4(whole.matrix);
+      const size = 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks);
+      cord.draw(now.rope, isRound(now) ? null : spot, size, share);
 
       if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
-        smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), seconds);
+        smoke.puff(spot.copy(PIPE).applyMatrix4(whole.matrix), seconds);
         puffedAt = seconds;
       }
       smoke.draw(seconds);
