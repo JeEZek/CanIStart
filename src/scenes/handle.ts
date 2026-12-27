@@ -1,13 +1,15 @@
 import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Grip, Point } from '../core/grab.ts';
+import type { Wish } from '../core/input.ts';
 import type { Walker } from '../core/walk.ts';
+import type { Thing } from '../things/contract.ts';
 import { createHint } from '../ui/hint.ts';
 import { canGrab, type Grabbing } from './grabbing.ts';
 import * as texts from './texts.ts';
 
 interface Handle {
   /** One step of the game. Without hands there is nothing to say. */
-  step(hands: Grabbing | null, visitor: Walker): void;
+  step(hands: Grabbing | null, visitor: Walker, wish: Wish): void;
   draw(grip: Grip | null, visitor: Walker): void;
   /** It says something, so nothing else on the page should tell him what to do. */
   readonly isSpeaking: boolean;
@@ -32,12 +34,19 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
   const him = new Vector3();
   let isThere = false;
   let isSpeaking = false;
+  /** He has already pulled hard at this thing, so nobody has to tell him again. */
+  let known: Thing | null = null;
 
   /** First he has to take it, then to run away from it, then to pull. */
-  function wordsFor(hands: Grabbing, visitor: Walker): { text: string; key?: string } | null {
-    if (!hands.held) return canGrab(hands, visitor) ? how : null;
-    const { stretch } = hands.grasp;
-    if (stretch >= KNOWS) return null;
+  function wordsFor(
+    { held, grasp: { stretch } }: Grabbing,
+    isNear: boolean,
+    isAsked: boolean,
+  ): { text: string; key?: string } | null {
+    // Whoever holds space is already on his way to it.
+    if (!held) return isNear && !isAsked ? how : null;
+    if (stretch >= KNOWS) known = held;
+    if (held === known) return null;
     return { text: stretch < RUNS ? texts.RUN_AWAY : texts.PULL };
   }
 
@@ -49,8 +58,8 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
   }
 
   return {
-    step(hands, visitor) {
-      const words = hands && wordsFor(hands, visitor);
+    step(hands, visitor, { grabs }) {
+      const words = hands && wordsFor(hands, canGrab(hands, visitor), grabs !== undefined);
       isSpeaking = words !== null;
       hint.step(words);
     },
