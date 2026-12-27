@@ -16,14 +16,20 @@ const ROOM = 0.6;
 /** It shoots out of the mouth of the bell, and over his head it is so high. */
 const SHOOTS = { out: 1.6, high: 7.4 };
 const AHEAD = new Vector3(0, 0, 1);
-/** How it lies there: its zero point is to the left of its middle and so high, its leg is so high, and so far from its middle something can stand on it. */
-const LEG = { left: 0.6, middle: 0.46, high: 0.86, long: 0.8 };
+/** Its leg when it lies there: so high, and so long from its middle to both ends. Its zero point is so far from there and half as high. */
+const LEG = { high: 0.86, long: 0.8, aside: 0.6, middle: 0.46 };
 /** So much flatter it is when it hits the ground. */
 const SQUASH = 0.2;
-/** It lies on its heel in the grass, the toes up. */
-const LIES = new Quaternion().setFromRotationMatrix(
-  new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(-1, 0, 0), new Vector3(0, 0, 1)),
-);
+
+/** It lies on its heel in the grass, the toes up. The open end looks to him: `side` is 1 when he is on its left. */
+const lyingTo = (side: number): Quaternion =>
+  new Quaternion().setFromRotationMatrix(
+    new Matrix4().makeBasis(
+      new Vector3(0, 1, 0),
+      new Vector3(-side, 0, 0),
+      new Vector3(0, 0, side),
+    ),
+  );
 
 /** The sock slips out of the bell, flies over his head and falls into the grass. */
 export function createSock(model: Model) {
@@ -34,6 +40,7 @@ export function createSock(model: Model) {
   const { v0: from, v1: out, v2: over, v3: to } = flight;
   const turned = new Quaternion();
   const spin = new Quaternion();
+  const lies = { toRight: lyingTo(1), toLeft: lyingTo(-1) };
   let isFree = false;
 
   function hang(alarm: Alarm, share: number, now: number, jerk: number) {
@@ -52,27 +59,28 @@ export function createSock(model: Model) {
     sock.scale.set(1 - strain * STRAIN.thin, 1 + strain * STRAIN.long, 1 - strain * STRAIN.thin);
   }
 
-  function fly({ lands }: Alarm, since: number) {
+  function fly({ lands, away }: Alarm, since: number) {
+    const side = away.x < 0 ? -1 : 1;
     if (!isFree) {
       isFree = true;
       from.copy(sock.position);
       out.set(0, -SHOOTS.out, 0).applyQuaternion(bell.quaternion).add(from);
-      to.set(lands.x - LEG.left, lands.y + LEG.middle, lands.z);
+      to.set(lands.x - LEG.aside * side, lands.y + LEG.middle, lands.z);
       over.set(to.x, SHOOTS.high, to.z);
       turned.copy(sock.quaternion);
     }
     const part = Math.min(1, since / FLIGHT_SECONDS);
     flight.getPoint(part, sock.position);
-    sock.quaternion.slerpQuaternions(turned, LIES, part);
-    sock.quaternion.premultiply(spin.setFromAxisAngle(AHEAD, -part * Math.PI * 2));
+    sock.quaternion.slerpQuaternions(turned, side < 0 ? lies.toLeft : lies.toRight, part);
+    sock.quaternion.premultiply(spin.setFromAxisAngle(AHEAD, -side * part * Math.PI * 2));
     const flat = part < 1 ? 0 : fade(since - FLIGHT_SECONDS) * SQUASH;
     sock.scale.set(1 - flat, 1, 1 + flat);
   }
 
   return {
-    /** How high one stands on it at this place, `since` the repair. */
-    liftAt({ x, z }: Way, since: number): number {
-      const away = Math.hypot(x - to.x - LEG.left, z - to.z);
+    /** How high the dog stands on it, `since` the repair. */
+    liftAt({ x, z }: Way, { lands }: Alarm, since: number): number {
+      const away = Math.hypot(x - lands.x, z - lands.z);
       const isThere = smooth((since - FLIGHT_SECONDS + 0.2) / 0.3);
       return LEG.high * isThere * smooth((LEG.long - away) / 0.4);
     },

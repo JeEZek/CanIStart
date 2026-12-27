@@ -94,7 +94,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       mouth.set(0, -MOUTH, 0).applyQuaternion(hanger.quaternion).add(hanger.position);
       if (isDone) drawRing(drops, struck, mouth);
       else drawJerk(drops, pulled, mouth);
-      hound.draw(now, dog, sock.liftAt(dog, since));
+      hound.draw(now, dog, sock.liftAt(dog, alarm, since));
     },
   };
 }
