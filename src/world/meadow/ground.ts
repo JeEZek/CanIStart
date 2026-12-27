@@ -27,6 +27,8 @@ const TIPS = 0x7a9420;
 const PEAK = { from: 6.4, to: 4.6 };
 /** Between thick blades hardly any light comes down. Where they end, the ground must look like grass itself. */
 const SHADE = { near: 0.3, from: 13, to: 27 };
+/** The real shadows of the trees end somewhere behind the visitor. There the painted ones take over. */
+const PAINTED = { from: 20, to: 27 };
 
 function createShape(): PlaneGeometry {
   const pieces = (HALF * 2) / PIECE;
@@ -39,18 +41,22 @@ function createShape(): PlaneGeometry {
 
 interface Pictures {
   readonly soil: DataTexture;
+  /** The shadows of the trees. */
+  readonly shade: DataTexture;
   readonly noise: DataTexture;
 }
 
 /** The earth under the grass, with the trail and the sand around the lake. */
 export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const { x, y, z } = positionLocal;
-  const soil = texture(pictures.soil, positionLocal.xz.div(HALF * 2).add(0.5));
+  const onLand = positionLocal.xz.div(HALF * 2).add(0.5);
+  const soil = texture(pictures.soil, onLand);
   const { r: grain, g: dust } = texture(pictures.noise, positionLocal.xz.div(NOISE_WIDE));
   const spots = soil.a;
 
   const away = positionLocal.distance(cameraPosition);
   const isFar = varying(smoothstep(SHADE.from, SHADE.to, away));
+  const isPainted = varying(smoothstep(PAINTED.from, PAINTED.to, away));
   const grass = mix(colourNode(GRASS), colourNode(TIPS), isFar);
   const meadow = mix(colourNode(EARTH), grass, spots.mul(0.3).add(0.72))
     .mul(grain.mul(0.5).add(0.7))
@@ -69,7 +75,8 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
 
   const isThere = varying(wave.isThere);
   const colour = mix(colourNode(WHITE), mix(land, trail, isTrail), isThere);
-  const material = createMatte({ colour, normal: normalLocal });
+  const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isThere);
+  const material = createMatte({ colour, normal: normalLocal, shade });
   material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;

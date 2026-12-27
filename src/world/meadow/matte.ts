@@ -49,6 +49,8 @@ interface Look {
   readonly colour?: Node<'vec3'>;
   /** Where the surface looks to in the world. */
   readonly normal: Node<'vec3'>;
+  /** How much of the sun is gone here because of a painted shadow. */
+  readonly shade?: Node<'float'>;
 }
 
 /**
@@ -56,13 +58,14 @@ interface Look {
  * look at the shadow is enough. That is much cheaper than a material that could also be metal or glass.
  */
 export function createMatte(
-  { colour, normal }: Look,
+  { colour, normal, shade }: Look,
   parameters?: MeshLambertNodeMaterialParameters,
 ): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial(parameters);
   const light = varying(getShIrradianceAt(normal, sky) as Node<'vec3'>);
   const own = colour ? colour.add(SHEEN) : diffuseColor.rgb;
-  if (colour) material.colorNode = own;
+  // Only the sun makes use of this colour.
+  if (colour) material.colorNode = shade ? own.mul(shade.oneMinus()) : own;
   material.emissiveNode = own.mul(light);
   material.contextNode = context({ shadowFilter: BasicShadowFilter });
   return material;

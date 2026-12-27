@@ -6,7 +6,7 @@ import { createNoise } from './noise.ts';
 
 /** So many points of the land has one side of the picture, about 19 centimeters each. */
 export const SIDE = 512;
-const STEP = (HALF * 2) / SIDE;
+export const STEP = (HALF * 2) / SIDE;
 const TRAIL = { wide: 0.78, soft: 0.3 };
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
@@ -33,7 +33,7 @@ export interface Soil {
 }
 
 /** The number of the point at a place. Outside of the land there is none. */
-function pointAt(x: number, z: number): number | null {
+export function pointAt(x: number, z: number): number | null {
   const column = Math.floor((x + HALF) / STEP);
   const row = Math.floor((z + HALF) / STEP);
   const isOnLand = Math.min(column, row) >= 0 && Math.max(column, row) < SIDE;
