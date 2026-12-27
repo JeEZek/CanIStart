@@ -1,12 +1,9 @@
 import { type Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three/webgpu';
-import { RUN_SPEED, type Walker } from '../core/walk.ts';
+import type { Walker } from '../core/walk.ts';
 import type { Figure } from './models/figure.ts';
 import { createBones } from './visitor/bones.ts';
-import { run, stand } from './visitor/moves.ts';
-import { createPose, mixPose } from './visitor/pose.ts';
+import { createMood } from './visitor/mood.ts';
 
-/** One step of his legs is so long. */
-const STEP_LENGTH = 0.7;
 /** Brighter than his pullover. */
 const PAINT = 0x35b5ff;
 /** Where the tip of his nose is, from the joint of his head. */
@@ -30,8 +27,7 @@ export function createVisitor(figure: Figure): VisitorView {
   nose.position.set(0, NOSE.y, NOSE.z);
   figure.bones(['head']).head.add(nose);
   const show = createBones(figure);
-  const shown = createPose();
-  const other = createPose();
+  const mood = createMood();
   return {
     view,
     nose,
@@ -42,15 +38,7 @@ export function createVisitor(figure: Figure): VisitorView {
         before.z + (now.z - before.z) * share,
       );
       view.rotation.y = now.turn;
-      const way = before.way + (now.way - before.way) * share;
-      const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
-      const isInTheAir = now.rise !== 0;
-      stand(shown, seconds);
-      run(other, (way / STEP_LENGTH) * Math.PI);
-      mixPose(shown, other, speed);
-      if (isInTheAir) shown.left.arm = shown.right.arm = 2.4;
-      if (wonders) shown.left.arm = 2.9;
-      show(shown);
+      show(mood.pose(before, now, share, seconds, wonders));
     },
   };
 }

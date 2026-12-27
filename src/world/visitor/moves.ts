@@ -1,5 +1,8 @@
 import { bend, type Pose, type Side } from './pose.ts';
 
+/** The strength of a jump at its beginning, from core/walk.ts, and how fast he falls at its end. */
+const LEAPS = 5.8;
+
 /** One leg and the arm on the same side. `phase` makes one full turn with every two steps. */
 function stride(side: Side, phase: number): void {
   const ahead = Math.sin(phase);
@@ -49,4 +52,60 @@ export function stand(pose: Pose, seconds: number): void {
   bend(pose.head, -0.03 * breath - 0.05, 0.4 * sway * Math.sin(seconds * 0.47), 0.03 * sway);
   hang(pose.left, 0.03 * breath);
   hang(pose.right, 0.03 * breath);
+}
+
+/** Scratches his head with the left hand and looks up. */
+export function wonder(pose: Pose, seconds: number): void {
+  const rubs = Math.sin(seconds * 13) * Math.max(0, Math.sin(seconds * 1.9) + 0.4);
+  stand(pose, seconds);
+  bend(pose.head, -0.16, -0.12, 0.1 + 0.03 * Math.sin(seconds * 1.1));
+  pose.chest.tip = 0.05;
+  const { left } = pose;
+  left.arm = 4.21;
+  left.out = 0.67;
+  left.twist = -2.02;
+  left.elbow = 1.1 + 0.09 * rubs;
+  left.palm = 1.15;
+  left.fingers = 0.25 + 0.2 * rubs;
+}
+
+/** One leg is high in front when he goes up, and the other one when he falls. */
+function float(side: Side, up: number, paddles: number): void {
+  side.thigh = 0.35 + 0.6 * up;
+  side.knee = 1.05 + 0.25 * up;
+  side.toe = 0.5;
+  side.arm = 2.65 + 0.2 * paddles;
+  side.out = 0.4;
+  side.twist = 0;
+  side.elbow = 0.3 + 0.1 * paddles;
+  side.palm = 1.4;
+  side.fingers = 0;
+}
+
+/** In the air: `rise` says how fast he goes up or falls. Both arms are up, and he paddles a little. */
+export function fly(pose: Pose, rise: number, seconds: number): void {
+  const up = Math.min(1, Math.max(-1, rise / LEAPS));
+  const paddles = Math.sin(seconds * 15);
+  pose.body.high = 0;
+  pose.body.pack = 0.3 - 0.3 * up;
+  bend(pose.hips, 0.1 * up, 0, 0);
+  bend(pose.chest, -0.12, 0.05 * paddles, 0);
+  bend(pose.head, -0.22 * up, 0, 0);
+  float(pose.left, up, paddles);
+  float(pose.right, -up, -paddles);
+}
+
+function crouch(side: Side, part: number): void {
+  side.thigh += 0.8 * part;
+  side.knee += 1.5 * part;
+  side.toe -= 0.4 * part;
+  side.out += 0.5 * part;
+}
+
+/** Adds the soft knees after a jump. `part` is 1 when he touches the ground and 0 when he stands again. */
+export function land(pose: Pose, part: number): void {
+  pose.body.high -= 0.065 * part;
+  pose.hips.lean += 0.3 * part;
+  crouch(pose.left, part);
+  crouch(pose.right, part);
 }
