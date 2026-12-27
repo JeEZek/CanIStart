@@ -5,7 +5,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 
 ## The site in short
 
-The site is one small game on one page: a start, a world with something broken in it, an end. The first broken thing is a hand with too many fingers.
+The site is one small game on one page: a start, a world full of broken things, an end.
 The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
@@ -49,7 +49,7 @@ src/
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
-    hand/ car/
+    hand/ car/ pizza/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
@@ -71,7 +71,7 @@ The robot builds in the empty scene in which he has waited, and what he builds s
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the trail. At the end 99 more worlds stand there, all around ours.
 
-The visitor starts at the front, because the camera always looks to the back, and one trail leads him past the broken things to the painted sky at the back. The wave of the building begins at the robot.
+The visitor starts at the front, because the camera always looks to the back, and one trail leads him past every broken thing. The wave of the building begins at the robot.
 
 ## One frame
 

@@ -114,12 +114,12 @@ export function createSign(title: string, text: string): Mesh {
 
 interface Note {
   readonly view: Mesh;
-  /** Opens when the thing is repaired. */
-  draw(isRepaired: boolean, now: number): void;
+  /** Opens when the thing is repaired. Says how many seconds ago that was, 0 before. */
+  draw(isRepaired: boolean, now: number): number;
 }
 
-/** A yellow note of Kirill, `size` wide and high. It looks along Z. */
-export function createNote(lines: readonly string[], size: number): Note {
+/** A yellow note of Kirill, `size` wide and high. It looks along Z and opens `delay` seconds after the repair. */
+export function createNote(lines: readonly string[], size: number, delay = 0): Note {
   const view = write(
     { width: 1, height: 1, thick: 0.01, colour: YELLOW },
     [...lines, SIGNATURE].map((text) => ({ text, ...NOTE_LETTERS })),
@@ -129,11 +129,13 @@ export function createNote(lines: readonly string[], size: number): Note {
   return {
     view,
     draw(isRepaired, now) {
-      if (!isRepaired) return;
+      if (!isRepaired) return 0;
       repairedAt ??= now;
-      const open = pop((now - repairedAt) / OPENS_SECONDS);
+      const since = now - repairedAt;
+      const open = pop((since - delay) / OPENS_SECONDS);
       view.visible = open > 0;
       view.scale.setScalar(size * open);
+      return since;
     },
   };
 }
