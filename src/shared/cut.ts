@@ -1,9 +1,64 @@
-import { type BufferGeometry, CylinderGeometry, Quaternion, Vector3 } from 'three/webgpu';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  type BufferGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Quaternion,
+  Shape,
+  Vector2,
+  Vector3,
+} from 'three/webgpu';
 import { carve, NO_WOOD } from './wood.ts';
 
+type Outline = readonly (readonly [x: number, y: number])[];
 type Triple = readonly [x: number, y: number, z: number];
 
+const EDGE = 0.008;
+/** Edges that are sharper than this stay sharp, in radians. */
+const CREASE = 0.7;
+const QUARTER = Math.PI / 2;
 const UP = new Vector3(0, 1, 0);
+
+/**
+ * A flat piece along an outline, its edges a little rounded. It looks along Z, and its zero point is the one of the
+ * outline, half as deep as it is thick. If one sees wood, the fibres run along X.
+ */
+export function cutOut(
+  outline: Outline,
+  thick: number,
+  colour: number,
+  shows = NO_WOOD,
+): BufferGeometry {
+  const rough = new ExtrudeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, y))), {
+    depth: thick - EDGE * 2,
+    bevelThickness: EDGE,
+    bevelSize: EDGE,
+    bevelOffset: -EDGE,
+    bevelSegments: 1,
+  }).translate(0, 0, EDGE - thick / 2);
+  rough.deleteAttribute('uv');
+  const piece = mergeVertices(toCreasedNormals(rough, CREASE));
+  return carve(piece.rotateZ(QUARTER), colour, shows).rotateZ(-QUARTER);
+}
+
+/** The outline of a sheet with round corners. */
+export function roundOff(width: number, height: number, radius: number, parts = 3): Outline {
+  const corners = [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ] as const;
+  return corners.flatMap(([right, up], corner) =>
+    Array.from({ length: parts + 1 }, (_, i) => {
+      const angle = (corner + i / parts) * QUARTER;
+      return [
+        right * (width / 2 - radius) + Math.cos(angle) * radius,
+        up * (height / 2 - radius) + Math.sin(angle) * radius,
+      ] as const;
+    }),
+  );
+}
 
 /** A round post, a stick or a piece of a rope between two points. The fibres run along it. */
 export function layRod(

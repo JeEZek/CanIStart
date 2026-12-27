@@ -12,7 +12,15 @@ import {
 import { clearUp } from './seeThrough.ts';
 
 /** Every name is a file in `world/models`. */
-export const MODELS = ['quarrel', 'salmon', 'shop', 'uniqueHouse', 'welcome', 'whale'] as const;
+export const MODELS = [
+  'norths',
+  'quarrel',
+  'salmon',
+  'shop',
+  'uniqueHouse',
+  'welcome',
+  'whale',
+] as const;
 export type ModelName = (typeof MODELS)[number];
 export type Models = Readonly<Record<ModelName, Model>>;
 
@@ -89,4 +97,12 @@ export function createModel(view: Group): Model {
       return new Mesh(toRealSize(mesh), paint);
     },
   };
+}
+
+/** For small parts that lie in the shadow of something larger anyway. It saves a draw call. */
+export function withoutShadow({ view }: Model): Object3D {
+  view.traverse((part) => {
+    part.castShadow = false;
+  });
+  return view;
 }
