@@ -1,0 +1,61 @@
+import { InstancedMesh, PerspectiveCamera } from 'three/webgpu';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { plantForest } from '../forest.ts';
+import { groundAt } from '../map.ts';
+import { createTrees } from './index.ts';
+
+/** The twigs are painted on a canvas. Here nobody sees them. */
+beforeEach(() => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const LIMIT = { calls: 8, triangles: 120_000 };
+
+/** What the forest costs when somebody looks from `eye` to `target`, shadows included. */
+function createMeter() {
+  const trees = createTrees(plantForest([]).trees);
+  trees.grow(1000);
+  const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
+  return (eye: readonly [number, number, number], target: readonly [number, number, number]) => {
+    camera.position.set(...eye);
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+    trees.view.update(camera);
+    let calls = 0;
+    let triangles = 0;
+    for (const mesh of trees.view.children) {
+      if (!(mesh instanceof InstancedMesh) || !mesh.visible) continue;
+      const times = mesh.castShadow ? 2 : 1;
+      calls += times;
+      triangles += ((mesh.geometry.index?.count ?? 0) / 3) * mesh.count * times;
+    }
+    return { calls, triangles };
+  };
+}
+
+test('the forest never costs too much, wherever the visitor stands', () => {
+  const measure = createMeter();
+  let most = 0;
+  for (let x = -42; x <= 42; x += 6)
+    for (let z = -44; z <= 46; z += 6) {
+      const y = groundAt(x, z) * 0.6;
+      const { calls, triangles } = measure([x, y + 4.6, z + 9], [x, y + 1.6, z - 2]);
+      expect(calls).toBeLessThanOrEqual(LIMIT.calls);
+      most = Math.max(most, triangles);
+    }
+  expect(most).toBeLessThan(LIMIT.triangles);
+});
+
+test('the flight over the whole forest does not cost too much', () => {
+  const measure = createMeter();
+  for (let part = 0; part <= 1; part += 0.02) {
+    const eye = [3 - 45 * part, 2 + 116 * part, 53 + 185 * part] as const;
+    const target = [3 + 21 * part, 1 - 13 * part, 46.7 * (1 - part)] as const;
+    const { calls, triangles } = measure(eye, target);
+    expect(calls).toBeLessThanOrEqual(LIMIT.calls);
+    expect(triangles).toBeLessThan(LIMIT.triangles);
+  }
+});

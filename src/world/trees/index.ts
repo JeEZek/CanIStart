@@ -6,9 +6,9 @@ import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
-import type { Detail } from './cards.ts';
+import { FINE, ROUGH, TINY } from './cards.ts';
 import { firColour, leafColour } from './colours.ts';
-import { createCrowd } from './crowd.ts';
+import { type Crowd, createCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
 import { buildLeafTree } from './leafTree.ts';
 import { createTreeMaterial } from './material.ts';
@@ -16,7 +16,10 @@ import { createSight } from './sight.ts';
 import { pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
-const DETAIL: Detail = { cards: 36, core: { size: 0.78, light: 0.9 } };
+/** Trees that are nearer have more cards and a shadow. */
+const NEAR = 28;
+/** From so high above one sees the shadows of the far trees too. */
+const HIGH = 24;
 /** A tree in the way of the camera sinks to this part of its height. */
 const LOW = 0.12;
 const WIDTH = 1.7;
@@ -28,6 +31,14 @@ export interface Trees {
   clear(eye: Vector3, person: Walker): void;
   /** One step: a new `push` fells all trees away from it, then they stand up again. */
   fall(push: Point | null): void;
+}
+
+/** The same kind of tree with many cards, with fewer and with very few. */
+interface Kind {
+  readonly trees: readonly Tree[];
+  readonly near: Crowd;
+  readonly far: Crowd;
+  readonly tiny: Crowd;
 }
 
 export function createTrees(planted: readonly Circle[]): Trees {
@@ -50,30 +61,47 @@ export function createTrees(planted: readonly Circle[]): Trees {
   const all = [...firs, ...leafTrees];
 
   const material = createTreeMaterial();
-  const kindOf = (trees: readonly Tree[], shape: BufferGeometry) => ({
-    trees,
-    crowd: createCrowd(shape, material, Math.max(1, trees.length)),
-  });
-  const kinds = [kindOf(firs, buildFir(DETAIL)), kindOf(leafTrees, buildLeafTree(DETAIL))];
+  const crowd = (shape: BufferGeometry, most: number) =>
+    createCrowd(shape, material, Math.max(1, most));
+  const kinds: Kind[] = [
+    {
+      trees: firs,
+      near: crowd(buildFir(FINE), firs.length),
+      far: crowd(buildFir(ROUGH), firs.length),
+      tiny: crowd(buildFir(TINY), firs.length),
+    },
+    {
+      trees: leafTrees,
+      near: crowd(buildLeafTree(FINE), leafTrees.length),
+      far: crowd(buildLeafTree(ROUGH), leafTrees.length),
+      tiny: crowd(buildLeafTree(TINY), leafTrees.length),
+    },
+  ];
+  // The light does not reach so far, except from high above.
+  for (const { far } of kinds) far.mesh.castShadow = false;
+  const crowds = kinds.flatMap(({ near, far, tiny }) => [near, far, tiny]);
 
   const sight = createSight();
+  const eye = new Vector3();
   const place = new Matrix4();
-  /** Chooses the trees for the next picture. */
+  /** Chooses the trees for the next picture and how many cards they get. */
   function choose(camera: Camera): void {
     sight.look(camera);
-    for (const { trees, crowd } of kinds) {
-      crowd.clear();
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    for (const one of crowds) one.clear();
+    for (const { trees, near, far, tiny } of kinds)
       for (const tree of trees) {
         if (tree.share === 0) continue;
-        if (!sight.sees(tree.at) && !sight.seesShadow(tree.at)) continue;
-        crowd.add(pose(tree, place), tree.colour);
+        const isNear = tree.at.distanceTo(eye) < NEAR;
+        if (!sight.sees(tree.at) && !(isNear && sight.seesShadow(tree.at))) continue;
+        const to = isNear ? near : eye.y < HIGH ? far : tiny;
+        to.add(pose(tree, place), tree.colour);
       }
-      crowd.finish();
-    }
+    for (const one of crowds) one.finish();
   }
 
   const view = new LOD();
-  view.add(...kinds.map(({ crowd }) => crowd.mesh));
+  view.add(...crowds.map(({ mesh }) => mesh));
   view.update = choose;
   let before = -1;
   let pushed: Point | null = null;
@@ -86,9 +114,9 @@ export function createTrees(planted: readonly Circle[]): Trees {
       before = grown;
       for (const tree of all) tree.share = sizeAt(grown, tree.distance);
     },
-    clear(eye, person) {
-      const toEyeX = eye.x - person.x;
-      const toEyeZ = eye.z - person.z;
+    clear(from, person) {
+      const toEyeX = from.x - person.x;
+      const toEyeZ = from.z - person.z;
       const long = Math.hypot(toEyeX, toEyeZ) || 1;
       for (const tree of all) {
         const x = tree.at.x - person.x;
