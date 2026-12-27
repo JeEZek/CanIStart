@@ -1,6 +1,6 @@
 import type { Walker } from '../../core/walk.ts';
-import { type Fish, fly, onCircle, seenFrom, stayInPool } from './fish.ts';
-import { jumpUp } from './leap.ts';
+import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts';
+import { bodyOf, jumpUp } from './leap.ts';
 import { SLICE, swim } from './swim.ts';
 
 export interface Shoal {
@@ -24,11 +24,13 @@ const placeOf = (i: number): number => (i / FISH) * Math.PI * 2;
 
 function createSlice(_: unknown, i: number): Fish {
   const angle = placeOf(i);
+  const place = { ...onCircle(SLICE.circle, angle), turn: angle + Math.PI / 2 };
   return {
-    ...onCircle(SLICE.circle, angle),
-    turn: angle + Math.PI / 2,
+    ...place,
     angle,
     isAlive: false,
+    tail: seenFrom(place, -HALF),
+    nose: seenFrom(place, HALF),
     leap: null,
     landed: Number.POSITIVE_INFINITY,
   };
@@ -50,10 +52,7 @@ const isTouched = (fish: Fish, { x, y, z }: Walker): boolean =>
 /** It jumps in the direction in which it swims. */
 const leapUp = (fish: Fish): Fish => ({
   ...fish,
-  leap: jumpUp(
-    { middle: seenFrom(fish, 0), way: fish.turn, tilt: 0 },
-    stayInPool(seenFrom(fish, JUMPS_AHEAD)),
-  ),
+  leap: jumpUp(bodyOf(fish.tail, fish.nose), stayInPool(seenFrom(fish, JUMPS_AHEAD))),
 });
 
 /** One step: whoever is touched jumps out of the water, the others swim in their circle, until most of them are alive. */

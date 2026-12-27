@@ -14,7 +14,7 @@ interface SalmonView {
   draw(before: Shoal, now: Shoal, steps: number, share: number): void;
 }
 
-/** Six pieces of salmon that turn into fish, the drops, the sign and the note. */
+/** Six slices of salmon that turn into fish, the drops, the sign and the note. */
 export function createSalmonView({ salmon }: Models): SalmonView {
   const shoal = createShoal(salmon);
   const splashes = createSplashes(salmon);
@@ -25,7 +25,7 @@ export function createSalmonView({ salmon }: Models): SalmonView {
   return {
     view: new Group().add(...shoal.views, splashes.view, sign, note.view),
     draw(before, now, steps, share) {
-      shoal.draw(before, now, share);
+      shoal.draw(before, now, steps, share);
       splashes.draw(now, share);
       note.draw(isRepaired(now), (steps + share) * STEP_SECONDS);
     },

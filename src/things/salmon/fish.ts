@@ -1,5 +1,5 @@
 import type { Point } from '../../core/grab.ts';
-import { bodyAt, LEAP_STEPS, type Leap } from './leap.ts';
+import { bodyAt, endOf, LEAP_STEPS, type Leap } from './leap.ts';
 
 /** Where something is in the lake and where it looks, in radians. 0 is along Z. */
 interface Place {
@@ -13,14 +13,21 @@ export interface Fish extends Place {
   /** Its place on the circle that it would like to swim. */
   readonly angle: number;
   readonly isAlive: boolean;
+  /** Its two ends. */
+  readonly tail: Point;
+  readonly nose: Point;
   /** It is in the air. */
   readonly leap: Leap | null;
   /** Steps since it fell back into the water. */
   readonly landed: number;
 }
 
+/** From its middle to its nose, and to its tail. */
+export const HALF = 0.5;
 /** Farther out it is too shallow. */
 const POOL = 5.4;
+/** So quickly its ends come to where they belong. */
+const CATCHES = 0.35;
 
 /** A point so far ahead of somebody who is in the lake. */
 export const seenFrom = ({ x, z, turn }: Place, ahead: number): Point => ({
@@ -40,14 +47,23 @@ export function stayInPool({ x, z }: Point): Point {
 export const steer = (from: number, to: number, how: number): number =>
   from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * how;
 
+export const follow = (end: Point, to: Point): Point => ({
+  x: end.x + (to.x - end.x) * CATCHES,
+  y: end.y + (to.y - end.y) * CATCHES,
+  z: end.z + (to.z - end.z) * CATCHES,
+});
+
 /** In the air it becomes what it should have been from the beginning. */
 export function fly(fish: Fish, before: Leap): Fish {
   const leap = { ...before, age: before.age + 1 };
-  const { x, z } = bodyAt(leap).middle;
+  const body = bodyAt(leap);
+  const { x, z } = body.middle;
   if (leap.age < LEAP_STEPS) {
     const isAlive = fish.isAlive || leap.age * 2 >= LEAP_STEPS;
-    return { ...fish, x, z, isAlive, leap };
+    return { ...fish, x, z, isAlive, leap, tail: endOf(body, -1), nose: endOf(body, 1) };
   }
   const from = leap.from.middle;
-  return { ...fish, x, z, turn: Math.atan2(x - from.x, z - from.z), leap: null, landed: 0 };
+  const place = { x, z, turn: Math.atan2(x - from.x, z - from.z) };
+  const [tail, nose] = [seenFrom(place, -HALF), seenFrom(place, HALF)];
+  return { ...fish, ...place, tail, nose, leap: null, landed: 0 };
 }
