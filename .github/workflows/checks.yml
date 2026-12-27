@@ -1,13 +1,12 @@
 name: Checks
 
+# `npm run check` has to be green on the own computer before every merge. Here the same command is started by hand,
+# on a clean machine, for a version that is meant to be published.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  checks: read
 
 jobs:
   check:
@@ -15,26 +14,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      # A merge usually brings exactly the files to main that its pull request was checked with. Then nothing is checked a second time.
-      - id: merge
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          branch=$(git rev-parse --quiet --verify HEAD^2) || exit 0
-          git diff --quiet "$branch" HEAD || exit 0
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$branch/check-runs?check_name=check" --jq '[.check_runs[] | select(.conclusion == "success")] | length') || exit 0
-          if [ "$passed" -gt 0 ]; then echo "known=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v7
-        if: steps.merge.outputs.known != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-        if: steps.merge.outputs.known != 'true'
       - run: npx playwright install --with-deps chromium
-        if: steps.merge.outputs.known != 'true'
       - run: npm run check
-        if: steps.merge.outputs.known != 'true'
