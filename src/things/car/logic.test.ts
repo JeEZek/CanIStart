@@ -14,6 +14,7 @@ const LEFT: Wish = { ...STANDS, right: -1 };
 const RIGHT: Wish = { ...STANDS, right: 1 };
 const UP: Wish = { ...STANDS, ahead: 1 };
 const DOWN: Wish = { ...STANDS, ahead: -1 };
+const slanted = (right: number, ahead: number): Wish => ({ ...STANDS, right, ahead });
 
 const at = (x: number, z: number, car = start): Game => ({ car, walker: { ...STILL, x, z } });
 const BEFORE_IT = at(-3, 0.2);
@@ -91,20 +92,28 @@ test('repaired: it drives happily by itself and stays round', () => {
   expect(isRepaired(round.car)).toBe(false);
   const { car } = play(round, STANDS, 240);
   expect(isRepaired(car)).toBe(true);
-  expect(car).toMatchObject({ y: 0, ride: null });
-  expect(car.tilt % (Math.PI * 2)).toBeCloseTo(0);
+  expect(car).toMatchObject({ y: 0, tilt: 0 });
 });
 
 test('on its happy drives it jumps over him and never comes down on him', () => {
   for (let x = -5; x <= 5; x += 0.5) {
     if (isInside(ROOM, round.car.x, { x, z: 0 })) continue;
     const { car, walker } = play(at(x, 0.4, round.car), STANDS, 600, (now) => {
-      const isUnderIt = isInside({ long: 1.5, wide: 0.9 }, now.car.x, now.walker);
-      if (isUnderIt) expect(now.car.y).toBeGreaterThan(1);
+      const isUnderWheels = isInside({ long: 1.2, wide: 0.9 }, now.car.x, now.walker);
+      if (isUnderWheels) expect(now.car.y).toBeGreaterThan(1);
     });
-    expect(isDriving(car)).toBe(false);
+    expect(car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
     expect(isInside(ROOM, car.x, walker)).toBe(false);
   }
+});
+
+test('it stands on the road in the end, wherever he runs while it lands', () => {
+  for (const wish of [LEFT, RIGHT, slanted(0.4, 0), slanted(-0.4, 0)])
+    for (let wait = 0; wait < 180; wait += 10) {
+      const { car, walker } = play(play(play(round, STANDS, wait), wish, 70), STANDS, 500);
+      expect(car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
+      expect(isInside(ROOM, car.x, walker)).toBe(false);
+    }
 });
 
 test('finished: from every state it is round at once and drives happily, twice is like once', () => {

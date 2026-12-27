@@ -1,5 +1,5 @@
 import type { Walker } from '../../core/walk.ts';
-import { isOver, placeOf, type Ride, startRide } from './rides.ts';
+import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
 
@@ -10,6 +10,8 @@ export interface Car extends Rolling {
   /** How hard somebody pushes it, from -1 to 1. It grows softly, and after every crash from the beginning. */
   readonly effort: number;
   readonly ride: Ride | null;
+  /** How high it jumps because he stands in its way. */
+  readonly lift: number;
   /** Happy drives that are still to come. */
   readonly rides: number;
   /** Kirill has done it himself, so nobody has to wait for the happy drives. */
@@ -30,6 +32,7 @@ export const start: Car = {
   hit: 0,
   effort: 0,
   ride: null,
+  lift: 0,
   rides: 0,
   isFinished: false,
 };
@@ -62,13 +65,16 @@ function enjoy(car: Car, visitor: Walker): Car {
   const free = { ...car, speed: 0 };
   if (ride && !isOver(ride)) {
     const later = { ...ride, age: ride.age + 1 };
-    const place = placeOf(later, visitor);
+    const place = placeOf(later, visitor, car.lift);
     const rolled = car.rolled + (place.x - x) / wayOf(1, ROUND);
     return { ...free, ...place, rolled, ride: later };
   }
   // If somebody has run under it, it leaps once more.
   const left = ride && rides === 0 && isInside(ROOM, x, visitor) ? 1 : rides;
-  if (left === 0) return { ...free, ride: null };
+  if (left === 0) {
+    const lift = rise(car.lift, 0);
+    return { ...free, lift, y: lift, tilt: 0, ride: null };
+  }
   const side = Math.sign(speed) || (x > 0 ? -1 : 1);
   return { ...free, ride: startRide(x, side, left === 1, visitor), rides: left - 1 };
 }

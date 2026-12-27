@@ -22,6 +22,8 @@ const HOME = -0.4;
 const BEFORE_HIM = ROOM.long + 0.45;
 /** Over somebody on the road it begins to rise so far before him. */
 const OVER_HIM = { high: 1.5, before: 3.5, rises: 1.6, beside: 1.95, falls: 0.8 };
+/** In one step it rises or comes down at most so far. */
+const RISES = 0.12;
 
 const isOnRoad = ({ z }: Walker): boolean => Math.abs(z) < ROOM.wide + 0.3;
 
@@ -53,15 +55,20 @@ function liftOver(x: number, { from, to }: Ride, visitor: Walker): number {
   );
 }
 
-/** Where the car is on this ride, and how far it is turned over. */
-export function placeOf(ride: Ride, visitor: Walker) {
+/** One step closer to this height. */
+export const rise = (from: number, to: number): number =>
+  from + Math.min(RISES, Math.max(-RISES, to - from));
+
+/** Where the car is on this ride, how far it is turned over, and which part of its height is there because of him. */
+export function placeOf(ride: Ride, visitor: Walker, liftBefore: number) {
   const { from, to, seconds, high, flips, age } = ride;
   const part = Math.min(1, (age * STEP_SECONDS) / seconds);
   const x = from + (to - from) * smooth(part);
-  const lift = liftOver(x, ride, visitor);
+  const lift = rise(liftBefore, liftOver(x, ride, visitor));
   return {
     x,
     y: Math.max(high * arc(part), lift),
     tilt: flips * Math.PI * 2 * smooth(part) + Math.sign(to - from) * lift * 0.15,
+    lift,
   };
 }
