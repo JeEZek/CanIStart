@@ -1,18 +1,12 @@
-import { Group, type Vector3 } from 'three/webgpu';
+import { Group, type Object3D, type Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
 import type { Circle, Walker } from '../core/walk.ts';
-import type { Thing } from '../things/contract.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
 import { heightAt } from '../world/map.ts';
 import { createThrift } from './thrift.ts';
 
 /** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
 const FADES = 8;
-/** How far the camera sees something between the trees, and how much farther for every meter above them. */
-const SIGHT = 18;
-const SIGHT_PER_METER = 4;
-/** How far a shadow matters. */
-const SHADOWS = 24;
 
 interface Point {
   readonly x: number;
@@ -54,18 +48,27 @@ function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
   };
 }
 
-/** Where a broken thing stands. The circle is a clearing: nothing else stands or grows there. */
-export interface Place extends Circle {
-  readonly create: () => Thing;
+/** A broken thing or a small joke. */
+interface Standing {
+  readonly view: Object3D;
+  readonly obstacles: readonly Circle[];
+  step?(visitor: Walker): void;
+  draw?(share: number): void;
+  floorAt?(x: number, z: number): number;
+}
+
+/** The circle is a clearing: nothing else stands or grows there. */
+export interface Place<T extends Standing> extends Circle {
+  readonly create: () => T;
   /** Turned around itself, in radians. 0 looks towards the camera. */
   readonly turn?: number;
   /** Leans with the ground, in radians. Plus lifts its right end. */
   readonly slope?: number;
 }
 
-export interface Placed {
+export interface Placed<T> {
   readonly view: Group;
-  readonly all: readonly { readonly thing: Thing; readonly spot: Spot }[];
+  readonly all: readonly { readonly thing: T; readonly spot: Spot }[];
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;
@@ -75,8 +78,20 @@ export interface Placed {
   draw(share: number): void;
 }
 
+/** What the camera can see. Everything else would only cost draw calls. */
+interface Sight {
+  /** How far it sees something between the trees, and how much farther for every meter above them. */
+  readonly far: number;
+  readonly perMeter: number;
+  /** How far a shadow matters. */
+  readonly shadows: number;
+}
+
 /** Puts everything down in its place. Out of sight it is not shown and does nothing. */
-export function putDown(places: readonly Place[]): Placed {
+export function putDown<T extends Standing>(
+  places: readonly Place<T>[],
+  { far, perMeter, shadows }: Sight,
+): Placed<T> {
   const view = new Group();
   const all = places.map((place) => {
     const thing = place.create();
@@ -89,7 +104,7 @@ export function putDown(places: readonly Place[]): Placed {
     holder.rotation.set(0, turn, slope);
     holder.add(thing.view);
     view.add(holder);
-    return { thing, holder, spot, height, save: createThrift(thing.view, SHADOWS) };
+    return { thing, holder, spot, height, save: createThrift(thing.view, shadows) };
   });
   return {
     view,
@@ -107,7 +122,7 @@ export function putDown(places: readonly Place[]): Placed {
       return highest;
     },
     grow(grown, eye) {
-      const sight = SIGHT + eye.y * SIGHT_PER_METER;
+      const sight = far + eye.y * perMeter;
       for (const { holder, spot, save } of all) {
         const away = holder.position.distanceTo(eye);
         const size = sizeAt(grown, fromRobot(spot.x, spot.z)) * smooth((sight - away) / FADES);
@@ -118,10 +133,10 @@ export function putDown(places: readonly Place[]): Placed {
     },
     step(visitor) {
       for (const { thing, holder, spot, height } of all)
-        if (holder.visible) thing.step(tellThing(spot, height, visitor));
+        if (holder.visible) thing.step?.(tellThing(spot, height, visitor));
     },
     draw(share) {
-      for (const { thing, holder } of all) if (holder.visible) thing.draw(share);
+      for (const { thing, holder } of all) if (holder.visible) thing.draw?.(share);
     },
   };
 }
