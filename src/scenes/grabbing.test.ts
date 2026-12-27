@@ -111,3 +111,11 @@ test.each(names)(
     expect(nearest).toBeGreaterThan(0);
   },
 );
+
+test('one long press repairs only the thing on which it began', async () => {
+  const { spot, things } = await build('hand');
+  const game = enter(things, spot, 0);
+  // He pulls down all the time. The next broken things are only a few meters away.
+  for (let i = 0; i < 3 * LONGEST; i++) game.step({ ...NO_WISH, ahead: -1, grabs: 'far' });
+  expect(names.filter((_, i) => things.done[i])).toEqual(['hand']);
+});

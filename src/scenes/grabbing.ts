@@ -30,6 +30,8 @@ export function createGrabbing(all: readonly One[]): Grabbing {
   let grasp = EMPTY_HANDS;
   let held: One | null = null;
   let grip: Grip | null = null;
+  /** What somebody has pressed on with the mouse or a finger. */
+  let pressed: One | null = null;
 
   function findNearest({ x, z }: Walker): One | null {
     let best: One | null = null;
@@ -54,7 +56,10 @@ export function createGrabbing(all: readonly One[]): Grabbing {
       return grip;
     },
     step(walker, wish, land) {
-      const one = held ?? findNearest(walker);
+      const nearest = findNearest(walker);
+      // As long as he presses he wants this thing and no other. When it is repaired, he does not run on to the next one.
+      pressed = wish.grabs === 'far' ? (pressed ?? nearest) : null;
+      const one = held ?? pressed ?? nearest;
       grip = one && gripOf(one);
       const handled = handle(grasp, walker, wish, grip);
       grasp = handled.grasp;
