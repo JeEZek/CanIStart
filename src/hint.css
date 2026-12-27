@@ -1,0 +1,67 @@
+/* The hint beside something orange that one can grab. The code moves it. */
+.hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -28px 0 0;
+  padding: 12px 18px 12px 14px;
+  border: 3px solid #fffaf0;
+  border-radius: 18px;
+  background: #ff7a10;
+  box-shadow: 0 4px 14px #0004;
+  color: #1c1a10;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 26px;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.15s,
+    scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  pointer-events: none;
+}
+
+.hint.is-shown {
+  opacity: 1;
+  scale: 1;
+}
+
+/* It looks like the key that he has to press, and it goes down again and again. */
+.hint kbd {
+  padding: 3px 14px 5px;
+  border-radius: 8px;
+  background: #fffaf0;
+  box-shadow: 0 4px 0 #b5a88c;
+  color: #1c1a10;
+  font: inherit;
+  animation: press 1.4s infinite;
+}
+
+.hint kbd[hidden] {
+  display: none;
+}
+
+@keyframes press {
+  0%,
+  35%,
+  100% {
+    translate: 0 0;
+    box-shadow: 0 4px 0 #b5a88c;
+  }
+  50%,
+  85% {
+    translate: 0 4px;
+    box-shadow: 0 0 0 #b5a88c;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint kbd {
+    animation: none;
+  }
+}

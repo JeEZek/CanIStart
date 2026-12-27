@@ -48,6 +48,7 @@ src/
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
+    handle.ts      where that is in the picture, and the hint beside it
     learning.ts    notices that somebody knows how to run and jump
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
@@ -142,7 +143,7 @@ A thing stands in the middle of its own small world. `scenes/places.ts` knows wh
 
 A thing does not announce that it is repaired. The scene asks before every step and counts. That is why there is no event bus and no global object.
 
-Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over.
+Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over.
 
 The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How a thing moves, for example a sheep that hops away, stands in its own rules.
 

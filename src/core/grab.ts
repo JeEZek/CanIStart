@@ -52,6 +52,8 @@ export const EMPTY_HANDS: Grasp = {
 
 /** So much farther than its free end he can still take it. */
 const REACH = 0.9;
+/** From here he runs to it himself as soon as somebody wants to take it. */
+const WAY = 3.6;
 /** What is left of his speed when it starts to stretch, and shortly before it comes off. */
 const EFFORT = { first: 0.62, last: 0.17 };
 /** So fast it pulls him back when he does not run, in parts of his full speed. */
@@ -66,8 +68,12 @@ const HANDS = { ahead: 0.25, leans: 0.1, high: 0.63 };
 
 const farFrom = ({ root }: Grip, { x, z }: Walker): number => Math.hypot(x - root.x, z - root.z);
 
-export const isInReach = (grip: Grip, walker: Walker): boolean =>
+const isInReach = (grip: Grip, walker: Walker): boolean =>
   farFrom(grip, walker) < grip.free + REACH;
+
+/** Near enough to notice it. Then space does not jump any more, he goes there and takes it. */
+export const isNear = (grip: Grip, walker: Walker): boolean =>
+  farFrom(grip, walker) < grip.free + WAY;
 
 export const stretchOf = (grip: Grip, walker: Walker): number =>
   Math.min(1, Math.max(0, (farFrom(grip, walker) - grip.free) / (grip.most - grip.free)));
@@ -134,14 +140,22 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
       ? fallOver(grasp, walker)
       : { grasp: EMPTY_HANDS, walker, wish };
   const { at, root } = grip;
-  if (!grasp.isHolding && !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker, wish };
+  if (!grasp.isHolding && !isInReach(grip, walker)) {
+    const isWanted = wish.grabs === 'far' || (wish.grabs === 'near' && isNear(grip, walker));
+    if (!isWanted) return { grasp: EMPTY_HANDS, walker, wish };
+    // It is still too far away for his hands, so he runs there first.
+    const way = Math.hypot(at.x - walker.x, at.z - walker.z);
+    const there = { right: (at.x - walker.x) / way, ahead: (walker.z - at.z) / way, jump: false };
+    return { grasp: EMPTY_HANDS, walker, wish: there };
+  }
   const far = Math.max(0.01, farFrom(grip, walker));
   const awayX = (walker.x - root.x) / far;
   const awayZ = (walker.z - root.z) / far;
   const stretch = stretchOf(grip, walker);
   if (!wish.grabs) {
     const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
-    return { grasp: { ...EMPTY_HANDS, goal: at, awayX, awayZ }, walker: looks, wish };
+    const grasped = { ...EMPTY_HANDS, goal: at, awayX, awayZ };
+    return { grasp: grasped, walker: looks, wish: { ...wish, jump: false } };
   }
   const slipped = grasp.slipped + Math.hypot(wish.right, wish.ahead) * RUN_SPEED * STEP_SECONDS;
   return {

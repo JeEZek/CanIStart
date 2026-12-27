@@ -14,29 +14,24 @@ function play(hand: Hand, visitor: Walker, isHeld: boolean, steps: number): Hand
 /** He stands there for a moment, takes it and pulls. */
 const pullOff = (hand: Hand) =>
   step(play(step(hand, at(2), false), at(2), true, 20), at(4.5), true);
-const air = { ...at(1.5), y: 0.8 };
-const jump = (hand: Hand) => step(step(hand, air, false), at(1.5), false);
 
 test('broken: there are three fingers too many', () => {
   expect(left(start)).toBe(EXTRA_FINGERS);
   expect(isRepaired(start)).toBe(false);
 });
 
-test('a finger bows to somebody who is near, but it stays where it is', () => {
-  const bowed = play(start, at(2), false, 120);
-  expect(gripOf(bowed)?.at.y).toBeLessThan(1.1);
-  expect(play(start, at(9), false, 120).fingers[1]?.tip.at.y).toBeCloseTo(HOMES[1]?.tip.y ?? 0);
-  expect(left(bowed)).toBe(EXTRA_FINGERS);
+test('a finger beckons to somebody who is near, but it does not come to him by itself', () => {
+  const home = HOMES[1]?.tip ?? { x: 0, y: 0 };
+  const waves = (z: number) =>
+    Array.from({ length: 90 }, (_, i) => play(start, at(z), false, 60 + i).fingers[1]?.tip.at);
+  const near = waves(4);
+  expect(Math.max(...near.map((tip) => (tip?.x ?? 0) - home.x))).toBeGreaterThan(0.12);
+  expect(Math.min(...near.map((tip) => tip?.y ?? 0))).toBeGreaterThan(home.y - 0.3);
+  for (const tip of waves(9)) expect(tip?.x).toBeCloseTo(home.x);
 });
 
-test('standing in front of it or jumping far away changes nothing', () => {
-  expect(left(step(start, at(1.5), false))).toBe(EXTRA_FINGERS);
-  expect(left(step(start, { ...at(5, 5), y: 0.8 }, false))).toBe(EXTRA_FINGERS);
-});
-
-test('being repaired: one jump knocks one finger off, not more', () => {
-  expect(left(play(start, air, false, 2))).toBe(EXTRA_FINGERS - 1);
-  expect(left(jump(jump(start)))).toBe(EXTRA_FINGERS - 2);
+test('jumping in front of it changes nothing', () => {
+  expect(left(play(start, { ...at(1.5), y: 0.8 }, false, 60))).toBe(EXTRA_FINGERS);
 });
 
 test('being repaired: pulled a little it holds, pulled far one finger comes off, not more', () => {
@@ -63,7 +58,6 @@ test('let go, it snaps past its place and calms down there', () => {
 test('repaired: after three fingers there is nothing left to grab', () => {
   const repaired = pullOff(pullOff(pullOff(start)));
   expect(isRepaired(repaired)).toBe(true);
-  expect(left(jump(repaired))).toBe(0);
   expect(gripOf(step(repaired, at(2), false))).toBeNull();
 });
 
@@ -72,6 +66,5 @@ test('finished: from the start or in the middle all extra fingers are gone, twic
     const done = finish(hand);
     expect(isRepaired(done)).toBe(true);
     expect(finish(done)).toBe(done);
-    expect(left(jump(done))).toBe(0);
   }
 });

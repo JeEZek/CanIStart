@@ -51,7 +51,7 @@ function wishFor(keys: Keys): Wish {
   const right = Number(keys.includes(RIGHT)) - Number(keys.includes(LEFT));
   const ahead = Number(keys.includes(UP)) - Number(keys.includes(DOWN));
   const wish = { ...shorten(right, ahead), jump: false };
-  return keys.includes(SPACE) ? { ...wish, grabs: true } : wish;
+  return keys.includes(SPACE) ? { ...wish, grabs: 'near' } : wish;
 }
 
 /**

@@ -3,8 +3,8 @@ export interface Wish {
   readonly right: number;
   readonly ahead: number;
   readonly jump: boolean;
-  /** He wants to hold what is orange, if it is near. */
-  readonly grabs?: boolean;
+  /** He wants to hold what is orange: only if it is near, or he runs there first because somebody has pressed on it. */
+  readonly grabs?: 'near' | 'far';
 }
 
 export const NO_WISH: Wish = { right: 0, ahead: 0, jump: false };
@@ -19,6 +19,8 @@ interface Drag {
   readonly id: number;
   /** From here a finger pulls him. Without it he runs towards the mouse. */
   readonly start: Point | null;
+  /** It began on something orange, so he holds it as long as this lasts. */
+  readonly grabs: boolean;
   now: Point;
 }
 
@@ -51,11 +53,15 @@ export function shorten(right: number, ahead: number): { right: number; ahead: n
 
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
- * As long as space is held he wants to grab what is near.
  * He runs towards the mouse, so say `aside` when he is not in the middle of the picture: 1 is its right edge, -1 its left one.
  * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
+ * `isOrange` knows whether something that he can grab is at this place of the picture. Space grabs what is near.
  */
-export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: number) => Wish {
+export function listen(
+  canvas: HTMLElement,
+  isPaused: () => boolean,
+  isOrange: (x: number, y: number) => boolean,
+): (aside: number) => Wish {
   const held = new Set<string>();
   const presses = new Map<number, Point & { readonly at: number }>();
   let drag: Drag | null = null;
@@ -84,7 +90,9 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: nu
     canvas.setPointerCapture(id);
     presses.set(id, { x, y, at });
     if (drag) return;
-    drag = { id, start: event.pointerType === 'mouse' ? null : { x, y }, now: { x, y } };
+    const grabs = isOrange(x, y);
+    const isMouse = event.pointerType === 'mouse';
+    drag = { id, start: isMouse && !grabs ? null : { x, y }, grabs, now: { x, y } };
   });
   canvas.addEventListener('pointermove', ({ pointerId, clientX, clientY, buttons }) => {
     if (drag?.id !== pointerId) return;
@@ -93,7 +101,8 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: nu
   });
   canvas.addEventListener('pointerup', ({ pointerId, timeStamp, clientX, clientY }) => {
     const press = presses.get(pointerId);
-    if (!press || timeStamp - press.at >= TAP_MS) return;
+    const isGrab = drag?.id === pointerId && drag.grabs;
+    if (!press || isGrab || timeStamp - press.at >= TAP_MS) return;
     if (Math.hypot(clientX - press.x, clientY - press.y) < TAP_PIXELS) jump = true;
   });
   // The browser says this after every release and after everything that interrupts a press.
@@ -121,6 +130,7 @@ export function listen(canvas: HTMLElement, isPaused: () => boolean): (aside: nu
     }
     const wish = { ...shorten(right, ahead), jump };
     jump = false;
-    return held.has('Space') ? { ...wish, grabs: true } : wish;
+    if (drag?.grabs) return { ...wish, grabs: 'far' };
+    return held.has('Space') ? { ...wish, grabs: 'near' } : wish;
   };
 }

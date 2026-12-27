@@ -6,6 +6,7 @@ const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 let page: EventTarget;
 let canvas: HTMLElement;
 let isPaused: boolean;
+let isOrange: boolean;
 let ask: (aside?: number) => Wish;
 
 beforeEach(() => {
@@ -14,7 +15,12 @@ beforeEach(() => {
   const size = { clientWidth: 800, clientHeight: 600, setPointerCapture: () => {} };
   canvas = Object.assign(new EventTarget() as HTMLElement, size);
   isPaused = false;
-  const askWish = listen(canvas, () => isPaused);
+  isOrange = false;
+  const askWish = listen(
+    canvas,
+    () => isPaused,
+    () => isOrange,
+  );
   ask = (aside = 0) => askWish(aside);
 });
 
@@ -48,9 +54,21 @@ test('space: one press is one jump', () => {
 
 test('space: as long as it is held he wants to hold what is near', () => {
   key('keydown', 'Space');
-  expect(ask().grabs).toBe(true);
-  expect(ask().grabs).toBe(true);
+  expect(ask().grabs).toBe('near');
+  expect(ask().grabs).toBe('near');
   key('keyup', 'Space');
+  expect(ask()).toEqual(NOTHING);
+});
+
+test.each(['touch', 'mouse'])('%s: who presses on something orange holds it and pulls', (type) => {
+  isOrange = true;
+  touch('pointerdown', 1, 700, 100, { pointerType: type });
+  isOrange = false;
+  expect(ask()).toEqual({ ...NOTHING, grabs: 'far' });
+  touch('pointermove', 1, 600, 100, { pointerType: type });
+  expect(ask()).toEqual({ ...NOTHING, right: -1, grabs: 'far' });
+  touch('pointermove', 1, 700, 100, { pointerType: type });
+  touch('pointerup', 1, 700, 100, { pointerType: type });
   expect(ask()).toEqual(NOTHING);
 });
 

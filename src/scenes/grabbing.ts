@@ -1,4 +1,4 @@
-import { EMPTY_HANDS, type Grasp, type Grip, handle, isInReach, type Point } from '../core/grab.ts';
+import { EMPTY_HANDS, type Grasp, type Grip, handle, isNear, type Point } from '../core/grab.ts';
 import type { Wish } from '../core/input.ts';
 import { type Land, type Walker, walk } from '../core/walk.ts';
 import type { Thing } from '../things/contract.ts';
@@ -66,6 +66,6 @@ export function createGrabbing(all: readonly One[]): Grabbing {
   };
 }
 
-/** Is he so near that space takes it instead of jumping? */
+/** Is he so near that space goes there and takes it instead of jumping? */
 export const canGrab = ({ grip, grasp }: Grabbing, walker: Walker): boolean =>
-  grip !== null && grasp.fallen === 0 && isInReach(grip, walker);
+  grip !== null && grasp.fallen === 0 && isNear(grip, walker);

@@ -11,7 +11,7 @@ const GRIP: Grip = {
   most: 3.5,
 };
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
-const HOLD: Wish = { ...NOTHING, grabs: true };
+const HOLD: Wish = { ...NOTHING, grabs: 'near' };
 const PULL: Wish = { ...HOLD, ahead: -1 };
 const at = (z: number): Walker => ({ ...STILL, y: 1, z, turn: Math.PI });
 
@@ -34,6 +34,11 @@ test('near something orange he holds it instead of jumping', () => {
   const { grasp, wish } = handle(EMPTY_HANDS, at(1.6), { ...HOLD, jump: true }, GRIP);
   expect(grasp.isHolding).toBe(true);
   expect(wish.jump).toBe(false);
+});
+
+test('from a few steps away space makes him go there and take it, not jump', () => {
+  expect(handle(EMPTY_HANDS, at(4.6), { ...HOLD, jump: true }, GRIP).wish.jump).toBe(false);
+  expect(play(HOLD, 80, at(4.6)).grasp.isHolding).toBe(true);
 });
 
 test('without holding it he only looks at it', () => {
@@ -75,4 +80,8 @@ test('something soft only leaves his hands, he stays on his feet', () => {
   const { grasp: after, walker } = handle(grasp, at(3), PULL, null);
   expect(after).toBe(EMPTY_HANDS);
   expect(walker.rise).toBe(0);
+});
+
+test('somebody presses on it from far away: he runs there and takes it', () => {
+  expect(play({ ...NOTHING, grabs: 'far' }, 150, at(7)).grasp.isHolding).toBe(true);
 });
