@@ -5,7 +5,8 @@ import { STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
-import { gripOf, isRepaired, type Stairs, standsAt, start, step } from './logic.ts';
+import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { standsAt } from './roll.ts';
 import { DOOR, FIRST, RAIL } from './track.ts';
 
 type Keys = readonly [right: number, ahead: number, space?: boolean];
@@ -16,8 +17,8 @@ interface Moment {
   readonly grasp: Grasp;
 }
 
-const landOf = (stairs: Stairs) => ({
-  heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(stairs), { x, z })),
+const landOf = ({ roll }: Stairs) => ({
+  heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(roll), { x, z })),
   obstacles: OBSTACLES,
 });
 
@@ -49,7 +50,7 @@ const pull =
   ({ grasp }: Moment): Keys =>
     grasp.isHolding ? [right, ahead, true] : [0, 0, true];
 const last = (all: readonly [Moment, ...Moment[]]): Moment => all.at(-1) ?? all[0];
-const wayOf = ({ stairs }: Moment) => stairs.way;
+const wayOf = ({ stairs }: Moment) => stairs.roll.way;
 /** After so many steps it is repaired, -1 never. */
 const repairedAfter = (all: readonly Moment[]) => all.findIndex(({ stairs }) => isRepaired(stairs));
 
@@ -100,6 +101,14 @@ describe('being repaired: he takes a rail and runs to the right or towards the c
       expect(all.findIndex(({ grasp }) => grasp.fallen > 0)).toBeGreaterThan(done - 30);
     },
   );
+});
+
+test('they come with one jerk after the other and never roll back', () => {
+  const all = play(arrive(0, 3), pull(1, 0));
+  const moves = all.slice(0, repairedAfter(all)).map(({ stairs }) => stairs.roll.moved);
+  expect(Math.min(...moves)).toBe(0);
+  const jerks = moves.filter((moved, i) => moved > 0 && moves[i - 1] === 0);
+  expect(jerks.length).toBeGreaterThan(3);
 });
 
 test('let go in the middle they stay there, the rail swings back, and later he goes on', () => {
