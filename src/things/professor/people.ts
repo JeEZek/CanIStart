@@ -1,8 +1,8 @@
-import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
+import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Cardboard, FALL_STEPS, LEAP } from './logic.ts';
-import { buildFans, buildFlowers } from './parts.ts';
+import { buildFlowers } from './parts.ts';
 import { BOOKS, beside, FANS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
 
 const LEAP_HIGH = 1.5;
@@ -14,6 +14,7 @@ const SWAY = { pace: 2.5, wide: 0.012, grows: 1.6, leans: 0.02 };
 const WAVES = { pace: 9, wide: 0.32 };
 /** He thanks everybody, again and again. */
 const BOW = { pace: 1.7, first: 1.2, deep: 0.85 };
+const WORSHIP = { pace: 2, deep: 0.55, starts: -0.22 };
 /** Flowers that already lie before the pedestal: along it and in front of it. */
 const LAID = [
   [-1.35, 1.25],
@@ -25,12 +26,30 @@ const LAID = [
 /** Where the flowers stand on the pedestal in the end. The middle belongs to the professor. */
 const VASES = [-1.5, -1.15, -0.8, -0.5, 0.5, 0.8, 1.15, 1.5].map((across) => beside(across, 0.3));
 const FLOWER = { waits: 0.13, seconds: 0.6, high: 1.5 };
-const CHEER = { high: 0.55, low: 0.14, seconds: 2.5 };
+const CHEER = { high: 0.55, low: 0.1, seconds: 2.5 };
+/** As soon as the flowers have left their hands, they clap. */
+const CLAPS = { waits: 0.5, later: 0.13, lifts: -0.45, pace: 15, wide: 0.26 };
+
+/** Somebody who admires the wrong one. Above his waist he bows. */
+interface Fan {
+  readonly body: Object3D;
+  readonly waist: Object3D;
+  readonly arms: readonly Object3D[];
+}
 
 interface People {
-  readonly view: Group;
+  /** The flowers. Everybody else is a part of the model. */
+  readonly view: InstancedMesh;
   /** `fallen`: for how many steps the famous one has been falling, `cheer`: seconds since the repair. */
   draw(card: Cardboard, fallen: number, cheer: number, now: number): void;
+}
+
+function findFan(model: Model, name: 'fan0' | 'fan1' | 'fan2'): Fan {
+  const waist = `${name}Waist` as const;
+  const left = `${name}ArmL` as const;
+  const right = `${name}ArmR` as const;
+  const parts = model.parts([name, waist, left, right]);
+  return { body: parts[name], waist: parts[waist], arms: [parts[left], parts[right]] };
 }
 
 /** The real professor on his books, the people who do not see him, and their flowers. */
@@ -38,10 +57,8 @@ export function createPeople(model: Model): People {
   const names = ['prof', 'profWaist', 'profHead', 'profArmL', 'profArmR'] as const;
   const { prof, profWaist, profHead, profArmL, profArmR } = model.parts(names);
   const books = Object.values(model.parts(['book0', 'book1', 'book2', 'book3', 'book4']));
-  const fans = buildFans(FANS.length);
+  const fans = (['fan0', 'fan1', 'fan2'] as const).map((name) => findFan(model, name));
   const flowers = buildFlowers(FANS.length + LAID.length);
-  const view = new Group();
-  view.add(fans, flowers);
   const place = new Object3D();
   place.rotation.order = 'YXZ';
 
@@ -67,24 +84,23 @@ export function createPeople(model: Model): People {
     profHead.rotation.z = Math.sin(now * HOP.pace + 1) * 0.1;
   }
 
-  function put(mesh: InstancedMesh, i: number): void {
-    place.updateMatrix();
-    mesh.setMatrixAt(i, place.matrix);
-    mesh.instanceMatrix.needsUpdate = true;
-  }
-
   /** They bow, start when the cardboard rocks, look after the real one and cheer when he lands. */
-  function drawFan(i: number, card: Cardboard, cheer: number, now: number): void {
+  function drawFan(fan: Fan, i: number, card: Cardboard, cheer: number, now: number): void {
     const { x, z } = FANS[i] ?? BOOKS;
-    const isFooled = card.cracks === 0;
     const hop = Math.abs(Math.sin(now * 8 + i));
     const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
     const high = cheer > 0 ? hop * joy : Math.min(0.4, Math.abs(card.lean) * 1.6);
     const goal = prof.position;
     const turn = card.fallen > 0 ? Math.atan2(goal.x - x, goal.z - z) : Math.atan2(-x, -z);
-    place.position.set(x, high, z);
-    place.rotation.set(isFooled ? Math.max(0, Math.sin(now * 2 + i * 2)) * 0.45 : 0, turn, 0);
-    put(fans, i);
+    fan.body.position.set(x, high, z);
+    fan.body.rotation.y = turn;
+    const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
+    fan.waist.rotation.x = card.cracks === 0 ? worships : cheer > 0 ? 0 : WORSHIP.starts;
+    const claps = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
+    fan.arms.forEach((arm, side) => {
+      const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide;
+      arm.rotation.set(claps * CLAPS.lifts, claps * apart * (side ? -1 : 1), 0);
+    });
   }
 
   function drawFlower(i: number, cheer: number, landed: number, now: number): void {
@@ -105,15 +121,19 @@ export function createPeople(model: Model): People {
     );
     const lies = fan ? 0 : -0.7 * (1 - way);
     place.rotation.set(lies, 0, Math.sin(now * 3 + i) * 0.12 + Math.PI * 2 * way);
-    put(flowers, i);
+    place.updateMatrix();
+    flowers.setMatrixAt(i, place.matrix);
+    flowers.instanceMatrix.needsUpdate = true;
   }
 
   return {
-    view,
+    view: flowers,
     draw(card, fallen, cheer, now) {
       const landed = Math.max(0, fallen - FALL_STEPS) / 20;
       drawProfessor(fallen, cheer, now);
-      for (let i = 0; i < FANS.length; i++) drawFan(i, card, cheer, now);
+      fans.forEach((fan, i) => {
+        drawFan(fan, i, card, cheer, now);
+      });
       for (let i = 0; i < FANS.length + LAID.length; i++) drawFlower(i, cheer, landed, now);
     },
   };

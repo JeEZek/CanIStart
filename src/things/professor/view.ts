@@ -13,10 +13,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;
 /** The file has these parts too, but boxes still stand in their places. */
-const STILL_BOXES = [
-  ...['fan0', 'fan1', 'fan2'],
-  ...['flower0', 'flower1', 'flower2', 'flower3', 'flower4', 'flower5'],
-];
+const STILL_BOXES = ['flower0', 'flower1', 'flower2', 'flower3', 'flower4', 'flower5'];
 /** Where the brass plate sits on the pedestal, and where it lies in the grass after it has dropped off. */
 const PLATE = { y: 0.34, z: 0.48, steps: 22 };
 const LIES = { y: 0.2, z: 1.1, back: -1.35, aside: 0.12 };
