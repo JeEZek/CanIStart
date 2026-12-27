@@ -77,6 +77,10 @@ test('broken: it stands on square wheels, and its loop lies on the road', () => 
   expect(gripOf(alone.car)?.at.y).toBeLessThan(0.2);
 });
 
+test('its loop beckons to somebody who comes near', () => {
+  expect(gripOf(play(BEFORE_IT, STANDS, 60).car)?.at.y).toBeGreaterThan(0.5);
+});
+
 test.each([
   ['from the front', -4, 0.2, RIGHT],
   ['from behind', 4, 0.2, LEFT],

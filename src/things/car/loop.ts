@@ -11,6 +11,7 @@ interface Tied {
   readonly isHeld: boolean;
   /** The visitor is close to the loop. */
   readonly isClose: boolean;
+  readonly steps: number;
 }
 
 /** Where the rope is tied to the bumper, seen from the middle of the car on the ground. */
@@ -26,6 +27,9 @@ const REACHES = 2.6;
 const WORDS_BELOW = 0.62;
 /** So quickly the loop goes into his hands. */
 const CATCHES = 0.35;
+/** When he comes near, the loop lifts itself up and beckons. The place is seen from the middle of the car. */
+const BECKONS = { from: 5.2, x: -2.4, y: 0.72, z: 1.05, haste: 0.08 };
+const WAVES = { aside: 0.16, down: 0.08, pace: 0.11 };
 
 export const tiedAt = ({ x, y }: Pick<Tied, 'x' | 'y'>): Point => ({
   x: x + TIED.x,
@@ -53,6 +57,12 @@ export function isTooFar(car: Tied, him: Spot, spot: Spot): boolean {
   return car.isHeld && farFrom(spot) > Math.max(REACHES, farFrom(him));
 }
 
-/** His hands draw the loop. */
-export const drawLoop = (car: Tied, visitor: Walker, stretch: number): Draws | null =>
-  car.isHeld ? { to: handsOf(visitor, stretch), haste: CATCHES } : null;
+/** What draws the loop: his hands, or its own wish to be taken. */
+export function drawLoop(car: Tied, visitor: Walker, stretch: number): Draws | null {
+  if (car.isHeld) return { to: handsOf(visitor, stretch), haste: CATCHES };
+  const { from, y, z, haste } = BECKONS;
+  const x = car.x + BECKONS.x;
+  if (Math.hypot(visitor.x - x, visitor.z - z) > from) return null;
+  const wave = Math.sin(car.steps * WAVES.pace);
+  return { to: { x: x + wave * WAVES.aside, y: y - wave ** 2 * WAVES.down, z }, haste };
+}
