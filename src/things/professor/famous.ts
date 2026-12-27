@@ -2,6 +2,7 @@ import { type Object3D, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Model } from '../../shared/model.ts';
+import { createFlap } from './flap.ts';
 import { type Cardboard, FALL_STEPS } from './logic.ts';
 
 const LYING = Math.PI / 2;
@@ -9,6 +10,8 @@ const LYING = Math.PI / 2;
 const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12 };
 /** The raised hand gives up after the first bump, the head after the second one. */
 const BENT = { arm: 2.3, head: 0.62, tilt: 0.16 };
+/** How much a loose end swings when the cardboard is pushed. */
+const SHAKES = { arm: 1.2, head: 0.8, tape: 2 };
 /** After this bump each strip of tape has come off. Then its loose end stands up. */
 const TAPES = [
   ['tape1', 1],
@@ -39,7 +42,11 @@ export function createFamous(model: Model) {
   ]);
   const stands = card.position.clone();
   const foot = broom.position.clone();
+  const hand = createFlap();
+  const neck = createFlap();
+  const tapes = TAPES.map(([name, after]) => ({ strip: strips[name], after, flap: createFlap() }));
   const stick = new Vector3();
+  let speed = 0;
 
   /** Says how far he leans back. */
   function drawCard(state: Cardboard, fallen: number, now: number, share: number): number {
@@ -77,17 +84,25 @@ export function createFamous(model: Model) {
   }
 
   return {
+    step(state: Cardboard) {
+      const shake = state.speed - speed;
+      speed = state.speed;
+      hand.step(state.cracks >= 1 ? BENT.arm : 0, shake * SHAKES.arm);
+      neck.step(state.cracks >= 2 ? BENT.head : 0, shake * SHAKES.head);
+      for (const { after, flap } of tapes)
+        flap.step(state.cracks >= after ? LOOSE : 0, shake * SHAKES.tape);
+    },
     draw(state: Cardboard, fallen: number, now: number, share: number) {
       const back = drawCard(state, fallen, now, share);
       crease0.scale.setScalar(state.cracks >= 1 ? 1 : 0);
       crease1.scale.setScalar(state.cracks >= 2 ? 1 : 0);
       drawBroom(broom, back, fallen);
-      arm.rotation.x = state.cracks >= 1 ? BENT.arm : 0;
-      const bent = state.cracks >= 2 ? BENT.head : 0;
+      arm.rotation.x = Math.max(0, hand.at(share));
+      const bent = neck.at(share);
       head.rotation.set(bent, 0, (bent / BENT.head) * BENT.tilt);
       // A strip that still holds stays where it sticks on the pedestal.
-      for (const [name, after] of TAPES)
-        strips[name].rotation.x = state.cracks >= after ? LOOSE : back;
+      for (const { strip, after, flap } of tapes)
+        strip.rotation.x = state.cracks >= after ? flap.at(share) : back;
     },
   };
 }

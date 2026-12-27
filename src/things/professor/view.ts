@@ -23,6 +23,7 @@ const LIES = { y: 0.2, z: 1.1, back: -1.35, aside: 0.12 };
 
 interface ProfessorView {
   readonly view: Group;
+  step(card: Cardboard): void;
   draw(card: Cardboard, steps: number, share: number): void;
 }
 
@@ -56,6 +57,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
 
   return {
     view: new Group().add(model.view, people.view, beam.view, sign, note.view),
+    step: famous.step,
     draw(card, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);
