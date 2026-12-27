@@ -145,6 +145,8 @@ A few surfaces need a trick. A roughness of 0 says that something shines by itse
 
 Wood, paper and cloth with words on them do not need a file. `shared/cut.ts` cuts them out in code, so they get the same fibres and letters as every sign. A joke has three draw calls: one for what carries the words, one for its model, and one for the shadow of the larger of the two. If the model throws the shadow, it hides a thin board inside of the sign. `world/extras/foliage.ts` makes leaves, stars and glitter out of one folded leaf.
 
+The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call.
+
 ## Speed
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
