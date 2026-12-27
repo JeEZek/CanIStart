@@ -18,8 +18,8 @@ import { createSock } from './sock.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const MOST_BOXES = 90;
-const NOTE_SIZE = 1.4;
-const NOTE_WAITS = 1.1;
+/** The note hangs on the left post, there it hides nobody who pulls. */
+const NOTE_AT = { x: -2.1, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
 /** The model has these parts as well, but their turn comes later. Most of them are still made of boxes. */
 const NOT_YET = [
@@ -65,9 +65,9 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
-  const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
-  note.view.position.set(-1.6, 0.8, 2.2);
-  note.view.rotation.x = -0.15;
+  const note = createNote(NOTE, NOTE_AT.size, NOTE_AT.waits);
+  note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
+  note.view.rotation.z = 0.05;
   const view = new Group();
   view.add(model.view, beds, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
