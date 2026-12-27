@@ -30,7 +30,6 @@ export const LAKE_REACH = 10;
 export const HOUSES: readonly Spot[] = [
   { x: 14, z: 36, turn: -0.5 },
   { x: -17, z: 37, turn: 0.6 },
-  { x: -28, z: 12, turn: 0.9 },
   { x: 29, z: 12, turn: -0.7 },
   { x: -36, z: 0, turn: 1.1 },
   { x: -21, z: -35, turn: 0.4 },

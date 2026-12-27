@@ -9,6 +9,8 @@ export const SIDE = 512;
 export const STEP = (HALF * 2) / SIDE;
 /** At its edge a road ends softly. */
 const SOFT = 0.3;
+/** Where it meets another one, both edges run into each other in a bow. It is so many times as large as half of the road. */
+const BOW = 1.9;
 /** Farther away from a road nobody asks how far it is. */
 const FAR = 4;
 /** Grass begins so far above the water. */
@@ -60,14 +62,30 @@ function around(x: number, z: number, reach: number, visit: (at: number, away: n
       visit(row * SIDE + column, Math.hypot(placeOf(column) - x, placeOf(row) - z));
 }
 
+/** The nearer one of two distances. If both are nearly the same, it is still a little nearer, and that makes the bow. */
+function join(one: number, other: number, bow: number): number {
+  const alike = Math.max(0, 1 - Math.abs(one - other) / bow);
+  return Math.min(one, other) - (alike ** 2 * bow) / 4;
+}
+
 /** How far every point is from the edge of the roads. */
 function measureRoads(): Float32Array {
   const away = new Float32Array(SIDE * SIDE).fill(FAR);
-  for (const { wide, points } of Object.values(ROADS))
+  const own = new Float32Array(away.length).fill(FAR);
+  for (const { wide, points } of Object.values(ROADS)) {
+    const beside: number[] = [];
+    const bow = wide * BOW;
     for (const { x, z } of points)
-      around(x, z, wide + SOFT * 2, (at, far) => {
-        away[at] = Math.min(away[at] ?? FAR, far - wide);
+      around(x, z, wide + Math.max(bow, SOFT * 2), (at, far) => {
+        const before = own[at] ?? FAR;
+        if (before === FAR) beside.push(at);
+        own[at] = Math.min(before, far - wide);
       });
+    for (const at of beside) {
+      away[at] = join(away[at] ?? FAR, own[at] ?? FAR, bow);
+      own[at] = FAR;
+    }
+  }
   return away;
 }
 

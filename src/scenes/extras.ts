@@ -41,7 +41,7 @@ export const IN_THE_FOREST: readonly Joke[] = [
   { create: createNorths, x: 7, z: 31, radius: 1.4, seenFrom: START },
   { create: createGoldfish, x: 1.5, z: 20, radius: 1.8, seenFrom: { x: 1.2, z: 34 } },
   { create: createMonument, x: 7.3, z: 12.3, radius: 1.8, seenFrom: { x: 9.4, z: 21 } },
-  { create: createUniqueHouses, x: -20, z: 23, radius: 4 },
+  { create: createUniqueHouses, x: -27.6, z: 10, radius: 4 },
   { create: createSheet, x: 27, z: 24, radius: 3.4, seenFrom: { x: 25, z: 33 } },
   { create: createStone, x: -20, z: 3, radius: 2.2, seenFrom: { x: -19, z: 12 } },
   { create: createBrick, x: -15.2, z: 0.2, radius: 2, seenFrom: { x: -13, z: 8 } },

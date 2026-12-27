@@ -13,6 +13,14 @@ test('the trail passes the start and ends far behind it', () => {
   expect(points.at(-1)?.z).toBeLessThan(-46);
 });
 
+test('whoever leaves the trail for the meadow comes back to it', () => {
+  const { points } = ROADS.overMeadow;
+  for (const end of [points[0], points.at(-1)]) {
+    const ways = ROADS.trail.points.map((point) => between(point, end ?? START));
+    expect(Math.min(...ways)).toBeLessThan(0.3);
+  }
+});
+
 test.each(ALL)('%s is a soft line without corners inside of the land', (_, { points }) => {
   for (let i = 2; i < points.length; i++) {
     const [a, b, c] = points.slice(i - 2, i + 1);

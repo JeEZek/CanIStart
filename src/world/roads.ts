@@ -17,6 +17,19 @@ function build(wide: number, bends: readonly (readonly [x: number, z: number])[]
 
 export const ROADS = {
   trail: build(0.78, TRAIL),
+  /** For everybody who likes to look around. It leaves the trail and comes back to it. */
+  overMeadow: build(0.6, [
+    [1.4, 14.8],
+    [-5.6, 18.2],
+    [-12, 15.8],
+    [-18.6, 16.8],
+    [-25.4, 18.4],
+    [-32, 15.2],
+    [-34.6, 7.6],
+    [-32.6, 0],
+    [-27.6, -4.4],
+    [-19.8, -7.8],
+  ]),
 } satisfies Record<string, Road>;
 
 const ALL: readonly Road[] = Object.values(ROADS);
