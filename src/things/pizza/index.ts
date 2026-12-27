@@ -1,10 +1,10 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { OBSTACLES } from './layout.ts';
-import { finish, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { createPizzaView } from './view.ts';
 
-/** A pizza full of glue. A slice sticks to the visitor, and he runs away until the last thread tears. */
+/** A pizza full of glue. The visitor takes a slice by its orange crust and pulls until the last thread tears. */
 export function createPizza({ pizza: model }: Models): Thing {
   const { view, draw } = createPizzaView(model);
   let before = start;
@@ -16,10 +16,13 @@ export function createPizza({ pizza: model }: Models): Thing {
     get isRepaired() {
       return isRepaired(pizza);
     },
-    step(visitor) {
+    get grip() {
+      return gripOf(pizza);
+    },
+    step(visitor, isHeld) {
       steps++;
       before = pizza;
-      pizza = step(pizza, visitor);
+      pizza = step(pizza, visitor, isHeld);
     },
     finish() {
       pizza = finish(pizza);

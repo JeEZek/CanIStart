@@ -2,8 +2,8 @@ import { Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Guest, heave } from './guests.ts';
-import { angleOf, GUESTS, LONG, SLICES, TOP } from './layout.ts';
-import { isRepaired, stretch } from './logic.ts';
+import { angleOf, FRONT, GUESTS, LONG, OUT, SLICES, TOP } from './layout.ts';
+import { isRepaired } from './logic.ts';
 import type { Moment } from './moment.ts';
 
 /** So small a slice gets in the hands of somebody who eats it. */
@@ -11,8 +11,6 @@ const HANDY = 0.42;
 const SHRINKS = 0.4;
 /** At these seconds he takes a bite. */
 const BITES = [1.1, 1.6, 2.1];
-/** How far the loose slice sticks out, so that one sees it. */
-const STICKS_OUT = 0.24;
 /** Where hands hold a slice: so far from its end and so high above its lower side. */
 const GRIP = { along: 0.06, high: 0.1 };
 /** The mouth of a guest, from his feet, and which way the slice points from there. */
@@ -26,7 +24,7 @@ const PULLED = { high: 0.24, bends: 0.27, more: 0.1 };
 const numbered = (model: Model, name: string): Object3D[] =>
   Object.values(model.parts(Array.from({ length: SLICES }, (_, slice) => `${name}${slice}`)));
 
-/** All slices: on the table, in the hands of the guests, and the one that sticks to the visitor. */
+/** All slices: on the table, in the hands of the guests, and the one with the orange crust. */
 export function createSlices(model: Model, table: Object3D, guests: readonly Guest[]) {
   const slices = numbered(model, 'slice');
   const tips = numbered(model, 'tip');
@@ -78,11 +76,11 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
     place.matrix.premultiply(body.matrix);
   }
 
-  function stickToVisitor({ pizza, at, now, since }: Moment) {
+  function giveToVisitor({ pizza, at, now, since }: Moment) {
     if (since === 0) {
       const away = Math.hypot(at.x, at.z) || 1;
       const inside = (away - 0.2) / away;
-      const shiver = Math.sin(now * 50) * 0.025 * Math.min(1, stretch(pizza));
+      const shiver = Math.sin(now * 50) * 0.025 * pizza.stretch;
       end.set(at.x * inside, at.y + 0.6 + shiver, at.z * inside);
       pullOut(0.1);
       return;
@@ -107,16 +105,16 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
       giveToGuest(guest, since);
       return (PULLED.bends + heave(number, now) * PULLED.more) * loose;
     }
-    if (slice !== pizza.mine) {
+    if (slice !== FRONT) {
       layOnTable(slice, 0, 0);
       return 0;
     }
     if (pizza.isHeld) {
-      stickToVisitor(moment);
+      giveToVisitor(moment);
       return 0.15 * loose;
     }
     const wags = (0.09 + Math.sin(now * 5) * 0.06) * loose;
-    layOnTable(slice, STICKS_OUT * loose, wags);
+    layOnTable(slice, OUT * loose, wags);
     return wags;
   }
 
@@ -131,7 +129,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
         tip.rotation.x = -put(slice, moment);
         one.matrix.copy(place.matrix);
         one.matrixWorldNeedsUpdate = true;
-        const isMine = slice === pizza.mine;
+        const isMine = slice === FRONT;
         crust.scale.setScalar(isMine && !isRepaired(pizza) ? 0 : 1);
         if (isMine) orange.matrix.copy(place.matrix);
       });
