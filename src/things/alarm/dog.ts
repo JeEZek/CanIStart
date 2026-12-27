@@ -27,8 +27,8 @@ const AT_BED: Point = { x: 2.9, y: 0, z: 0.5 };
 /** Here it is in nobody's way and watches how somebody pulls. */
 export const SEAT: Point = { x: 2.2, y: 0, z: -1.1 };
 const SPEED = 3.2 * STEP_SECONDS;
-/** It runs around the visitor, so far from him, and does not hesitate on which side. */
-const AROUND = { far: 0.75, haste: 0.035 };
+/** It never comes nearer to the visitor while it runs. */
+const AROUND = 0.75;
 const JUMPS_SECONDS = 0.8;
 const JUMP_SECONDS = 0.4;
 const SITS_SECONDS = 2.8;
@@ -53,23 +53,23 @@ export const dogAtHome: Dog = {
 const farFrom = (from: Way, { x, z }: Way): number => Math.hypot(x - from.x, z - from.z);
 const angleTo = (from: Way, { x, z }: Way): number => Math.atan2(x - from.x, z - from.z);
 
-/** The short way round. */
-const turned = (from: number, to: number): number =>
-  from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * TURNING;
+/** The shorter way round from one angle to another one. */
+const shortWay = (from: number, to: number): number =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const turned = (from: number, to: number): number => from + shortWay(from, to) * TURNING;
 
-function goAround(visitor: Way, next: Way): Way {
-  if (farFrom(visitor, next) >= AROUND.far) return next;
-  const angle = angleTo(visitor, next) + AROUND.haste;
-  return {
-    x: visitor.x + Math.sin(angle) * AROUND.far,
-    z: visitor.z + Math.cos(angle) * AROUND.far,
-  };
+/** The next place on a circle around the visitor, on the side that is nearer to its goal. */
+function goAround(dog: Dog, visitor: Walker, to: Point): Way {
+  const from = angleTo(visitor, dog);
+  const angle = from + (Math.sign(shortWay(from, angleTo(visitor, to))) * SPEED) / AROUND;
+  const far = Math.min(AROUND, farFrom(visitor, dog) + SPEED);
+  return { x: visitor.x + Math.sin(angle) * far, z: visitor.z + Math.cos(angle) * far };
 }
 
 function run(dog: Dog, visitor: Walker, to: Point): Dog {
   const part = SPEED / farFrom(dog, to);
   const straight = { x: dog.x + (to.x - dog.x) * part, z: dog.z + (to.z - dog.z) * part };
-  const next = goAround(visitor, straight);
+  const next = farFrom(visitor, straight) < AROUND ? goAround(dog, visitor, to) : straight;
   return {
     ...dog,
     ...next,

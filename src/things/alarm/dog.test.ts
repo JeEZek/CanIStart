@@ -41,7 +41,7 @@ test('it never falls out of the air: it lands before it sits down', () => {
 test('in the end it runs to the sock, around the visitor, and jumps for joy', () => {
   // He sits exactly between the dog and the sock.
   const sock = { x: visitor.x * 2 - SEAT.x, y: 0.3, z: visitor.z * 2 - SEAT.z };
-  const all = play({ ...dogAtHome, ...SEAT }, 5, sock, true);
+  const all = play({ ...dogAtHome, ...SEAT }, 3.6, sock, true);
   for (const { x, z } of all) expect(Math.hypot(x - visitor.x, z - visitor.z)).toBeGreaterThan(0.7);
   const there = all.at(-1) ?? dogAtHome;
   expect(Math.hypot(there.x - sock.x, there.z - sock.z)).toBeLessThan(0.1);
