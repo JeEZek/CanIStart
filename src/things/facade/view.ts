@@ -73,12 +73,13 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     lean: 0,
     trembles: 0,
     end: new Vector3(),
+    attention: 0,
     raised: 0,
   };
   return {
     view,
     draw(before, facade, share) {
-      const { edge, loop, lean, folds, effort, lift } = facade;
+      const { edge, loop, lean, folds, effort, attention, lift } = facade;
       const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
@@ -95,6 +96,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
           between(before.loop.z, loop.z, share),
         )
         .applyMatrix4(toHouse);
+      moment.attention = attention;
       moment.raised = lift * LIFTS;
       for (const part of parts) part.draw(moment);
     },

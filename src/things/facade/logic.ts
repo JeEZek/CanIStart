@@ -30,6 +30,8 @@ export interface Facade {
   /** The front is only a board: how far it leans back, in radians. */
   readonly lean: Spring;
   readonly isBumped: boolean;
+  /** From 0 to 1: the family looks at him, because he has the loop in his hands. */
+  readonly attention: number;
   /** From 0 to 1: walls and roof go up so that one sees who is inside. */
   readonly lift: number;
   /** Steps since the house is whole. */
@@ -86,6 +88,7 @@ export const start: Facade = {
   hasSlipped: false,
   lean: restAt(0),
   isBumped: false,
+  attention: 0,
   lift: 0,
   age: 0,
   steps: 0,
@@ -159,6 +162,7 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
     hasSlipped: opens && Math.hypot(visitor.x - root.x, visitor.z - root.z) > SLIPS,
     lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
+    attention: closer(facade.attention, Number(isHeld)),
     lift: closer(facade.lift, Number(age > LIFT_WAITS && isInside(him, FULL))),
     age,
     steps,
