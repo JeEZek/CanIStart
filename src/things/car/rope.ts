@@ -21,11 +21,11 @@ type Moving = { -readonly [Axis in keyof Point]: Point[Axis] };
 export const LINKS = 10;
 /** So many of them at the end are the loop. It is stiff, so that it stays round. */
 export const LOOP_LINKS = 3;
-/** So long is one link when nobody pulls, and so much shorter it can get in one step. */
+/** So long is one link when nobody pulls, and so much shorter it can get in one step. After a crash the rope is loose. */
 export const LINK = 0.13;
-const SHRINKS = 0.0014;
-/** Even a tight rope hangs through a little: it is so much longer than the straight way. */
-const HANGS = 1.003;
+const SHRINKS = 0.0006;
+/** Pulled, it wants to be shorter than the way between its ends. So it is tight and hangs through only a little. */
+const TIGHT = 0.95;
 /** It is thick, so it never bends sharper than this: two links together stay so long, in links. */
 const BENDS = 1.75;
 export const THICK = 0.052;
@@ -33,7 +33,7 @@ export const THICK = 0.052;
 const FALLS = 0.0052;
 const KEEPS = { air: 0.97, ground: 0.6 };
 /** So often the links pull at each other until all of them fit. */
-const ROUNDS = 12;
+const ROUNDS = 14;
 /** After so many steps it lies still. */
 const SETTLES = 200;
 /** So fast its loop flies when it comes off, in every step, and so much faster its other end. */
@@ -90,7 +90,7 @@ export function moveRope(
       z: last.z + (draws.to.z - last.z) * draws.haste,
     };
   const far = tied && end ? Math.hypot(end.x - tied.x, end.y - tied.y, end.z - tied.z) : 0;
-  const link = Math.max(LINK, old - SHRINKS, (far * HANGS) / LINKS);
+  const link = Math.max(LINK, old - SHRINKS, (far * TIGHT) / LINKS);
   const [neck, tip] = [points[LINKS - LOOP_LINKS], points[LINKS]];
   for (let round = 0; round < ROUNDS; round++) {
     if (neck && tip) fit(neck, tip, LOOP_LINKS * link, true);
