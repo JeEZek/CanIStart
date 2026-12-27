@@ -165,6 +165,8 @@ Wood, paper and cloth with words on them do not need a file. `shared/cut.ts` cut
 
 The pizza is one file with its table, its bottle, three chairs and everybody who pulls at it: 50 bones, one draw call. In the file its parts lie inside each other, because parts that are close together need fewer digits. The game puts each of them to its place in every picture. Only the glue is bent in code: `things/pizza/strands.ts` keeps all threads in one mesh and writes them anew for every picture, always into the same memory.
 
+The rope of the car is bent in code too. `things/car/rope.ts` moves a chain of points that hang through, lie on the ground and pull at each other, and `cord.ts` lays one mesh along them. The car itself moves, so it cannot have obstacles: its `floorAt` says that the ground is too high there for every jump, and also where the rope is at its end.
+
 The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the sock and the blankets, gives the posts their fibres and the ground its sand. In the file a number in the place of the roughness says what a surface is made of. The pattern follows the place that a point has in the file, so it goes along with every part, however it moves.
 
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.

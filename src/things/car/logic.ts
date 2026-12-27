@@ -2,9 +2,9 @@ import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { drawLoop, gripOf as findGrip, isCloseTo, isTooFar, tiedAt } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
-import { isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
+import { groundAt, isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
-import { layRope, moveRope, type Rope } from './rope.ts';
+import { layRope, moveRope, type Rope, tossRope } from './rope.ts';
 
 export interface Car extends Rolling {
   /** How high it is above the road, and how far it is turned over in the air, in radians. */
@@ -19,6 +19,8 @@ export interface Car extends Rolling {
   readonly isBack: boolean;
   /** Somebody runs into it. */
   readonly isPushed: boolean;
+  /** So many steps ago the wheels got round and the rope came off. */
+  readonly sinceRound: number;
   readonly ride: Ride | null;
   /** How high it jumps because he stands in its way. */
   readonly lift: number;
@@ -46,12 +48,13 @@ export const start: Car = {
   speed: 0,
   grinds: 0,
   hit: 0,
-  rope: layRope(tiedAt(PARKED)),
+  rope: layRope(tiedAt(PARKED), PARKED.x),
   isHeld: false,
   isClose: false,
   tension: 0,
   isBack: false,
   isPushed: false,
+  sinceRound: 0,
   ride: null,
   lift: 0,
   rides: 0,
@@ -71,11 +74,18 @@ export const gripOf = (car: Car): Grip | null => (isRound(car) ? null : findGrip
 /** How high one stands at this place. Nobody runs through the car, and at the end of the rope he runs on the spot. */
 export function floorAt(car: Car, him: Spot, spot: Spot): number {
   const isCar = !isDriving(car) && isInside(ROOM, car.x, spot);
-  return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : Number.NEGATIVE_INFINITY;
+  return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : groundAt(spot);
 }
 
-/** The wheels are round, so nothing holds the rope any more. */
-const letGo = (car: Car): Car => ({ ...car, y: 0, grinds: ROUND, tension: 0, rides: RIDES });
+/** The wheels are round, so nothing holds the rope any more. It flies to this side. */
+const letGo = (car: Car, side: number): Car => ({
+  ...car,
+  y: 0,
+  grinds: ROUND,
+  tension: 0,
+  rope: tossRope(car.rope, side),
+  rides: RIDES,
+});
 
 /** One step of a car that he can pull. */
 function clatter(car: Car, visitor: Walker): Car {
@@ -87,15 +97,17 @@ function clatter(car: Car, visitor: Walker): Car {
   const tension = rest + (stretch * side - rest) * BUILDS;
   const rolling = roll(car, tension, visitor);
   const moved = { ...car, ...rolling, tension, isBack, y: highOf(rolling) };
-  if (isRound(moved)) return letGo(moved);
-  const rope = moveRope(car.rope, tiedAt(moved), drawLoop(car, visitor, stretch));
+  if (isRound(moved)) return letGo(moved, side);
+  const draws = drawLoop(car, visitor, stretch);
+  const rope = moveRope(car.rope, tiedAt(moved), draws, moved.x);
   return { ...moved, rope, isClose: isCloseTo(rope, visitor) };
 }
 
 /** One step of a car with round wheels. */
 function enjoy(car: Car, visitor: Walker): Car {
   const { x, speed, ride, rides } = car;
-  const free = { ...car, speed: 0 };
+  const rope = moveRope(car.rope, null, null, x);
+  const free = { ...car, rope, speed: 0, sinceRound: car.sinceRound + 1 };
   if (ride && !isOver(ride)) {
     const later = { ...ride, age: ride.age + 1 };
     const place = placeOf(later, visitor, car.lift);
@@ -123,4 +135,4 @@ export function step(car: Car, visitor: Walker, isHeld: boolean): Car {
 
 /** The wheels are round at once, and then it drives happily. */
 export const finish = (car: Car): Car =>
-  isRepaired(car) ? car : { ...(isRound(car) ? car : letGo(car)), isFinished: true };
+  isRepaired(car) ? car : { ...(isRound(car) ? car : letGo(car, -1)), isFinished: true };
