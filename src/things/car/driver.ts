@@ -11,8 +11,8 @@ const NODS = { seconds: 5.2, sinks: 0.9, deep: 0.09 };
 /** His fingers knock on the steering wheel, a few times and then again after a while. */
 const KNOCKS = { every: 3.4, long: 1, pace: 19, deep: 0.05 };
 const WAKES_SECONDS = 0.35;
-/** When he is glad he turns to the visitor, jumps on his seat and waves with both arms. */
-const GLAD = { turn: 0.72, hops: 0.05, pace: 7, waves: 0.2, sways: 0.12 };
+/** When he is glad he turns to the visitor, jumps on his seat and waves. His arms are longer then, so that his hands are above his head. */
+const GLAD = { turn: 0.72, hops: 0.05, pace: 7, waves: 0.2, sways: 0.12, arms: 1.4 };
 
 function nodOf(now: number): number {
   const part = (now % NODS.seconds) / NODS.seconds;
@@ -47,8 +47,8 @@ export function createDriver(model: Model): Driver {
       driverArmL.scale.setScalar(bored);
       driverArmR.scale.setScalar(bored);
       driverGlad.scale.setScalar(1 - bored);
-      driverUpL.scale.setScalar(wakes);
-      driverUpR.scale.setScalar(wakes);
+      driverUpL.scale.setScalar(wakes * GLAD.arms);
+      driverUpR.scale.setScalar(wakes * GLAD.arms);
 
       const beat = now * GLAD.pace;
       driver.rotation.y = GLAD.turn * wakes;

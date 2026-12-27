@@ -6,6 +6,8 @@ import { takeOut } from './takeOut.ts';
 const TUFTS = 16;
 /** It comes out small, is largest after a part of its life and flies away to the right in the evening wind. */
 const LIVES = { seconds: 1.3, rises: 0.7, wind: 0.8, small: 0.25, large: 1.3, largestAt: 0.5 };
+/** All of them are the same little cloud, turned a little. In radians. */
+const TURNS = 0.6;
 const LONG_AGO = -100;
 
 interface Smoke {
@@ -39,7 +41,7 @@ export function createSmoke(model: Model): Smoke {
         const size = part < largestAt ? smooth(part / largestAt) : 1;
         const rest = 1 - smooth((part - largestAt) / (1 - largestAt));
         tuft.position.set(from.x + part * wind, from.y + part * rises, from.z);
-        tuft.rotation.set(i, i * 2, part * 1.5);
+        tuft.rotation.set(0, Math.sin(i * 5) * TURNS, part * TURNS);
         tuft.scale.setScalar((small + (large - small) * size) * rest);
         tuft.updateMatrix();
         crowd.add(tuft.matrix);
