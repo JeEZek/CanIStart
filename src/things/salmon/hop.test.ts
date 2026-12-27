@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import type { Fish } from './fish.ts';
 import { hopOf } from './hop.ts';
-import { FISH, type Fish, start } from './logic.ts';
+import { FISH, start } from './logic.ts';
 
 const MINUTE = 60 * 60;
 const [piece] = start.fish;

@@ -2,8 +2,9 @@ import { Matrix4, Object3D } from 'three/webgpu';
 import { arc } from '../../core/curves.ts';
 import { createCrowd } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
+import type { Fish } from './fish.ts';
 import { hopOf, leapOf } from './hop.ts';
-import { FISH, type Fish, type Shoal } from './logic.ts';
+import { FISH, type Shoal } from './logic.ts';
 
 const LEAP_HEIGHT = 2.7;
 const HOP = { high: 1, tilt: 0.85 };

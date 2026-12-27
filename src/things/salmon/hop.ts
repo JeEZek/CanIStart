@@ -1,4 +1,5 @@
-import { type Fish, LEAP_STEPS } from './logic.ts';
+import type { Fish } from './fish.ts';
+import { LEAP_STEPS } from './logic.ts';
 
 /** Who is alive jumps for joy again and again, one fish after the other. All in steps. */
 const HOPS = { first: 80, every: 400, later: 67, long: 54 };
