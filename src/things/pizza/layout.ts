@@ -5,9 +5,9 @@ export const SLICES = 8;
 export const FRONT = 0;
 /** The slices at which the guests pull: on the right and behind, where the sign does not hide them. */
 export const GUESTS: readonly number[] = [2, 5, 3];
-/** The height of the table and the size of the pizza from its middle to the crust. */
+/** The height at which the pizza lies, and its size from the middle to the end of the crust. */
 export const TOP = 0.72;
-export const LONG = 1.9;
+export const LONG = 1.5;
 /** So far from the middle a guest has his feet. */
 export const FEET = 2.65;
 export const SIGN_AT = { x: -4.15, z: 2, turn: 0.2 };
