@@ -11,6 +11,7 @@ import { type Chapter, isAboutHim } from './story.ts';
 
 const SHOTS: Shots = {
   behind: shot([0, 4.6, 9], [0, 1, -2]),
+  above: shot([0, 7.4, 11.5], [0, 0.6, 1.5]),
   far: () => shot([0, 60, 90], [0, 0, 0]),
   veryFar: shot([0, 120, 210], [0, 0, 0]),
 };
