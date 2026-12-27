@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import type { Fish } from './fish.ts';
 import { hopOf } from './hop.ts';
-import { FISH, type Fish, start } from './logic.ts';
+import { FISH, finish, start } from './logic.ts';
 
 const MINUTE = 60 * 60;
 const [piece] = start.fish;
@@ -23,8 +24,10 @@ test('a living fish first swims a little and then jumps again and again', () => 
   expect(starts.length).toBeGreaterThan(5);
 });
 
-test('it does not jump twice at once when somebody has touched it', () => {
-  expect(minute.some((landed) => isInTheAir(swimming(landed, { leap: 3 })))).toBe(false);
+test('it does not hop while it is in the air anyway', () => {
+  const { fish } = finish(start);
+  const leap = fish[0]?.leap ?? null;
+  expect(minute.some((landed) => isInTheAir(swimming(landed, { leap })))).toBe(false);
 });
 
 test('never more than one of them is in the air, so everybody sees each jump', () => {

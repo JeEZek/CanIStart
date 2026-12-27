@@ -26,7 +26,7 @@ export function createSplashes(model: Model): Splashes {
       drops.clear();
       fish.forEach((salmon, i) => {
         const { x, z, leap } = salmon;
-        const since = leap === null ? hopOf(salmon, i, share).sinceWater : leap + share;
+        const since = leap ? leap.age + share : hopOf(salmon, i, share).sinceWater;
         const time = since * STEP_SECONDS;
         if (time > SPLASH.seconds) return;
         for (let k = 0; k < DROPS; k++) {
