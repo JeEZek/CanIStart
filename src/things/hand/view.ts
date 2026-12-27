@@ -1,19 +1,23 @@
-import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
+import { Group } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
-import { repeat } from '../../shared/many.ts';
 import { buildWood, glue } from '../../shared/wood.ts';
 import { createFinger } from './fingers.ts';
-import { type Flight, placeOf } from './flight.ts';
+import { placeOf } from './flight.ts';
 import { type Hand, isRepaired } from './logic.ts';
 import { createFoot, createPalm } from './palm.ts';
-import { EXTRA_FINGERS, HOMES, LONG, RIGHT_FINGERS, SIZE, TOP } from './sizes.ts';
+import { type Curve, createRubberFingers } from './rubber.ts';
+import { HOMES, LONG, RIGHT_FINGERS, SIZE, TOP } from './sizes.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
-/** The longest finger from the hand to its tip. */
-const LONGEST = LONG.reduce((sum, part) => sum + part);
+/** A finger leaves the hand straight for this part of its length, and for more of it when it bows. */
+const STRAIGHT = { least: 0.33, more: 0.2 };
+/** Thinner than this it would look like a thread. */
+const THINNEST = 0.42;
+/** A finger that has come off is a little crooked. */
+const CROOKED = 0.09;
 
 /** The hand and the five fingers that belong there never move, so they are one piece. */
 function buildStill() {
@@ -34,53 +38,66 @@ function buildStill() {
   return still;
 }
 
-interface Extras {
-  readonly view: InstancedMesh;
-  /** Shows a finger that has come off, `share` of the way between two steps. */
-  fly(i: number, flight: Flight, share: number): void;
+const thinness = (long: number, far: number) =>
+  Math.max(THINNEST, Math.min(1, Math.sqrt(long / far)));
+
+/** It grows out of the hand and ends at its tip, `share` of the way between two steps. */
+function reach({ root, bow, tip }: Curve, before: Hand, now: Hand, i: number, share: number): void {
+  const home = HOMES[i];
+  const old = before.fingers[i]?.tip.at;
+  const end = now.fingers[i]?.tip.at;
+  if (!home || !old || !end) return;
+  const { out, long } = home;
+  root.set(home.root.x, home.root.y, home.root.z, 1);
+  tip.set(
+    old.x + (end.x - old.x) * share,
+    old.y + (end.y - old.y) * share,
+    old.z + (end.z - old.z) * share,
+    1,
+  );
+  const lowered = Math.min(1, Math.max(0, (home.tip.y - tip.y) / long));
+  const straight = long * (STRAIGHT.least + STRAIGHT.more * lowered);
+  bow.set(
+    root.x + out.x * straight,
+    root.y + out.y * straight,
+    root.z + out.z * straight,
+    thinness(long, Math.hypot(tip.x - root.x, tip.y - root.y, tip.z - root.z)),
+  );
 }
 
-function createExtras(): Extras {
-  const view = repeat(
-    buildWood([createFinger({ parts: LONG, radius: RADIUS, isExtra: true })]),
-    EXTRA_FINGERS,
+type Off = NonNullable<Hand['fingers'][number]['flight']>;
+
+/** It turns over in the air around its middle. */
+function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number): void {
+  const place = placeOf(flight, flight.age + share);
+  const half = long / 2;
+  const flat = Math.cos(place.tilt) * half;
+  const x = Math.sin(place.way) * flat;
+  const y = Math.sin(place.tilt) * half;
+  const z = Math.cos(place.way) * flat;
+  root.set(place.x - x, place.y - y, place.z - z, 1);
+  tip.set(place.x + x, place.y + y, place.z + z, 1);
+  bow.set(
+    place.x - x / 3 + Math.cos(place.way) * CROOKED,
+    place.y - y / 3,
+    place.z - z / 3 - Math.sin(place.way) * CROOKED,
+    1,
   );
-  const finger = new Object3D();
-  // First it turns over, then it gets its direction.
-  finger.rotation.order = 'YXZ';
-  const put = (i: number, long: number) => {
-    finger.scale.set(SIZE, SIZE * long, SIZE);
-    finger.updateMatrix();
-    view.setMatrixAt(i, finger.matrix);
-    view.instanceMatrix.needsUpdate = true;
-  };
-  HOMES.forEach(({ root, turn, long }, i) => {
-    finger.position.set(root.x, root.y, root.z);
-    finger.rotation.set(TOP.lean, 0, turn);
-    put(i, long);
-  });
-  return {
-    view,
-    fly(i, flight, share) {
-      const long = HOMES[i]?.long ?? 1;
-      const { x, y, z, tilt, way } = placeOf(flight, flight.age + share);
-      finger.position.set(x, y, z);
-      finger.rotation.set(Math.PI / 2 - tilt, way, 0);
-      // It turns over around its middle.
-      finger.translateY((-LONGEST * SIZE * long) / 2);
-      put(i, long);
-    },
-  };
 }
 
 interface HandView {
   readonly view: Group;
-  draw(hand: Hand, steps: number, share: number): void;
+  draw(before: Hand, now: Hand, share: number): void;
 }
 
 /** A hand that waits for a high five, with its sign and the note that opens when it is repaired. */
 export function createHandView(): HandView {
-  const extras = createExtras();
+  const extras = createRubberFingers(
+    HOMES.map(({ long }) => {
+      const parts = LONG.map((part) => (part * long) / LONG.reduce((sum, one) => sum + one));
+      return { shape: createFinger({ parts, radius: RADIUS * SIZE, isExtra: true }), long };
+    }),
+  );
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(2.7, 0, 0.7);
   sign.rotation.y = -0.35;
@@ -92,11 +109,13 @@ export function createHandView(): HandView {
 
   return {
     view,
-    draw(hand, steps, share) {
-      hand.fingers.forEach(({ flight }, i) => {
-        if (flight) extras.fly(i, flight, share);
+    draw(before, now, share) {
+      extras.curves.forEach((curve, i) => {
+        const flight = now.fingers[i]?.flight;
+        if (flight) fly(curve, flight, HOMES[i]?.long ?? 1, share);
+        else reach(curve, before, now, i, share);
       });
-      note.draw(isRepaired(hand), (steps + share) * STEP_SECONDS);
+      note.draw(isRepaired(now), (now.steps + share) * STEP_SECONDS);
     },
   };
 }

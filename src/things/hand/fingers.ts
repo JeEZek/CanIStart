@@ -48,7 +48,7 @@ export function turnWood(profile: readonly (readonly [number, number])[], sides:
   );
 }
 
-/** A finger of a drawing puppet. It stands on its lowest joint and bends to Z. */
+/** A finger of a drawing puppet. It stands on its lowest joint and bends to Z. One that does not belong there is straight, `rubber.ts` bends it. */
 export function createFinger({ parts, radius, isExtra }: Finger): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   let low = 0;
@@ -74,7 +74,7 @@ export function createFinger({ parts, radius, isExtra }: Finger): BufferGeometry
     );
     low += long;
   });
-  return bend(glue(pieces));
+  return isExtra ? glue(pieces) : bend(glue(pieces));
 }
 
 function bend(finger: BufferGeometry): BufferGeometry {
