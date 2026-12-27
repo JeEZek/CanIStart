@@ -52,9 +52,12 @@ const letters = materialReference('map', 'texture') as unknown as Node<'vec4'>;
 /** On paper one writes with ink, and ink is flat. */
 const isWood = showsWood.mul(100).min(1);
 const onWood = woodColour.mul(letters.b.mul(isWood).mul(SHADOW.dark).oneMinus());
-const darkPaint = mix(paint(INK), paint(GREEN_PAINT), isWood);
-/** The colour of a surface with its letters. */
-export const letteredColour = mix(mix(onWood, paint(RED_PAINT), letters.r), darkPaint, letters.g);
+/** The colour of a surface with its letters. On paper they have the colour of the ink. */
+const withLetters = (ink: number): Node<'vec3'> => {
+  const darkPaint = mix(paint(ink), paint(GREEN_PAINT), isWood);
+  return mix(mix(onWood, paint(RED_PAINT), letters.r), darkPaint, letters.g);
+};
+export const letteredColour = withLetters(INK);
 
 const fontOf = ({ weight, family }: Line, size: number) => `${weight} ${size}px ${family}`;
 
@@ -90,7 +93,7 @@ function writeLines(pen: CanvasRenderingContext2D, lines: readonly Line[]): void
 }
 
 /** Boards, notes and bubbles: carved pieces with these lines on them. */
-export function createLettered({ width, height }: Size, lines: readonly Line[]) {
+export function createLettered({ width, height }: Size, lines: readonly Line[], ink = INK) {
   const canvas = document.createElement('canvas');
   canvas.width = width * PIXELS;
   canvas.height = height * PIXELS;
@@ -106,7 +109,7 @@ export function createLettered({ width, height }: Size, lines: readonly Line[]) 
   const map = new CanvasTexture(canvas);
   map.anisotropy = 8;
   const material = new MeshStandardNodeMaterial({ map });
-  material.colorNode = letteredColour;
+  material.colorNode = ink === INK ? letteredColour : withLetters(ink);
   material.roughnessNode = woodRoughness;
   return material;
 }
