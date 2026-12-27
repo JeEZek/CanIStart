@@ -1,5 +1,5 @@
 import { MathUtils, Object3D, Vector3 } from 'three/webgpu';
-import { smooth } from '../../core/curves.ts';
+import { arc, smooth } from '../../core/curves.ts';
 import { CRUST, GRIP, LONG, OUT, TOP } from './layout.ts';
 import type { Moment } from './moment.ts';
 
@@ -11,9 +11,13 @@ const STRETCHES = { most: 0.28, crust: 1.24 };
 const HANGS = { least: 0.1, more: 0.35 };
 /** The harder he pulls, the more it trembles. */
 const TREMBLES = { often: 50, far: 0.014 };
-/** He lifts it up to his mouth in so many seconds. There it is so small, and at the other seconds he takes a bite. */
-const EATS = { seconds: 0.4, size: 0.42, up: 0.45 };
-const BITES = [1.1, 1.6, 2.1];
+/** It flies up out of his hands, spins like the dough of a pizza baker and lands in his mouth, tip first. */
+const FLIES = { seconds: 0.6, up: 1.15, spins: 3 * Math.PI };
+/** There it is so small, points up so steeply and is so far in front of him. */
+const EATS = { size: 0.42, turn: -0.85, ahead: 0.12 };
+/** His mouth is so high when he sits. After so many seconds he gets up, so quickly. */
+const MOUTH = { sits: 0.52, stands: 0.76, rises: 0.8, haste: 7 };
+const BITES = [0.95, 1.25, 1.55];
 
 /** The slice of the visitor: `place` says where it is. It hangs on the glue, whether he pulls it or not. */
 export function createMine(table: Object3D, orange: Object3D) {
@@ -56,13 +60,30 @@ export function createMine(table: Object3D, orange: Object3D) {
     return (HANGS.least + HANGS.more * (1 - tight)) * gone;
   }
 
-  /** It hangs upright above his mouth and shows its cheese to the camera. */
-  function eat({ him, since }: Moment) {
-    const up = smooth(since / EATS.seconds);
+  /** From the pose in which the last thread has torn to the one in which he eats it. */
+  function fly({ pizza, him, since }: Moment) {
+    const { turn } = pizza.him;
+    const part = Math.min(1, since / FLIES.seconds);
+    const sits = Math.exp(-Math.max(0, since - MOUTH.rises) * MOUTH.haste);
+    const { x: pitch, y: from } = place.rotation;
+    const half = (LONG * EATS.size) / 2;
+    const ahead = EATS.ahead + half * Math.cos(EATS.turn);
+    home.set(
+      him.x + Math.sin(turn) * ahead,
+      him.y + MathUtils.lerp(MOUTH.stands, MOUTH.sits, sits) - half * Math.sin(EATS.turn),
+      him.z + Math.cos(turn) * ahead,
+    );
+    end.lerp(home, part);
+    end.y += arc(part) * FLIES.up;
+    const rest = Math.atan2(Math.sin(turn - from - Math.PI), Math.cos(turn - from - Math.PI));
+    put(
+      end,
+      MathUtils.lerp(pitch, EATS.turn, part),
+      from + (FLIES.spins + rest) * smooth(part),
+      MathUtils.lerp(1, EATS.size, part),
+    );
     const bites = BITES.filter((second) => since > second).length;
-    const size = MathUtils.lerp(1, EATS.size, up) * (1 - bites / BITES.length);
-    end.set(him.x, him.y + 0.6 + EATS.up * up + (LONG * size) / 2, him.z + 0.1);
-    put(end, -Math.PI / 2, Math.PI, size);
+    place.scale.multiplyScalar(1 - bites / BITES.length);
   }
 
   return {
@@ -70,9 +91,9 @@ export function createMine(table: Object3D, orange: Object3D) {
     /** Says how far the tip of the slice hangs down. */
     draw(moment: Moment): number {
       const hangs = hang(moment);
-      if (moment.since > 0 && moment.pizza.isHeld) eat(moment);
+      if (moment.since > 0 && moment.pizza.isHeld) fly(moment);
       place.updateMatrix();
-      return hangs * (1 - smooth(moment.since / EATS.seconds));
+      return hangs * (1 - smooth(moment.since / FLIES.seconds));
     },
   };
 }
