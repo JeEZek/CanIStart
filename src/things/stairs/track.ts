@@ -12,7 +12,7 @@ export const ROUND = SIDE * 4;
 /** The way from the middle of the blank wall to the door. */
 export const DOOR = SIDE;
 
-interface Point {
+export interface Point {
   readonly x: number;
   readonly z: number;
 }
