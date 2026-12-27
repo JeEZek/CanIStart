@@ -1,14 +1,10 @@
 import { Group, type Object3D, type Vector3 } from 'three/webgpu';
-import { smooth } from '../core/curves.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
 import { heightAt } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { createThrift } from './thrift.ts';
-
-/** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
-const FADES = 8;
 
 interface Point {
   readonly x: number;
@@ -76,27 +72,20 @@ export interface Placed<T> {
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;
-  /** Shows what the wave of the building has reached and what is not too far from the camera. */
-  grow(grown: number, eye: Vector3): void;
+  /** Shows what the wave of the building has reached. `eye` is the camera, `isHis` says that it goes along with the visitor. */
+  grow(grown: number, eye: Vector3, isHis: boolean): void;
   /** `held` is the one that he has in his hands. */
   step(visitor: Walker, held?: T | null): void;
   draw(share: number): void;
 }
 
-/** What the camera can see. Everything else would only cost draw calls. */
-interface Sight {
-  /** How far it sees something between the trees, and how much farther for every meter above them. */
-  readonly far: number;
-  readonly perMeter: number;
-  /** How far a shadow matters. */
-  readonly shadows: number;
-}
-
-/** Puts everything down in its place. Out of sight it is not shown and does nothing. */
+/**
+ * Puts everything down in its place. Once the world is built, all of it is always there: whatever would only
+ * appear on the way to it would seem to grow out of the ground.
+ */
 export function putDown<T extends Standing>(
   places: readonly Place<T>[],
   models: Models,
-  { far, perMeter, shadows }: Sight,
 ): Placed<T> {
   const view = new Group();
   const all = places.map((place) => {
@@ -110,7 +99,7 @@ export function putDown<T extends Standing>(
     holder.rotation.y = turn;
     holder.add(thing.view);
     view.add(holder);
-    return { thing, holder, spot, height, save: createThrift(thing.view, shadows) };
+    return { thing, holder, spot, height, save: createThrift(thing.view) };
   });
   return {
     view,
@@ -127,14 +116,12 @@ export function putDown<T extends Standing>(
       }
       return highest;
     },
-    grow(grown, eye) {
-      const sight = far + eye.y * perMeter;
+    grow(grown, eye, isHis) {
       for (const { holder, spot, save } of all) {
-        const away = holder.position.distanceTo(eye);
-        const size = sizeAt(grown, fromRobot(spot.x, spot.z)) * smooth((sight - away) / FADES);
+        const size = sizeAt(grown, fromRobot(spot.x, spot.z));
         holder.visible = size > 0;
         holder.scale.setScalar(size);
-        save(away);
+        save(holder.position.distanceTo(eye), isHis);
       }
     },
     step(visitor, held) {

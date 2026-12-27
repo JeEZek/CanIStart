@@ -57,9 +57,6 @@ export const PLACES = {
 
 const ALL: readonly Place<Thing>[] = Object.values(PLACES);
 
-/** From above one sees all of them at once. */
-const SIGHT = { far: 18, perMeter: 4, shadows: 24 };
-
 /** The room that the broken things need. */
 export const ROOM: readonly Circle[] = ALL;
 
@@ -89,7 +86,7 @@ interface Spot {
 
 /** Puts every broken thing in its place and knows what is still to do. */
 export function placeThings(models: Models): Things {
-  const placed = putDown(ALL, models, SIGHT);
+  const placed = putDown(ALL, models);
   const done = ALL.map(() => false);
   const findNearest = (visitor: Walker) => {
     let best = null;
