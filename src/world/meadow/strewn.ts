@@ -2,14 +2,15 @@ import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { groundAt, HALF, type Point } from '../map.ts';
 import { ROADS } from '../roads.ts';
+import { SQUARE_EDGE } from '../square.ts';
 import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './sight.ts';
 import { type Soil, soilAt } from './soil.ts';
 
-const STONES = { all: 7600, most: 1400, sight: 17, small: 0.024, large: 0.06, sunk: 0.35 };
-const ROCKS = { all: 640, most: 220, sight: 26, small: 0.055, large: 0.13, sunk: 0.4 };
+const STONES = { all: 13000, most: 1400, sight: 17, small: 0.024, large: 0.06, sunk: 0.35 };
+const ROCKS = { all: 1100, most: 220, sight: 26, small: 0.055, large: 0.13, sunk: 0.4 };
 /** Most stones lie at the edge of a road: so far inside and outside of it. */
 const AT_EDGE = { share: 0.84, inside: 0.1, outside: 0.2 };
 /** So far beside the edge there has to be a meadow. If it is a road again, two of them meet here. */
@@ -42,8 +43,11 @@ function lay(at: Vector3, wild: number, size: Vector3, colour: Color): Piece {
 
 const cut = (points: readonly Point[], wide: number) =>
   points.slice(1).map((to, i) => ({ from: points[i] ?? to, to, wide }));
-/** Every piece of a road. */
-const PIECES = Object.values(ROADS).flatMap(({ wide, points }) => cut(points, wide));
+/** Every piece of a road and of the edge of the square, which has no other side. */
+const PIECES = [
+  ...Object.values(ROADS).flatMap(({ wide, points }) => cut(points, wide)),
+  ...cut([...SQUARE_EDGE, ...SQUARE_EDGE.slice(0, 1)], 0),
+];
 
 /** Little stones. Feet have pushed most of them to the edges of the roads. */
 function strewStones({ road }: Soil, { all, small, large, sunk }: typeof STONES): Piece[] {
