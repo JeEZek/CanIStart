@@ -1,12 +1,17 @@
+import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
+import { drawLoop, gripOf as findGrip, isTooFar, tiedAt } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
+import { layRope, moveRope, type Rope } from './rope.ts';
 
 export interface Car extends Rolling {
   /** How high it is above the road, and how far it is turned over in the air, in radians. */
   readonly y: number;
   readonly tilt: number;
+  readonly rope: Rope;
+  readonly isHeld: boolean;
   /** How hard somebody pushes it, from -1 to 1. It grows softly, and after every crash from the beginning. */
   readonly effort: number;
   readonly ride: Ride | null;
@@ -16,25 +21,29 @@ export interface Car extends Rolling {
   readonly rides: number;
   /** Kirill has done it himself, so nobody has to wait for the happy drives. */
   readonly isFinished: boolean;
+  readonly steps: number;
 }
 
+const PARKED = { x: 0, y: 0 };
 /** So softly he begins to push. */
 const BUILDS = 0.055;
 const RIDES = 3;
 
 export const start: Car = {
-  x: 0,
-  y: 0,
+  ...PARKED,
   tilt: 0,
   rolled: 0,
   speed: 0,
   grinds: 0,
   hit: 0,
+  rope: layRope(tiedAt(PARKED)),
+  isHeld: false,
   effort: 0,
   ride: null,
   lift: 0,
   rides: 0,
   isFinished: false,
+  steps: 0,
 };
 
 export const isRound = ({ grinds }: Car): boolean => grinds === ROUND;
@@ -43,9 +52,14 @@ export const isDriving = ({ rides, ride }: Car): boolean => rides > 0 || ride !=
 export const isRepaired = (car: Car): boolean =>
   isRound(car) && (car.isFinished || !isDriving(car));
 
-/** How high one stands at this place. Nobody runs through the car. */
-export const floorAt = (car: Car, spot: Spot): number =>
-  !isDriving(car) && isInside(ROOM, car.x, spot) ? WALL : Number.NEGATIVE_INFINITY;
+/** The loop that he can take. With round wheels nobody needs it any more. */
+export const gripOf = (car: Car): Grip | null => (isRound(car) ? null : findGrip(car));
+
+/** How high one stands at this place. Nobody runs through the car, and at the end of the rope he runs on the spot. */
+export function floorAt(car: Car, him: Spot, spot: Spot): number {
+  const isCar = !isDriving(car) && isInside(ROOM, car.x, spot);
+  return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : Number.NEGATIVE_INFINITY;
+}
 
 /** The wheels are round, so it can drive. */
 const setFree = (car: Car): Car => ({ ...car, y: 0, grinds: ROUND, rides: RIDES });
@@ -56,7 +70,10 @@ function clatter(car: Car, visitor: Walker): Car {
   const effort = rest + (pushOf(car.x, visitor).x - rest) * BUILDS;
   const rolling = roll(car, effort, visitor);
   const moved = { ...car, ...rolling, effort, y: highOf(rolling) };
-  return isRound(moved) ? setFree(moved) : moved;
+  if (isRound(moved)) return setFree(moved);
+  const grip = gripOf(car);
+  const draws = drawLoop(car, visitor, grip ? stretchOf(grip, visitor) : 0);
+  return { ...moved, rope: moveRope(car.rope, tiedAt(moved), draws) };
 }
 
 /** One step of a car with round wheels. */
@@ -79,8 +96,10 @@ function enjoy(car: Car, visitor: Walker): Car {
   return { ...free, ride: startRide(x, side, left === 1, visitor), rides: left - 1 };
 }
 
-export const step = (car: Car, visitor: Walker): Car =>
-  isRound(car) ? enjoy(car, visitor) : clatter(car, visitor);
+export function step(car: Car, visitor: Walker, isHeld: boolean): Car {
+  const now = { ...car, isHeld, steps: car.steps + 1 };
+  return isRound(car) ? enjoy(now, visitor) : clatter(now, visitor);
+}
 
 /** The wheels are round at once, and then it drives happily. */
 export const finish = (car: Car): Car =>

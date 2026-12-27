@@ -1,12 +1,24 @@
 import { expect, test } from 'vitest';
+import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
-import { type Car, finish, floorAt, isDriving, isRepaired, isRound, start, step } from './logic.ts';
+import {
+  type Car,
+  finish,
+  floorAt,
+  gripOf,
+  isDriving,
+  isRepaired,
+  isRound,
+  start,
+  step,
+} from './logic.ts';
 import { isInside, LIMIT, ROOM } from './road.ts';
 
 interface Game {
   readonly car: Car;
   readonly walker: Walker;
+  readonly grasp: Grasp;
 }
 
 const STANDS: Wish = { right: 0, ahead: 0, jump: false };
@@ -14,22 +26,32 @@ const LEFT: Wish = { ...STANDS, right: -1 };
 const RIGHT: Wish = { ...STANDS, right: 1 };
 const UP: Wish = { ...STANDS, ahead: 1 };
 const DOWN: Wish = { ...STANDS, ahead: -1 };
+const holding = (wish: Wish): Wish => ({ ...wish, grabs: 'near' });
 const slanted = (right: number, ahead: number): Wish => ({ ...STANDS, right, ahead });
 
-const at = (x: number, z: number, car = start): Game => ({ car, walker: { ...STILL, x, z } });
+const at = (x: number, z: number, car = start): Game => ({
+  car,
+  walker: { ...STILL, x, z },
+  grasp: EMPTY_HANDS,
+});
 const BEFORE_IT = at(-3, 0.2);
 
-/** He plays with his real legs. `check` looks at every step. */
+/** He plays with his real hands and legs. `check` looks at every step. */
 function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): Game {
   let now = game;
   for (let i = 0; i < steps; i++) {
-    const { car, walker } = now;
+    const { car, walker, grasp } = now;
     const land: Land = {
-      heightAt: (x, z) => Math.max(0, floorAt(car, { x, z })),
+      heightAt: (x, z) => Math.max(0, floorAt(car, walker, { x, z })),
       obstacles: [],
     };
-    const next = walk(walker, wish, land);
-    now = { car: step(car, next), walker: next };
+    const handled = handle(grasp, walker, wish, gripOf(car));
+    const next = walk(handled.walker, handled.wish, land);
+    now = {
+      car: step(car, next, handled.grasp.isHolding),
+      walker: next,
+      grasp: handled.grasp,
+    };
     check(now);
   }
   return now;
@@ -49,6 +71,16 @@ test('broken: it stands on square wheels, and nothing changes while nobody touch
   const alone = play(at(-9, 9), STANDS, 300);
   expect(isRepaired(alone.car)).toBe(false);
   expect(alone.car).toMatchObject({ x: start.x, grinds: 0 });
+  expect(gripOf(alone.car)?.at.y).toBeLessThan(0.2);
+});
+
+test('he can take the loop of its rope, but it only lets him run to its end', () => {
+  const taken = play(at(-3, 2.2), holding(STANDS), 40);
+  expect(taken.grasp.isHolding).toBe(true);
+  const { walker, car } = play(taken, holding(LEFT), 200);
+  const [tied] = car.rope.at;
+  expect(Math.hypot(walker.x - (tied?.x ?? 0), walker.z - (tied?.z ?? 0))).toBeLessThan(2.7);
+  expect(gripOf(round.car)).toBeNull();
 });
 
 test.each([
