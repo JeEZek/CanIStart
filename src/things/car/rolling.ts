@@ -1,5 +1,5 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { isInside, LIMIT, ROOM, type Spot } from './road.ts';
+import { isInItsRoom, LIMIT, type Spot, seenFrom, standAt } from './road.ts';
 
 /** Half of a wheel from one flat side to the other. */
 export const WHEEL = 0.42;
@@ -27,8 +27,8 @@ const HITS = 0.92;
 
 /** How the wheels stand and turn. */
 export interface Rolling {
-  /** The middle of the car. */
-  readonly x: number;
+  /** How far the car has come along the road. */
+  readonly way: number;
   /** Quarter turns that the wheels have made, to the right. With whole ones they lie on a flat side. */
   readonly rolled: number;
   /** Quarter turns per second. */
@@ -66,12 +66,12 @@ export function roll(before: Rolling, pull: number, visitor: Spot): Rolling {
   const gains = (pull * STRENGTH - climbs) * HASTE - before.speed * RUBS;
   const speed = before.speed + gains * STEP_SECONDS;
   const rolled = before.rolled + speed * STEP_SECONDS;
-  const x = Math.min(LIMIT, Math.max(-LIMIT, before.x + wayOf(speed * STEP_SECONDS, grinds)));
+  const way = Math.min(LIMIT, Math.max(-LIMIT, before.way + wayOf(speed * STEP_SECONDS, grinds)));
   // It never rolls over somebody who stands before it.
-  if (isInside(ROOM, x, visitor)) return { ...before, speed: 0, hit: 0 };
+  if (isInItsRoom(seenFrom(standAt(way), visitor))) return { ...before, speed: 0, hit: 0 };
   const isOnCorner = Math.round(rolled) !== Math.round(before.rolled);
   const isDown = Math.floor(rolled) !== Math.floor(before.rolled);
   const hit = isDown ? speed * heavy : 0;
   const isGround = grinds % 2 ? isDown : isOnCorner;
-  return { x, rolled, speed: speed - hit * HITS, grinds: grinds + Number(isGround), hit };
+  return { way, rolled, speed: speed - hit * HITS, grinds: grinds + Number(isGround), hit };
 }

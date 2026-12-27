@@ -1,7 +1,7 @@
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { LIMIT, ROOM } from './road.ts';
+import { CAR, LIMIT } from './road.ts';
 
 /** One happy drive of the repaired car. */
 export interface Ride {
@@ -19,13 +19,13 @@ const LEAPS = { seconds: 0.95, high: 2.4 };
 /** Here the last one ends, so that the car and the note stand beside the visitor and not on the sign. */
 const HOME = -0.4;
 /** It stops so far before somebody who stands where it wants to go. */
-const BEFORE_HIM = ROOM.long + 0.45;
+const BEFORE_HIM = CAR.long + 0.7;
 /** Over somebody on the road it begins to rise so far before him. */
 const OVER_HIM = { high: 1.5, before: 3.5, rises: 1.6, beside: 1.95, falls: 0.8 };
 /** In one step it rises or comes down at most so far. */
 const RISES = 0.12;
 
-const isOnRoad = ({ z }: Walker): boolean => Math.abs(z) < ROOM.wide + 0.3;
+const isOnRoad = ({ z }: Walker): boolean => Math.abs(z) < CAR.wide + 0.38;
 
 /** Starts at `from`. The last one is a leap home, all others go to the end of the road at this side. */
 export function startRide(from: number, side: number, isLast: boolean, visitor: Walker): Ride {
@@ -41,14 +41,14 @@ export function startRide(from: number, side: number, isLast: boolean, visitor: 
 
 export const isOver = ({ age, seconds }: Ride): boolean => age * STEP_SECONDS >= seconds;
 
-/** So high it has to be at `x`, because somebody stands on its way. If it stops before him or leaves him behind, it stays down. */
-function liftOver(x: number, { from, to }: Ride, visitor: Walker): number {
+/** So high it has to be here, because somebody stands on its way. If it stops before him or leaves him behind, it stays down. */
+function liftOver(way: number, { from, to }: Ride, visitor: Walker): number {
   const { high, before, rises, beside, falls } = OVER_HIM;
   const ahead = Math.sign(to - from);
-  const passes = (way: number) => smooth(way * ahead + BEFORE_HIM);
+  const passes = (far: number) => smooth(far * ahead + BEFORE_HIM);
   return (
     high *
-    smooth((before - Math.abs(visitor.x - x)) / rises) *
+    smooth((before - Math.abs(visitor.x - way)) / rises) *
     smooth((beside - Math.abs(visitor.z)) / falls) *
     passes(to - visitor.x) *
     passes(visitor.x - from)
@@ -63,10 +63,10 @@ export const rise = (from: number, to: number): number =>
 export function placeOf(ride: Ride, visitor: Walker, liftBefore: number) {
   const { from, to, seconds, high, flips, age } = ride;
   const part = Math.min(1, (age * STEP_SECONDS) / seconds);
-  const x = from + (to - from) * smooth(part);
-  const lift = rise(liftBefore, liftOver(x, ride, visitor));
+  const way = from + (to - from) * smooth(part);
+  const lift = rise(liftBefore, liftOver(way, ride, visitor));
   return {
-    x,
+    way,
     y: Math.max(high * arc(part), lift),
     tilt: flips * Math.PI * 2 * smooth(part) + Math.sign(to - from) * lift * 0.15,
     lift,
