@@ -13,9 +13,11 @@ export interface Fish extends Place {
   /** Its place on the circle that it would like to swim. */
   readonly angle: number;
   readonly isAlive: boolean;
-  /** Its two ends. */
+  /** Its two ends. One can take it by its tail, and then the tail goes where his hands go. */
   readonly tail: Point;
   readonly nose: Point;
+  /** How tired it is of pulling, from 0 to 1. */
+  readonly tired: number;
   /** It is in the air. */
   readonly leap: Leap | null;
   /** Steps since it fell back into the water. */
@@ -26,14 +28,14 @@ export interface Fish extends Place {
 export const HALF = 0.5;
 /** Farther out it is too shallow. */
 const POOL = 5.4;
-/** So quickly its ends come to where they belong. */
+/** So quickly its ends come to his hands, or back to where they belong. */
 const CATCHES = 0.35;
 
-/** A point so far ahead of somebody who is in the lake. */
-export const seenFrom = ({ x, z, turn }: Place, ahead: number): Point => ({
-  x: x + Math.sin(turn) * ahead,
-  y: 0,
-  z: z + Math.cos(turn) * ahead,
+/** A point seen from somebody who stands in the lake: ahead of him, to his left, and above the water. */
+export const seenFrom = ({ x, z, turn }: Place, ahead: number, aside = 0, high = 0): Point => ({
+  x: x + Math.sin(turn) * ahead + Math.cos(turn) * aside,
+  y: high,
+  z: z + Math.cos(turn) * ahead - Math.sin(turn) * aside,
 });
 
 export const onCircle = (circle: number, angle: number): Point =>

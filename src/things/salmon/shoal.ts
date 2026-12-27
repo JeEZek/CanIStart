@@ -33,7 +33,7 @@ function put(out: Curve['tail'], from: Point, to: Point, share: number, more: nu
   );
 }
 
-/** Lays a slice between its two ends. In the water it floats. */
+/** Lays a slice between its two ends. Where nobody holds it, it floats. */
 function bend({ tail, bow, nose }: Curve, before: Fish, now: Fish, time: number, share: number) {
   const { leap, turn } = now;
   const body = leap && bodyAt(leap, share);
@@ -46,16 +46,16 @@ function bend({ tail, bow, nose }: Curve, before: Fish, now: Fish, time: number,
     before.x + (now.x - before.x) * share + Math.cos(way) * aside,
     body ? (tail.y + nose.y) / 2 : Math.sin(time * ROCKS.haste * 0.6) * ROCKS.high,
     before.z + (now.z - before.z) * share - Math.sin(way) * aside,
-    body ? 0 : rocks * ROCKS.rolls,
+    body ? body.roll : rocks * ROCKS.rolls,
   );
 }
 
 /** Puts the body where this living fish is, and says how far its tail beats to the side. */
 function move(body: Object3D, before: Fish, now: Fish, i: number, share: number): number {
   if (now.leap) {
-    const { middle, way, tilt } = bodyAt(now.leap, share);
+    const { middle, way, tilt, roll } = bodyAt(now.leap, share);
     body.position.copy(middle);
-    body.rotation.set(-tilt, way, 0);
+    body.rotation.set(-tilt, way, roll);
     body.scale.setScalar(sizeIn(now.leap, share));
     return Math.sin((now.leap.age + share) * 0.45) * SWIM.tail;
   }

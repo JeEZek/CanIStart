@@ -8,7 +8,9 @@ From far away it looks perfect. Now come closer and count the fingers.
 
 ## Play
 
-Hold the mouse, use the arrow keys or WASD to run, and press space to jump. On a phone drag to run and tap to jump. Whatever is orange is broken: run into it or jump at it until it is right.
+Hold the mouse, use the arrow keys or WASD to run, and press space to jump. On a phone drag to run and tap to jump.
+
+Whatever is orange wants to be pulled. Hold space beside it, or press on it with the mouse or a finger, and run away until something gives way.
 
 ## Run it
 

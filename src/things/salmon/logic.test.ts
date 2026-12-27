@@ -1,88 +1,146 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
+import { EMPTY_HANDS, handle } from '../../core/grab.ts';
+import { NO_WISH } from '../../core/input.ts';
+import { STILL, type Walker, walk } from '../../core/walk.ts';
 import { LEAP_STEPS } from './leap.ts';
-import { ENOUGH, FISH, finish, isRepaired, PARTY, type Shoal, start, step } from './logic.ts';
+import {
+  ENOUGH,
+  FISH,
+  finish,
+  gripOf,
+  isRepaired,
+  PARTY,
+  type Shoal,
+  start,
+  step,
+} from './logic.ts';
 
-const at = (x: number, z: number, y = -0.26): Walker => ({ ...STILL, x, y, z });
-const far = at(20, 20);
+const BOTTOM = -0.26;
+const at = (x: number, z: number, y = BOTTOM): Walker => ({ ...STILL, x, y, z });
+const nobody = at(20, 20);
 
-function wait(shoal: Shoal, steps: number, visitor = far): Shoal {
+function wait(shoal: Shoal, steps: number, visitor = nobody): Shoal {
   let next = shoal;
-  for (let i = 0; i < steps; i++) next = step(next, visitor);
+  for (let i = 0; i < steps; i++) next = step(next, visitor, false);
   return next;
 }
-const alive = ({ fish }: Shoal) => fish.filter(({ isAlive }) => isAlive).length;
-
-/** Runs after the nearest fillet at the speed of the visitor and says how long he needed. */
-function chase(shoal: Shoal): { shoal: Shoal; steps: number } {
+/** He holds the chosen slice and stays so far away from it, because he runs or because it drags him along. */
+function hold(shoal: Shoal, far: number, steps: number): Shoal {
   let next = shoal;
-  let [x, z, steps] = [-6, 0, 0];
-  while (!isRepaired(next) && steps < 3000) {
-    const away = ({ x: toX, z: toZ }: { x: number; z: number }) => Math.hypot(toX - x, toZ - z);
-    const [goal] = next.fish
-      .filter((fish) => !fish.isAlive && fish.leap === null)
-      .sort((a, b) => away(a) - away(b));
-    if (goal) {
-      const part = Math.min(1, 5 / 60 / away(goal));
-      x += (goal.x - x) * part;
-      z += (goal.z - z) * part;
-    }
-    next = step(next, at(x, z));
-    steps++;
+  for (let i = 0; i < steps && gripOf(next); i++) {
+    const { root } = gripOf(next) ?? { root: STILL };
+    next = step(next, at(root.x, root.z + far), true);
   }
-  return { shoal: next, steps };
+  return next;
 }
+const HARD = 1.8;
+const SOFTLY = 1;
+const alive = ({ fish }: Shoal) => fish.filter(({ isAlive }) => isAlive).length;
+const inTheAir = ({ fish }: Shoal) => fish.filter(({ leap }) => leap).length;
+/** He takes the next one, pulls until it comes out, and waits until it is back in the water. */
+const catchOne = (shoal: Shoal) => wait(hold(wait(shoal, 1), HARD, 300), LEAP_STEPS + 1);
 
-test('broken: six fillets swim, and nothing changes while nobody is there', () => {
+test('broken: six slices swim, and nothing changes while nobody is there', () => {
   const later = wait(start, 1000);
   expect(later.fish).toHaveLength(FISH);
   expect(alive(later)).toBe(0);
   expect(isRepaired(later)).toBe(false);
 });
 
-test('jumping over a fillet does not count', () => {
-  const [first] = start.fish;
-  const next = step(start, at(first?.x ?? 0, first?.z ?? 0, 0.6));
-  expect(next.fish.every(({ leap }) => leap === null)).toBe(true);
+test('running through the slices and jumping on them changes nothing', () => {
+  let shoal = start;
+  for (let i = 0; i < 1200; i++) {
+    const { x, z } = shoal.fish[i % FISH] ?? STILL;
+    shoal = step(shoal, at(x + 0.1, z, i % 40 < 20 ? BOTTOM : 0.6), false);
+  }
+  expect(alive(shoal) + inTheAir(shoal)).toBe(0);
 });
 
-test('being repaired: a touched fillet jumps and comes back alive, the others do not', () => {
-  const [first] = start.fish;
-  const touched = step(start, at(first?.x ?? 0, first?.z ?? 0));
-  expect(touched.fish.filter(({ leap }) => leap !== null)).toHaveLength(1);
-  const back = wait(touched, LEAP_STEPS);
+test('he does not change his mind because another slice is a little nearer', () => {
+  const [first, second] = start.fish;
+  if (!first || !second) throw new Error('nobody swims');
+  const between = (part: number) =>
+    at(first.x + (second.x - first.x) * part, first.z + (second.z - first.z) * part);
+  expect(step(start, between(0.55), false).chosen).toBe(0);
+  expect(step(start, between(0.9), false).chosen).toBe(1);
+});
+
+test('somebody who only holds a slice does not get it out of the water', () => {
+  const held = hold(wait(start, 1), SOFTLY, 1200);
+  expect(alive(held) + inTheAir(held)).toBe(0);
+  expect(held.fish[held.chosen]?.tired).toBe(0);
+});
+
+test('being repaired: pulled hard, one slice comes out and falls back alive, the others do not', () => {
+  const pulled = hold(wait(start, 1), HARD, 300);
+  expect(inTheAir(pulled)).toBe(1);
+  expect(gripOf(pulled)).toBeNull();
+  const back = wait(pulled, LEAP_STEPS);
   expect(alive(back)).toBe(1);
-  expect(back.fish.every(({ leap }) => leap === null)).toBe(true);
+  expect(inTheAir(back)).toBe(0);
   expect(isRepaired(back)).toBe(false);
 });
 
-test('nobody has to run after the last two, they want it too', () => {
+test('he lets go in the middle, and what he has won stays', () => {
+  const begun = hold(wait(start, 1), HARD, 40);
+  const { tired, x, z } = begun.fish[begun.chosen] ?? { tired: 0, x: 0, z: 0 };
+  expect(tired).toBeGreaterThan(0.5);
+  const free = wait(begun, 200, at(x * 2, z * 2));
+  expect(alive(free) + inTheAir(free)).toBe(0);
+  expect(free.fish[begun.chosen]?.tired).toBe(tired);
+  expect(inTheAir(hold(free, HARD, 40))).toBe(1);
+});
+
+test('the fourth one throws him over, and nobody has to run after the last two', () => {
   let shoal = start;
-  for (let i = 0; i < ENOUGH; i++) {
-    const next = shoal.fish.find(({ isAlive }) => !isAlive);
-    shoal = wait(step(shoal, at(next?.x ?? 0, next?.z ?? 0)), LEAP_STEPS);
-    expect(alive(shoal)).toBe(i + 1);
+  for (let i = 1; i <= ENOUGH; i++) {
+    expect(gripOf(wait(shoal, 1))?.isSoft).toBe(i < ENOUGH);
+    shoal = catchOne(shoal);
   }
-  expect(alive(wait(shoal, LEAP_STEPS + 1))).toBe(FISH);
+  expect(alive(wait(shoal, LEAP_STEPS))).toBe(FISH);
+  const done = wait(shoal, LEAP_STEPS + PARTY);
+  expect(isRepaired(done)).toBe(true);
+  expect(gripOf(done)).toBeNull();
+  expect(alive(wait(done, 1000))).toBe(FISH);
+  expect(isRepaired(wait(done, 1000))).toBe(true);
 });
 
-test('repaired: all are caught within twelve seconds, jump together and stay alive', () => {
-  const { shoal, steps } = chase(start);
-  expect(isRepaired(shoal)).toBe(true);
-  expect(steps).toBeLessThan(12 * 60 + PARTY);
-  expect(shoal.fish.every(({ leap }) => leap !== null)).toBe(true);
-  const later = wait(shoal, 1000);
-  expect(alive(later)).toBe(FISH);
-  expect(isRepaired(later)).toBe(true);
+/** Plays with the hands and legs of the game: he goes to the next slice, takes it, and always pulls into the same direction. */
+function play(right: number, ahead: number): number {
+  const land = { heightAt: () => BOTTOM, obstacles: [] };
+  let [shoal, visitor, grasp] = [start, at(0, 7), EMPTY_HANDS];
+  let steps = 0;
+  for (let first = 0; !isRepaired(shoal) && steps < 3600; first ||= Number(grasp.isHolding)) {
+    const runs = grasp.isHolding ? { right, ahead, jump: false } : NO_WISH;
+    const handled = handle(grasp, visitor, { ...runs, grabs: 'far' }, gripOf(shoal));
+    grasp = handled.grasp;
+    visitor = { ...walk(handled.walker, handled.wish, land), turn: handled.walker.turn };
+    shoal = step(shoal, visitor, grasp.isHolding);
+    steps += first;
+  }
+  return steps / 60;
+}
+
+const SLANTED = Math.SQRT1_2;
+test.each([
+  ['to the camera', 0, -1],
+  ['away from it', 0, 1],
+  ['to the left', -1, 0],
+  ['to the right', 1, 0],
+  ['to the camera and to the left', -SLANTED, -SLANTED],
+  ['to the camera and to the right', SLANTED, -SLANTED],
+])('repaired: whoever pulls %s has it in 8 to 20 seconds', (_, right, ahead) => {
+  const seconds = play(right, ahead);
+  expect(seconds).toBeGreaterThan(8);
+  expect(seconds).toBeLessThan(20);
 });
 
-test('finished: from every state all fillets jump and come back alive, twice is like once', () => {
-  const [first] = start.fish;
-  const touched = step(start, at(first?.x ?? 0, first?.z ?? 0));
-  for (const shoal of [start, wait(touched, 10), wait(touched, LEAP_STEPS * 2)]) {
+test('finished: from every state all slices jump and come back alive, twice is like once', () => {
+  const begun = hold(wait(start, 1), HARD, 30);
+  for (const shoal of [start, begun, hold(begun, HARD, 300), catchOne(start)]) {
     const done = finish(shoal);
     expect(isRepaired(done)).toBe(true);
-    expect(done.fish.every(({ isAlive, leap }) => isAlive || leap !== null)).toBe(true);
+    expect(done.fish.every(({ isAlive, leap }) => isAlive || leap)).toBe(true);
     expect(finish(done)).toBe(done);
     expect(alive(wait(done, LEAP_STEPS))).toBe(FISH);
     expect(isRepaired(wait(done, 1000))).toBe(true);
