@@ -1,10 +1,11 @@
 import { type Group, Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
-import { angleOf, LONG, SLICES, TOP } from './layout.ts';
+import { angleOf, GUESTS, LONG, SLICES, TOP } from './layout.ts';
 import { isRepaired, type Pizza, stretch } from './logic.ts';
 import { buildOrangeCrust, buildSlice } from './parts.ts';
 
+const HANDY = 0.45;
 const SHRINKS = 0.4;
 /** At these seconds he takes a bite. */
 const BITES = [1.1, 1.6, 2.1];
@@ -30,8 +31,8 @@ function pullOut(place: Object3D, end: Vector3): void {
   place.scale.setScalar(1);
 }
 
-/** All slices: on the table, and the one that sticks to the visitor. */
-export function createSlices(table: Object3D, view: Group) {
+/** All slices: on the table, in the hands of the guests, and the one that sticks to the visitor. */
+export function createSlices(table: Object3D, guests: readonly Object3D[], view: Group) {
   const slices = repeat(buildSlice(), SLICES);
   const crust = buildOrangeCrust();
   crust.matrixAutoUpdate = false;
@@ -48,6 +49,20 @@ export function createSlices(table: Object3D, view: Group) {
     place.scale.setScalar(1);
     place.updateMatrix();
     place.matrix.premultiply(table.matrix);
+  }
+
+  function giveToGuest(guest: Object3D, since: number) {
+    if (since === 0) {
+      pullOut(place, end.set(0, 0.68, 0.42).applyMatrix4(guest.matrix));
+      place.updateMatrix();
+      return;
+    }
+    // The tip is at his mouth, the crust in his hands.
+    place.position.set(0, 0.78, 0.2);
+    place.rotation.set(-0.15, 0, 0);
+    place.scale.setScalar(1 - (1 - HANDY) * smooth(since / SHRINKS));
+    place.updateMatrix();
+    place.matrix.premultiply(guest.matrix);
   }
 
   function stickToVisitor({ pizza, at, now, since }: Moment) {
@@ -71,9 +86,11 @@ export function createSlices(table: Object3D, view: Group) {
     /** Where every slice is now. The threads of glue hang on them. */
     places,
     draw(moment: Moment) {
-      const { pizza, now } = moment;
+      const { pizza, now, since } = moment;
       for (let slice = 0; slice < SLICES; slice++) {
-        if (slice !== pizza.mine) layOnTable(slice, 0, 0);
+        const guest = guests[GUESTS.indexOf(slice)];
+        if (guest) giveToGuest(guest, since);
+        else if (slice !== pizza.mine) layOnTable(slice, 0, 0);
         else if (pizza.isHeld) stickToVisitor(moment);
         else layOnTable(slice, STICKS_OUT, 0.09 + Math.sin(now * 5) * 0.06);
         places[slice]?.copy(place.matrix);

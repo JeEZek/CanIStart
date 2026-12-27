@@ -11,11 +11,17 @@ const PATIENCE = 400;
 const ASIDE = 3;
 const TURNS_AFTER = 19;
 const JUMPS_EVERY = 4;
+/** From time to time he looks whether he still gets on. If not, he goes another way for a while. */
+const LOOKS_EVERY = 6;
+const GETS_ON = 1.5;
+const DETOUR = 10;
 
 const RIGHT = 'ArrowRight';
 const LEFT = 'ArrowLeft';
 const UP = 'ArrowUp';
 const DOWN = 'ArrowDown';
+/** The ways he tries when he is stuck, one after the other. */
+const WAYS = [RIGHT, UP, LEFT, DOWN];
 
 type Keys = readonly string[];
 
@@ -43,15 +49,28 @@ export function* play(): Generator<Keys> {
   const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
   let visitor = standAt(START.x, START.z, land);
 
+  let detours = 0;
   for (const [i, goal] of ROOM.entries()) {
+    let old = visitor;
     let side = -ASIDE;
     let movesThere = 0;
+    let detourUntil = 0;
     for (let move = 1; !things.done[i]; move++) {
       if (move > PATIENCE) throw new Error(`he cannot repair the thing at ${goal.x}, ${goal.z}`);
       const isThere = Math.hypot(goal.x - visitor.x, goal.z - visitor.z) < ASIDE + 2;
       if (isThere && ++movesThere % TURNS_AFTER === 0) side = -side;
+      if (move % LOOKS_EVERY === 0) {
+        const isStuck = Math.hypot(visitor.x - old.x, visitor.z - old.z) < GETS_ON;
+        if (isStuck && !isThere && move > detourUntil) {
+          detourUntil = move + DETOUR;
+          detours++;
+        }
+        old = visitor;
+      }
+      const way = wayTo(goal.x + side - visitor.x, goal.z - visitor.z);
+      const other = WAYS[detours % WAYS.length] ?? UP;
       const keys = [
-        ...wayTo(goal.x + side - visitor.x, goal.z - visitor.z),
+        ...(move < detourUntil ? [other] : way),
         ...(move % JUMPS_EVERY === 0 ? ['Space'] : []),
       ];
       const wish = wishFor(keys);

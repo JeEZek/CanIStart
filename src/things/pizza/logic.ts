@@ -1,6 +1,6 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { FRONT, SLICES, TABLE } from './layout.ts';
+import { angleOf, DINNER, FRONT, GUESTS, SLICES } from './layout.ts';
 
 /** The bottle rolls only towards the camera and back. */
 export interface Bottle {
@@ -29,7 +29,7 @@ export const FALL_STEPS = 34;
 /** On the ground it lies between these two places. */
 export const BOTTLE_X = { from: 1.9, to: 3.5 };
 
-/** So near to the table he touches the glue. */
+/** So near to the table or to a guest he touches the glue. */
 const REACH = 0.7;
 /** Nearer to the middle the threads hang loose. */
 const SLACK = 2.45;
@@ -60,12 +60,20 @@ export function stretch({ isHeld, at }: Pizza): number {
 }
 
 const touches = ({ x, z }: Walker): boolean =>
-  Math.hypot(x - TABLE.x, z - TABLE.z) < TABLE.radius + REACH;
+  DINNER.some((circle) => Math.hypot(x - circle.x, z - circle.z) < circle.radius + REACH);
 
-/** The slice next to him. */
+/** The slice next to him. Those of the guests are taken. */
 function nearestSlice(x: number, z: number): number {
-  const slice = Math.round((Math.atan2(x, z) / (Math.PI * 2)) * SLICES);
-  return (slice + SLICES) % SLICES;
+  const angle = Math.atan2(x, z);
+  let best = FRONT;
+  let near = Number.NEGATIVE_INFINITY;
+  for (let slice = 0; slice < SLICES; slice++) {
+    const likeness = Math.cos(angleOf(slice) - angle);
+    if (GUESTS.includes(slice) || likeness <= near) continue;
+    best = slice;
+    near = likeness;
+  }
+  return best;
 }
 
 /** It rolls out, and whoever runs into it kicks it on. */
