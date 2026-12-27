@@ -34,10 +34,11 @@ export function createHound(model: Model) {
   }
 
   return {
-    draw(now: number, state: Dog) {
+    /** `lift` is how high the ground below it is. */
+    draw(now: number, state: Dog, lift: number) {
       const { sat, jumped, x, z, turn } = state;
       const high = heightOf(state);
-      dog.position.set(x, high, z);
+      dog.position.set(x, high + lift, z);
       dog.rotation.y = turn;
       const sits = smooth(sat / SIT.seconds) * smooth((SITS_SECONDS - sat) / SIT.seconds);
       const isRunning = sat === 0 && jumped === 0;

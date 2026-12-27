@@ -99,7 +99,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       fire.draw(puffs, drops, now, since);
       if (isDone) drawRing(drops, struck, lean);
       else drawJerk(drops, pulled, lean);
-      hound.draw(now, dog);
+      hound.draw(now, dog, sock.liftAt(dog.x, since));
     },
   };
 }

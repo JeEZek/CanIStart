@@ -14,8 +14,8 @@ export interface Dog {
 
 /** It runs to and fro between the sleeping fireman and the rope. */
 const WAY = { from: -1.9, to: 2.2, z: 1.75 };
-/** Here it jumps for joy. */
-const HAPPY_AT = 2;
+/** Here it jumps for joy, right on the sock. */
+const HAPPY_AT = 2.9;
 const SPEED = 3.2 * STEP_SECONDS;
 const JUMPS_SECONDS = 0.8;
 const JUMP_SECONDS = 0.4;
