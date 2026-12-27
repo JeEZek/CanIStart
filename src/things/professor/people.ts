@@ -1,7 +1,7 @@
 import type { Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { LEAP } from './fall.ts';
+import { FALL_STEPS, LEAP } from './fall.ts';
 import { type Cardboard, holding } from './logic.ts';
 import { BOOKS, FANS, PEDESTAL_HIGH, PILE_HIGH, TAPES } from './spots.ts';
 
@@ -17,8 +17,8 @@ const HOPES = 1.2;
 /** He thanks everybody, again and again. */
 const BOW = { pace: 1.7, first: 1.2, deep: 0.85 };
 const WORSHIP = { pace: 2, deep: 0.55 };
-/** They take fright: so far they lean back, and so high they jump when the cardboard jerks. */
-const FRIGHT = { back: -0.22, jerks: 0.16, most: 0.35 };
+/** They take fright: so far they lean back, so high they jump when the cardboard jerks, and so when it hits the ground. */
+const FRIGHT = { back: -0.22, jerks: 0.16, lands: 0.3, steps: 22 };
 /** So quickly they turn to what they look at. */
 const TURNS = 0.12;
 const CHEER = { high: 0.55, low: 0.1, seconds: 2.5 };
@@ -76,7 +76,9 @@ export function createPeople(model: Model) {
     const { x, z } = FANS[i] ?? BOOKS;
     const hop = Math.abs(Math.sin(now * 8 + i));
     const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
-    const starts = Math.min(FRIGHT.most, Math.abs(card.lean.speed) * FRIGHT.jerks);
+    const landed = Math.min(1, Math.max(0, (card.fallen - FALL_STEPS) / FRIGHT.steps));
+    const starts =
+      card.fallen > 0 ? FRIGHT.lands * arc(landed) : FRIGHT.jerks * Math.abs(card.lean.speed);
     fan.body.position.set(x, cheer > 0 ? hop * joy : starts, z);
     fan.body.rotation.y = turns[i] ?? 0;
     const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
