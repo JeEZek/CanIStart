@@ -27,6 +27,8 @@ npm run dev
 
 Add `?speed` to the address to see how fast the site runs on your device.
 
+Add `?tour` and the game plays by itself for a bit more than a minute. Escape stops the tour.
+
 ## How it is made
 
 - [Architecture](docs/architecture.md): how the code is organised
