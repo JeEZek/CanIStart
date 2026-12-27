@@ -27,6 +27,14 @@ test('a thread is thick at both ends, thin in its middle, and it hangs down a li
   expect(middle.high).toBeLessThan(0.75);
 });
 
+test('a thread that swings goes to the side in its middle and stays fastened at both ends', () => {
+  const strands = createStrands(1);
+  strands.stretch(from, to, 0.1, 0.02, 0, 0.3);
+  expect(cut(strands, 0.6, 1.4).thick).toBeGreaterThan(0.25);
+  expect(cut(strands, -0.1, 0.02).thick).toBeLessThan(0.13);
+  expect(cut(strands, 1.98, 2.1).thick).toBeLessThan(0.13);
+});
+
 test('a drop is closed at both ends', () => {
   const strands = createStrands(1);
   strands.drop(from, to, 0.1);

@@ -57,6 +57,7 @@ export function createPizzaView(model: Model): PizzaView {
         pulled,
         tight: Math.min(1, pulled.length() / DRAGS),
         now,
+        torn,
         jolt: Math.exp(-torn * CALMS),
         since: isRepaired(pizza) ? torn + 0.001 : 0,
       };

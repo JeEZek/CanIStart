@@ -12,6 +12,8 @@ export interface Moment {
   readonly pulled: Vector3;
   readonly tight: number;
   readonly now: number;
+  /** Seconds since the last thread tore. */
+  readonly torn: number;
   /** 1 when a thread tears, then it fades. Everything shakes with it. */
   readonly jolt: number;
   /** Seconds since the repair, 0 before. */
