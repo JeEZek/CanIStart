@@ -62,14 +62,14 @@ function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[]
 }
 
 /** Fallen leaves on the tips of the grass and on the trail. */
-function strewLeaves({ trail }: Soil): Piece[] {
+function strewLeaves({ trail, bare }: Soil): Piece[] {
   return Array.from({ length: LEAVES.all }, () => {
     const at = new Vector3((roll() - 0.5) * 2 * HALF, 0, (roll() - 0.5) * 2 * HALF);
     const isOnTrail = soilAt(trail, at.x, at.z) > 0.5;
     at.y = groundAt(at.x, at.z) + (isOnTrail ? 0.02 : LEAVES.high * (0.55 + roll() * 0.45));
     const size = LEAVES.size * (0.7 + roll() * 0.6);
     return lay(at, isOnTrail ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
-  }).filter(({ at }) => at.y > 0.2);
+  }).filter(({ at }) => at.y > 0.2 && !soilAt(bare, at.x, at.z));
 }
 
 function plantFlowers({ grass }: Soil): Piece[] {

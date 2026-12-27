@@ -11,6 +11,15 @@ const TRAIL = { wide: 0.78, soft: 0.3 };
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
+/** These have a floor of their own: the car its road, the bell its square, and the house without a back its rooms. */
+const FLOORS = [
+  { x: 17.5, z: 18, turn: 0, wide: 10.2, deep: 2.3 },
+  { x: -9, z: -25.7, turn: 0, wide: 3.6, deep: 2.6 },
+  { x: 9.22, z: -32.3, turn: -0.96, wide: 3.6, deep: 4.2 },
+  { x: 6.5, z: -31.31, turn: -0.96, wide: 1, deep: 1.3 },
+];
+/** Blades are high and lean, so they keep a little away from a floor. */
+const BESIDE = 0.12;
 /** Dark and light patches of grass, so many of them from one side of the land to the other. */
 const SPOTS = 43;
 
@@ -19,6 +28,8 @@ export interface Soil {
   readonly high: Float32Array;
   readonly trail: Float32Array;
   readonly grass: Float32Array;
+  /** 1 where something has a floor of its own. */
+  readonly bare: Uint8Array;
 }
 
 /** The number of the point at a place. Outside of the land there is none. */
@@ -36,7 +47,7 @@ export function soilAt(list: Soil[keyof Soil], x: number, z: number): number {
 }
 
 /** Where point number `i` of a row or a column lies. */
-const placeOf = (i: number) => (i + 0.5) * STEP - HALF;
+export const placeOf = (i: number) => (i + 0.5) * STEP - HALF;
 
 /** Goes through all points that are not farther than `reach` from a place. */
 function around(x: number, z: number, reach: number, visit: (at: number, away: number) => void) {
@@ -53,6 +64,7 @@ export function digSoil(): Soil {
     high: new Float32Array(all),
     trail: new Float32Array(all),
     grass: new Float32Array(all),
+    bare: new Uint8Array(all),
   };
   const fromTrail = new Float32Array(all).fill(Number.POSITIVE_INFINITY);
   const reach = TRAIL.wide + TRAIL.soft + STEP;
@@ -71,9 +83,21 @@ export function digSoil(): Soil {
     soil.trail[at] = trail;
     soil.grass[at] = (1 - trail) * smooth((high - DRY.from) / (DRY.to - DRY.from));
   }
+  const clear = (at: number) => {
+    soil.grass[at] = 0;
+    soil.bare[at] = 1;
+  };
   for (const { x, z } of HOUSES)
     around(x, z, HOUSE, (at, away) => {
-      if (away < HOUSE) soil.grass[at] = 0;
+      if (away < HOUSE) clear(at);
+    });
+  for (const { x, z, turn, wide, deep } of FLOORS)
+    around(x, z, Math.hypot(wide, deep) / 2 + BESIDE, (at) => {
+      const right = placeOf(at % SIDE) - x;
+      const near = placeOf(Math.floor(at / SIDE)) - z;
+      const across = Math.abs(right * Math.cos(turn) - near * Math.sin(turn));
+      const along = Math.abs(right * Math.sin(turn) + near * Math.cos(turn));
+      if (across < wide / 2 + BESIDE && along < deep / 2 + BESIDE) clear(at);
     });
   return soil;
 }
