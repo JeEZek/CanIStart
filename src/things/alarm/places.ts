@@ -12,8 +12,6 @@ export const BEDS = [
   { x: -3, z: -2.9, side: -1 },
   { x: 4.3, z: 0.7, side: 1 },
 ] as const;
-/** This height the mattress has. */
-export const BED_HEIGHT = 0.5;
 
 const row = (x: number, z: number, sides: readonly number[], radius: number): readonly Circle[] =>
   sides.map((side) => ({ x: x + side, z, radius }));
