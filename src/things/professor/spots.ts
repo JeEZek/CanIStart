@@ -49,12 +49,14 @@ export const TAPES: readonly Tape[] = [
 export const acrossAt = ({ low, slope }: Tape, down: number): number => low + slope * down;
 
 export const BOOKS: Circle = { x: -3.2, z: -1.1, radius: 0.5 };
+/** They leave room for somebody who pulls, and stand so far before him that the camera looks over them. */
 export const FANS: readonly Spot[] = [
-  { x: -2, z: 2.2 },
-  { x: -3.45, z: 1.35 },
-  { x: 2.1, z: 1.9 },
+  { x: -2.4, z: 2.8 },
+  { x: -3.8, z: 2.7 },
+  { x: 2.7, z: 2.6 },
 ];
-export const SIGN_AT = { x: 4.3, z: 1.9, turn: -0.25 };
+/** So far back that it does not hide who pulls to this side, and so far aside that his shadow does not fall on it. */
+export const SIGN_AT = { x: 4.8, z: 0.45, turn: -0.25 };
 
 export const OBSTACLES: readonly Circle[] = [
   ...PEDESTAL,
