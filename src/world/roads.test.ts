@@ -15,14 +15,16 @@ test('the first road passes the start and ends on the square', () => {
 });
 
 test('another one leads to the painted sky at the back of the world', () => {
-  expect(ROADS.trail.points.at(-1)?.z).toBeLessThan(-46);
+  expect(ROADS.toSky.points.at(-1)?.z).toBeLessThan(-46);
 });
 
-test('every road leaves the square or one of the others', () => {
+test('four or five roads leave the square, and all others leave one of them', () => {
   const ends = ALL.map(([name, { points }]) => ({ name, ends: [points[0], points.at(-1)] }));
   const atSquare = ends.filter((road) =>
     road.ends.some((end) => end && fromSquare(end.x, end.z) < 0),
   );
+  expect(atSquare.length).toBeGreaterThanOrEqual(4);
+  expect(atSquare.length).toBeLessThanOrEqual(5);
   for (const road of ends.filter((one) => !atSquare.includes(one))) {
     const others = ALL.filter(([name]) => name !== road.name).flatMap(([, { points }]) => points);
     const nearest = road.ends.map((end) =>

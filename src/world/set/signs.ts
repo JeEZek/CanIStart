@@ -5,7 +5,7 @@ import { FLOOR, HALF, heightAt, SIGN_EDGE, SIGN_SKY } from '../map.ts';
 import { SUN } from './cloth.ts';
 import { FINISHED, REST, TESTED, TROUBLE } from './texts.ts';
 
-/** The small signs of the robot: at the front edge of the world, at the end of the trail and on the sun. */
+/** The small signs of the robot: at the front edge of the world, at the end of the last road and on the sun. */
 export function createSigns(): Object3D[] {
   const edge = createLargeSign({ width: 3.4, height: 1.05, middle: 1.25 }, REST);
   edge.position.set(SIGN_EDGE.x, heightAt(SIGN_EDGE.x, SIGN_EDGE.z), SIGN_EDGE.z);

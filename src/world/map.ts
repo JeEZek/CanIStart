@@ -20,9 +20,10 @@ export interface Spot extends Point {
 export const START: Point = { x: 0, z: 40 };
 /** Here the robot asks and builds. */
 export const ROBOT: Point = { x: 0, z: 36 };
-/** The free middle of the land. Everybody comes through here. */
+/** The free middle of the land. Everybody comes through here, and from here one road leads to every thing. */
 export const SQUARE: Circle = { x: 0, z: 5, radius: 10.5 };
-export const HILL: Point = { x: 31, z: -28 };
+/** The hill is low, or the lighthouse would stand above the upper edge of the picture for everybody on the square. */
+export const HILL: Point = { x: 21, z: -37.4 };
 /** The lake is long. The salmon swims at this end of it and the whale at the other one. */
 export const LAKE: Point = { x: 26, z: -2.4 };
 export const BAY: Point = { x: 35.4, z: -7.4 };
@@ -32,7 +33,6 @@ export const LAKE_REACH = 10;
 export const HOUSES: readonly Spot[] = [
   { x: -17, z: 37, turn: 0.6 },
   { x: -21, z: -35, turn: 0.4 },
-  { x: 21, z: -40, turn: -0.4 },
 ];
 
 /** The land reaches so far to every side. */
@@ -92,6 +92,7 @@ const LEVEL: readonly Circle[] = [
   { x: 22, z: 23.4, radius: 6 },
 ];
 const SOFTLY = 9;
+const HILL_HIGH = 2.4;
 
 /** The height of the land that one sees, without the walls. */
 export function groundAt(x: number, z: number): number {
@@ -99,7 +100,7 @@ export function groundAt(x: number, z: number): number {
   for (const level of LEVEL)
     waves *= smooth((Math.hypot(x - level.x, z - level.z) - level.radius) / SOFTLY);
   const plain = PLAIN + waves;
-  const hill = 6 * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / 80);
+  const hill = HILL_HIGH * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / 80);
   const lake = smooth((LAKE_REACH - fromLake(x, z)) / 4);
   const bottom = Math.min(plain, -0.26);
   return plain + hill + (bottom - plain) * lake;
@@ -115,7 +116,7 @@ export function heightAt(x: number, z: number): number {
 const EDGE = 1.6;
 export const isMeadow = (x: number, z: number): boolean => fromEdge(x, z) > EDGE;
 
-/** Here no tree may stand: around the sign at the front, at the ladder, and before the painted sun at the end of the trail. */
+/** Here no tree may stand: around the sign at the front, at the ladder, and before the painted sun at the end of the last road. */
 export const CLEARINGS: readonly Circle[] = [
   { ...SIGN_EDGE, radius: 5 },
   { ...LADDER, radius: 2.2 },

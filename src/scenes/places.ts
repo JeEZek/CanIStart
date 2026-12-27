@@ -13,7 +13,10 @@ import { LAKE, SQUARE } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
-/** Where every broken thing stands, in the order of the list on the yellow note. */
+/**
+ * Where every broken thing stands, in the order of the list on the yellow note. The first one stands beside the road
+ * to the square, two of them at the square, and to every other one leads a road of its own.
+ */
 export const PLACES = {
   hand: { create: createHand, x: -6.8, z: 27.8, turn: 0.1, radius: 5 },
   car: {
@@ -26,18 +29,18 @@ export const PLACES = {
   pizza: { create: createPizza, x: -13, z: 5.4, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
   professor: { create: createProfessor, x: SQUARE.x, z: SQUARE.z, radius: 6.2 },
-  stairs: { create: createStairs, x: -27, z: -14, radius: 6.5 },
+  stairs: { create: createStairs, x: -19.4, z: -11.4, radius: 6.5 },
   alarm: {
     create: createAlarm,
-    x: -9,
-    z: -26,
+    x: 5.4,
+    z: -20.6,
     radius: 6.5,
     floors: [{ x: 0, z: 0.3, turn: 0, wide: 3.6, deep: 2.6 }],
   },
   facade: {
     create: createFacade,
-    x: 9,
-    z: -32,
+    x: 22.4,
+    z: -20.4,
     radius: 6.5,
     floors: [
       { x: 0.22, z: -0.3, turn: -0.96, wide: 3.6, deep: 4.2 },

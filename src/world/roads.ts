@@ -1,7 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
 import { START } from './map.ts';
 import { fromSquare } from './square.ts';
-import { TRAIL } from './trail.ts';
 
 export interface Road {
   /** From its middle to its edge. The wider it is, the more people take it. */
@@ -17,7 +16,10 @@ function build(wide: number, bends: readonly (readonly [x: number, z: number])[]
   return { wide, points: curve.getSpacedPoints(Math.round(curve.getLength() / PIECE)) };
 }
 
-/** The visitor comes from the front to the square, and from there the other roads begin. */
+/**
+ * The visitor comes from the front to the square, and from there one road leads to every thing.
+ * The camera always looks to the back, so nearly all roads go there: their goal lies ahead and can be seen.
+ */
 export const ROADS = {
   toSquare: build(1.05, [
     [-0.6, 47.9],
@@ -49,8 +51,46 @@ export const ROADS = {
     [14.4, 10.6],
     [8.4, 7.6],
   ]),
-  trail: build(0.78, TRAIL),
-  /** For everybody who likes to look around. It begins before the square and meets the trail again. */
+  toLighthouse: build(0.85, [
+    [5.4, -1.8],
+    [10.4, -6.8],
+    [14.2, -11.4],
+    [16.2, -17],
+    [15, -24],
+    [16.4, -30],
+    [19.2, -33.8],
+  ]),
+  street: build(1.05, [
+    [1.4, -3],
+    [2.2, -9],
+    [3.6, -14],
+    [4.7, -18.8],
+  ]),
+  toSky: build(0.7, [
+    [2.6, -11],
+    [0.2, -15.4],
+    [-2.8, -21],
+    [-2.8, -28],
+    [0.6, -34],
+    [4.6, -39.6],
+    [7, -46.4],
+  ]),
+  toForest: build(0.75, [
+    [-5.6, 0],
+    [-10.4, -3.2],
+    [-16.4, -4.6],
+    [-23.4, -6],
+    [-28.6, -9.8],
+    [-31, -15.4],
+    [-28.8, -21],
+    [-32.4, -26.6],
+    [-32.2, -32.6],
+    [-27.4, -37.2],
+    [-20.4, -38.2],
+    [-13.4, -36],
+    [-7.6, -32],
+    [-3.2, -26.4],
+  ]),
   overMeadow: build(0.6, [
     [-1.4, 21.8],
     [-5.6, 18.2],
@@ -61,7 +101,7 @@ export const ROADS = {
     [-34.6, 7.6],
     [-32.6, 0],
     [-27.6, -4.4],
-    [-19.8, -7.8],
+    [-21.6, -5.9],
   ]),
 } satisfies Record<string, Road>;
 
