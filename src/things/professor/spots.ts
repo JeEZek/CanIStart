@@ -31,12 +31,10 @@ export const seenFromHim = ({ x, z }: Spot) => ({
 });
 
 /** The distances leave small hollows between the circles. There he stops and pushes instead of sliding off. */
-export const PEDESTAL: readonly Circle[] = [-1.35, -0.45, 0.45, 1.35].map((across) => ({
+const PEDESTAL: readonly Circle[] = [-1.35, -0.45, 0.45, 1.35].map((across) => ({
   ...beside(across, 0),
   radius: 0.45,
 }));
-/** Where the broom stands on the ground. Nobody is stopped by a broom, but he kicks it. */
-export const BROOM: Circle = { ...beside(1, -2), radius: 0.3 };
 
 /** A strip of tape on his gown. */
 export interface Tape {
