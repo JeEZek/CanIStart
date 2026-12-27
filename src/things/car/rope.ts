@@ -1,5 +1,5 @@
 import type { Point } from '../../core/grab.ts';
-import { CAR, groundAt, isInside } from './road.ts';
+import { CAR, groundAt, pointFrom, type Spot, seenFrom } from './road.ts';
 
 /** A chain of points. The first one is tied to the car, the last one is the far end of the loop. */
 export interface Rope {
@@ -14,6 +14,12 @@ export interface Rope {
 export interface Draws {
   readonly to: Point;
   readonly haste: number;
+}
+
+/** The point to which it is tied, and the car that it does not go through. */
+export interface Knot {
+  readonly at: Point;
+  readonly car: Spot;
 }
 
 type Moving = { -readonly [Axis in keyof Point]: Point[Axis] };
@@ -34,7 +40,8 @@ const FALLS = 0.0052;
 const KEEPS = { air: 0.97, ground: 0.6 };
 /** So often the links pull at each other until all of them fit. */
 const ROUNDS = 14;
-/** After so many steps it lies still. */
+/** How it lies on the road before the car, and after how many steps it lies still. */
+const LIES = { ahead: 0.75, aside: 0.55 };
 const SETTLES = 200;
 /** So fast its loop flies when it comes off, in every step, and so much faster its other end. */
 const TOSSED = { away: 0.035, up: 0.07, whips: 1.3 };
@@ -62,12 +69,15 @@ function spread(one: Moving, other: Moving, long: number): void {
 }
 
 /** It lies on the ground and around the car, not in them. */
-function keepOut(point: Moving, carX: number): void {
+function keepOut(point: Moving, knot: Knot | null): void {
   point.y = Math.max(point.y, heightAt(point));
-  if (!isInside(CAR, carX, point)) return;
-  const front = carX - CAR.long;
-  if (point.x - front < CAR.wide - Math.abs(point.z)) point.x = front;
-  else point.z = Math.sign(point.z) * CAR.wide;
+  if (!knot) return;
+  const { car } = knot;
+  const { x, z } = seenFrom(car, point);
+  if (Math.abs(x) > CAR.long || Math.abs(z) > CAR.wide) return;
+  const isInFront = x + CAR.long < CAR.wide - Math.abs(z);
+  const out = isInFront ? { x: -CAR.long, z } : { x, z: Math.sign(z) * CAR.wide };
+  Object.assign(point, pointFrom(car, { ...out, y: point.y }));
 }
 
 /** Falls and flies on as before. On the ground it soon lies still. */
@@ -86,8 +96,8 @@ const closerTo = (from: Point, { to, haste }: Draws): Point => ({
   z: from.z + (to.z - from.z) * haste,
 });
 
-/** One step of the rope. Without `tied` it has come off, without `draws` nobody touches it. */
-export function moveRope(rope: Rope, tied: Point | null, draws: Draws | null, carX: number): Rope {
+/** One step of the rope. Without a knot it has come off, without `draws` nobody touches it. */
+export function moveRope(rope: Rope, knot: Knot | null, draws: Draws | null): Rope {
   const { at, before } = rope;
   const points = at.map((point, i) => fly(point, before[i] ?? point));
   const [first] = points;
@@ -96,6 +106,7 @@ export function moveRope(rope: Rope, tied: Point | null, draws: Draws | null, ca
   const old = at[LINKS];
   if (!first || !neck || !tip || !old) return rope;
   const end = draws && closerTo(old, draws);
+  const tied = knot?.at;
   const far = tied && end ? Math.hypot(end.x - tied.x, end.y - tied.y, end.z - tied.z) : 0;
   const link = Math.max(LINK, rope.link - SHRINKS, (far * TIGHT) / LINKS);
   for (let round = 0; round < ROUNDS; round++) {
@@ -106,35 +117,42 @@ export function moveRope(rope: Rope, tied: Point | null, draws: Draws | null, ca
       if (afterNext) spread(one, afterNext, BENDS * link);
       if (next) fit(one, next, link);
     });
-    for (const point of points) keepOut(point, carX);
+    for (const point of points) keepOut(point, knot);
     if (tied) Object.assign(first, tied);
     if (end) Object.assign(tip, end);
   }
   return { at: points, before: at, link };
 }
 
-/** It has come off: it flies to one side and up, and its loose end whips over the loop. */
-export const tossRope = ({ at, link }: Rope, side: number): Rope => ({
-  at,
-  link,
-  before: at.map(({ x, y, z }, i) => {
+/** It has come off: it flies to where the loop is and up, and its loose end whips over the loop. */
+export function tossRope({ at, link }: Rope): Rope {
+  const [tied, end] = [at[0], at[LINKS]];
+  if (!tied || !end) return { at, before: at, link };
+  const far = Math.hypot(end.x - tied.x, end.z - tied.z) || 1;
+  const x = (end.x - tied.x) / far;
+  const z = (end.z - tied.z) / far;
+  const before = at.map((point, i) => {
     const fast = 1 + TOSSED.whips * (1 - i / LINKS);
-    return { x: x - side * TOSSED.away * fast, y: y - TOSSED.up * fast, z };
-  }),
-});
+    const away = TOSSED.away * fast;
+    return { x: point.x - x * away, y: point.y - TOSSED.up * fast, z: point.z - z * away };
+  });
+  return { at, before, link };
+}
 
 /** It hangs down from the car and lies in a loose curve on the road, its loop on the side of the camera. */
-export function layRope(tied: Point, carX: number): Rope {
+export function layRope(knot: Knot): Rope {
+  const { at: tied, car } = knot;
   const down = tied.y - THICK;
+  const from = seenFrom(car, tied);
   const at = Array.from({ length: LINKS + 1 }, (_, i) => {
     const lies = Math.max(0, i * LINK - down);
-    return {
-      x: tied.x - lies * 0.75,
+    return pointFrom(car, {
+      x: from.x - lies * LIES.ahead,
       y: tied.y - Math.min(down, i * LINK),
-      z: tied.z + lies * 0.55 + Math.sin(lies * 6) * 0.07,
-    };
+      z: from.z + lies * LIES.aside + Math.sin(lies * 6) * 0.07,
+    });
   });
   let rope: Rope = { at, before: at, link: LINK };
-  for (let i = 0; i < SETTLES; i++) rope = moveRope(rope, tied, null, carX);
+  for (let i = 0; i < SETTLES; i++) rope = moveRope(rope, knot, null);
   return rope;
 }

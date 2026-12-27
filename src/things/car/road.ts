@@ -1,3 +1,4 @@
+import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 
@@ -16,6 +17,16 @@ export const CAR = { long: 1.5, wide: 0.9 };
 export const ROOM = { long: CAR.long + 0.25, wide: CAR.wide + 0.08 };
 /** Too high for every jump. */
 export const WALL = 3;
+
+/** A place as somebody sees it who sits in the car. */
+export const seenFrom = (car: Spot, { x, z }: Spot): Spot => ({ x: x - car.x, z: z - car.z });
+
+/** The other way round: a point of the car in the world of the road. */
+export const pointFrom = (car: Spot, { x, y, z }: Point): Point => ({
+  x: car.x + x,
+  y,
+  z: car.z + z,
+});
 
 /** Is this place inside of the car, or of the room that it needs? */
 export const isInside = ({ long, wide }: typeof CAR, carX: number, { x, z }: Spot): boolean =>

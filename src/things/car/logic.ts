@@ -1,7 +1,7 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Cabin, QUIET, shake } from './cabin.ts';
-import { drawLoop, findGrip, isCloseTo, isTooFar, tiedAt } from './loop.ts';
+import { drawLoop, findGrip, isCloseTo, isTooFar, knotOf } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { groundAt, isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
@@ -54,7 +54,7 @@ export const start: Car = {
   grinds: 0,
   hit: 0,
   cabin: QUIET,
-  rope: layRope(tiedAt(PARKED), PARKED.x),
+  rope: layRope(knotOf(PARKED)),
   isHeld: false,
   isClose: false,
   tension: 0,
@@ -83,13 +83,13 @@ export function floorAt(car: Car, him: Spot, spot: Spot): number {
   return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : groundAt(spot);
 }
 
-/** The wheels are round, so nothing holds the rope any more. It flies to this side. */
-const letGo = (car: Car, side: number): Car => ({
+/** The wheels are round, so nothing holds the rope any more. */
+const letGo = (car: Car): Car => ({
   ...car,
   y: 0,
   grinds: ROUND,
   tension: 0,
-  rope: tossRope(car.rope, side),
+  rope: tossRope(car.rope),
   rides: RIDES,
 });
 
@@ -97,22 +97,21 @@ const letGo = (car: Car, side: number): Car => ({
 function clatter(car: Car, visitor: Walker): Car {
   const grip = car.isHeld ? gripOf(car) : null;
   const stretch = grip ? stretchOf(grip, visitor) : 0;
-  const isBack = visitor.x - tiedAt(car).x > (car.isBack ? BACKWARDS.until : BACKWARDS.from);
+  const isBack = visitor.x - knotOf(car).at.x > (car.isBack ? BACKWARDS.until : BACKWARDS.from);
   const side = isBack ? 1 : -1;
   const rest = car.isHeld ? car.tension * Math.max(0, 1 - Math.abs(car.hit)) : 0;
   const tension = rest + (stretch * side - rest) * BUILDS;
   const rolling = roll(car, tension, visitor);
   const moved = { ...car, ...rolling, tension, isBack, y: highOf(rolling) };
-  if (isRound(moved)) return letGo(moved, side);
-  const draws = drawLoop(car, visitor, stretch);
-  const rope = moveRope(car.rope, tiedAt(moved), draws, moved.x);
+  if (isRound(moved)) return letGo(moved);
+  const rope = moveRope(car.rope, knotOf(moved), drawLoop(car, visitor, stretch));
   return { ...moved, rope, isClose: isCloseTo(rope, visitor) };
 }
 
 /** One step of a car with round wheels. */
 function enjoy(car: Car, visitor: Walker): Car {
   const { x, speed, ride, rides } = car;
-  const rope = moveRope(car.rope, null, null, x);
+  const rope = moveRope(car.rope, null, null);
   const free = { ...car, rope, speed: 0, hit: 0, sinceRound: car.sinceRound + 1 };
   if (ride && !isOver(ride)) {
     const later = { ...ride, age: ride.age + 1 };
@@ -150,4 +149,4 @@ export function step(car: Car, visitor: Walker, isHeld: boolean): Car {
 
 /** The wheels are round at once, and then it drives happily. */
 export const finish = (car: Car): Car =>
-  isRepaired(car) ? car : { ...(isRound(car) ? car : letGo(car, -1)), isFinished: true };
+  isRepaired(car) ? car : { ...(isRound(car) ? car : letGo(car)), isFinished: true };
