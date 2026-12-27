@@ -51,6 +51,8 @@ const WORKS = { first: 36, more: 14 };
 /** So far a fold gives before it springs open: when he stretches the loop, and when he works on it. */
 const GIVES = { first: 0.1, more: 0.25 };
 const FOLD = (FULL - FOLDED) / FOLDS;
+/** When Kirill does it, one fold after the other opens, always after so many steps. */
+const RATTLES = 7;
 const JUMPS = { pull: 240, brake: 13 };
 /** When the walls are flat, the edge hits its end and comes back a little. */
 const BOUNCES = 0.25;
@@ -134,7 +136,8 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const stretch = grip ? stretchOf(grip, visitor) : 0;
   const works = WORKS.first + WORKS.more * facade.folds;
   const effort = stretch < 1 ? 0 : facade.effort + 1 / works;
-  const opens = effort >= 1;
+  const rattles = isRepaired(facade) && facade.folds < FOLDS && facade.age % RATTLES === 0;
+  const opens = effort >= 1 || rattles;
   const folds = facade.folds + Number(opens);
   const age = isRepaired(facade) || folds === FOLDS ? facade.age + 1 : 0;
 
@@ -160,8 +163,6 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   };
 }
 
-/** All folds are free at once, and the house opens from where it is. */
-export function finish(facade: Facade): Facade {
-  if (isRepaired(facade)) return facade;
-  return { ...facade, folds: FOLDS, calm: 0, age: 1 };
-}
+/** All folds are free, and the house rattles open from where it is. */
+export const finish = (facade: Facade): Facade =>
+  isRepaired(facade) ? facade : { ...facade, age: 1 };
