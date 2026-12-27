@@ -5,13 +5,13 @@ import type { Spot } from './road.ts';
 
 /** The body of the car on its springs, and the driver in it. It only shows what happens, nothing depends on it. */
 export interface Cabin {
-  /** How far the body leans along the road, how much higher it gets, and how far it leans to the camera. And how fast. */
+  /** How far the body leans along the road, how much higher it gets, and how far it leans out of the ring. And how fast. */
   readonly leans: Point;
   readonly leaning: Point;
   /** So many steps longer the driver looks at the visitor, and so many he throws his arms up. */
   readonly watches: number;
   readonly cheers: number;
-  /** How awake he is, from 0 to 1, and where the visitor is, in radians. 0 is the camera. */
+  /** How awake he is, from 0 to 1, and where the visitor is, in radians. 0 is straight out of the ring. */
   readonly awake: number;
   readonly look: number;
 }

@@ -1,10 +1,10 @@
 import { type InstancedMesh, Object3D } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
+import { AXLES } from './road.ts';
 import { ROUND, WHEEL } from './rolling.ts';
 import { takeOut } from './takeOut.ts';
 
-/** Where the wheels are, seen from the middle of the car. */
-export const AXLES = [-0.82, 0.82] as const;
+/** So far to both sides of the middle of the car they are. */
 export const SIDES = [0.68, -0.68] as const;
 
 interface Wheels {

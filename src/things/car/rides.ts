@@ -1,7 +1,7 @@
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { CAR, LIMIT } from './road.ts';
+import { CAR } from './road.ts';
 
 /** One happy drive of the repaired car. */
 export interface Ride {
@@ -14,6 +14,8 @@ export interface Ride {
   readonly age: number;
 }
 
+/** It drives back and forth along the front of the ring, so far to both sides. */
+const LIMIT = 3.6;
 const DRIVES = { speed: 7, seconds: 0.55 };
 const LEAPS = { seconds: 0.95, high: 2.4 };
 /** Here the last one ends, so that the car and the note stand beside the visitor and not on the sign. */
@@ -27,7 +29,7 @@ const RISES = 0.12;
 
 const isOnRoad = ({ z }: Walker): boolean => Math.abs(z) < CAR.wide + 0.38;
 
-/** Starts at `from`. The last one is a leap home, all others go to the end of the road at this side. */
+/** Starts at `from`. The last one is a leap home, all others go as far as they may to this side. */
 export function startRide(from: number, side: number, isLast: boolean, visitor: Walker): Ride {
   let to = isLast ? HOME : side * LIMIT;
   if (isOnRoad(visitor) && Math.abs(visitor.x - to) < BEFORE_HIM)

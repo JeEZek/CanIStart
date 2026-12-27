@@ -17,12 +17,12 @@ interface Tied {
 /** Where the rope is tied to the bumper, seen from the middle of the car on the ground. */
 export const TIED: Point = { x: -1.52, y: 0.62, z: 0.3 };
 /** So far away from the bumper he can stand before the rope is tight, and here he stretches it most. */
-const HELD = { free: 1.3, most: 2.4 };
+const HELD = { free: 1.3, most: 2.1 };
 /** When nobody holds it, all this is measured from the loop itself. The page soon says how to take it, but for that he has to come close. */
 const LIES = { most: 4, says: 1, takes: 0.35 };
 const CLOSE = 2.5;
 /** Farther away the rope does not let him go. */
-const REACHES = 2.6;
+const REACHES = 2.3;
 /** The words on the page stand to the right of his hands. There is the rope, so they get a place below it, on the empty road. */
 const WORDS_BELOW = 0.62;
 /** So quickly the loop goes into his hands. */
