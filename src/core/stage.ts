@@ -1,7 +1,9 @@
-import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { viewAngle } from './angle.ts';
 import { maxPixels, pixelRatio } from './pixels.ts';
 import { StepCounter } from './steps.ts';
+
+const EXPOSURE = 0.72;
 
 export interface Stage {
   readonly scene: Scene;
@@ -24,6 +26,9 @@ export async function createStage(canvas: HTMLCanvasElement, onLost: () => void)
   const renderer = new WebGPURenderer({ canvas, antialias: true });
   await renderer.init();
   renderer.shadowMap.enabled = true;
+  // Bright places lose their colour softly, as in a photo.
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.onDeviceLost = () => {
     renderer.setAnimationLoop(null);
     onLost();
