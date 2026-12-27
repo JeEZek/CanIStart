@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten, type Wish } from '../../core/input.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
-import { FAMILY, FOLDED, FULL, fromHouse, TABLE } from './frame.ts';
+import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE } from './frame.ts';
 import { type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
 
 const LAND: Land = {
@@ -88,6 +88,16 @@ test('being repaired: the loop gives a little, and after a while a fold springs 
   const { facade } = playUntil(held, RIGHT, ({ facade }) => facade.folds > 0);
   expect(facade.folds).toBe(1);
   expect(isRepaired(facade)).toBe(false);
+});
+
+test('let go in the middle, the open folds stay open, and he can take the loop there again', () => {
+  const half = openFolds(2);
+  const left = playUntil(half, NOTHING, never, 3);
+  expect(left.grasp.isHolding).toBe(false);
+  expect(left.facade.folds).toBe(2);
+  expect(left.facade.edge.at).toBeCloseTo(FOLDED + ((FULL - FOLDED) / FOLDS) * 2);
+  const back = playUntil(enter(3, 4, left.facade), RIGHT, isDone);
+  expect(isDone(back)).toBe(true);
 });
 
 test('repaired: the last fold throws him over, everybody is dry, and it stays so', () => {
