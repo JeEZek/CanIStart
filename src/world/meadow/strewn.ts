@@ -15,10 +15,10 @@ import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
-import type { Eye } from './tiles.ts';
+import { type Eye, sideAt } from './sight.ts';
 
-/** Closer than this the ground is under the picture. */
-const UNDER = 4;
+/** A piece at the border of the picture still counts. */
+const BORDER = 0.3;
 /** So deep everything lies under the white floor before the wave brings it up. */
 const HIDDEN = 4;
 const STONES = {
@@ -132,12 +132,14 @@ function createHeap(shape: BufferGeometry, pieces: readonly Piece[], limits: Lim
   view.frustumCulled = false;
   return {
     view,
-    lay({ x, y, z, wide }: Eye) {
+    lay(eye: Eye) {
+      const { x, y, z, begins } = eye;
       let count = 0;
       for (const { at, place, colour } of pieces) {
         const away = z - at.z;
         if (count === most || y > sight) break;
-        if (away < UNDER || away > sight || Math.abs(at.x - x) > away * wide + 1) continue;
+        if (away < begins || away > sight || Math.abs(at.x - x) > sideAt(eye, away) + BORDER)
+          continue;
         view.setMatrixAt(count, place);
         view.setColorAt(count++, colour);
       }

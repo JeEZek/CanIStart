@@ -1,12 +1,13 @@
 import { uniform } from 'three/tsl';
-import { Group, MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { Group, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Wave } from '../wave.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { paintNoise } from './noise.ts';
+import { lookFrom } from './sight.ts';
 import { createSoilMap, digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
-import { turfInSight } from './tiles.ts';
+import { SIGHT, turfInSight } from './tiles.ts';
 import { createWater } from './water.ts';
 
 /** After the camera has moved so far, it is time to look again what it sees. */
@@ -34,12 +35,12 @@ export function createMeadow(wave: Wave): Meadow {
       grass.view,
       strewn.view,
     ),
-    draw({ position, fov, aspect }, feet, seconds) {
-      const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect;
-      if (wide !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
-        lookedWide = wide;
+    draw(camera, feet, seconds) {
+      const { position, aspect } = camera;
+      if (aspect !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
+        lookedWide = aspect;
         lookedFrom.copy(position);
-        const eye = { x: position.x, y: position.y, z: position.z, wide };
+        const eye = lookFrom(camera, SIGHT);
         grass.lay(turfInSight(eye));
         strewn.lay(eye);
       }
