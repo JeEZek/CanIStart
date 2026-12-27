@@ -5,7 +5,7 @@ import { DOOR, DOOR_WALL, HALF, HOUSE, type Point, pointFrom, seenFrom, spotAt }
 
 /** From the platform one jump is enough. */
 export const ROOF = 2.75;
-export const RAIL = 0.65;
+const RAIL = 0.65;
 const NOTHING = Number.NEGATIVE_INFINITY;
 /** The middle of the wall with the door. Everything here is measured from it. */
 const AT_DOOR = spotAt(DOOR);

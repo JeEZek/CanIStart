@@ -1,5 +1,6 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Circle, STILL, type Walker } from '../../core/walk.ts';
+import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
@@ -15,8 +16,8 @@ const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
 export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN];
 
 /** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
-export function createStairs(): Thing {
-  const { view, draw } = createStairsView();
+export function createStairs(models: Models): Thing {
+  const { view, draw } = createStairsView(models);
   let stairs = start;
   let friend: Friend | null = null;
   let steps = 0;
