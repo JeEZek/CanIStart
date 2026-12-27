@@ -23,21 +23,11 @@ export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
   return out;
 }
 
-const LEAD_SECONDS = 0.45;
-/** Towards the camera one sees less far, so it hurries further ahead. */
-const LEAD_TOWARDS = 0.75;
-
-/**
- * The camera never turns. It goes along with the person and a little ahead, so that he sees where he runs.
- * `lead` from 0 to 1 says how much of this hurry it may have.
- */
-export function follow({ eye, target }: Shot, person: Walker, lead: number, out: Shot): Shot {
-  const ahead = person.speedZ > 0 ? LEAD_TOWARDS : LEAD_SECONDS;
-  const x = person.x + person.speedX * LEAD_SECONDS * lead;
-  const z = person.z + person.speedZ * ahead * lead;
-  const y = person.y * 0.6;
-  out.eye.set(eye.x + x, eye.y + y, eye.z + z);
-  out.target.set(target.x + x, target.y + y, target.z + z);
+/** The same shot from the place of this person. The camera never turns, it only goes along with him. */
+export function follow({ eye, target }: Shot, { x, y, z }: Walker, out: Shot): Shot {
+  const high = y * 0.6;
+  out.eye.set(eye.x + x, eye.y + high, eye.z + z);
+  out.target.set(target.x + x, target.y + high, target.z + z);
   return out;
 }
 
