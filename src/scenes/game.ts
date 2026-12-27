@@ -125,7 +125,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
     const done = things.done.filter(Boolean).length;
     if (done !== progress.done) progress = { ...progress, done };
-    scenery.clear(director.eye, walker);
+    scenery.sway();
     scenery.fall(extras.all.find(({ thing }) => thing.fellsForest)?.spot ?? null);
   }
 
