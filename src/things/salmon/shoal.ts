@@ -16,7 +16,7 @@ const DEPTH = 0.07;
 const SWIM = { front: 0.18, tail: 0.46, leans: 0.14 };
 /** How quickly it beats, for every radian on its circle. */
 const PACE = 26;
-/** A slice rocks on the waves and bends a little like a fish. In the air it flaps. */
+/** A slice rocks on the waves and bends a little like a fish, twice as much when it is frightened. In the air it flaps. */
 const ROCKS = { haste: 0.13, high: 0.04, rolls: 0.12, bends: 0.2 };
 const FLAPS = { haste: 0.75, far: 0.16 };
 
@@ -35,13 +35,15 @@ function put(out: Curve['tail'], from: Point, to: Point, share: number, more: nu
 
 /** Lays a slice between its two ends. Where nobody holds it, it floats. */
 function bend({ tail, bow, nose }: Curve, before: Fish, now: Fish, time: number, share: number) {
-  const { leap, turn } = now;
+  const { leap, turn, fright } = now;
   const body = leap && bodyAt(leap, share);
   const rocks = Math.sin(time * ROCKS.haste);
   const way = body ? body.way : turn;
   put(tail, before.tail, now.tail, share, way);
   put(nose, before.nose, now.nose, share, leap ? sizeIn(leap, share) : 1);
-  const aside = leap ? Math.sin(time * FLAPS.haste) * FLAPS.far : rocks * ROCKS.bends;
+  const aside = leap
+    ? Math.sin(time * FLAPS.haste) * FLAPS.far
+    : rocks * ROCKS.bends * (1 + fright);
   bow.set(
     before.x + (now.x - before.x) * share + Math.cos(way) * aside,
     body ? (tail.y + nose.y) / 2 : Math.sin(time * ROCKS.haste * 0.6) * ROCKS.high,

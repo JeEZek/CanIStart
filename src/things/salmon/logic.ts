@@ -5,7 +5,7 @@ import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts'
 import { hopOf } from './hop.ts';
 import { bodyOf, jumpUp, popOut } from './leap.ts';
 import { type Splash, splashAt, splashOn } from './splash.ts';
-import { SLICE, swim } from './swim.ts';
+import { makeRoom, SLICE, swim } from './swim.ts';
 
 export interface Shoal {
   readonly fish: readonly Fish[];
@@ -41,7 +41,7 @@ const JUMPS_AHEAD = 1.65;
 /** Whoever comes down so far in one step has fallen into the water. */
 const FALLS = 0.15;
 /** 1 is the largest. */
-const SPLASHES = { leap: 1, hop: 0.55, slap: 0.5, feet: 0.25, visitor: 1 };
+const SPLASHES = { leap: 1, hop: 0.55, fright: 0.45, slap: 0.5, feet: 0.25, visitor: 1 };
 
 const placeOf = (i: number): number => (i / FISH) * Math.PI * 2;
 
@@ -55,6 +55,7 @@ function createSlice(_: unknown, i: number): Fish {
     tail: seenFrom(place, -HALF),
     nose: seenFrom(place, HALF),
     tired: 0,
+    fright: 0,
     leap: null,
     landed: Number.POSITIVE_INFINITY,
   };
@@ -121,6 +122,7 @@ function giveUp(fish: Fish, { x, z }: Walker): Fish {
 /** What this fish does to the water in this step. */
 function splashesOf(before: Fish, now: Fish, i: number): Splash[] {
   if ((now.leap && !before.leap) || now.landed === 0) return [splashAt(now, SPLASHES.leap)];
+  if (now.fright > before.fright) return [splashAt(now, SPLASHES.fright)];
   if (hopOf(now, i, 0).sinceWater === 0) return [splashAt(now, SPLASHES.hop)];
   return [];
 }
@@ -132,17 +134,23 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
   const patience = PATIENCE.first + PATIENCE.more * pulledOut(shoal);
   const alive = shoal.fish.filter(({ isAlive }) => isAlive).length;
   const joy = alive === FISH ? shoal.joy + 1 : 0;
+  const slice = shoal.fish[chosen];
+  // The others get out of his way, and when he holds one, out of the way of the whole fight.
+  const other = slice && isHeld ? bodyOf(slice.tail, slice.nose).middle : visitor;
 
-  const fish = shoal.fish.map((one, i): Fish => {
+  const moved = shoal.fish.map((one, i): Fish => {
     if (one.leap) return fly(one, one.leap);
     // From now on they keep the same distance, however they were caught.
     if (joy === PARTY) return leapUp({ ...one, angle: placeOf(i) });
     if (!one.isAlive && alive >= ENOUGH) return leapUp(one);
-    if (i !== chosen || !isHeld) return swim(one, visitor, i === chosen);
+    // What he lets go is as frightened as if somebody had run through it.
+    if (!isHeld && shoal.held > 0 && i === shoal.chosen) one = { ...one, fright: 1 };
+    if (i !== chosen || !isHeld) return swim(one, other, i === chosen);
     const pulled = fight(one, visitor, held, patience);
     return pulled.tired < 1 ? pulled : giveUp(pulled, visitor);
   });
 
+  const fish = makeRoom(moved);
   const fresh = fish.flatMap((one, i) => splashesOf(shoal.fish[i] ?? one, one, i));
   const { nose } = fish[chosen] ?? {};
   if (nose && held % SLAPS_EVERY === 1)
