@@ -5,6 +5,7 @@ import {
   fract,
   If,
   mix,
+  mx_noise_float,
   positionGeometry,
   select,
   smoothstep,
@@ -18,7 +19,9 @@ type Value = Node<'float'>;
 type Place = Node<'vec3'>;
 
 /** In the file these numbers stand in the place of the roughness, as parts of 255. Wood has its fibres along X, Y or Z. */
-const KINDS = { woodX: 230, woodY: 233, woodZ: 236, knitted: 248, woven: 251 };
+const KINDS = { sand: 226, woodX: 230, woodY: 233, woodZ: 236, knitted: 248, woven: 251 };
+/** Sand has spots and grains: how many in a meter, and how much brighter or darker they are. */
+const SAND = { spots: 3, uneven: 0.16, grains: 34, rough: 0.22 };
 /** How much of the wood one sees under the paint of the model. */
 const FIBRES = 0.75;
 /** Here the sock hangs in the file. */
@@ -78,9 +81,15 @@ function createPattern(place: Place): Node<'vec3'> {
       const blanket = stitch(place.x.div(WOOL.wide), place.z.sub(place.y).div(WOOL.high));
       const wool = select(is(KINDS.knitted), knit(place), blanket);
       pattern.assign(vec3(mix(calm, mix(valley, top, wool), isNear)));
-    }).ElseIf(kind.greaterThan(KINDS.woodX - 1).and(kind.lessThan(KINDS.woodZ + 1)), () => {
-      pattern.assign(wood);
-    });
+    })
+      .ElseIf(kind.greaterThan(KINDS.woodX - 1).and(kind.lessThan(KINDS.woodZ + 1)), () => {
+        pattern.assign(wood);
+      })
+      .ElseIf(is(KINDS.sand), () => {
+        const spots = mx_noise_float(place.mul(SAND.spots)).mul(SAND.uneven);
+        const grains = mx_noise_float(place.mul(SAND.grains)).mul(SAND.rough).mul(isNear);
+        pattern.assign(vec3(spots.add(grains).add(1)));
+      });
     return pattern;
   })();
 }
