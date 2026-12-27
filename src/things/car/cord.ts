@@ -162,7 +162,8 @@ export function createCord(): Cord {
       view.visible = size > 0;
       if (!view.visible) return;
       points.forEach((point, i) => {
-        const [old, now] = [before[i], at[i]];
+        const old = before[i];
+        const now = at[i];
         if (old && now) point.lerpVectors(old, now, share);
       });
       if (tied) points[0]?.copy(tied);

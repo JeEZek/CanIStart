@@ -41,13 +41,12 @@ const TOSSED = { away: 0.035, up: 0.07, whips: 1.3 };
 
 const heightAt = (spot: Point): number => Math.max(0, groundAt(spot)) + THICK;
 
-/** Brings two points to their distance. With `isOnly` it only pushes them apart. */
-function fit(one: Moving, other: Moving, long: number, isOnly: boolean): void {
+/** Brings two points to their distance. */
+function fit(one: Moving, other: Moving, long: number): void {
   const x = other.x - one.x;
   const y = other.y - one.y;
   const z = other.z - one.z;
   const now = Math.hypot(x, y, z) || long;
-  if (isOnly && now > long) return;
   const part = (now - long) / now / 2;
   one.x += x * part;
   one.y += y * part;
@@ -55,6 +54,11 @@ function fit(one: Moving, other: Moving, long: number, isOnly: boolean): void {
   other.x -= x * part;
   other.y -= y * part;
   other.z -= z * part;
+}
+
+/** The same, but they may be farther away from each other. So the rope is a little stiff. */
+function spread(one: Moving, other: Moving, long: number): void {
+  if (Math.hypot(other.x - one.x, other.y - one.y, other.z - one.z) < long) fit(one, other, long);
 }
 
 /** It lies on the ground and around the car, not in them. */
@@ -66,42 +70,45 @@ function keepOut(point: Moving, carX: number): void {
   else point.z = Math.sign(point.z) * CAR.wide;
 }
 
+/** Falls and flies on as before. On the ground it soon lies still. */
+function fly(point: Point, before: Point): Moving {
+  const keeps = point.y <= heightAt(point) ? KEEPS.ground : KEEPS.air;
+  return {
+    x: point.x + (point.x - before.x) * keeps,
+    y: point.y + (point.y - before.y) * keeps - FALLS,
+    z: point.z + (point.z - before.z) * keeps,
+  };
+}
+
+const closerTo = (from: Point, { to, haste }: Draws): Point => ({
+  x: from.x + (to.x - from.x) * haste,
+  y: from.y + (to.y - from.y) * haste,
+  z: from.z + (to.z - from.z) * haste,
+});
+
 /** One step of the rope. Without `tied` it has come off, without `draws` nobody touches it. */
-export function moveRope(
-  { at, before, link: old }: Rope,
-  tied: Point | null,
-  draws: Draws | null,
-  carX: number,
-): Rope {
-  const points = at.map((point, i): Moving => {
-    const last = before[i] ?? point;
-    const keeps = point.y <= heightAt(point) ? KEEPS.ground : KEEPS.air;
-    return {
-      x: point.x + (point.x - last.x) * keeps,
-      y: point.y + (point.y - last.y) * keeps - FALLS,
-      z: point.z + (point.z - last.z) * keeps,
-    };
-  });
-  const last = at.at(-1);
-  const end = draws &&
-    last && {
-      x: last.x + (draws.to.x - last.x) * draws.haste,
-      y: last.y + (draws.to.y - last.y) * draws.haste,
-      z: last.z + (draws.to.z - last.z) * draws.haste,
-    };
+export function moveRope(rope: Rope, tied: Point | null, draws: Draws | null, carX: number): Rope {
+  const { at, before } = rope;
+  const points = at.map((point, i) => fly(point, before[i] ?? point));
+  const [first] = points;
+  const neck = points[LINKS - LOOP_LINKS];
+  const tip = points[LINKS];
+  const old = at[LINKS];
+  if (!first || !neck || !tip || !old) return rope;
+  const end = draws && closerTo(old, draws);
   const far = tied && end ? Math.hypot(end.x - tied.x, end.y - tied.y, end.z - tied.z) : 0;
-  const link = Math.max(LINK, old - SHRINKS, (far * TIGHT) / LINKS);
-  const [neck, tip] = [points[LINKS - LOOP_LINKS], points[LINKS]];
+  const link = Math.max(LINK, rope.link - SHRINKS, (far * TIGHT) / LINKS);
   for (let round = 0; round < ROUNDS; round++) {
-    if (neck && tip) fit(neck, tip, LOOP_LINKS * link, true);
+    spread(neck, tip, LOOP_LINKS * link);
     points.forEach((one, i) => {
-      const [next, afterNext] = [points[i + 1], points[i + 2]];
-      if (afterNext) fit(one, afterNext, BENDS * link, true);
-      if (next) fit(one, next, link, false);
+      const next = points[i + 1];
+      const afterNext = points[i + 2];
+      if (afterNext) spread(one, afterNext, BENDS * link);
+      if (next) fit(one, next, link);
     });
     for (const point of points) keepOut(point, carX);
-    if (tied) Object.assign(points[0] ?? {}, tied);
-    if (end) Object.assign(tip ?? {}, end);
+    if (tied) Object.assign(first, tied);
+    if (end) Object.assign(tip, end);
   }
   return { at: points, before: at, link };
 }
