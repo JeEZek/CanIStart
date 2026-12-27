@@ -2,9 +2,9 @@ import { type Group, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 import { pop } from '../shared/pop.ts';
+import { createDoubter } from '../world/extras/doubter.ts';
 import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
-import { createParrot } from '../world/parrot.ts';
 import { createRobot } from '../world/robot.ts';
 import { isFree, type Story, secondsOf } from './story.ts';
 
@@ -42,9 +42,9 @@ interface Host {
  */
 export function createHost(): Host {
   const robot = createRobot();
-  const parrot = createParrot();
-  parrot.view.position.y = ON_HIS_HEAD;
-  robot.view.add(parrot.view);
+  const doubter = createDoubter();
+  doubter.view.position.y = ON_HIS_HEAD;
+  robot.view.add(doubter.view);
   let beside: Point = ROBOT;
   let isLeaving = false;
   const place = new Vector3();
@@ -84,7 +84,7 @@ export function createHost(): Host {
     step(story, visitor) {
       // He stays where he is when he throws the visitor back.
       if (story.chapter !== 'throws back') beside = besideOf(visitor);
-      parrot.step(isBack(story));
+      doubter.step(isBack(story));
     },
     draw(story, now, share, grown, eye) {
       const size = sizeAt(story);
@@ -96,7 +96,7 @@ export function createHost(): Host {
       const isHappy =
         isBack(story) || story.chapter === 'builds' || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);
-      parrot.draw(share);
+      doubter.draw(share);
     },
   };
 }
