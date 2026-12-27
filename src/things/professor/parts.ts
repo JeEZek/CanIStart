@@ -1,46 +1,9 @@
-import {
-  BackSide,
-  CylinderGeometry,
-  type InstancedMesh,
-  Mesh,
-  MeshBasicMaterial,
-} from 'three/webgpu';
-import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import {
-  BLUE,
-  DARK_GREY,
-  FIR,
-  GREY,
-  INK,
-  LIGHT_GREY,
-  RED,
-  SKIN,
-  STEEL,
-  WHITE,
-  YELLOW,
-} from '../../shared/colours.ts';
+import type { InstancedMesh, Mesh } from 'three/webgpu';
+import { buildBlocks } from '../../shared/blocks.ts';
+import { BLUE, DARK_GREY, FIR, GREY, INK, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
-import { BOOKS, TURN } from './spots.ts';
 
-export const PEDESTAL_HIGH = 0.5;
-export const BOOK = 0.2;
 export const BROOM_LONG = 3;
-const PILE = [BLUE, LIGHT_GREY, STEEL, DARK_GREY, RED];
-export const PILE_HIGH = PILE.length * BOOK;
-
-/** What never moves: the pedestal and the books of the real professor. */
-export const buildPedestal = (): Mesh =>
-  buildBlocks([
-    { size: [3.5, PEDESTAL_HIGH, 1.05], at: [0, 0, 0], colour: WHITE, turn: [0, TURN, 0] },
-    ...PILE.flatMap((colour, i): Block[] => {
-      const turn = [0, (i % 2 ? -0.16 : 0.12) * (i + 1) * 0.5, 0] as const;
-      const at = [BOOKS.x, i * BOOK, BOOKS.z] as const;
-      return [
-        { size: [1.05, BOOK, 0.75], at, colour, turn },
-        { size: [0.95, BOOK * 0.6, 0.8], at: [at[0], at[1] + 0.04, at[2]], colour: WHITE, turn },
-      ];
-    }),
-  ]);
 
 /** It stands on its brush at the zero point. */
 export const buildBroom = (): Mesh =>
@@ -91,20 +54,3 @@ export const buildFlowers = (count: number): InstancedMesh =>
     ]),
     count,
   );
-
-/**
- * The light that falls on somebody who deserves it. It stands on its zero point.
- * Only its far side is drawn, so it does not make him pale.
- */
-export function buildLight(): Mesh {
-  const high = 6;
-  const shape = new CylinderGeometry(0.2, 1.15, high, 24, 1, true).translate(0, high / 2, 0);
-  const material = new MeshBasicMaterial({
-    color: YELLOW,
-    transparent: true,
-    opacity: 0.45,
-    side: BackSide,
-    depthWrite: false,
-  });
-  return new Mesh(shape, material);
-}

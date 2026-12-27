@@ -24,6 +24,7 @@ export const MODELS = [
   'parrot',
   'penguin',
   'pizza',
+  'professor',
   'quarrel',
   'salmon',
   'sheet',

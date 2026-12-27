@@ -1,10 +1,9 @@
 import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
-import { createPlate } from '../../shared/board.ts';
 import { type Cardboard, FALL_STEPS, LEAP } from './logic.ts';
-import { buildFans, buildFlowers, buildRealProfessor, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
-import { BOOKS, beside, FANS } from './spots.ts';
-import { PLEA } from './texts.ts';
+import { buildFans, buildFlowers, buildRealProfessor } from './parts.ts';
+import { createPaperSign } from './plates.ts';
+import { BOOKS, beside, FANS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
 
 const LEAP_HIGH = 1.5;
 /** On the pedestal nobody overlooks him any more. */
@@ -31,7 +30,7 @@ interface People {
 /** The real professor with his little sign, the people who admire the wrong one, and their flowers. */
 export function createPeople(): People {
   const professor = new Group();
-  const plea = createPlate(1.55, 0.5, PLEA);
+  const plea = createPaperSign();
   plea.position.set(0, 1.5, 0.05);
   professor.add(buildRealProfessor(), plea);
   const fans = buildFans(FANS.length);
