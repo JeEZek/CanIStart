@@ -1,6 +1,6 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import { ENDS, isHidden, seenFromHim } from './spots.ts';
+import { ENDS, isHidden, PEDESTAL, seenFromHim } from './spots.ts';
 import { hang, isOff, leashOf, PARTS, STRIPS, type Strip, stretch } from './strip.ts';
 import { STILL, type Swing, swing } from './swing.ts';
 
@@ -34,6 +34,8 @@ const TILTS = 0.16;
 /** Pulled at one of his ends he turns around, so much for every meter from his middle. */
 const TURNS = 0.24;
 const ROCKS = { pull: 42, brake: 2.6 };
+/** Whoever touches the pedestal makes him lean away so far. */
+const TOUCH = { near: 0.42, leans: 0.07 };
 const UPRIGHT = { lean: 0, tilt: 0, turn: 0 };
 
 export const start: Cardboard = {
@@ -71,6 +73,9 @@ function choose({ strips, chosen }: Cardboard, visitor: Walker): number {
   return Number.isFinite(least) ? far.indexOf(least) : -1;
 }
 
+const isTouching = ({ x, z }: Walker): boolean =>
+  PEDESTAL.some((circle) => Math.hypot(x - circle.x, z - circle.z) < circle.radius + TOUCH.near);
+
 /** Where he leans, tips and turns to while somebody pulls at this strip and `left` strips hold him. */
 function poseFor(visitor: Walker, { root }: Grip, pull: number, left: number) {
   const { across, before } = seenFromHim({ x: visitor.x - root.x, z: visitor.z - root.z });
@@ -98,9 +103,10 @@ export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboa
   if (strips.every(isOff)) return { ...now, fallen: Math.min(DONE, card.fallen + 1) };
 
   const goal = grip ? poseFor(visitor, grip, pull, holding(card)) : UPRIGHT;
+  const away = isTouching(visitor) ? Math.sign(seenFromHim(visitor).before) * TOUCH.leans : 0;
   return {
     ...now,
-    lean: swing(card.lean, goal.lean, ROCKS),
+    lean: swing(card.lean, goal.lean + away, ROCKS),
     tilt: swing(card.tilt, goal.tilt, ROCKS),
     turn: swing(card.turn, goal.turn, ROCKS),
   };

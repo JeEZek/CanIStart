@@ -68,15 +68,21 @@ test('broken: three strips of tape hold him, and he stands still while nobody to
   expect(wait(start).lean).toEqual(start.lean);
 });
 
-test('running against him and jumping before him changes nothing', () => {
+test('running against him and jumping before him only makes him rock a little', () => {
   for (const [x, z] of [
     [0.3, 4],
     [-0.8, 4],
     [0.2, -4],
   ] as const) {
     const player = createPlayer(x, z);
-    player.run([0, Math.sign(z)], 8);
+    let most = 0;
+    for (let i = 0; i < 40; i++) {
+      player.run([0, Math.sign(z)], 0.2);
+      most = Math.max(most, Math.abs(player.card.lean.at));
+    }
     expect(tornOf(player.card)).toEqual([0, 0, 0]);
+    expect(most).toBeGreaterThan(0.03);
+    expect(most).toBeLessThan(0.15);
   }
 });
 
