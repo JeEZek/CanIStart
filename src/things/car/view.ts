@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
+import { createCord } from './cord.ts';
 import { createDriver } from './driver.ts';
 import { type Car, isRepaired, isRound } from './logic.ts';
 import { createRubber } from './rubber.ts';
@@ -30,15 +31,16 @@ const SMOKES = { driving: 0.08, waiting: 0.7 };
 
 interface CarView {
   readonly view: Group;
-  draw(before: Car, now: Car, steps: number, share: number): void;
+  draw(before: Car, now: Car, share: number): void;
 }
 
-/** A tin car on its short road, with its driver, its sign and the note that opens when it is repaired. */
+/** A tin car on its short road, with its driver, its rope, its sign and the note that opens when it is repaired. */
 export function createCarView({ car: model }: Models): CarView {
   const { car: whole, body, steering, lights } = model.parts(['car', 'body', 'steering', 'lights']);
   const wheels = createWheels(model);
   whole.add(...wheels.views);
   const driver = createDriver(model);
+  const cord = createCord();
   const rubber = createRubber(model);
   const smoke = createSmoke(model);
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -85,9 +87,9 @@ export function createCarView({ car: model }: Models): CarView {
   }
 
   return {
-    view: new Group().add(model.view, rubber.view, smoke.view, sign, note.view),
-    draw(before, now, steps, share) {
-      const seconds = (steps + share) * STEP_SECONDS;
+    view: new Group().add(model.view, cord.view, rubber.view, smoke.view, sign, note.view),
+    draw(before, now, share) {
+      const seconds = (before.steps + share) * STEP_SECONDS;
       notice(now, seconds);
       const gladFor = roundAt === null ? -1 : seconds - roundAt;
       drawBody(before, now, seconds, share);
@@ -98,6 +100,8 @@ export function createCarView({ car: model }: Models): CarView {
       lights.scale.setScalar(isRound(now) ? 1 : 0);
       wheels.show(now.grinds, before.rolled + turned * share);
       driver.draw(seconds, gladFor);
+      cord.view.visible = !isRound(now);
+      cord.draw(now.rope, share);
 
       if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
         smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), seconds);
