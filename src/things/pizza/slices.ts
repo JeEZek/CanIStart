@@ -7,7 +7,7 @@ import { createMine } from './mine.ts';
 import type { Moment } from './moment.ts';
 import { keepWhole } from './whole.ts';
 
-/** So small a slice gets in the hands of a guest who eats it. */
+/** So small a slice gets in the hands of a guest who eats it, and so many seconds it needs to get to his mouth. */
 const HANDY = 0.42;
 const SHRINKS = 0.4;
 /** The mouth of a guest, from his feet, and which way the slice points from there. */
@@ -34,6 +34,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
   const toTable = new Matrix4();
   const place = new Object3D();
   place.rotation.order = 'YXZ';
+  const held = new Object3D();
   const end = new Vector3();
 
   function layOnTable(slice: number) {
@@ -63,13 +64,19 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
     place.matrix.premultiply(table.matrix);
   }
 
-  /** The tip is at his mouth. */
+  /** On its way from his hands to his mouth, tip first. `part` says how much of the way is done. */
   function feed({ body }: Guest, part: number) {
+    place.matrix.decompose(held.position, held.quaternion, held.scale);
     place.position.set(0, MOUTH.y, MOUTH.z);
     place.rotation.set(MOUTH.turn, 0, 0);
-    place.scale.setScalar(1 - (1 - HANDY) * part);
+    place.scale.setScalar(HANDY);
     place.updateMatrix();
-    place.matrix.premultiply(body.matrix);
+    place.matrix.premultiply(body.matrix).decompose(place.position, place.quaternion, place.scale);
+    held.position.lerp(place.position, part);
+    held.quaternion.slerp(place.quaternion, part);
+    held.scale.lerp(place.scale, part);
+    held.updateMatrix();
+    place.matrix.copy(held.matrix);
   }
 
   /** Puts a slice to its place and says how far its tip hangs down. */
@@ -86,9 +93,9 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
       layOnTable(slice);
       return 0;
     }
+    pullOut(guest);
     const fed = smooth(since / SHRINKS);
     if (since > 0) feed(guest, fed);
-    else pullOut(guest);
     return (PULLED.bends + heave(number, now) * PULLED.more) * (1 - fed);
   }
 

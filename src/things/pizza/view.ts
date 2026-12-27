@@ -42,6 +42,7 @@ export function createPizzaView(model: Model): PizzaView {
   const him = new Vector3();
   const crust = new Vector3();
   const pulled = new Vector3();
+  const lean = new Vector3();
 
   return {
     view: new Group().add(model.view, glue.view, sign, note.view),
@@ -54,6 +55,7 @@ export function createPizzaView(model: Model): PizzaView {
         pizza,
         him: between(him, before.him, pizza.him, share),
         crust: between(crust, before.crust.at, pizza.crust.at, share),
+        lean: between(lean, before.bottle.at, pizza.bottle.at, share),
         pulled,
         tight: Math.min(1, pulled.length() / DRAGS),
         now,
@@ -65,8 +67,7 @@ export function createPizzaView(model: Model): PizzaView {
       guests.draw(moment, furniture.table);
       slices.draw(moment);
       glue.draw(moment);
-      const z = before.bottle.z + (pizza.bottle.z - before.bottle.z) * share;
-      bottle.draw(z, moment);
+      bottle.draw(moment);
     },
   };
 }

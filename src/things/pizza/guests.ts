@@ -20,6 +20,8 @@ const POSES = [
 const HEAVE = { lean: 0.13, away: 0.1, head: 0.25, pace: 4.5, later: 2.1 };
 /** When somebody else pulls, they look at him, as far as a neck turns. */
 const NECK = 1.15;
+/** They let go of the table within a moment, so fast. */
+const LETS_GO = 16;
 /** When the glue gives up they turn over once in the air, land farther away and come back in hops. */
 const FLIGHT = { seconds: 0.8, lands: FEET + 1.15, up: 1.3 };
 const WAY_BACK = { seconds: 1.1, hops: 3, high: 0.3 };
@@ -32,6 +34,8 @@ const FOREHEAD = new Vector3(0, 0.85, -0.53);
 /** From a shoulder to the hand, as the arms are in the model. */
 const ARM = new Vector3(0, 0.143, 0.334);
 const ACROSS = new Vector3(1, 0, 0);
+/** Where he flies to right now. */
+const goal = new Vector3();
 
 /** How hard a guest pulls right now, from 0 to 1. They do it one after the other. */
 export const heave = (i: number, now: number): number =>
@@ -84,15 +88,18 @@ function lookAt({ body }: Guest, { x, z }: Vector3): number {
   return MathUtils.clamp(Math.atan2(Math.sin(way), Math.cos(way)), -NECK, NECK);
 }
 
-/** The feet are at the edge of the table, so it carries them along when somebody pulls it away. */
+/** His feet are at the edge of the table, `far` from its middle, so it carries him along when somebody pulls it away. */
+function hangOn({ body, toX, toZ }: Guest, table: Object3D, far: number): void {
+  body.position.set(toX * far, HANGS.high, toZ * far).applyMatrix4(table.matrix);
+}
+
 function pull(guest: Guest, i: number, { now, jolt, crust, tight }: Moment, table: Object3D) {
-  const { body, head, pose, toX, toZ } = guest;
+  const { body, head, pose } = guest;
   const effort = heave(i, now);
   const cares = Math.min(1, tight * 2);
   const shake = Math.sin(now * 40 + i) * 0.12 * jolt;
   const lean = HANGS.lean + effort * HEAVE.lean + shake;
-  const away = EDGE + effort * HEAVE.away;
-  body.position.set(toX * away, HANGS.high, toZ * away).applyMatrix4(table.matrix);
+  hangOn(guest, table, EDGE + effort * HEAVE.away);
   body.rotation.x = -lean;
   const looks = MathUtils.lerp(pose.looks, lookAt(guest, crust), cares);
   head.rotation.set(-effort * HEAVE.head * (1 - cares), looks, 0);
@@ -100,14 +107,21 @@ function pull(guest: Guest, i: number, { now, jolt, crust, tight }: Moment, tabl
   smile(guest, -effort * BROWS.frown);
 }
 
-function fly(guest: Guest, part: number) {
+/** From the place where he hangs, in one great turn. */
+function fly(guest: Guest, i: number, { now, since }: Moment, table: Object3D) {
   const { body, head, pose, toX, toZ } = guest;
-  const away = MathUtils.lerp(EDGE, FLIGHT.lands, part);
+  const part = since / FLIGHT.seconds;
+  const effort = heave(i, now - since);
+  const from = EDGE + effort * HEAVE.away;
+  const away = MathUtils.lerp(from, FLIGHT.lands, part);
   const high = HANGS.high * (1 - part) + arc(part) * FLIGHT.up;
-  body.position.set(toX * away, high, toZ * away);
-  body.rotation.x = MathUtils.lerp(-HANGS.lean, RESTS.lean - Math.PI * 2, part);
+  hangOn(guest, table, from);
+  goal.set(toX * away, high, toZ * away);
+  body.position.lerp(goal, 1 - Math.exp(-since * LETS_GO));
+  const lean = HANGS.lean + effort * HEAVE.lean;
+  body.rotation.x = MathUtils.lerp(-lean, RESTS.lean - Math.PI * 2, part);
   head.rotation.set(0, pose.looks * (1 - part), 0);
-  setArms(guest, EATS.arms * smooth(part));
+  setArms(guest, MathUtils.lerp(RESTS.arms + lean - pose.arms, EATS.arms, smooth(part)));
   smile(guest, smooth(part));
 }
 
@@ -134,7 +148,7 @@ export function createGuests(model: Model) {
       const { since } = moment;
       guests.forEach((guest, i) => {
         if (since === 0) pull(guest, i, moment, table);
-        else if (since < FLIGHT.seconds) fly(guest, since / FLIGHT.seconds);
+        else if (since < FLIGHT.seconds) fly(guest, i, moment, table);
         else eat(guest, i, since - FLIGHT.seconds);
         const { body, arms, hands } = guest;
         body.updateMatrix();
