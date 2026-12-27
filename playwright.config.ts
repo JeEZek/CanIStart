@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.ts',
   forbidOnly: isOnGitHub,
-  workers: 1,
+  // The machine on GitHub has two processors, and one test alone mostly waits for its shaders.
+  workers: isOnGitHub ? 2 : 1,
   // The machine on GitHub has no graphics card. The same tests pass there, only slower.
   timeout: isOnGitHub ? 120_000 : 30_000,
   expect: { timeout: isOnGitHub ? 30_000 : 5_000 },
