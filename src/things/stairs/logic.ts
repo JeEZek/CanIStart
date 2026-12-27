@@ -35,8 +35,12 @@ const PUSHES = 4.5;
 const FRONT = 0.4;
 /** Over the head of the visitor. */
 const OVER_HIM = 1.5;
+/** From here the rail on his side notices him and beckons. */
+const NOTICES = 5.6;
+const BECKONS = { far: 0.16, haste: 0.16 };
 /** How the rails move when nobody holds them, and how the stairs rock. */
 const SNAPS = { pull: 190, brake: 6 };
+const BENDS = { pull: 70, brake: 11 };
 const ROCKS = { pull: 150, brake: 5 };
 /** How far they lean to him when he pulls, how much their top stays behind the wheels, and how they feel a bump. */
 const LEANS = { pulled: 0.18, lags: 0.09, touched: 0.012 };
@@ -97,6 +101,7 @@ function rock({ lean, strain, roll }: Stairs, next: Roll, away: Away, bump: Poin
 
 /** One step. He always holds the rail on his side, so in front of the stairs he changes his hands. */
 export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
+  const steps = stairs.steps + 1;
   const { roll: before, lean } = stairs;
   const { aside, out } = seenFrom(spotAt(before.way), visitor);
   const chosen = Math.abs(aside) < MIDDLE ? stairs.chosen : Number(aside > 0);
@@ -112,11 +117,14 @@ export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
   const gives = strain > STRAIN.gives;
   const roll = rollOn(gives ? giveWay(before, Math.sign(effort)) : before, visitor);
 
-  const rails = stairs.rails.map((rail, i) =>
-    grip && i === chosen && !roll.hop
-      ? follow(rail, handsOf(visitor, stretchOf(grip, visitor)))
-      : swing(rail, homeOf(roll, lean, i), SNAPS),
-  );
+  const rails = stairs.rails.map((rail, i) => {
+    const place = homeOf(roll, lean, i);
+    if (i !== chosen || roll.hop) return swing(rail, place, SNAPS);
+    if (grip) return follow(rail, handsOf(visitor, stretchOf(grip, visitor)));
+    if (away.far > NOTICES) return swing(rail, place, SNAPS);
+    const wave = Math.sin(steps * BECKONS.haste) * BECKONS.far;
+    return swing(rail, { ...place, x: place.x + wave }, BENDS);
+  });
   const bumps = isBeside && !roll.hop ? LEANS.touched : 0;
   const bump = { x: visitor.speedX * bumps, y: 0, z: visitor.speedZ * bumps };
   return {
@@ -126,7 +134,7 @@ export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
     hasSlipped: grip?.isSoft === true && !roll.jerk && away.far > SLIPS,
     strain: gives ? 0 : strain,
     lean: rock(stairs, roll, away, bump),
-    steps: stairs.steps + 1,
+    steps,
   };
 }
 
