@@ -1,4 +1,4 @@
-import { type Mesh, type Object3D, PlaneGeometry } from 'three/webgpu';
+import { type Mesh, Object3D, PlaneGeometry } from 'three/webgpu';
 import { arc } from '../../core/curves.ts';
 import { paint, show } from '../../shared/board.ts';
 import { WHITE } from '../../shared/colours.ts';
@@ -12,7 +12,8 @@ import { LABEL } from './texts.ts';
 
 /** The blue of its cap. */
 const BLUE = 0x1f63b8;
-const STANDS = TOP + 0.12;
+/** On the thickest glue, a little behind the middle. */
+const STANDS = { y: TOP + 0.12, z: -0.1 };
 /** The label goes around the belly of the bottle, a little in front of the plastic. */
 const STICKER = {
   width: 1.14,
@@ -23,7 +24,14 @@ const STICKER = {
   letters: 0.62,
 };
 /** It dives into the bin head first and stays a little crooked. Then its foot is so high and so far beside the middle. */
-const DIVES = { seconds: 0.75, arc: 1.7, turn: -Math.PI + 0.15, foot: 1.7, aside: -0.13 };
+const DIVES = {
+  haste: 16,
+  seconds: 0.75,
+  arc: 1.7,
+  turn: -Math.PI + 0.15,
+  foot: 1.7,
+  aside: -0.13,
+};
 /** The bin gets shorter when the bottle hits its bottom. */
 const HITS = { seconds: 0.35, shorter: 0.2 };
 
@@ -50,18 +58,26 @@ export function createBottle(model: Model, table: Object3D) {
   const { bottle, bin } = model.parts(['bottle', 'bin']);
   bottle.add(createLabel());
   bin.position.set(BIN.x, 0, BIN.z);
+  /** Its way through the air. */
+  const dive = new Object3D();
+
   return {
     draw({ since, lean }: Moment) {
-      if (since === 0) {
-        bottle.position.set(0, STANDS, -0.1).applyMatrix4(table.matrix);
-        bottle.quaternion.copy(table.quaternion);
-        bottle.rotateX(lean.z).rotateZ(-lean.x);
-        return;
-      }
+      bottle.position.set(0, STANDS.y, STANDS.z).applyMatrix4(table.matrix);
+      bottle.quaternion.copy(table.quaternion);
+      bottle.rotateX(lean.z).rotateZ(-lean.x);
+      if (since === 0) return;
       const part = Math.min(1, since / DIVES.seconds);
-      const high = STANDS + (DIVES.foot - STANDS) * part + arc(part) * DIVES.arc;
-      bottle.position.set((BIN.x + DIVES.aside) * part, high, BIN.z * part);
-      bottle.rotation.set(0, 0, DIVES.turn * part);
+      dive.position.set(
+        (BIN.x + DIVES.aside) * part,
+        STANDS.y + (DIVES.foot - STANDS.y) * part + arc(part) * DIVES.arc,
+        STANDS.z + (BIN.z - STANDS.z) * part,
+      );
+      dive.rotation.z = DIVES.turn * part;
+      // It jumps off from where it stands and how it leans.
+      const jumps = 1 - Math.exp(-since * DIVES.haste);
+      bottle.position.lerp(dive.position, jumps);
+      bottle.quaternion.slerp(dive.quaternion, jumps);
       const hit = Math.min(1, Math.max(0, (since - DIVES.seconds) / HITS.seconds));
       const short = Math.sin(hit * Math.PI * 3) * (1 - hit) * HITS.shorter;
       bin.scale.set(1 + short / 2, 1 - short, 1 + short / 2);

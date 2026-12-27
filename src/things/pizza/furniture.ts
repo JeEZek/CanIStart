@@ -11,7 +11,10 @@ const HOPS = { often: 15, high: 0.12 };
 /** The guests lift the back of the table. It stands on its front legs, so far from its middle. */
 const LIFTED = { tilt: 0.1, more: 0.035, legs: 1.2 };
 const SHAKES = { often: 38, tilt: 0.05, high: 0.06 };
-const FALLS_BACK = { fades: 4, often: 22, tilt: 0.16 };
+/** When they let go, its back falls down at once, and the table bounces for a while. */
+const BANGS = { falls: 22, fades: 4, often: 12, high: 0.2, rattles: 22, tilt: 0.14 };
+/** So soon there is no puddle of glue any more. */
+const DRIES = 0.15;
 /** The first chair has fallen on its side. When the table bangs down, it jumps up and stands again. */
 const FALLEN = { high: 0.24, side: Math.PI / 2, turn: 1.3 };
 const GETS_UP = { after: 0.1, seconds: 0.7, high: 0.8 };
@@ -20,19 +23,23 @@ const FRIGHT = { high: 0.18, tilt: 0.12 };
 
 function drawTable(table: Object3D, { pulled, tight, now, jolt, since }: Moment) {
   const { x, z } = pulled;
-  if (since > 0) {
-    const rest = Math.exp(-since * FALLS_BACK.fades);
-    table.position.set(x, Math.abs(Math.sin(since * 12)) * 0.2 * rest, z);
-    table.rotation.set(Math.cos(since * FALLS_BACK.often) * FALLS_BACK.tilt * rest, 0, 0);
-    return;
-  }
-  const lift = LIFTED.tilt + (heave(1, now) + heave(2, now)) * LIFTED.more;
-  const lean = (heave(1, now) - heave(2, now)) * 0.02 - heave(0, now) * 0.03;
+  const lifted = Math.exp(-since * BANGS.falls);
+  const lift = (LIFTED.tilt + (heave(1, now) + heave(2, now)) * LIFTED.more) * lifted;
+  const lean = ((heave(1, now) - heave(2, now)) * 0.02 - heave(0, now) * 0.03) * lifted;
   const hop = Math.abs(Math.sin(now * HOPS.often)) * HOPS.high * tight;
+  const rest = since > 0 ? Math.exp(-since * BANGS.fades) : 0;
+  const bounce = Math.abs(Math.sin(since * BANGS.often)) * BANGS.high * rest;
   const shake = jolt * SHAKES.tilt;
-  table.position.set(x, Math.sin(lift) * LIFTED.legs + hop + jolt * SHAKES.high, z);
+  table.position.set(
+    x,
+    Math.sin(lift) * LIFTED.legs + (hop + jolt * SHAKES.high) * lifted + bounce,
+    z,
+  );
   table.rotation.set(
-    lift + z * TILTS + Math.sin(now * SHAKES.often) * shake,
+    lift +
+      z * TILTS +
+      Math.sin(now * SHAKES.often) * shake +
+      Math.sin(since * BANGS.rattles) * BANGS.tilt * rest,
     0,
     lean - x * TILTS + Math.cos(now * SHAKES.often) * shake,
   );
@@ -65,7 +72,7 @@ export function createFurniture(model: Model) {
       const { since } = moment;
       drawTable(table, moment);
       table.updateMatrix();
-      puddle.scale.setScalar(since > 0 ? 0 : 1);
+      puddle.scale.setScalar(1 - smooth(since / DRIES));
       const part = Math.min(1, Math.max(0, (since - GETS_UP.after) / GETS_UP.seconds));
       chairs.forEach((chair, i) => {
         drawChair(chair, CHAIRS[i]?.turn ?? 0, i === 0, part);
