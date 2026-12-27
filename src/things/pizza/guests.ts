@@ -23,6 +23,10 @@ const FLIGHT = { seconds: 0.8, lands: FEET + 1.15, up: 1.3 };
 const WAY_BACK = { seconds: 1.1, hops: 3, high: 0.3 };
 /** The hands go up to the mouth. They chew, and from joy they never quite stand still. */
 const EATS = { arms: -0.62, chews: 0.07, pace: 9, hops: 0.09 };
+/** Their brows are angry in the model. Then the inner ends go up. The face looks a little up. */
+const BROWS = { turn: 0.62, up: 0.013, frown: 0.25 };
+const FACE = new Vector3(0, 0.53, 0.85);
+const FOREHEAD = new Vector3(0, 0.85, -0.53);
 /** From a shoulder to the hand, as the arms are in the model. */
 const ARM = new Vector3(0, 0.143, 0.334);
 const ACROSS = new Vector3(1, 0, 0);
@@ -44,6 +48,12 @@ function findGuest(model: Model, slice: number, i: number) {
     body,
     head: part('Head'),
     arms: [part('ArmL'), part('ArmR')],
+    /** Which way a brow turns to look friendly, and where it is in the model. */
+    brows: [part('BrowL'), part('BrowR')].map((brow, side) => ({
+      brow,
+      turn: side ? BROWS.turn : -BROWS.turn,
+      place: brow.position.clone(),
+    })),
     /** Where his hands are now. */
     hands: new Vector3(),
     pose: POSES[i] ?? { arms: 0, looks: 0 },
@@ -53,6 +63,14 @@ function findGuest(model: Model, slice: number, i: number) {
 }
 
 export type Guest = ReturnType<typeof findGuest>;
+
+/** 0 is the angry face of the model, 1 a happy one. */
+function smile({ brows }: Guest, joy: number) {
+  for (const { brow, turn, place } of brows) {
+    brow.quaternion.setFromAxisAngle(FACE, turn * joy);
+    brow.position.copy(place).addScaledVector(FOREHEAD, BROWS.up * joy);
+  }
+}
 
 function setArms({ arms }: Guest, turn: number) {
   for (const arm of arms) arm.rotation.x = turn;
@@ -69,6 +87,7 @@ function pull(guest: Guest, i: number, { now, pizza }: Moment, table: Object3D) 
   body.rotation.x = -lean;
   head.rotation.set(-effort * HEAVE.head, pose.looks, 0);
   setArms(guest, RESTS.arms + lean - pose.arms);
+  smile(guest, -effort * BROWS.frown);
 }
 
 function fly(guest: Guest, part: number) {
@@ -79,6 +98,7 @@ function fly(guest: Guest, part: number) {
   body.rotation.x = MathUtils.lerp(-HANGS.lean, RESTS.lean - Math.PI * 2, part);
   head.rotation.set(0, pose.looks * (1 - part), 0);
   setArms(guest, EATS.arms * smooth(part));
+  smile(guest, smooth(part));
 }
 
 function eat(guest: Guest, i: number, seconds: number) {
@@ -92,6 +112,7 @@ function eat(guest: Guest, i: number, seconds: number) {
   body.rotation.x = RESTS.lean;
   head.rotation.set(Math.sin(seconds * EATS.pace + i) * EATS.chews * back, pose.looks * back, 0);
   setArms(guest, EATS.arms);
+  smile(guest, 1);
 }
 
 /** Three guests who pull at their slices in vain. When the glue gives up they fly back and are happy. */
