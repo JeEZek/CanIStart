@@ -1,19 +1,56 @@
-import { Group } from 'three/webgpu';
+import { Group, Object3D } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
-import { isRepaired, type Stairs } from './logic.ts';
-import { buildHouse, buildStairs } from './parts.ts';
+import { repeat } from '../../shared/many.ts';
+import { heightOf, isRepaired, type Stairs } from './logic.ts';
+import { buildHouse, buildStairs, buildWheel, WHEEL } from './parts.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
+import { LONG, WIDE } from './touch.ts';
 import { DOOR_WALL, HOUSE, spotAt } from './track.ts';
 
 export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** In front of the blank wall, where the stairs stood. */
 const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
 const NOTE_SIZE = 1.4;
+const WHEELS = [-1, 1].flatMap((side) =>
+  [0.3, LONG - 0.3].map((out) => ({ x: side * (WIDE / 2 + 0.02), z: out })),
+);
 
 interface StairsView {
   readonly view: Group;
   draw(stairs: Stairs, steps: number, share: number): void;
+}
+
+/** They shiver from time to time while nobody has touched them, and shake when he is wedged. */
+function shiverOf({ way, wedged }: Stairs, now: number): number {
+  if (wedged > 0) return Math.sin(now * 45) * 0.06;
+  return way === 0 ? Math.max(0, Math.sin(now * 2.2)) * Math.sin(now * 38) * 0.025 : 0;
+}
+
+/** The stairs on their wheels. */
+function createRolling() {
+  const body = buildStairs();
+  const wheels = repeat(buildWheel(), WHEELS.length);
+  const place = new Object3D();
+  const view = new Group();
+  view.add(body, wheels);
+  return {
+    view,
+    draw(stairs: Stairs, now: number, share: number) {
+      const way = stairs.way - stairs.moved * (1 - share);
+      const spot = spotAt(way);
+      view.position.set(spot.x, heightOf(stairs, share - 1), spot.z);
+      view.rotation.y = spot.turn;
+      body.rotation.z = stairs.lean + shiverOf(stairs, now);
+      WHEELS.forEach(({ x, z }, i) => {
+        place.position.set(x, WHEEL, z);
+        place.rotation.z = -way / WHEEL;
+        place.updateMatrix();
+        wheels.setMatrixAt(i, place.matrix);
+      });
+      wheels.instanceMatrix.needsUpdate = true;
+    },
+  };
 }
 
 /** A house with a door that nobody reaches, the stairs, the sign and the note. */
@@ -21,22 +58,21 @@ export function createStairsView(): StairsView {
   const house = buildHouse();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = DOOR_WALL;
-  const body = buildStairs();
+  const rolling = createRolling();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const view = new Group();
-  view.add(house, body, sign, note.view);
+  view.add(house, rolling.view, sign, note.view);
 
   return {
     view,
     draw(stairs, steps, share) {
-      const spot = spotAt(stairs.way - stairs.moved * (1 - share));
-      body.position.set(spot.x, 0, spot.z);
-      body.rotation.y = spot.turn;
-      note.draw(isRepaired(stairs), (steps + share) * STEP_SECONDS);
+      const now = (steps + share) * STEP_SECONDS;
+      rolling.draw(stairs, now, share);
+      note.draw(isRepaired(stairs), now);
     },
   };
 }
