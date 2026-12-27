@@ -21,8 +21,7 @@ export interface Moment {
   readonly lean: number;
   /** From -1 to 1: everything trembles while he works on a fold, more and more until it springs open. */
   readonly trembles: number;
-  /** The end of the orange loop. */
+  /** The end of the orange loop, and how much the family looks there, from 0 to 1. */
   readonly end: Vector3;
-  /** How high walls and roof are above their place, because somebody is inside. */
-  readonly raised: number;
+  readonly attention: number;
 }

@@ -7,12 +7,14 @@ import {
   FOLDS,
   FULL,
   fromHouse,
+  type Ground,
   HALF,
   HOUSE,
   type Spot,
   toHouse,
 } from './frame.ts';
 import { followAll, restAt, type Spring, type Springs, swing, swingAll } from './spring.ts';
+import { isWall } from './walls.ts';
 
 export interface Facade {
   /** So many folds are open. */
@@ -27,13 +29,13 @@ export interface Facade {
   readonly effort: number;
   /** The edge has just jumped too far away from him, and the loop out of his hands. */
   readonly hasSlipped: boolean;
-  /** So many of the family have had a roof over their heads. */
-  readonly dry: number;
   /** The front is only a board: how far it leans back, in radians. */
   readonly lean: Spring;
   readonly isBumped: boolean;
-  /** From 0 to 1: walls and roof go up so that one sees who is inside. */
-  readonly lift: number;
+  /** From 0 to 1: the family looks at him, because he has the loop in his hands. */
+  readonly attention: number;
+  /** A wall has jumped over him or closed around him. Until he is out there is none for him. */
+  readonly isCaught: boolean;
   /** Steps since the house is whole. */
   readonly age: number;
   readonly steps: number;
@@ -43,11 +45,11 @@ export interface Facade {
 export const POST = { x: HALF + 0.06, y: 0.95 };
 const LOOP = { x: 0.5, y: 0.25, deep: 0.48 };
 /** It is measured from the middle of the loop, so that nobody takes it through the front. */
-const LEASH = { free: 0.6, most: 1.5 };
+const LEASH = { free: 0.6, most: 1.3 };
 /** Whoever is farther away than this when the edge jumps, loses the loop. */
-const SLIPS = 2.2;
+const SLIPS = 2;
 /** So many steps he works on the first fold, and so many more on every next one. */
-const WORKS = { first: 36, more: 14 };
+const WORKS = { first: 40, more: 12 };
 /** So far a fold gives before it springs open: when he stretches the loop, and when he works on it. */
 const GIVES = { first: 0.1, more: 0.25 };
 const FOLD = (FULL - FOLDED) / FOLDS;
@@ -67,7 +69,6 @@ const BUMP = 1.1;
 const RECOIL = -0.5;
 const SWAYS = { pull: 60, brake: 4 };
 const LEANS = 0.05;
-const LIFT_WAITS = 90;
 const LONG_AGO = 1000;
 
 const depthOf = (folds: number): number => FOLDED + folds * FOLD;
@@ -86,15 +87,25 @@ export const start: Facade = {
   loop: { x: restAt(x), y: restAt(y), z: restAt(z) },
   effort: 0,
   hasSlipped: false,
-  dry: 0,
   lean: restAt(0),
   isBumped: false,
-  lift: 0,
+  attention: 0,
+  isCaught: false,
   age: 0,
   steps: 0,
 };
 
-export const isRepaired = (facade: Facade): boolean => facade.age > 0;
+export const isRepaired = ({ age }: Facade): boolean => age > 0;
+
+/** Does a wall stop him here? */
+export const stopsAt = ({ folds, edge, isCaught }: Facade, place: Ground): boolean =>
+  !isCaught && isWall(toHouse(place), edge.at, folds === FOLDS);
+
+/** So many of the family have a roof over their heads. */
+export function dryOf({ folds }: Facade): number {
+  const wet = FAMILY.findIndex(({ deep }) => deep > depthOf(folds));
+  return wet < 0 ? FAMILY.length : wet;
+}
 
 export function gripOf(facade: Facade): Grip | null {
   if (isRepaired(facade) || facade.hasSlipped) return null;
@@ -112,9 +123,6 @@ function bumps({ x, deep }: Spot, { speedX, speedZ }: Walker): boolean {
   const isClose = deep < 0 && deep > -0.75 && Math.abs(x) < HALF + 0.2;
   return isClose && -speedX * Math.sin(HOUSE.turn) - speedZ * Math.cos(HOUSE.turn) > RUNS;
 }
-
-const isInside = ({ x, deep }: Spot, depth: number) =>
-  Math.abs(x) < HALF + 0.15 && deep > 0 && deep < depth + 0.1;
 
 /** It waves like a hand that says "come here", but it stays at its edge until he takes it. */
 function beckon({ x, y, z }: Point, steps: number): Point {
@@ -144,20 +152,21 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const isBumped = bumps(him, visitor);
   const kick = (isBumped && !facade.isBumped ? BUMP : 0) + (opens ? RECOIL : 0);
   const gives = stretch * GIVES.first + (opens ? 0 : effort * GIVES.more);
+  const next = stopped(swing(edge, depthOf(folds) + gives, JUMPS));
   const root = alongLoop(depthOf(folds), 0.5);
   return {
     folds,
     calm: opens ? 0 : facade.calm + 1,
-    edge: stopped(swing(edge, depthOf(folds) + gives, JUMPS)),
+    edge: next,
     loop: grip
       ? followAll(loop, handsOf(visitor, stretch))
       : swingAll(loop, beckon(alongLoop(edge.at, 1), steps), SNAPS),
     effort: opens ? 0 : effort,
     hasSlipped: opens && Math.hypot(visitor.x - root.x, visitor.z - root.z) > SLIPS,
-    dry: FAMILY.filter(({ deep }) => deep <= depthOf(folds)).length,
     lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
-    lift: closer(facade.lift, Number(age > LIFT_WAITS && isInside(him, FULL))),
+    attention: closer(facade.attention, Number(isHeld)),
+    isCaught: isWall(him, next.at, folds === FOLDS),
     age,
     steps,
   };

@@ -3,25 +3,24 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBody } from './body.ts';
+import { createCloud } from './cloud.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { HOUSE } from './frame.ts';
-import { type Facade, isRepaired } from './logic.ts';
+import { dryOf, type Facade, isRepaired } from './logic.ts';
 import { createLoop } from './loop.ts';
 import { createProp } from './prop.ts';
 import { createRain } from './rain.ts';
-import { createSky } from './sky.ts';
+import { createSmoke } from './smoke.ts';
 import type { Spring } from './spring.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 /** So far to the left that one sees the door beside it. */
 export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
 /** To the right of the windows, because somebody looks out of them. */
-const NOTE_AT = { x: 3.7, y: 0.95, z: 2.1 };
+const NOTE_AT = { x: 4.1, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
-/** Walls and roof go up so far when somebody is inside. */
-const LIFTS = 2.4;
 /** So far and so fast the edge trembles. */
 const TREMBLES = { far: 0.022, haste: 70 };
 
@@ -34,15 +33,17 @@ interface FacadeView {
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
-  const sky = createSky(model);
+  const smoke = createSmoke(model);
   const rain = createRain(model);
+  // The body comes first, because the loop hangs on it.
   const parts = [
     createBody(model),
     createFolds(model),
     createLoop(model),
     createProp(model),
     createFamily(model),
-    sky,
+    createCloud(model),
+    smoke,
     rain,
   ];
   // The file also holds one drop and one puff. Only their copies are shown.
@@ -50,7 +51,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, rain.view, sky.smoke);
+  house.add(model.view, rain.view, smoke.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -71,18 +72,18 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     lean: 0,
     trembles: 0,
     end: new Vector3(),
-    raised: 0,
+    attention: 0,
   };
   return {
     view,
     draw(before, facade, share) {
-      const { edge, loop, lean, folds, effort, lift } = facade;
+      const { edge, loop, lean, folds, effort, attention } = facade;
       const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
       moment.jumped = (facade.calm + share) * STEP_SECONDS;
       moment.folds = folds;
-      moment.dry = facade.dry;
+      moment.dry = dryOf(facade);
       moment.trembles = Math.sin(now * TREMBLES.haste) * effort;
       moment.depth = between(before.edge, edge, share) + moment.trembles * TREMBLES.far;
       moment.lean = between(before.lean, lean, share);
@@ -93,7 +94,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
           between(before.loop.z, loop.z, share),
         )
         .applyMatrix4(toHouse);
-      moment.raised = lift * LIFTS;
+      moment.attention = attention;
       for (const part of parts) part.draw(moment);
     },
   };

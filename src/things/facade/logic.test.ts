@@ -1,20 +1,15 @@
 import { expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten, type Wish } from '../../core/input.ts';
-import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
-import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE } from './frame.ts';
-import { type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE, toHouse } from './frame.ts';
+import { dryOf, type Facade, finish, gripOf, isRepaired, start, step, stopsAt } from './logic.ts';
+import { ALWAYS_THERE } from './walls.ts';
 
-const LAND: Land = {
-  heightAt: () => 0,
-  obstacles: [
-    ...Array.from({ length: 18 }, (_, i) => ({
-      ...fromHouse({ x: (i - 8.5) * 0.2, deep: 0 }),
-      radius: 0.3,
-    })),
-    { ...fromHouse(TABLE), radius: 0.9 },
-  ],
-};
+const landOf = (facade: Facade): Land => ({
+  heightAt: (x, z) => (stopsAt(facade, { x, z }) ? 3 : 0),
+  obstacles: ALWAYS_THERE,
+});
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 const HOLD: Wish = { ...NOTHING, grabs: 'near' };
 const pullTo = (right: number, ahead: number): Wish => ({ ...HOLD, ...shorten(right, ahead) });
@@ -27,7 +22,7 @@ interface Scene {
   readonly facade: Facade;
 }
 const enter = (x: number, z: number, facade = start): Scene => ({
-  walker: standAt(x, z, LAND),
+  walker: standAt(x, z, landOf(start)),
   grasp: EMPTY_HANDS,
   facade,
 });
@@ -36,7 +31,7 @@ const enter = (x: number, z: number, facade = start): Scene => ({
 function play({ walker, grasp, facade }: Scene, wish: Wish): Scene {
   const wanted = grasp.isHolding || !wish.grabs ? wish : HOLD;
   const handled = handle(grasp, walker, wanted, gripOf(facade));
-  const moved = walk(handled.walker, handled.wish, LAND);
+  const moved = walk(handled.walker, handled.wish, landOf(facade));
   const { isHolding } = handled.grasp;
   return {
     walker: isHolding ? { ...moved, turn: handled.walker.turn } : moved,
@@ -62,8 +57,21 @@ const openFolds = (folds: number) =>
 test('broken: the house stays folded and the family sits in the rain', () => {
   const { facade } = playUntil(enter(9, 9), NOTHING, never, 5);
   expect(facade.edge.at).toBeCloseTo(FOLDED);
-  expect(facade.dry).toBe(0);
+  expect(dryOf(facade)).toBe(0);
   expect(isRepaired(facade)).toBe(false);
+});
+
+test('running into the front only makes this thin board swing', () => {
+  const him = { ...STILL, ...fromHouse({ x: 0.5, deep: -0.6 }) };
+  let facade = step(start, { ...him, speedX: 4 }, false);
+  let most = 0;
+  for (let i = 0; i < 300; i++) {
+    facade = step(facade, { ...him, speedX: 4 }, false);
+    most = Math.max(most, facade.lean.at);
+  }
+  expect(most).toBeGreaterThan(0.05);
+  expect(facade.lean.at).toBeCloseTo(0, 3);
+  expect(facade.folds).toBe(0);
 });
 
 test('whoever only runs across it and jumps changes nothing', () => {
@@ -90,6 +98,10 @@ test('being repaired: the loop gives a little, and after a while a fold springs 
   expect(isRepaired(facade)).toBe(false);
 });
 
+test('one after the other gets a roof over his head', () => {
+  expect([0, 1, 2, 3, 4].map((folds) => dryOf(openFolds(folds).facade))).toEqual([0, 0, 1, 2, 3]);
+});
+
 test('let go in the middle, the open folds stay open, and he can take the loop there again', () => {
   const half = openFolds(2);
   const left = playUntil(half, NOTHING, never, 3);
@@ -106,15 +118,35 @@ test('repaired: the last fold throws him over, everybody is dry, and it stays so
   expect(play(whole, RIGHT).grasp.fallen).toBeGreaterThan(0);
   const { facade } = playUntil(whole, NOTHING, never, 3);
   expect(facade.edge.at).toBeCloseTo(FULL);
-  expect(facade.dry).toBe(FAMILY.length);
+  expect(dryOf(facade)).toBe(FAMILY.length);
 });
 
-test('walls and roof go up when somebody is inside, and come down behind him', () => {
-  const whole = playUntil(enter(0.5, 4), RIGHT, isDone);
-  const { x, z } = fromHouse({ x: 1.4, deep: 2 });
-  const inside = playUntil(enter(x, z, whole.facade), NOTHING, never, 3);
-  expect(inside.facade.lift).toBeGreaterThan(0.9);
-  expect(playUntil(enter(9, 9, inside.facade), NOTHING, never, 2).facade.lift).toBeLessThan(0.01);
+test('whoever takes it and runs away to the right or towards us repairs it in some seconds', () => {
+  const ways = [pullTo(1, 1), RIGHT, pullTo(1, -1), pullTo(0, -1), pullTo(-1, -1)];
+  for (const x of [-3, 0.5, 4])
+    for (const way of ways) {
+      const held = playUntil(enter(x, 4), HOLD, ({ grasp }) => grasp.isHolding);
+      const { seconds } = playUntil(held, way, isDone);
+      expect(seconds, `from ${x} to ${way.right}, ${way.ahead}`).toBeLessThan(12);
+      expect(seconds).toBeGreaterThan(5);
+    }
+});
+
+test('nobody runs through the walls that he has pulled out', () => {
+  for (const { facade } of [openFolds(3), playUntil(enter(0.5, 4), RIGHT, isDone)]) {
+    const { x, z } = fromHouse({ x: 4, deep: 1.5 });
+    const { walker } = playUntil(enter(x, z, facade), pullTo(-0.57, 0.82), never, 3);
+    expect(toHouse(walker).x).toBeGreaterThan(2.1);
+    expect(walker.y).toBe(0);
+  }
+});
+
+test('whoever is inside when the house closes gets out again', () => {
+  const { x, z } = fromHouse({ x: 1.5, deep: 3.4 });
+  const inside = playUntil(enter(x, z, finish(start)), NOTHING, never, 1);
+  expect(inside.walker.y).toBe(0);
+  const { walker } = playUntil(inside, { ...NOTHING, right: 1 }, never, 1);
+  expect(toHouse(walker).x).toBeGreaterThan(2.1);
 });
 
 test('finished: from every state it opens from where it is, twice is like once', () => {
@@ -125,6 +157,6 @@ test('finished: from every state it opens from where it is, twice is like once',
     expect(finish(done)).toBe(done);
     const later = playUntil(enter(9, 9, done), NOTHING, never, 2).facade;
     expect(later.edge.at).toBeCloseTo(FULL);
-    expect(later.dry).toBe(FAMILY.length);
+    expect(dryOf(later)).toBe(FAMILY.length);
   }
 });

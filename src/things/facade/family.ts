@@ -17,6 +17,8 @@ const SHIELD = { higher: 0.12, back: 0.16, aside: 0.24 };
 const SPOON = { pace: 1.9, up: 0.8 };
 const LETS_GO = 0.9;
 const WAVE = { pace: 9, wide: 0.3, up: 1.1, out: 0.35 };
+/** Nobody turns his head farther than this. */
+const NECK = 1.2;
 
 /** Where somebody is when the house is whole, and from where he comes. At a window one kneels on a chair and leans out. */
 const atWindow = (deep: number) => ({
@@ -77,8 +79,15 @@ function fly(thing: Object3D, dry: number): void {
   thing.scale.setScalar(Math.max(0, Math.min(1, (1 - dry / FLIGHT.seconds) * 3)));
 }
 
-/** At the table: a spoon of rain water, and then the next one. */
-function sit(one: Person, i: number, now: number, dry: number, hop: number): void {
+/** How far he has to turn his head to see what the visitor has in his hands. */
+function turnTo({ seat, turn }: Person, { x, z }: Vector3): number {
+  const way = Math.atan2(x - seat.x, z - seat.z) - turn;
+  return Math.max(-NECK, Math.min(NECK, Math.atan2(Math.sin(way), Math.cos(way))));
+}
+
+/** At the table: a spoon of rain water, and then the next one, but everybody looks at whoever pulls at the house. */
+function sit(one: Person, i: number, moment: Moment, dry: number, hop: number): void {
+  const { now, end, attention } = moment;
   const { body, head, holding, other, legs, chair, umbrella, hand, seat, turn } = one;
   body.position.copy(seat);
   body.position.y += hop * HOP.high;
@@ -86,8 +95,10 @@ function sit(one: Person, i: number, now: number, dry: number, hop: number): voi
   chair?.position.set(seat.x, 0, seat.z);
   chair?.rotation.set(0, turn, 0);
   legs?.rotation.set(0, 0, 0);
-  head.rotation.set(0.1 * Math.sin(now * SPOON.pace + i), 0.14 * Math.sin(now * 0.8 + i * 2), 0);
-  const eats = hand ? smooth(Math.sin(now * SPOON.pace + i * 2) * 1.4) : 0;
+  const looksAround = 0.14 * Math.sin(now * 0.8 + i * 2) * (1 - attention);
+  const looks = looksAround + turnTo(one, end) * attention;
+  head.rotation.set(0.1 * Math.sin(now * SPOON.pace + i), looks, 0);
+  const eats = hand ? smooth(Math.sin(now * SPOON.pace + i * 2) * 1.4) * (1 - attention) : 0;
   other.rotation.set(-eats * SPOON.up - hop, 0, 0);
   holding.rotation.set(-hop * 0.5 - (dry > 0 ? LETS_GO : 0), 0, 0);
   if (!umbrella || !hand) return;
@@ -137,7 +148,7 @@ export function createFamily(model: Model) {
           return;
         }
         const time = since > 0 ? (now + i * 0.13) % HOP.seconds : Math.min(jumped, HOP.seconds);
-        sit(one, i, now, dry, Math.max(0, Math.sin((time / HOP.seconds) * Math.PI)));
+        sit(one, i, moment, dry, Math.max(0, Math.sin((time / HOP.seconds) * Math.PI)));
       });
       pot.position.copy(potAt);
       fly(pot, Math.max(0, now - (everybody[0]?.driedAt ?? now)));

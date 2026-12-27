@@ -50,15 +50,15 @@ const ALL = Array.from({ length: DROPS }, (_, i): Drop => {
 });
 
 /** Puts a drop on its way: down, along the roof if there is one, and down again. After the repair it only rains a little longer. */
-function fall(place: Object3D, drop: Drop, { depth, dry, now, since, raised }: Moment): void {
+function fall(place: Object3D, drop: Drop, { depth, dry, now, since }: Moment): void {
   const { x, deep, late, over } = drop;
   const way = (now * FALLS + late) % WAY;
   const isLate = since - way / FALLS > STOPS;
   const hasRoof = deep < depth;
   const ends = !hasRoof && over >= dry ? (SHIELDS[over]?.high ?? 0) : 0;
-  const roof = TOP + 0.1 + raised - Math.abs(x) * Math.tan(SLOPE);
+  const roof = TOP + 0.1 - Math.abs(x) * Math.tan(SLOPE);
   const side = Math.sign(x) || 1;
-  const from = FROM + (hasRoof ? raised + 0.6 : 0);
+  const from = FROM + (hasRoof ? 0.6 : 0);
   const slid = hasRoof ? way - (from - roof) : 0;
   let y = from - way;
   let aside = Math.abs(x);

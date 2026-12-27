@@ -32,7 +32,7 @@ export function createBody(model: Model) {
   ]);
   const jumpers = JUMPERS.map(({ name, waits }) => ({ part: model.parts([name])[name], waits }));
   return {
-    draw({ since, jumped, folds, depth, lean, trembles, raised }: Moment) {
+    draw({ since, jumped, folds, depth, lean, trembles }: Moment) {
       const isLast = folds === FOLDS;
       const landed = Math.max(0, jumped - (isLast ? LEAPS.seconds : 0));
       const shake = Math.exp(-SHAKES.calms * landed) * Math.sin(SHAKES.haste * landed);
@@ -44,7 +44,6 @@ export function createBody(model: Model) {
         half.scale.set(wide, 2 - wide, 1);
       }
       shell.rotation.z = trembles * TILTS;
-      shell.position.y += raised;
       shell.updateMatrix();
 
       edge.position.z = back.position.z = -depth;
