@@ -1,7 +1,7 @@
 import { InstancedMesh, PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { viewAngle } from '../../core/angle.ts';
-import { AWAY, lookDownOn, shot } from '../camera.ts';
+import { AWAY, shot, standBehind } from '../camera.ts';
 import { groundAt } from '../map.ts';
 import { ROADS } from '../roads.ts';
 import { createWave } from '../wave.ts';
@@ -24,7 +24,7 @@ test('nothing vanishes in the middle of the picture: there is always room for ev
   for (const [aspect, away] of VIEWS) {
     const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
     for (const { x, z } of POINTS) {
-      const { eye, target } = lookDownOn(x, groundAt(x, z), z, away, here);
+      const { eye, target } = standBehind(x, groundAt(x, z), z, away, here);
       camera.position.copy(eye);
       camera.lookAt(target);
       camera.updateMatrixWorld();

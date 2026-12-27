@@ -1,7 +1,7 @@
 import { MathUtils, type PerspectiveCamera } from 'three/webgpu';
 import type { Walker } from '../core/walk.ts';
 import { listenToWheel } from '../core/wheel.ts';
-import { AWAY, lookDownOn, type Shot, shot } from '../world/camera.ts';
+import { AWAY, type Shot, seesBeside, shot, standBehind } from '../world/camera.ts';
 import { HALF, isInside } from '../world/map.ts';
 
 /** On stairs and hills the camera follows slowly, so it does not hop when he jumps. */
@@ -39,12 +39,12 @@ export function createAlong(camera: PerspectiveCamera, canvas: HTMLElement): Alo
       high = high === null ? y : high + (y - high) * CLIMBS;
       aside = 0;
       if (isInside(x, z)) {
-        const wide = Math.tan((camera.fov / 2) * MathUtils.DEG2RAD) * camera.aspect * away;
+        const wide = seesBeside(camera, away);
         const tooFar = Math.max(0, Math.abs(x) - (HALF - FROM_WALL));
         aside = Math.sign(x) * Math.min(tooFar / wide, ASIDE);
         x -= aside * wide;
       }
-      lookDownOn(x, high, z, away, here);
+      standBehind(x, high, z, away, here);
     },
     shot: () => here,
   };
