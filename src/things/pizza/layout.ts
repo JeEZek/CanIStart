@@ -1,5 +1,6 @@
 import type { Point } from '../../core/grab.ts';
 import type { Circle } from '../../core/walk.ts';
+import { solidSign } from '../../shared/sign.ts';
 
 export const SLICES = 8;
 /** The slice at the front, on the side of the camera. Its crust is orange and sticks out over the edge of the table. */
@@ -50,5 +51,6 @@ export const OBSTACLES: readonly Circle[] = [
   ...DINNER,
   ...CHAIRS,
   BIN,
-  ...[-0.95, 0, 0.95].map((side) => ({ x: SIGN_AT.x + side, z: SIGN_AT.z, radius: 0.3 })),
+  // The circles do not turn with the board, or its right end would close the way between it and the chair behind it.
+  ...solidSign({ ...SIGN_AT, turn: 0 }),
 ];

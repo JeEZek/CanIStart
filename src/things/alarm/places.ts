@@ -1,4 +1,5 @@
 import type { Circle } from '../../core/walk.ts';
+import { solidSign } from '../../shared/sign.ts';
 
 /** The bell hangs here, a little behind the zero point, so that it does not hide who pulls. */
 export const PIVOT = { y: 4.15, z: -0.5 };
@@ -24,5 +25,5 @@ export const OBSTACLES: readonly Circle[] = [
   ...POSTS,
   ...BEDS.flatMap(({ x, z }) => row(x, z, [-0.7, 0, 0.7], 0.55)),
   ...row(HOUSE.x, HOUSE.z, [-0.6, 0.6], 1.05),
-  ...row(SIGN_AT.x, SIGN_AT.z, [-0.95, 0, 0.95], 0.3),
+  ...solidSign(SIGN_AT),
 ];
