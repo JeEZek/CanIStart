@@ -7,17 +7,18 @@ import { createBell, leanOf } from './bell.ts';
 import { createBoxes } from './boxes.ts';
 import { createCrew } from './crew.ts';
 import { type Dog, heightOf } from './dog.ts';
-import { drawFire } from './fire.ts';
-import { drawJerk } from './jerk.ts';
+import { createFire } from './fire.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { buildDog } from './parts.ts';
 import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { show } from './show.ts';
 import { createSock } from './sock.ts';
+import { drawJerk, drawRing } from './sound.ts';
+import { createSwarm, DROP, SMOKE } from './swarm.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
-const MOST_BOXES = 90;
+const MOST = { puffs: 12, drops: 40, boxes: 14 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
 const NOTE_AT = { x: -2.1, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
@@ -27,7 +28,6 @@ const NOT_YET = [
   ...[1, 2].flatMap((n) => [`man${n}`, `man${n}Helmet`, `hose${n}End`, `hose${n}Tail`]),
   ...[1, 2].flatMap((n) => [`quilt${n}`, `boots${n}`]),
   ...[0, 1, 2, 3].map((i) => `zed${i}`),
-  ...[0, 1, 2, 3, 4].map((i) => `flame${i}`),
 ];
 
 /** Trembles from 1 to 0, so many seconds after a blow. */
@@ -56,11 +56,14 @@ function layBeds(model: Model): InstancedMesh {
 export function createAlarmView({ alarm: model }: Models): AlarmView {
   for (const part of Object.values(model.parts(NOT_YET))) show(part, 0);
   const beds = layBeds(model);
+  const puffs = createSwarm(SMOKE, MOST.puffs);
+  const drops = createSwarm(DROP, MOST.drops);
   const bell = createBell(model);
   const rope = createRope(model);
   const sock = createSock(model);
   const crew = createCrew();
-  const boxes = createBoxes(MOST_BOXES);
+  const fire = createFire(model);
+  const boxes = createBoxes(MOST.boxes);
   const dogView = buildDog();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
@@ -69,7 +72,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   note.view.rotation.z = 0.05;
   const view = new Group();
-  view.add(model.view, beds, crew.view, boxes.view, dogView);
+  view.add(model.view, beds, puffs.view, drops.view, crew.view, boxes.view, dogView);
   view.add(sign, note.view);
 
   let strokes = 0;
@@ -89,13 +92,16 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       const jerk = fade(pulled);
       const lean = leanOf(alarm, share);
 
+      puffs.clear();
+      drops.clear();
+      boxes.clear();
       bell.draw(lean, isDone, struck);
       sock.draw(alarm, lean, now, since, jerk);
       rope.draw(alarm, lean, isDone ? 1 : 1 + Math.sin(now * 4) * 0.1);
-      boxes.clear();
       crew.draw(boxes, now, since, since > 0 ? 0 : Math.max(0, jerk) * alarm.shown);
-      if (!isDone) drawJerk(boxes, pulled, lean);
-      drawFire(boxes, { now, since, angle: lean, rang: isDone ? struck : 1 });
+      fire.draw(puffs, drops, now, since);
+      if (isDone) drawRing(drops, struck, lean);
+      else drawJerk(drops, pulled, lean);
       dogView.position.set(dog.x, heightOf(dog), dog.z);
       dogView.rotation.y = dog.turn;
     },

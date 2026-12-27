@@ -73,7 +73,7 @@ const CHROME = { roughness: 0.05, exact: 0.002 };
  * Every point brings its own colour with baked soft shadows, as a square root, and how rough it is.
  * Nothing is quite smooth, so 0 says that it shines by itself, for example a flame.
  */
-function createPaint(): MeshStandardNodeMaterial {
+export function createPaint(): MeshStandardNodeMaterial {
   const paint = new MeshStandardNodeMaterial();
   const colour = attribute<'vec4'>('color', 'vec4');
   paint.colorNode = colour.rgb.mul(colour.rgb);
