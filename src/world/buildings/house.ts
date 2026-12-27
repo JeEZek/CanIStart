@@ -1,53 +1,22 @@
 import type { BufferGeometry } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { dice } from '../dice.ts';
-import { type Paint, paint } from './paint.ts';
+import { paint } from './paint.ts';
+import { BEAM, DEEP, HIGH, type Part, SUNK, WIDE, WOOD } from './plan.ts';
+import { roof } from './roof.ts';
+import { shadeWalls, WALL_LINES } from './shade.ts';
 
-type Part = Block & { readonly paint?: Paint };
-
-const WIDE = 2.4;
-const DEEP = 2;
-const HIGH = 1.65;
-/** The house stands a little in the ground, because the ground is not flat. */
-const SUNK = 0.3;
-const BEAM = 0x7a5233;
-const WOOD = 0xf3e7cd;
 const STONE = 0xb9a88c;
 const LAMP = 0xff9a2e;
 const PLAIN = 0xffffff;
+const BRASS = 0xe8b840;
+const DARK = 0x2b2420;
+const CLAY = 0xb98a55;
+const BLOSSOMS = [0xd8402a, 0x5f8a36, 0xf0b42c, 0x5f8a36, 0xf6efe2, 0xd8402a];
 const EIGHTH = Math.PI / 4;
 const CORNERS_OF_BOX = 24;
 
 const X = WIDE / 2;
 const Z = DEEP / 2;
-
-const ROOF = { rows: 5, boards: 7, thick: 0.05, eaves: 0.3, front: 0.2 };
-
-/** Rows of short boards like the scales of a fish. Every board has its own brightness. */
-function roof(): Part[] {
-  const roll = dice(13);
-  const slope = X * Math.SQRT2 + ROOF.eaves;
-  const long = slope / ROOF.rows;
-  const wide = (DEEP + ROOF.front * 2) / ROOF.boards;
-  return [-1, 1].flatMap((side) =>
-    Array.from({ length: ROOF.rows * ROOF.boards }, (_, i): Part => {
-      const down = (Math.floor(i / ROOF.boards) + 0.5) * long * Math.SQRT1_2;
-      const grey = Math.round(255 * (0.78 + roll() * 0.22));
-      return {
-        size: [long * 1.25, ROOF.thick, wide * 0.96],
-        at: [
-          side * (down + 0.05),
-          HIGH + X - down + 0.03 + roll() * 0.015,
-          ((i % ROOF.boards) - (ROOF.boards - 1) / 2) * wide,
-        ],
-        // A board lies on the next one below.
-        turn: [0, 0, -side * (EIGHTH - 0.05)],
-        colour: grey * 0x010101,
-        paint: 'roof',
-      };
-    }),
-  );
-}
 
 /** Beams around the front or the back, with the slanting ones that hold it together. */
 const frame = (z: number): Part[] => [
@@ -87,11 +56,49 @@ function pane(x: number, y: number, z: number, turned: boolean): Part[] {
   ];
 }
 
+/** The door is made of three boards and has a small window and a brass knob. */
+const door: readonly Part[] = [
+  { size: [0.56, 1.12, 0.06], at: [-0.48, 0.1, Z + 0.02], colour: PLAIN, paint: 'door' },
+  ...[-0.57, -0.39].map(
+    (x): Part => ({ size: [0.012, 1.12, 0.01], at: [x, 0.1, Z + 0.048], colour: DARK }),
+  ),
+  { size: [0.3, 0.3, 0.02], at: [-0.48, 0.78, Z + 0.05], colour: WOOD },
+  { size: [0.22, 0.22, 0.02], at: [-0.48, 0.82, Z + 0.056], colour: LAMP, paint: 'light' },
+  { size: [0.05, 0.05, 0.05], at: [-0.27, 0.6, Z + 0.07], colour: BRASS },
+  { size: [0.08, 1.2, 0.1], at: [-0.8, 0.1, Z + 0.03], colour: WOOD },
+  { size: [0.08, 1.2, 0.1], at: [-0.16, 0.1, Z + 0.03], colour: WOOD },
+  { size: [0.8, 0.09, 0.14], at: [-0.48, 1.26, Z + 0.03], colour: WOOD },
+  { size: [0.8, 0.16, 0.34], at: [-0.48, -0.06, Z + 0.2], colour: STONE },
+];
+
+/** Somebody waters these flowers below the window beside the door. */
+const flowers: readonly Part[] = [
+  { size: [0.62, 0.12, 0.16], at: [0.5, 0.42, Z + 0.12], colour: CLAY },
+  ...BLOSSOMS.map(
+    (colour, i): Part => ({
+      size: [0.11, 0.1, 0.12],
+      at: [0.26 + i * 0.096, 0.51 + (i % 2) * 0.03, Z + 0.13],
+      colour,
+      turn: [0.4, i * 1.3, 0.5],
+    }),
+  ),
+];
+
+/** The small window below the roof. */
+const attic: readonly Part[] = [
+  { size: [0.4, 0.4, 0.05], at: [0, 1.85, Z], colour: WOOD },
+  { size: [0.3, 0.3, 0.06], at: [0, 1.9, Z + 0.01], colour: LAMP, paint: 'light' },
+  { size: [0.03, 0.3, 0.06], at: [0, 1.9, Z + 0.02], colour: WOOD },
+];
+
 /** A small house with plaster, beams, a coloured roof and light in its windows. It looks along Z. */
 export function buildHouse(): BufferGeometry {
   const slanted = WIDE * Math.SQRT1_2;
   const parts: Part[] = [
-    { size: [WIDE, HIGH + SUNK, DEEP], at: [0, -SUNK, 0], colour: PLAIN, paint: 'wall' },
+    ...WALL_LINES.slice(1).map((top, i): Part => {
+      const from = WALL_LINES[i] ?? 0;
+      return { size: [WIDE, top - from, DEEP], at: [0, from, 0], colour: PLAIN, paint: 'wall' };
+    }),
     {
       size: [slanted, slanted, DEEP - 0.01],
       at: [0, HIGH - slanted / 2, 0],
@@ -105,19 +112,16 @@ export function buildHouse(): BufferGeometry {
     ...pane(0.5, 0.62, Z, false),
     ...pane(X, 0.62, 0, true),
     ...pane(-X, 0.62, 0, true),
-    { size: [0.3, 0.3, 0.06], at: [0, 1.9, Z], colour: LAMP, paint: 'light' },
-    { size: [0.56, 1.12, 0.06], at: [-0.48, 0.1, Z + 0.02], colour: PLAIN, paint: 'door' },
-    { size: [0.08, 1.2, 0.1], at: [-0.8, 0.1, Z + 0.03], colour: WOOD },
-    { size: [0.08, 1.2, 0.1], at: [-0.16, 0.1, Z + 0.03], colour: WOOD },
-    { size: [0.8, 0.09, 0.14], at: [-0.48, 1.26, Z + 0.03], colour: WOOD },
-    { size: [0.8, 0.16, 0.34], at: [-0.48, -0.06, Z + 0.2], colour: STONE },
+    ...door,
+    ...flowers,
+    ...attic,
     ...roof(),
     { size: [0.34, 1.1, 0.34], at: [0.6, 2.1, -0.35], colour: STONE },
     { size: [0.42, 0.09, 0.42], at: [0.6, 3.18, -0.35], colour: BEAM },
   ];
   const { geometry } = buildBlocks(parts);
   return paint(
-    geometry,
+    shadeWalls(geometry),
     parts.map((part) => [part.paint, CORNERS_OF_BOX] as const),
   );
 }
