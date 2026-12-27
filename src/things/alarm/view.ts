@@ -20,7 +20,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const MOST = { puffs: 12, drops: 40 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
-const NOTE_AT = { x: -2.1, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
+const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
 
 /** Trembles from 1 to 0, so many seconds after a blow. */
