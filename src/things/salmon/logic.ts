@@ -138,7 +138,7 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
     // From now on they keep the same distance, however they were caught.
     if (joy === PARTY) return leapUp({ ...one, angle: placeOf(i) });
     if (!one.isAlive && alive >= ENOUGH) return leapUp(one);
-    if (i !== chosen || !isHeld) return swim(one, visitor);
+    if (i !== chosen || !isHeld) return swim(one, visitor, i === chosen);
     const pulled = fight(one, visitor, held, patience);
     return pulled.tired < 1 ? pulled : giveUp(pulled, visitor);
   });

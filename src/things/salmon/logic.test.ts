@@ -56,6 +56,14 @@ test('running through the slices and jumping on them changes nothing', () => {
   expect(alive(shoal) + inTheAir(shoal)).toBe(0);
 });
 
+test('the nearest slice comes to look at him and waves with its tail, but he has to take it', () => {
+  const near = wait(start, 300, at(0, 8));
+  const { root } = gripOf(near) ?? { root: STILL };
+  expect(Math.hypot(root.x, 8 - root.z)).toBeLessThan(3.5);
+  expect(near.fish[near.chosen]?.tail.y).toBeGreaterThan(0.35);
+  expect(gripOf(wait(near, 600, at(0, 8)))?.root.x).toBeCloseTo(root.x, 0);
+});
+
 test('he does not change his mind because another slice is a little nearer', () => {
   const [first, second] = start.fish;
   if (!first || !second) throw new Error('nobody swims');
