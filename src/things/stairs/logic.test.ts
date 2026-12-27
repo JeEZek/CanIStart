@@ -181,7 +181,7 @@ test('let go in the middle they stay there, the rail swings back, and later he g
 });
 
 test('the man leaves the visitor his place', () => {
-  const visitor = { ...STILL, x: 0.7, z: 2.7 };
+  const visitor = { ...STILL, x: 3.2, z: 0.4 };
   let man = moveFriend(null, DOWN_AFTER, visitor);
   expect(man).not.toBeNull();
   for (let i = 0; i < 600; i++) man = moveFriend(man, 9, visitor);

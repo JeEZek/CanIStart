@@ -17,8 +17,8 @@ export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** It unrolls when he stands up there, so from below nobody can read it. */
 const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
 const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
-/** In front of the blank wall, where the stairs stood. */
-const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
+/** At the corner, between the blank wall and the stairs. Farther to the left it would be outside of a narrow picture. */
+const NOTE_AT = { x: -0.25, y: 1.55, z: 0.5 };
 const NOTE_SIZE = 1.4;
 const NOTE_WAITS = 0.35;
 const DOOR_OPEN = 2.1;

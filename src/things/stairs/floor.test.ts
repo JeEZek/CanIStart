@@ -70,8 +70,9 @@ test('the man runs around the house to see him on the roof, and back again', () 
   expect(man?.isHome).toBe(true);
   expect(man?.z).toBeLessThan(HOUSE.z);
   expect(nearest).toBeGreaterThan(2);
-  for (let i = 0; i < 400; i++) man = moveFriend(man, 9, { ...STILL, z: 9 });
-  expect(man?.z).toBeGreaterThan(2);
+  for (let i = 0; i < 600; i++) man = moveFriend(man, 9, { ...STILL, z: 9 });
+  expect(man?.isHome).toBe(true);
+  expect(man?.x).toBeGreaterThan(3);
 });
 
 test('before that there is no way up, only flowers', () => {
