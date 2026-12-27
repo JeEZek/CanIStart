@@ -37,9 +37,10 @@ const COUNT = THREADS * GUESTS.length + MINE.length + PER_THREAD + DROPS;
 const GUM = { short: 0.052, long: 0.02, sags: 0.12, most: 0.13 };
 /** The same for a thread of the visitor, as a part of its thick ends. Shortly before it tears it is so much thinner. */
 const MY_GUM = { short: 0.42, long: 0.2, worn: 0.6 };
-/** Those that nobody pulls yet hang through, but not through the table, and swing. When one tears, all of them tremble. */
+/** Those that nobody pulls yet hang through, but not through the table, and swing. */
 const SLACK = { least: 0.04, sags: 0.1, most: 0.22, swings: 0.1, often: 4 };
-const TREMBLES = { often: 55, far: 0.1 };
+/** All of them tremble when one tears, and the tight one trembles before it does. */
+const TREMBLES = { often: 55, far: 0.1, before: 0.3 };
 /** So soon a thread has whipped back. Then only its drops fly. */
 const WHIPS = 0.22;
 /** Every drop is as long as the way it flies in this time. */
@@ -111,11 +112,13 @@ export function createGlue(table: Object3D, { find }: ReturnType<typeof createSl
       }
       const loose = left - thread - tight + (i % PER_THREAD) / 2;
       const sag = Math.min(SLACK.most, long * (SLACK.least + SLACK.sags * loose));
-      const rest = thread === left - 1 ? 1 - MY_GUM.worn * worn : 1;
+      const strain = thread === left - 1 ? worn * tight : 0;
+      const trembles = (jolt + strain * TREMBLES.before) * TREMBLES.far;
       const sway =
         Math.sin(now * SLACK.often + i * 2) * Math.min(1, loose) * SLACK.swings * long +
-        Math.sin(now * TREMBLES.often + i * 2) * TREMBLES.far * jolt;
-      strands.stretch(from, to, place.wide, place.wide * thinness(long, MY_GUM) * rest, sag, sway);
+        Math.sin(now * TREMBLES.often + i * 2) * trembles;
+      const thin = place.wide * thinness(long, MY_GUM) * (1 - MY_GUM.worn * strain);
+      strands.stretch(from, to, place.wide, thin, sag, sway);
     });
   }
 
