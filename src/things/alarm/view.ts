@@ -1,4 +1,4 @@
-import { Group, type InstancedMesh, Object3D } from 'three/webgpu';
+import { Group, type InstancedMesh, Object3D, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
@@ -13,7 +13,7 @@ import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
 import { drawJerk, drawRing } from './sound.ts';
-import { fade, seen } from './spring.ts';
+import { fade } from './spring.ts';
 import { dressAll } from './stuff.ts';
 import { createSwarm, DROP, SMOKE } from './swarm.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -22,6 +22,8 @@ const MOST = { puffs: 12, drops: 40 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
 const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
+/** So far the mouth of the bell is below the point where it hangs. */
+const MOUTH = 1.4;
 
 interface AlarmView {
   readonly view: Group;
@@ -64,6 +66,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
   const view = new Group();
   view.add(model.view, beds, puffs.view, drops.view, sign, note.view);
 
+  const hanger = model.parts(['bell']).bell;
+  const mouth = new Vector3();
   let strokes = 0;
   let struckAt = LONG_AGO;
   return {
@@ -79,7 +83,6 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       const struck = now - struckAt;
       const pulled = (alarm.sincePull + share) * STEP_SECONDS;
       const jerk = fade(pulled);
-      const lean = seen(alarm.bell.x, share);
 
       puffs.clear();
       drops.clear();
@@ -88,8 +91,9 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       rope.draw(alarm.rope, share);
       crew.draw(now, since, isDone ? 0 : Math.max(0, jerk) * alarm.slip.at);
       fire.draw(puffs, drops, now, since);
-      if (isDone) drawRing(drops, struck, lean);
-      else drawJerk(drops, pulled, lean);
+      mouth.set(0, -MOUTH, 0).applyQuaternion(hanger.quaternion).add(hanger.position);
+      if (isDone) drawRing(drops, struck, mouth);
+      else drawJerk(drops, pulled, mouth);
       hound.draw(now, dog, sock.liftAt(dog, since));
     },
   };
