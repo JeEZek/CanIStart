@@ -8,6 +8,7 @@ import { createCarView } from './view.ts';
 export function createCar(models: Models): Thing {
   const { view, draw } = createCarView(models);
   let car = start;
+  let before = car;
   let steps = 0;
   let visitor: Walker = STILL;
   return {
@@ -20,13 +21,14 @@ export function createCar(models: Models): Thing {
     step(now) {
       steps++;
       visitor = now;
+      before = car;
       car = step(car, visitor);
     },
     finish() {
       car = finish(car);
     },
     draw(share) {
-      draw(car, steps, share);
+      draw(before, car, steps, share);
     },
     floorAt: (x, z) => floorAt(car, visitor, { x, z }),
   };

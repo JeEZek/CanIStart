@@ -13,14 +13,15 @@ interface Move {
   readonly to: number;
   readonly seconds: number;
   readonly high: number;
-  /** Quarter turns of the wheels. */
-  readonly quarters: number;
   /** Whole turns of the car in the air. */
   readonly flips: number;
   readonly age: number;
 }
 
 export interface Car extends Rolling {
+  /** How high it is above the road, and how far it is turned over in the air, in radians. */
+  readonly y: number;
+  readonly tilt: number;
   /** How hard somebody pushes it, from -1 to 1. It grows softly, and after every crash from the beginning. */
   readonly effort: number;
   readonly move: Move | null;
@@ -28,8 +29,6 @@ export interface Car extends Rolling {
   readonly rides: number;
   /** Kirill has done it himself, so nobody has to wait for the happy drives. */
   readonly isFinished: boolean;
-  /** How high it jumps because the visitor stands in the way of a happy drive. */
-  readonly lift: number;
 }
 
 const QUARTER = (WHEEL * Math.PI) / 2;
@@ -43,6 +42,8 @@ const OVER_HIM = { high: 1.5, before: 3.55, rises: 1.6, beside: 2.05, falls: 0.8
 
 export const start: Car = {
   x: 0,
+  y: 0,
+  tilt: 0,
   rolled: 0,
   speed: 0,
   grinds: 0,
@@ -51,17 +52,16 @@ export const start: Car = {
   move: null,
   rides: 0,
   isFinished: false,
-  lift: 0,
 };
 
 export const isRound = (car: Car): boolean => car.grinds === ROUND;
 export const isRepaired = (car: Car): boolean =>
   isRound(car) && (car.rides === 0 || car.isFinished);
 
-function go(car: Car, kind: Kind, to: number, seconds: number, high: number, flips = 0): Car {
-  const quarters = Math.round((to - car.x) / QUARTER);
-  return { ...car, move: { kind, from: car.x, to, seconds, high, quarters, flips, age: 0 } };
-}
+const go = (car: Car, kind: Kind, to: number, seconds: number, high: number, flips = 0): Car => ({
+  ...car,
+  move: { kind, from: car.x, to, seconds, high, flips, age: 0 },
+});
 
 function ride(car: Car): Car {
   const isLast = car.rides === 1;
@@ -69,33 +69,6 @@ function ride(car: Car): Car {
   const to = car.x > 0 ? -LIMIT : LIMIT;
   const seconds = Math.max(RIDE.seconds, Math.abs(to - car.x) / RIDE.speed);
   return go(car, 'ride', to, seconds, 0);
-}
-
-function land(car: Car, move: Move): Car {
-  const landed = { ...car, x: move.to, rolled: car.rolled + move.quarters, move: null, lift: 0 };
-  return { ...landed, rides: car.rides - 1 };
-}
-
-interface Pose {
-  readonly x: number;
-  readonly y: number;
-  readonly tilt: number;
-  readonly rolled: number;
-}
-
-/** Where the car is, `later` steps after its last step. */
-export function poseOf(car: Car, later = 0): Pose {
-  const { move, x, rolled } = car;
-  if (!move) return { x, y: highOf(car), tilt: 0, rolled };
-  const part = Math.min(1, ((move.age + later) * STEP_SECONDS) / move.seconds);
-  const way = smooth(part);
-  const ahead = Math.sign(move.to - move.from);
-  return {
-    x: move.from + (move.to - move.from) * way,
-    y: car.lift + move.high * arc(part),
-    tilt: move.flips * Math.PI * 2 * way + ahead * car.lift * 0.15,
-    rolled: rolled + move.quarters * way,
-  };
 }
 
 /** How high one stands at this place. Nobody runs through the car. But if it lands on somebody, he gets out from under it. */
@@ -111,25 +84,41 @@ function liftOver(x: number, visitor: Walker): number {
   return high * near * smooth((beside - Math.abs(visitor.z)) / falls);
 }
 
+/** One step of a happy drive. */
+function goOn(car: Car, move: Move, visitor: Walker): Car {
+  const { kind, from, to, seconds, high, flips } = move;
+  const age = move.age + 1;
+  const part = (age * STEP_SECONDS) / seconds;
+  if (part >= 1) return { ...car, x: to, y: 0, tilt: 0, move: null, rides: car.rides - 1 };
+  const x = from + (to - from) * smooth(part);
+  const lift = kind === 'ride' ? liftOver(x, visitor) : 0;
+  return {
+    ...car,
+    x,
+    y: lift + high * arc(part),
+    tilt: flips * Math.PI * 2 * smooth(part) + Math.sign(to - from) * lift * 0.15,
+    rolled: car.rolled + (x - car.x) / QUARTER,
+    move: { ...move, age },
+  };
+}
+
 /** The wheels are round, so it can drive. */
-const setFree = (car: Car): Car => ({ ...car, grinds: ROUND, speed: 0, rides: RIDES });
+const setFree = (car: Car): Car => ({ ...car, y: 0, grinds: ROUND, speed: 0, rides: RIDES });
 
 /** One step of a car that somebody can push. */
 function clatter(car: Car, visitor: Walker): Car {
   const rest = car.effort * Math.max(0, 1 - Math.abs(car.hit));
   const effort = rest + (pushOf(car.x, visitor).x - rest) * BUILDS;
-  const moved = { ...car, ...roll(car, effort, visitor), effort };
+  const rolling = roll(car, effort, visitor);
+  const moved = { ...car, ...rolling, effort, y: highOf(rolling) };
   return isRound(moved) ? setFree(moved) : moved;
 }
 
 /** One step: it drives happily, or somebody pushes it. */
 export function step(car: Car, visitor: Walker): Car {
-  const { move } = car;
   if (!isRound(car)) return clatter(car, visitor);
-  if (!move) return car.rides > 0 ? ride(car) : car;
-  const moved = { ...car, move: { ...move, age: move.age + 1 } };
-  if (moved.move.age * STEP_SECONDS >= move.seconds) return land(car, move);
-  return move.kind === 'ride' ? { ...moved, lift: liftOver(poseOf(moved).x, visitor) } : moved;
+  if (car.move) return goOn(car, car.move, visitor);
+  return car.rides > 0 ? ride(car) : car;
 }
 
 /** The wheels are round at once, and then it drives happily. */
