@@ -2,7 +2,7 @@ import type { Grip } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { fight, LEASH } from './fight.ts';
 import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts';
-import { bodyOf, jumpUp } from './leap.ts';
+import { bodyOf, jumpUp, popOut } from './leap.ts';
 import { SLICE, swim } from './swim.ts';
 
 export interface Shoal {
@@ -30,6 +30,8 @@ const TAKES = { free: 0.2, most: 3 };
 const HINT = { high: 0.95, feet: -0.26 };
 /** So many steps of hard pulling the first slice needs, and every other one more than the last. */
 const PATIENCE = { first: 48, more: 9 };
+/** So far behind him and beside him it falls back into the water. */
+const LANDS = { behind: 0.5, aside: 1.8 };
 const JUMPS_AHEAD = 1.65;
 
 const placeOf = (i: number): number => (i / FISH) * Math.PI * 2;
@@ -91,11 +93,19 @@ function choose({ fish, chosen }: Shoal, { x, z }: Walker): number {
   return best;
 }
 
-/** It jumps in the direction in which it swims. */
+/** Nobody pulls it, it jumps by itself in the direction in which it swims. */
 const leapUp = (fish: Fish): Fish => ({
   ...fish,
   leap: jumpUp(bodyOf(fish.tail, fish.nose), stayInPool(seenFrom(fish, JUMPS_AHEAD))),
 });
+
+/** It gives up and flies over his head. It falls back beside him, where the middle of the lake is. */
+function giveUp(fish: Fish, { x, z }: Walker): Fish {
+  const turn = Math.atan2(x - fish.x, z - fish.z);
+  const side = x * Math.cos(turn) > z * Math.sin(turn) ? -1 : 1;
+  const to = stayInPool(seenFrom({ x, z, turn }, LANDS.behind, LANDS.aside * side));
+  return { ...fish, leap: popOut(bodyOf(fish.tail, fish.nose), to, HALF * 2) };
+}
 
 /** One step. If he holds a slice, it is always the chosen one. */
 export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
@@ -112,7 +122,7 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
     if (!one.isAlive && alive >= ENOUGH) return leapUp(one);
     if (i !== chosen || !isHeld) return swim(one, visitor);
     const pulled = fight(one, visitor, held, patience);
-    return pulled.tired < 1 ? pulled : leapUp(pulled);
+    return pulled.tired < 1 ? pulled : giveUp(pulled, visitor);
   });
   return { ...shoal, fish, chosen, held, joy };
 }

@@ -1,4 +1,4 @@
-import { arc } from '../../core/curves.ts';
+import { arc, smooth } from '../../core/curves.ts';
 import type { Point } from '../../core/grab.ts';
 
 /** How something long lies in the water or in the air. */
@@ -7,8 +7,9 @@ interface Body {
   readonly long: number;
   /** Where its nose points, seen from above, in radians. 0 is along Z. */
   readonly way: number;
-  /** How far its nose points up. */
+  /** How far its nose points up, and how far it has rolled over to its side. */
   readonly tilt: number;
+  readonly roll: number;
 }
 
 /** A jump out of the water and back into it. */
@@ -23,6 +24,8 @@ export const LEAP_STEPS = 66;
 const HIGH = 2.7;
 /** So steep it dives back into the water. */
 const DIVES = 1.1;
+/** So soon it is as short as before when it was stretched. */
+const SHRINKS = 9;
 
 /** How it lies between its two ends. */
 export function bodyOf(tail: Point, nose: Point): Body {
@@ -33,6 +36,7 @@ export function bodyOf(tail: Point, nose: Point): Body {
     long: Math.hypot(flat, y),
     way: Math.atan2(x, z),
     tilt: Math.atan2(y, flat),
+    roll: 0,
   };
 }
 
@@ -58,6 +62,12 @@ export function jumpUp(from: Body, middle: Point): Leap {
   return { from, to: { ...from, middle, way, tilt: Math.PI * 2 - DIVES }, age: 0 };
 }
 
+/** Somebody has pulled it out by its tail: its nose flies over the tail and dives in there. On the way it rolls onto its belly. */
+export function popOut(from: Body, middle: Point, long: number): Leap {
+  const way = wayTo(middle, from.middle, from.way);
+  return { from, to: { middle, long, way, tilt: Math.PI + DIVES, roll: Math.PI }, age: 0 };
+}
+
 /** How it lies in the air, `share` of the way to the next step. */
 export function bodyAt({ from, to, age }: Leap, share = 0): Body {
   const part = Math.min(1, (age + share) / LEAP_STEPS);
@@ -68,8 +78,9 @@ export function bodyAt({ from, to, age }: Leap, share = 0): Body {
       y: mix(from.middle.y, to.middle.y) + arc(part) * HIGH,
       z: mix(from.middle.z, to.middle.z),
     },
-    long: from.long,
+    long: from.long + (to.long - from.long) * smooth((age + share) / SHRINKS),
     way: mix(from.way, to.way),
     tilt: mix(from.tilt, to.tilt),
+    roll: mix(from.roll, to.roll),
   };
 }
