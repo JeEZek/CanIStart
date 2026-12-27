@@ -13,8 +13,9 @@ const HANGS = { least: 0.1, more: 0.35 };
 const TREMBLES = { often: 50, far: 0.014 };
 /** It flies up out of his hands, spins like the dough of a pizza baker and lands in his mouth, tip first. */
 const FLIES = { seconds: 0.6, up: 1.15, spins: 3 * Math.PI };
-/** There it is so small, points up so steeply and is so far in front of him. */
+/** There it is so small, points up so steeply and is so far in front of him. It lands hard, so it wags for a while. */
 const EATS = { size: 0.42, turn: -0.85, ahead: 0.12 };
+const WAGS = { far: 0.45, often: 32, fades: 7 };
 /** His mouth is so high when he sits. After so many seconds he gets up, so quickly. */
 const MOUTH = { sits: 0.52, stands: 0.76, rises: 0.8, haste: 7 };
 const BITES = [0.95, 1.25, 1.55];
@@ -76,9 +77,11 @@ export function createMine(table: Object3D, orange: Object3D) {
     end.lerp(home, part);
     end.y += arc(part) * FLIES.up;
     const rest = Math.atan2(Math.sin(turn - from - Math.PI), Math.cos(turn - from - Math.PI));
+    const landed = Math.max(0, since - FLIES.seconds);
+    const wags = Math.sin(landed * WAGS.often) * Math.exp(-landed * WAGS.fades) * WAGS.far;
     put(
       end,
-      MathUtils.lerp(pitch, EATS.turn, part),
+      MathUtils.lerp(pitch, EATS.turn, part) + wags,
       from + (FLIES.spins + rest) * smooth(part),
       MathUtils.lerp(1, EATS.size, part),
     );
