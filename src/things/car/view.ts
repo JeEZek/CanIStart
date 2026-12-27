@@ -13,7 +13,10 @@ import { createSmoke } from './smoke.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { createWheels } from './wheels.ts';
 
-const NOTE_SIZE = 1.9;
+/** Both stand side by side on the island. They are so low in the grass that nobody loses sight of the car behind them. */
+export const SIGN_AT = { x: -1.2, y: -0.4, z: 1.2 };
+const NOTE_AT = { x: 1.2, y: 0.95, z: 1.3 };
+const NOTE_SIZE = 1.6;
 const LONG_AGO = -100;
 /** It turns around this height in the air, not around its wheels. */
 const MIDDLE = 0.75;
@@ -52,9 +55,9 @@ export function createCarView({ car: model }: Models): CarView {
   const rubber = createRubber(model);
   const smoke = createSmoke(model);
   const sign = createSign(SIGN, SIGN_SMALL);
-  sign.position.set(-2, 0, -2);
+  sign.position.set(SIGN_AT.x, SIGN_AT.y, SIGN_AT.z);
   const note = createNote(NOTE, NOTE_SIZE);
-  note.view.position.set(1.05, 2.2, -1.9);
+  note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const low = body.position.y;
   const spot = new Vector3();
   let puffedAt = LONG_AGO;
