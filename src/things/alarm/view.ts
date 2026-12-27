@@ -25,7 +25,6 @@ const LONG_AGO = -100;
 /** The model has these parts as well, but their turn comes later. Most of them are still made of boxes. */
 const NOT_YET = [
   'dog',
-  ...[1, 2].flatMap((n) => [`hose${n}`, `hose${n}End`, `hose${n}Tail`]),
   ...[1, 2].flatMap((n) => [`quilt${n}`, `boots${n}`]),
   ...[0, 1, 2, 3].map((i) => `zed${i}`),
 ];

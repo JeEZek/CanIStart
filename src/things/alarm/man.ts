@@ -18,8 +18,12 @@ const LIES_AT = 0.7;
 const HIGH = { jump: 3, joy: 0.4 };
 /** So far he turns his face to the camera in his sleep, and so much he rolls it. */
 const FACE = { turn: 0.95, rolls: 0.1 };
-/** How far his arms go up in front of him, in radians: when he sprays and when he cheers. */
-const ARMS = { spray: -1.25, cheer: -2.8 };
+/** How far his arms go up in front of him, in radians: with the hose, when he cheers, and later the one with the pipe. */
+const ARMS = { spray: -1.25, cheer: -2.8, hold: -0.95 };
+/** The pipe looks into the fire and a little up. Later he holds it upright. */
+const PIPE = { spray: -1.95, upright: -Math.PI };
+/** Here the hose comes out of the pipe, seen from his hand. */
+const REAR = new Vector3(0, 0.1, 0);
 /** The helmet hangs on this post of the bed, seen from its middle, near his head. */
 const PEG = { x: 1.05, y: 1.17, z: 0.53, tilt: 0.3 };
 
@@ -32,7 +36,7 @@ function carry(point: Vector3, carriers: readonly Object3D[]): Vector3 {
   return point;
 }
 
-/** A fireman and everything he wears. He sleeps, and when it rings he jumps to the fire. */
+/** A fireman, everything he wears and his hose. He sleeps, and when it rings he jumps to the fire. */
 export function createMan(
   model: Model,
   n: 1 | 2,
@@ -42,13 +46,19 @@ export function createMan(
   const parts = model.parts([
     ...([`man${n}`, `man${n}Head`, `man${n}ArmL`, `man${n}ArmR`] as const),
     ...([`man${n}Lids`, `man${n}Nightcap`, `man${n}Helmet`] as const),
+    ...([`hose${n}`, `hose${n}End`, `hose${n}Tail`] as const),
   ]);
   const man = parts[`man${n}`];
   const head = parts[`man${n}Head`];
-  const arms = [parts[`man${n}ArmL`], parts[`man${n}ArmR`]];
+  const armL = parts[`man${n}ArmL`];
+  const armR = parts[`man${n}ArmR`];
+  const pipe = parts[`hose${n}`];
+  const hoseEnd = parts[`hose${n}End`];
+  const wholeHose = [pipe, hoseEnd, parts[`hose${n}Tail`]];
   const helmet = parts[`man${n}Helmet`];
-  /** Whoever carries his helmet. */
+  /** Whoever carries his helmet, and whoever carries the end of the hose. */
   const underHelmet = [head, man];
+  const holdsHose = [pipe, armL, man];
   const feet = x - side * FEET;
 
   /** On his back, the head on the pillow. */
@@ -90,13 +100,20 @@ export function createMan(
       man.quaternion.slerpQuaternions(lying, standing, part);
 
       const sprays = ARMS.spray * part * (1 - back);
-      for (const arm of arms) arm.rotation.x = sprays + ARMS.cheer * joy;
+      armR.rotation.x = sprays + ARMS.cheer * joy;
+      armL.rotation.x = sprays + back * (ARMS.hold + (ARMS.cheer - ARMS.hold) * joy);
+      const pipeTurn = part * (PIPE.spray + (PIPE.upright - PIPE.spray) * back);
+      pipe.rotation.x = pipeTurn - armL.rotation.x;
 
       const rolls = Math.sin(now * 0.5 + n * 2) * FACE.rolls;
       head.rotation.y = (FACE.turn + rolls) * side * (1 - part);
       show(parts[`man${n}Lids`], 1 - part);
       show(parts[`man${n}Nightcap`], 1 - smooth(part * 2));
       putOnHelmet(part);
+
+      // The hose comes out of nothing while he jumps.
+      carry(hoseEnd.position.copy(REAR), holdsHose);
+      for (const one of wholeHose) show(one, part);
     },
   };
 }
