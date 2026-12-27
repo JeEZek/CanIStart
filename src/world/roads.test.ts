@@ -3,21 +3,32 @@ import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { HALF, HOUSES, heightAt, isInside, type Point, START } from './map.ts';
 import { fromRoads, ROADS } from './roads.ts';
+import { fromSquare } from './square.ts';
 
 const ALL = Object.entries(ROADS);
 const between = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.z - other.z);
 
-test('the trail passes the start and ends far behind it', () => {
-  const { points } = ROADS.trail;
+test('the first road passes the start and ends on the square', () => {
+  const { points } = ROADS.toSquare;
   expect(Math.min(...points.map((point) => between(point, START)))).toBeLessThan(0.3);
-  expect(points.at(-1)?.z).toBeLessThan(-46);
+  expect(fromSquare(points.at(-1)?.x ?? 99, points.at(-1)?.z ?? 99)).toBeLessThan(0);
 });
 
-test('whoever leaves the trail for the meadow comes back to it', () => {
-  const { points } = ROADS.overMeadow;
-  for (const end of [points[0], points.at(-1)]) {
-    const ways = ROADS.trail.points.map((point) => between(point, end ?? START));
-    expect(Math.min(...ways)).toBeLessThan(0.3);
+test('another one leads to the painted sky at the back of the world', () => {
+  expect(ROADS.trail.points.at(-1)?.z).toBeLessThan(-46);
+});
+
+test('every road leaves the square or one of the others', () => {
+  const ends = ALL.map(([name, { points }]) => ({ name, ends: [points[0], points.at(-1)] }));
+  const atSquare = ends.filter((road) =>
+    road.ends.some((end) => end && fromSquare(end.x, end.z) < 0),
+  );
+  for (const road of ends.filter((one) => !atSquare.includes(one))) {
+    const others = ALL.filter(([name]) => name !== road.name).flatMap(([, { points }]) => points);
+    const nearest = road.ends.map((end) =>
+      end ? Math.min(...others.map((point) => between(point, end))) : 99,
+    );
+    expect(Math.min(...nearest), road.name).toBeLessThan(1.5);
   }
 });
 
@@ -55,6 +66,6 @@ test('no house stands on a road', () => {
 });
 
 test('a point beside a road knows how far it is', () => {
-  expect(fromRoads(START.x, START.z)).toBeLessThan(-0.6);
-  expect(fromRoads(START.x + 3, START.z)).toBeCloseTo(3 - ROADS.trail.wide, 0);
+  expect(fromRoads(START.x, START.z)).toBeLessThan(-0.9);
+  expect(fromRoads(START.x + 3, START.z)).toBeCloseTo(3 - ROADS.toSquare.wide, 0);
 });

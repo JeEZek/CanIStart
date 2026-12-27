@@ -44,6 +44,6 @@ test('a piece has all blades that the graphics card wants to show there', () => 
 
 test('turf that nobody can see is left out', () => {
   const isGreen = findGreen(digSoil());
-  expect(isGreen({ x: 19, z: -7, away: 0 })).toBe(false);
+  expect(isGreen({ x: 27, z: -3, away: 0 })).toBe(false);
   expect(isGreen({ x: -11, z: 41, away: 0 })).toBe(true);
 });

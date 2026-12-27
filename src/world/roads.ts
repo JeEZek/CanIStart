@@ -1,7 +1,9 @@
 import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
+import { START } from './map.ts';
+import { fromSquare } from './square.ts';
 import { TRAIL } from './trail.ts';
 
-interface Road {
+export interface Road {
   /** From its middle to its edge. The wider it is, the more people take it. */
   readonly wide: number;
   /** About half a unit from one to the next. */
@@ -15,9 +17,30 @@ function build(wide: number, bends: readonly (readonly [x: number, z: number])[]
   return { wide, points: curve.getSpacedPoints(Math.round(curve.getLength() / PIECE)) };
 }
 
+/** The visitor comes from the front to the square, and from there the other roads begin. */
 export const ROADS = {
+  toSquare: build(1.05, [
+    [-0.6, 47.9],
+    [START.x, START.z],
+    [1.2, 34],
+    [2.5, 28],
+    [9, 25],
+    [9.4, 19.5],
+    [1.5, 15],
+    [2.4, 8.5],
+  ]),
+  toLake: build(0.85, [
+    [27, 23.4],
+    [30.6, 20.8],
+    [32, 15.6],
+    [30, 10.8],
+    [25, 9.9],
+    [19.6, 11.6],
+    [14.4, 10.6],
+    [8.4, 7.6],
+  ]),
   trail: build(0.78, TRAIL),
-  /** For everybody who likes to look around. It leaves the trail and comes back to it. */
+  /** For everybody who likes to look around. It leaves the square and meets the trail again. */
   overMeadow: build(0.6, [
     [1.4, 14.8],
     [-5.6, 18.2],
@@ -34,9 +57,9 @@ export const ROADS = {
 
 const ALL: readonly Road[] = Object.values(ROADS);
 
-/** How far a point is outside of the nearest road. On a road it is below 0. */
+/** How far a point is outside of the nearest road and of the square. On them it is below 0. */
 export function fromRoads(x: number, z: number): number {
-  let nearest = Number.POSITIVE_INFINITY;
+  let nearest = fromSquare(x, z);
   for (const { wide, points } of ALL)
     for (const point of points)
       nearest = Math.min(nearest, Math.hypot(x - point.x, z - point.z) - wide);

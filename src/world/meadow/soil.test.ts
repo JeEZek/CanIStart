@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BAY, HOUSES, LAKE } from '../map.ts';
+import { BAY, HOUSES, LAKE, SQUARE } from '../map.ts';
 import { ROADS } from '../roads.ts';
 import { digSoil, soilAt } from './soil.ts';
 
@@ -11,9 +11,9 @@ const FLOORS = [
 ];
 const { grass } = digSoil(FLOORS);
 
-test('no grass grows on the roads, in the lake and in the houses', () => {
+test('no grass grows on the roads and the square, in the lake and in the houses', () => {
   const roads = Object.values(ROADS).flatMap(({ points }) => points);
-  const places = [...roads.filter(({ z }) => Math.abs(z) < 47), ...HOUSES, LAKE, BAY];
+  const places = [...roads.filter(({ z }) => Math.abs(z) < 47), SQUARE, ...HOUSES, LAKE, BAY];
   for (const { x, z } of places) expect(soilAt(grass, x, z), `${x}, ${z}`).toBe(0);
 });
 

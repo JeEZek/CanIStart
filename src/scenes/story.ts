@@ -13,7 +13,7 @@ export type Chapter =
   | 'runs'
   /** He has run away on the white floor. The robot comes after him: can I start here too? */
   | 'asks again'
-  /** Not yet. So the robot throws him back to the trail. */
+  /** Not yet. So the robot throws him back to the road. */
   | 'throws back'
   /** He is tired, and Kirill repairs the rest. */
   | 'helps'

@@ -14,7 +14,7 @@ const STAYS_FOR_GUESTS = 5;
 const NEAR = 8;
 /** So deep that nobody sees him any more. */
 const DEEP = 2.5;
-/** He looks at the camera and a little to the trail. */
+/** He looks at the camera and a little to the road. */
 const TURN = -0.22;
 /** He swims in place: how far and how often. */
 const FLOATS = { high: 0.05, leans: 0.03, pace: 2 };
