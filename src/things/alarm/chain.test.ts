@@ -9,7 +9,8 @@ const far = { ...STILL, x: 9 };
 
 function play(chain: Chain, hands: Point | null, steps: number, visitor = far): Chain {
   let now = chain;
-  for (let i = 0; i < steps; i++) now = swingChain(now, TIE, hands, visitor, 0);
+  for (let i = 0; i < steps; i++)
+    now = swingChain(now, { tie: TIE, hands, catches: 0.3, visitor, wind: 0 });
   return now;
 }
 
@@ -53,7 +54,16 @@ test('let go, it swings past the bell, gets short again and calms down', () => {
   expect(endOf(chain).x).toBeCloseTo(0, 1);
 });
 
-test('whoever walks through it pushes it aside', () => {
-  const chain = play(hangDown(TIE), null, 30, { ...STILL, x: -0.1 });
-  expect(endOf(chain).x).toBeGreaterThan(0.2);
+test('whoever runs through it only brushes it aside, it does not come along', () => {
+  let chain = hangDown(TIE);
+  let widest = 0;
+  for (let i = 0; i < 60; i++) {
+    const x = i * 0.063 - 1.5;
+    chain = play(chain, null, 1, { ...STILL, x, turn: Math.PI / 2 });
+    const end = endOf(chain);
+    expect(Math.hypot(end.x - x, end.z)).toBeGreaterThan(0.25);
+    widest = Math.max(widest, Math.hypot(end.x, end.z));
+  }
+  expect(widest).toBeGreaterThan(0.25);
+  expect(widest).toBeLessThan(0.7);
 });

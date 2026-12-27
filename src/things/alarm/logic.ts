@@ -1,6 +1,7 @@
 import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { type Chain, endOf, hangDown, swingChain, tieOf } from './chain.ts';
+import { landingOf } from './landing.ts';
 import { PIVOT, POSTS } from './places.ts';
 import { type Lean, lean, push, type Spring, swing, UPRIGHT, type Way } from './spring.ts';
 
@@ -11,8 +12,9 @@ export interface Alarm {
   /** How far the sock is out of the bell. */
   readonly slip: Spring;
   readonly rope: Chain;
-  readonly isHeld: boolean;
-  /** How far he has stretched the rope, from 0 to 1. */
+  /** So many steps he has been holding the rope, 0 if nobody holds it. */
+  readonly held: number;
+  /** How far he has stretched it, from 0 to 1. */
   readonly stretch: number;
   /** So many pulls have moved the sock, and so many steps ago was the last one. */
   readonly pulls: number;
@@ -33,12 +35,14 @@ export const PULLS = 3;
 const SLIPS = { step: 0.31, jerks: 3, jerk: 0.035 };
 const SLIDES = { pull: 190, brake: 13 };
 
-/** So far from the rope he can stand without stretching it, and there it slides out of his hands. */
-const LEASH = { free: 1.65, most: 3.1 };
-/** While nobody holds the rope, he has to come so near to its handle. */
+/** So far from the bell he can stand without stretching the rope. At the end of each pull it slides out of his hands, and the last one is the longest. */
+const LEASH = { free: 1.65, most: 3, more: 0.12 };
+/** Every pull begins near the bell, only there he can take the rope. */
 const REACH = 0.6;
 /** So many steps after a pull he has empty hands. */
-const RESTS = 16;
+const RESTS = 12;
+/** At first his hands close softly around the handle, which may still swing. After some steps it goes where they go. */
+const CATCHES = { first: 0.08, more: 0.03, most: 0.5 };
 
 /** The bell leans over to him as soon as the rope is tight, and then more and more. */
 const LEANS = { first: 0.1, more: 0.34 };
@@ -60,11 +64,6 @@ const BUMP = 2.4;
 /** The rope swings in the wind. When he is near it swings more, so that he sees what he can take. */
 const WIND = { pace: 0.045, calm: 0.00006, near: 0.0003, from: 4.5 };
 
-/** The sock flies over his head and comes down there: so far beside the place where he falls, and nearer to the camera. */
-const LANDS = { falls: 0.6, beside: 1.9, nearer: 1, least: 0.6 };
-/** Behind the bell there is only room between the bed and the house. */
-const BACK = { from: -0.4, wide: 0.9, z: -4.4 };
-
 const TIED = tieOf(UPRIGHT);
 
 export const start: Alarm = {
@@ -72,7 +71,7 @@ export const start: Alarm = {
   sock: UPRIGHT,
   slip: { at: 0, speed: 0 },
   rope: hangDown(TIED),
-  isHeld: false,
+  held: 0,
   stretch: 0,
   pulls: 0,
   sincePull: 1000,
@@ -85,29 +84,16 @@ export const start: Alarm = {
 
 export const isRepaired = ({ pulls }: Alarm): boolean => pulls === PULLS;
 
-/** Only the last pull throws him over. Before that the rope just slides out of his hands. */
+/** Only the last pull throws him over, before that the rope just slides out of his hands. */
 export function gripOf(alarm: Alarm): Grip | null {
-  const { rope, isHeld, pulls, sincePull } = alarm;
+  const { rope, held, pulls, sincePull } = alarm;
   if (isRepaired(alarm) || sincePull < RESTS) return null;
-  const at = endOf(rope);
-  const isSoft = pulls < PULLS - 1;
-  if (isHeld) return { at, root: TIED, ...LEASH, isSoft };
-  // Nobody holds it, so he has to go where it swings.
-  return { at, root: { ...at, y: TIED.y }, free: REACH, most: LEASH.most, isSoft };
-}
-
-function awayFrom({ x, z }: Point, visitor: Walker): Way {
-  const far = Math.hypot(visitor.x - x, visitor.z - z) || 1;
-  return { x: (visitor.x - x) / far, z: (visitor.z - z) / far };
-}
-
-function landingOf({ x, y, z }: Walker, away: Way): Point {
-  if (away.z < BACK.from) return { x: Math.min(BACK.wide, Math.max(-BACK.wide, x)), y, z: BACK.z };
-  const { falls, beside, nearer, least } = LANDS;
   return {
-    x: x + away.x * falls + (away.x < 0 ? -beside : beside),
-    y,
-    z: Math.max(least, z + away.z * falls + nearer),
+    at: endOf(rope),
+    root: TIED,
+    free: held > 0 ? LEASH.free : REACH,
+    most: LEASH.most + pulls * LEASH.more,
+    isSoft: pulls < PULLS - 1,
   };
 }
 
@@ -127,62 +113,65 @@ function countStrokes({ strokes, bell, away }: Alarm, before: Lean): number {
   return isStroke && Math.abs(along(bell, 'speed')) > SLOWEST_STROKE ? strokes + 1 : strokes;
 }
 
-/** The sock shoots out, and the bell is free: it rings with all its weight. */
-const setFree = (alarm: Alarm): Alarm => ({
+/** The sock is out by a clear step, and he has empty hands. */
+const slideOut = (alarm: Alarm, pulls: number): Alarm => ({
   ...alarm,
-  bell: push(alarm.bell, alarm.away, -SHOT),
-  isHeld: false,
+  held: 0,
   stretch: 0,
-  pulls: PULLS,
+  pulls,
   sincePull: 0,
 });
 
-/** The rope slides out of his hands, and the sock is out by a clear step. */
-const slideOut = (alarm: Alarm): Alarm => ({
-  ...alarm,
-  isHeld: false,
-  stretch: 0,
-  pulls: alarm.pulls + 1,
-  sincePull: 0,
+/** The sock shoots out, and the bell is free: it rings with all its weight. */
+const setFree = (alarm: Alarm): Alarm => ({
+  ...slideOut(alarm, PULLS),
+  bell: push(alarm.bell, alarm.away, -SHOT),
 });
 
 /** One step: he pulls the rope, the rope pulls the bell, and the bell loses the sock. */
 export function step(alarm: Alarm, visitor: Walker, isHeld: boolean): Alarm {
   const isFree = isRepaired(alarm);
-  const stretch = isHeld ? stretchOf({ at: TIED, root: TIED, ...LEASH }, visitor) : 0;
-  const away = isHeld ? awayFrom(TIED, visitor) : alarm.away;
-  const isTight = stretch > 0;
-  const isBumping = isAgainst(alarm, visitor);
   const steps = alarm.steps + 1;
+  const held = isHeld ? alarm.held + 1 : 0;
+  const grip = isHeld ? gripOf({ ...alarm, held }) : null;
+  const stretch = grip ? stretchOf(grip, visitor) : 0;
+  const far = Math.hypot(visitor.x - TIED.x, visitor.z - TIED.z) || 1;
+  const away = grip ? { x: (visitor.x - TIED.x) / far, z: (visitor.z - TIED.z) / far } : alarm.away;
 
-  const jerks = Math.floor(stretch * (SLIPS.jerks + 1));
+  const isTight = stretch > 0;
   const leans = isTight ? LEANS.first + LEANS.more * stretch : 0;
   const goal = { x: away.x * leans, z: away.z * leans };
   const bell = lean(alarm.bell, goal, isTight ? TIGHT : isFree ? RINGS : MUTE);
   const sock = lean(alarm.sock, { x: bell.x.at, z: bell.z.at }, DANGLES);
   const run = { x: visitor.speedX / RUN_SPEED, z: visitor.speedZ / RUN_SPEED };
-  const isNear = Math.hypot(visitor.x - TIED.x, visitor.z - TIED.z) < WIND.from;
-  const blows = isFree || isHeld ? 0 : isNear ? WIND.near : WIND.calm;
-  const hands = isHeld && stretch < 1 ? handsOf(visitor, stretch) : null;
-  const wind = Math.sin(steps * WIND.pace) * blows;
+  const isBumping = isAgainst(alarm, visitor);
+  const jerks = Math.floor(stretch * (SLIPS.jerks + 1));
+  const blows = isFree ? 0 : far < WIND.from ? WIND.near : WIND.calm;
 
   const next: Alarm = {
     ...alarm,
     bell,
     sock: isBumping && !alarm.isBumping ? push(sock, run, BUMP) : sock,
     slip: swing(alarm.slip, alarm.pulls * SLIPS.step + jerks * SLIPS.jerk, SLIDES),
-    rope: swingChain(alarm.rope, tieOf(bell), hands, visitor, wind),
-    isHeld,
+    rope: swingChain(alarm.rope, {
+      tie: tieOf(bell),
+      hands: grip && stretch < 1 ? handsOf(visitor, stretch) : null,
+      catches: Math.min(CATCHES.most, CATCHES.first + held * CATCHES.more),
+      visitor,
+      wind: Math.sin(steps * WIND.pace) * blows,
+    }),
+    held,
     stretch,
     sincePull: alarm.sincePull + 1,
     away,
-    lands: isHeld ? landingOf(visitor, away) : alarm.lands,
+    lands: grip ? landingOf(visitor, away) : alarm.lands,
     isBumping,
     steps,
   };
   const counted = { ...next, strokes: countStrokes(next, alarm.bell) };
   if (stretch < 1) return counted;
-  return alarm.pulls === PULLS - 1 ? setFree(counted) : slideOut(counted);
+  const pulls = alarm.pulls + 1;
+  return pulls === PULLS ? setFree(counted) : slideOut(counted, pulls);
 }
 
 /** The sock comes out at once, from wherever it is. */
