@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
+import { EMPTY_HANDS, type Grasp, handle, isNear } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { CRUST, OBSTACLES } from './layout.ts';
 import {
@@ -19,6 +20,7 @@ const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 const HOLD: Wish = { ...NOTHING, grabs: 'near' };
 const pullTo = (right: number, ahead: number): Wish => ({ ...HOLD, right, ahead });
 const DOWN = pullTo(0, -1);
+const AWAY = [DOWN, pullTo(-1, 0), pullTo(1, 0), pullTo(-0.7, -0.7), pullTo(0.7, -0.7)];
 
 /** The visitor with his hands and his legs, and the pizza. */
 interface Game {
@@ -60,6 +62,34 @@ test('broken: all threads hold, and the orange crust waits at the edge of the ta
   expect(gripOf(start)?.at).toEqual(CRUST);
 });
 
+test('running into the table and jumping at it repairs nothing', () => {
+  for (const [x, z] of [
+    [0, 5],
+    [3, 3],
+    [-2.6, 1.6],
+    [0, -4],
+  ] as const) {
+    const far = Math.hypot(x, z);
+    let game = comeTo(x, z);
+    for (let i = 0; i < 600; i++) {
+      const wish = { right: -x / far, ahead: z / far, jump: i % 40 === 0 };
+      game = play(game, wish, 1);
+    }
+    expect(game.pizza.worn, `${x}, ${z}`).toBe(0);
+  }
+});
+
+test('wherever he can take it, holding space is enough: he goes there and has it in his hands', () => {
+  for (let x = -4; x <= 4; x += 0.5)
+    for (let z = -4; z <= 5.5; z += 0.5) {
+      const isInside = OBSTACLES.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius + 0.3);
+      const game = comeTo(x, z);
+      const grip = gripOf(start);
+      if (isInside || !grip || !isNear(grip, game.walker)) continue;
+      expect(play(game, HOLD, 300).grasp.isHolding, `${x}, ${z}`).toBe(true);
+    }
+});
+
 test('who only holds it and does not pull tears nothing', () => {
   const later = play(holding, HOLD, 900);
   expect(later.grasp.isHolding).toBe(true);
@@ -76,6 +106,17 @@ test('being repaired: the threads tear one after the other, and each time he get
     far = game.walker.z;
   }
   expect(isRepaired(game.pizza)).toBe(true);
+});
+
+test('repaired: in every direction that leads away it takes some seconds, and then he falls over', () => {
+  for (const wish of AWAY) {
+    const done = play(holding, wish, 1200, isDone);
+    const seconds = (done.steps - holding.steps) * STEP_SECONDS;
+    expect(isRepaired(done.pizza)).toBe(true);
+    expect(seconds).toBeGreaterThan(4.5);
+    expect(seconds).toBeLessThan(8);
+    expect(play(done, wish, 1).grasp.fallen).toBeGreaterThan(0);
+  }
 });
 
 test('when he lets go, what has torn stays torn', () => {
