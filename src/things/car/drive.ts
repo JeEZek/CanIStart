@@ -24,6 +24,8 @@ const STROLLS = 2.3;
 /** So quickly it gets faster on the road and in the air, and so quickly it slows down. */
 const GAINS = { road: 11, air: 20, brakes: 5 };
 const LEAPS = { up: 10, gravity: 20, speed: 7.5 };
+/** If he runs along below it, it leaps once more in the air. Each time it gets faster, so that he cannot follow it. */
+const AGAIN = { above: 1.35, up: 7.5, faster: 3, most: 16 };
 /**
  * Its first leap over him in the second half of the first lap is a somersault. If he is not in its way, it does it alone,
  * so far before the end of the lap. If he is so far ahead, it waits, or it would come down on him.
@@ -66,7 +68,7 @@ function paceOf({ speed, far, y }: Driving): number {
 /** One step of a car with round wheels. `him` is the visitor on the unrolled road. */
 export function driveOn(car: Driving, him: Walker): Driving {
   const isUp = car.y > 0;
-  const pace = paceOf(car);
+  let pace = paceOf(car);
   const ahead = aheadOf(him);
   const isInWay = ahead < LEAPS_BEFORE.least + pace * LEAPS_BEFORE.seconds;
   const isAlone = car.far > LAP - FLIPS.before && ahead > FLIPS.waits;
@@ -74,6 +76,10 @@ export function driveOn(car: Driving, him: Walker): Driving {
 
   let rise = isUp ? car.rise - LEAPS.gravity * STEP_SECONDS : 0;
   if (!isUp && (isInWay || flips)) rise = LEAPS.up;
+  if (rise < 0 && isInWay && car.y - him.y < AGAIN.above) {
+    rise = AGAIN.up;
+    pace = Math.min(AGAIN.most, pace + AGAIN.faster);
+  }
   const y = Math.max(0, car.y + rise * STEP_SECONDS);
   const isDown = isUp && y === 0;
   if (isDown) rise = 0;
