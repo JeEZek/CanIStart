@@ -56,6 +56,8 @@ src/
   world/           village, roads, forest, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     roads.ts       all roads and how far a point is from them, with square.ts
+    views.ts       what the camera shows to somebody on a road
+    forest.ts      plants the trees, with wood.ts, which says where the forest is thick
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
@@ -86,6 +88,9 @@ The camera never turns, so somebody on a road only sees what lies behind it, see
 
 - The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
 - Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.
+- `world/views.ts` goes along all roads and marks what the camera shows there. No tree grows where it would hide a sign, and only few grow between the camera and the visitor himself. Nobody has to think of a tree when he moves a thing.
+- `world/wood.ts` says how thick the forest is: a ring at the walls, a real forest in the north west, an open wood at the front, and small groups in the meadows.
+- On the square and at the lake the camera looks up a little, up to the lighthouse.
 
 Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something only has to change one number and to run them.
 
