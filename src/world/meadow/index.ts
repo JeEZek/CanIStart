@@ -7,7 +7,7 @@ import { createGround } from './ground.ts';
 import { paintNoise } from './noise.ts';
 import { createShadeMap, shadeLand } from './shade.ts';
 import { lookFrom } from './sight.ts';
-import { createSoilMap, digSoil } from './soil.ts';
+import { createSoilMap, digSoil, type Floor } from './soil.ts';
 import { createStrewn } from './strewn.ts';
 import { findGreen, SIGHT, turfInSight } from './tiles.ts';
 import { createWater } from './water.ts';
@@ -23,9 +23,13 @@ interface Meadow {
   simplify(isPlain: boolean): void;
 }
 
-/** The land with its trail and everything that grows on it. `trees` throw their shadows on it. */
-export function createMeadow(wave: Wave, trees: readonly Circle[]): Meadow {
-  const soil = digSoil();
+/** The land with its trail and everything that grows on it. `trees` throw their shadows on it, and nothing grows through `floors`. */
+export function createMeadow(
+  wave: Wave,
+  trees: readonly Circle[],
+  floors: readonly Floor[],
+): Meadow {
+  const soil = digSoil(floors);
   const soilMap = createSoilMap(soil);
   const shade = createShadeMap(shadeLand(soil, trees));
   const noise = paintNoise();

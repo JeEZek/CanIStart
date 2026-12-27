@@ -4,6 +4,7 @@ import type { Circle, Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
 import { heightAt } from '../world/map.ts';
+import type { Floor } from '../world/meadow/soil.ts';
 import { createThrift } from './thrift.ts';
 
 /** On this last part of the way out of sight it gets smaller, so that nothing disappears suddenly. */
@@ -67,6 +68,8 @@ export interface Place<T extends Standing> extends Circle {
   readonly aside?: number;
   /** Leans with the ground, in radians. Plus lifts its right end. */
   readonly slope?: number;
+  /** What it brings instead of grass, seen from its middle. */
+  readonly floors?: readonly Floor[];
 }
 
 export interface Placed<T> {

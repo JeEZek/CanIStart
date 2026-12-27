@@ -1,8 +1,7 @@
-import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
 import { START } from './map.ts';
 
 /** The trail bends like a river and passes every broken thing, from the front to the back of the world. */
-const BENDS: readonly (readonly [x: number, z: number])[] = [
+export const TRAIL: readonly (readonly [x: number, z: number])[] = [
   [-0.6, 47.9],
   [START.x, START.z],
   [1.2, 34],
@@ -26,19 +25,3 @@ const BENDS: readonly (readonly [x: number, z: number])[] = [
   [6, -41],
   [7, -46.4],
 ];
-const PIECE = 0.5;
-
-const curve = new CatmullRomCurve3(BENDS.map(([x, z]) => new Vector3(x, 0, z)));
-
-/** Points along the trail, about half a unit from one to the next. */
-export const TRAIL_POINTS: readonly Vector3[] = curve.getSpacedPoints(
-  Math.round(curve.getLength() / PIECE),
-);
-
-/** How far a point is from the middle of the trail. */
-export function fromTrail(x: number, z: number): number {
-  let nearest = Number.POSITIVE_INFINITY;
-  for (const point of TRAIL_POINTS)
-    nearest = Math.min(nearest, Math.hypot(x - point.x, z - point.z));
-  return nearest;
-}

@@ -2,7 +2,7 @@ import type { Circle } from '../core/walk.ts';
 import type { Sketch } from '../ui/map.ts';
 import { dice } from '../world/dice.ts';
 import { BAY, HALF, HILL, heightAt, LAKE } from '../world/map.ts';
-import { fromTrail, TRAIL_POINTS } from '../world/trail.ts';
+import { fromRoads, ROADS } from '../world/roads.ts';
 
 interface Point {
   readonly x: number;
@@ -58,14 +58,14 @@ export function sketchWorld(places: readonly Point[], trees: readonly Circle[]):
   const hasRoom = (tree: Point, i: number, all: readonly Point[]) =>
     all.slice(0, i).every((other) => between(other, tree) > ROOM.fromTree) &&
     places.every((place) => between(place, tree) > ROOM.fromPlace) &&
-    fromTrail(tree.x, tree.z) > ROOM.fromTrail &&
+    fromRoads(tree.x, tree.z) > ROOM.fromTrail &&
     between(WATER, tree) > ROOM.fromLake &&
     between(HILL, tree) > ROOM.fromHill;
   return {
     reach: HALF + PAPER,
     land: byHand(LAND),
     lake: byHand(SHORE),
-    trail: TRAIL_POINTS.filter((_, i) => i % 8 === 0),
+    trail: ROADS.trail.points.filter((_, i) => i % 8 === 0),
     hill: HILL,
     trees: trees.filter((_, i) => i % EVERY_TREE === 0).filter(hasRoom),
     places,

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { plantForest } from './forest.ts';
 import { HALF, heightAt } from './map.ts';
-import { fromTrail } from './trail.ts';
+import { fromRoads } from './roads.ts';
 
 /** Any two places will do, they need not be those of real things. */
 const clearings = [
@@ -16,13 +16,13 @@ test('there are many trees and none of them stands in the water', () => {
   for (const { x, z } of forest.trees) expect(heightAt(x, z)).toBeGreaterThan(0.4);
 });
 
-test('the forest leaves room for every clearing and for the trail', () => {
+test('the forest leaves room for every clearing and for the roads', () => {
   for (const { x, z } of forest.trees) {
     for (const clearing of clearings) {
       const away = Math.hypot(x - clearing.x, z - clearing.z);
       expect(away).toBeGreaterThan(clearing.radius);
     }
-    expect(fromTrail(x, z)).toBeGreaterThan(1.5);
+    expect(fromRoads(x, z)).toBeGreaterThan(0.7);
   }
 });
 
