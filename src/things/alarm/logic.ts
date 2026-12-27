@@ -1,13 +1,8 @@
+import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { PIVOT } from './places.ts';
-import { pull, type Slip, slide, stuck, tearOut } from './slip.ts';
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
+import { PIVOT, TIE } from './places.ts';
+import { PULLS, pull, type Slip, slide, stuck, tearOut } from './slip.ts';
 
 export interface Alarm extends Slip {
   /** How far the bell swings to the right, in radians, and how fast. */
@@ -16,30 +11,22 @@ export interface Alarm extends Slip {
   /** The lower end of the rope. */
   readonly end: Point;
   readonly isHeld: boolean;
-  /** So many steps he has been standing still with the rope in his hands. */
-  readonly idle: number;
-  /** So many steps the rope does not stick to him again. */
-  readonly rest: number;
-  /** This run away with the rope has moved the sock already. The next one begins when he comes back. */
-  readonly isSpent: boolean;
+  /** How far he has stretched the rope, from 0 to 1. */
+  readonly stretch: number;
   /** How often the bell has swung through its middle. */
   readonly strokes: number;
 }
 
-/** From the point where the bell hangs down to the end of the rope. */
-const LONG = 3.4;
-/** Here the rope hangs when nobody touches it. */
-export const ROPE = { x: -0.85, y: PIVOT.y - LONG, z: 0.75 };
+/** Here the rope is tied to the bell. With its handle it is so long. */
+const TIED: Point = { x: TIE.x, y: PIVOT.y + TIE.y, z: PIVOT.z + TIE.z };
+const LONG = 2.38;
 
-const REACH = 1.2;
-/** So far from its place the rope is tight. */
-const TIGHT = 0.5;
-/** Farther than this he cannot pull it, then it slips out of his hands. */
-const FARTHEST = 2.1;
-const HANDS = 0.7;
-const RUNS = 1;
-const IDLE_STEPS = 15;
-const REST_STEPS = 18;
+/** So far from the rope he can stand without stretching it, and there it slides out of his hands. */
+const LEASH = { free: 1.65, most: 3.1 };
+/** While nobody holds it, he has to come so near. */
+const REACH = 0.6;
+/** So many steps after a pull he has empty hands. */
+const RESTS = 16;
 const FOLLOWS = 0.35;
 
 const WEIGHT = 6.6;
@@ -47,8 +34,6 @@ const BRAKE = 0.9;
 /** The free bell swings longer. */
 const FREE_BRAKE = 0.35;
 const WIDEST = 0.75;
-/** Whoever lets go gives it at least this speed. */
-const PUSH = 0.9;
 const SHOT = 2.6;
 const SLOWEST_STROKE = 0.35;
 
@@ -56,69 +41,29 @@ export const start: Alarm = {
   ...stuck,
   angle: 0,
   speed: 0,
-  end: ROPE,
+  end: { ...TIED, y: TIED.y - LONG },
   isHeld: false,
-  idle: 0,
-  rest: 0,
-  isSpent: false,
+  stretch: 0,
   strokes: 0,
 };
 
 export const isRepaired = (alarm: Alarm): boolean => alarm.slipped >= 1;
 
+/** Only the last pull throws him over. Before that the rope just slides out of his hands. */
+export function gripOf({ end, isHeld, pulls, sincePull }: Alarm): Grip | null {
+  if (pulls === PULLS || sincePull < RESTS) return null;
+  const free = isHeld ? LEASH.free : REACH;
+  return { at: end, root: TIED, free, most: LEASH.most, isSoft: pulls < PULLS - 1 };
+}
+
 const limit = (value: number, most: number) => Math.min(most, Math.max(-most, value));
 const signOf = (value: number) => (value < 0 ? -1 : 1);
 
-/** To which side he moves the bell: where he runs, or where it swings already. */
-const sideOf = ({ speed }: Alarm, { speedX }: Walker) =>
-  signOf(Math.abs(speedX) > RUNS ? speedX : speed);
-
-function letGo(alarm: Alarm, visitor: Walker): Alarm {
-  const isSlow = Math.abs(alarm.speed) < PUSH && Math.abs(alarm.angle) < 0.2;
-  const speed = isSlow ? PUSH * sideOf(alarm, visitor) : alarm.speed;
-  return { ...alarm, speed, isHeld: false, idle: 0, rest: REST_STEPS };
-}
-
-/** Near the rope, or under the bell behind it, where the sock hangs right above him. */
-function isAtRope({ end }: Alarm, { x, z }: Walker): boolean {
-  const nearest = Math.min(end.z, Math.max(PIVOT.z, z));
-  return Math.hypot(x - end.x, z - nearest) < REACH;
-}
-
-/** The rope sticks to whoever runs into it. */
-function touch(alarm: Alarm, visitor: Walker): Alarm {
-  const { x, z, speedX, speedZ } = visitor;
-  const isRunning = Math.hypot(speedX, speedZ) > RUNS;
-  const rest = Math.max(0, alarm.rest - 1);
-  const next = { ...alarm, rest };
-  if (!alarm.isHeld) {
-    const isHeld = isAtRope(alarm, visitor) && isRunning && rest === 0;
-    return { ...next, isHeld, isSpent: false };
-  }
-  const idle = isRunning ? 0 : alarm.idle + 1;
-  const isTooFar = Math.hypot(x - ROPE.x, z - ROPE.z) > FARTHEST;
-  const pulled = drag({ ...next, idle }, visitor);
-  if (!isTooFar && idle <= IDLE_STEPS) return pulled;
-  // Whoever has touched the rope sees that it was right, even if he only stopped there.
-  return letGo(pulled.isSpent ? pulled : pull(pulled), visitor);
-}
-
-/** To run away with the tight rope is a pull, on every side. To come back is none. */
-function drag(alarm: Alarm, { x, z, speedX, speedZ }: Walker): Alarm {
-  const awayX = x - ROPE.x;
-  const awayZ = z - ROPE.z;
-  const away = Math.hypot(awayX, awayZ);
-  const pace = (awayX * speedX + awayZ * speedZ) / Math.max(away, TIGHT);
-  if (pace < -RUNS) return { ...alarm, isSpent: false };
-  if (alarm.isSpent || away < TIGHT || pace < RUNS) return alarm;
-  const next = pull(alarm);
-  return { ...next, isSpent: next !== alarm };
-}
-
-function swing(alarm: Alarm): Alarm {
-  if (alarm.isHeld) {
-    const wanted = Math.asin(limit((alarm.end.x - ROPE.x) / LONG, 1));
-    const angle = alarm.angle + (wanted - alarm.angle) * FOLLOWS;
+/** Whoever pulls leans the bell over to his side. Without him it swings by itself. */
+function swing(alarm: Alarm, { x, z }: Walker): Alarm {
+  if (alarm.stretch > 0) {
+    const side = (x - TIED.x) / Math.hypot(x - TIED.x, z - TIED.z);
+    const angle = alarm.angle + (WIDEST * alarm.stretch * side - alarm.angle) * FOLLOWS;
     return { ...alarm, angle, speed: (angle - alarm.angle) / STEP_SECONDS };
   }
   const brake = isRepaired(alarm) ? FREE_BRAKE : BRAKE;
@@ -136,18 +81,13 @@ function count(alarm: Alarm, before: number): Alarm {
 }
 
 /** The sock shoots away and the bell is free: it rings with all its weight. */
-const setFree = (alarm: Alarm): Alarm => ({
-  ...alarm,
-  speed: SHOT * signOf(alarm.speed),
-  isHeld: false,
-  rest: REST_STEPS * 4,
-});
+const setFree = (alarm: Alarm): Alarm => ({ ...alarm, speed: SHOT * signOf(alarm.speed) });
 
-function hang(alarm: Alarm, visitor: Walker): Point {
-  const { end, isHeld, angle } = alarm;
-  const x = isHeld ? visitor.x : ROPE.x + LONG * Math.sin(angle);
-  const y = isHeld ? visitor.y + HANDS : PIVOT.y - LONG * Math.cos(angle);
-  const z = isHeld ? visitor.z : ROPE.z;
+/** The end of the rope goes with his hands. Without them it hangs down and swings along with the bell. */
+function hang({ end, angle }: Alarm, hands: Point | null): Point {
+  const x = hands?.x ?? TIED.x + LONG * Math.sin(angle);
+  const y = hands?.y ?? TIED.y - LONG * Math.cos(angle);
+  const z = hands?.z ?? TIED.z;
   return {
     x: end.x + (x - end.x) * FOLLOWS,
     y: end.y + (y - end.y) * FOLLOWS,
@@ -155,11 +95,16 @@ function hang(alarm: Alarm, visitor: Walker): Point {
   };
 }
 
-/** One step: his body pulls the rope, the rope swings the bell, the bell loses the sock. */
-export function step(alarm: Alarm, visitor: Walker): Alarm {
-  const touched = touch(alarm, visitor);
-  const swung = swing({ ...touched, end: hang(touched, visitor) });
-  const next = slide(count(swung, alarm.angle));
+/** One step: he pulls the rope, the rope swings the bell, the bell loses the sock. */
+export function step(alarm: Alarm, visitor: Walker, isHeld: boolean): Alarm {
+  const grip = isHeld ? gripOf({ ...alarm, isHeld }) : null;
+  const stretch = grip ? stretchOf(grip, visitor) : 0;
+  const isPulled = stretch === 1;
+  const hands = grip && !isPulled ? handsOf(visitor, stretch) : null;
+  const held = { ...alarm, isHeld: hands !== null, stretch: hands ? stretch : 0 };
+  const swung = swing({ ...held, end: hang(alarm, hands) }, visitor);
+  const counted = count(swung, alarm.angle);
+  const next = slide(isPulled ? pull(counted) : counted);
   return isRepaired(next) && !isRepaired(alarm) ? setFree(next) : next;
 }
 

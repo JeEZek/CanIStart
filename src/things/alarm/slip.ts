@@ -11,7 +11,7 @@ export interface Slip {
 }
 
 /** After the last pull the sock hangs by its edge, slides the rest alone and shoots away. */
-export const PULLS = 4;
+export const PULLS = 3;
 const PER_PULL = 0.31;
 const SLIDES = (1 - PER_PULL * (PULLS - 1)) / (1.65 / STEP_SECONDS);
 /** Two pulls at once would look like one. */
