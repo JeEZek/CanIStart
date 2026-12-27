@@ -16,6 +16,8 @@ import { BROOM } from './texts.ts';
 
 const CAKE = { x: -1.45, z: 0.4 };
 const LAMP = { x: -0.45, lean: -0.34 };
+/** The hill goes up to this side, so the plate stands high. */
+const PLATE = { x: 1.42, y: 1.42, z: 0.14 };
 const HANDLE = { x: 1.3, lean: 0.55 };
 
 /** A box on a pole that starts at `x` on the ground and leans: `along` is the way up to the middle of the box. */
@@ -52,7 +54,7 @@ const cake: readonly Block[] = [
 export function createBroom(): Extra {
   const view = new Group();
   const plate = createPlate(1.3, 0.62, BROOM);
-  plate.position.set(1.25, 0.72, 0.2);
+  plate.position.set(PLATE.x, PLATE.y, PLATE.z + 0.06);
   view.add(
     nail(
       plate,
@@ -66,7 +68,7 @@ export function createBroom(): Extra {
         onPole(HANDLE, 0.85, [0.08, 1.7, 0.08], DARK_GREY),
         onPole(HANDLE, 1.62, [0.62, 0.12, 0.2], RED),
         onPole(HANDLE, 1.82, [0.58, 0.3, 0.16], LEAVES),
-        { size: [1.38, 0.7, 0.04], at: [1.25, 0.37, 0.15], colour: LIGHT_GREY },
+        { size: [0.1, PLATE.y + 0.25, 0.06], at: [PLATE.x, 0, PLATE.z], colour: DARK_GREY },
         ...cake,
       ]),
     ),

@@ -1,7 +1,7 @@
 import { Group } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { createPlate, nail } from '../../shared/board.ts';
-import { DARK_GREY, LEAVES, LIGHT_GREY, RED, SAND, TRAIL } from '../../shared/colours.ts';
+import { DARK_GREY, LEAVES, RED, SAND, TRAIL } from '../../shared/colours.ts';
 import type { Extra } from './contract.ts';
 import { BEACH } from './texts.ts';
 
@@ -31,8 +31,7 @@ export function createBeach(): Extra {
       buildBlocks([
         { size: [3, 0.2, 2.4], at: [0, SURFACE - 0.2, 0], colour: SAND },
         ...footprints,
-        { size: [1.6, 0.8, 0.06], at: [SIGN.x, 0.8, SIGN.z], colour: LIGHT_GREY },
-        { size: [0.12, 0.95, 0.06], at: [SIGN.x, -0.1, SIGN.z], colour: DARK_GREY },
+        { size: [0.12, 1.55, 0.06], at: [SIGN.x, -0.1, SIGN.z], colour: DARK_GREY },
         // The tiny broom stands in the sand.
         { size: [0.05, 0.45, 0.05], at: [-0.95, 0.24, -0.6], colour: DARK_GREY },
         { size: [0.16, 0.05, 0.1], at: [-0.95, 0.21, -0.6], colour: RED },

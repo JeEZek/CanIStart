@@ -26,7 +26,7 @@ const HEAD = { radius: 0.105, long: 1.4 };
 const wobble = (i: number, what: number) => Math.sin(i * 12.9 + what * 4.1 + 1.3);
 
 /** A flat stick with round ends, like the one of an ice lolly. It lies along X, its middle is the zero point. */
-function createStick(long: number, high: number, thick: number): BufferGeometry {
+function createStick(long: number, high: number, thick: number, colour: number): BufferGeometry {
   const radius = high / 2 - EDGE;
   const side = long / 2 - high / 2;
   const outline = new Shape()
@@ -42,7 +42,7 @@ function createStick(long: number, high: number, thick: number): BufferGeometry 
   flat.deleteAttribute('uv');
   const stick = mergeVertices(toCreasedNormals(flat, CREASE));
   // The fibres run along the stick.
-  return carve(stick.rotateZ(Math.PI / 2), PALE_WOOD, SAWN).rotateZ(-Math.PI / 2);
+  return carve(stick.rotateZ(Math.PI / 2), colour, SAWN).rotateZ(-Math.PI / 2);
 }
 
 interface Row {
@@ -52,16 +52,25 @@ interface Row {
   readonly count: number;
   /** The middle of the sticks, in front of the zero point. */
   readonly z: number;
+  /** Bare wood without it. */
+  readonly colour?: number;
 }
 
 /**
  * Sticks one above the other. Their middle is the zero point, they look along Z.
  * A thin board lies hidden in the middle of them. It closes the gaps, so that no letter falls apart.
  */
-export function layRow({ width, height, thick, count, z }: Row): BufferGeometry[] {
+export function layRow({
+  width,
+  height,
+  thick,
+  count,
+  z,
+  colour = PALE_WOOD,
+}: Row): BufferGeometry[] {
   const pitch = height / count;
   const sticks = Array.from({ length: count }, (_, i) =>
-    createStick(width + wobble(i, 1) * UNEVEN.long, pitch - GAP, thick)
+    createStick(width + wobble(i, 1) * UNEVEN.long, pitch - GAP, thick, colour)
       .rotateZ(wobble(i, 2) * UNEVEN.turn)
       .translate(
         wobble(i, 3) * UNEVEN.aside,
