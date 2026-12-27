@@ -4,8 +4,8 @@ import {
   type Color,
   DoubleSide,
   InstancedMesh,
-  type Matrix4,
-  type Vector3,
+  Matrix4,
+  Vector3,
 } from 'three/webgpu';
 import type { Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
@@ -15,6 +15,8 @@ import { type Eye, sideAt } from './sight.ts';
 const HIDDEN = 4;
 /** A piece at the border of the picture still counts. */
 const BORDER = 0.3;
+/** On this part of the way out of sight a piece gets smaller, so that nothing appears suddenly. */
+const FADES = 0.25;
 
 export interface Piece {
   readonly at: Vector3;
@@ -57,6 +59,8 @@ export function createHeap(
   view.receiveShadow = true;
   view.frustumCulled = false;
 
+  const place = new Matrix4();
+  const size = new Vector3();
   /** The number of the first piece that lies at least so far to the back. */
   function firstBehind(z: number): number {
     let [from, to] = [0, pieces.length];
@@ -78,7 +82,11 @@ export function createHeap(
           const piece = pieces[i];
           if (!piece || piece.at.z < end) break;
           if (Math.abs(piece.at.x - x) > sideAt(eye, z - piece.at.z) + BORDER) continue;
-          view.setMatrixAt(count, piece.place);
+          const left = (piece.at.z - end) / ((z - end) * FADES);
+          view.setMatrixAt(
+            count,
+            left < 1 ? place.copy(piece.place).scale(size.setScalar(left)) : piece.place,
+          );
           view.setColorAt(count++, piece.colour);
         }
       view.count = count;

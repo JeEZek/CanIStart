@@ -33,11 +33,14 @@ const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
 const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
 /** Between the roots it is dark. */
 const LIGHT = { root: 0.12, tip: 1.3 };
-/** Far away the blades become shorter, until only the green ground is left. */
+/** Far away the blades become thinner, until only the green ground is left. */
 const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
 
-/** A blade that has to go becomes shorter on so much of its way out, so nothing disappears suddenly. */
-const GOES = 0.15;
+/**
+ * A blade that has to go becomes thinner on so much of its way out. If it became shorter, the grass would grow
+ * out of the ground right before the feet of everybody who runs.
+ */
+const GOES = 0.6;
 
 /** The time of the game on the graphics card. */
 export type Seconds = UniformNode<'float', number>;
@@ -66,8 +69,8 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const toEye = root.xz.distance(eye.xz);
   const isHere = smoothstep(chance.y, chance.y.add(0.12), soil.b.mul(1.12));
   const isNear = smoothstep(FADES.from, FADES.to, toEye).oneMinus();
-  // The same as `keepsAt`.
-  const farther = toEye.div(FULL).max(1);
+  const farther = toEye.div(FULL);
+  // The same as `keepsAt`. Near the camera it is more than 1, so there every blade has its full width.
   const keeps = share.div(farther.pow(THINS));
   const stays = keeps.div(root.y).sub(1).div(GOES).clamp(0, 1);
   const patch = soil.a;
@@ -75,8 +78,6 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const isTrodden = smoothstep(FEET.near, FEET.far, away.length()).oneMinus();
   const tall = mix(BLADE.short, BLADE.tall, chance.x.mul(0.65).add(patch.mul(0.35)))
     .mul(isHere)
-    .mul(isNear)
-    .mul(stays)
     .mul(wave.thereAt(root.xz))
     .mul(isTrodden.mul(FEET.down).oneMinus());
 
@@ -89,10 +90,13 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     .add(away.normalize().mul(isTrodden).mul(FEET.aside));
   // The camera never turns, so every blade shows it its flat side.
   const wide = farther
+    .max(1)
     .pow(BLADE.widens)
     .mul(BLADE.wide)
     .min(BLADE.widest)
     .div(share)
+    .mul(isNear)
+    .mul(stays)
     .mul(smoothstep(0, 0.05, tall));
 
   // Some blades catch the low sun and some do not, that makes the meadow sparkle.
