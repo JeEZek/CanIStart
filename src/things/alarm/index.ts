@@ -1,3 +1,4 @@
+import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { dogAtHome, moveDog } from './dog.ts';
 import { finish, isRepaired, start, step } from './logic.ts';
@@ -5,8 +6,8 @@ import { OBSTACLES } from './places.ts';
 import { createAlarmView } from './view.ts';
 
 /** A fire bell with a sock in it. The visitor pulls the rope until the sock flies out. */
-export function createAlarm(): Thing {
-  const { view, draw } = createAlarmView();
+export function createAlarm(models: Models): Thing {
+  const { view, draw } = createAlarmView(models);
   let alarm = start;
   let dog = dogAtHome;
   let steps = 0;
