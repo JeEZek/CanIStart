@@ -1,10 +1,10 @@
-import { Group } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
-import { buildCardboard } from './cardboard.ts';
+import { buildCardboards } from './cardboard.ts';
 import { type Cardboard, FALL_STEPS, isRepaired } from './logic.ts';
-import { buildPedestal, PEDESTAL_HIGH } from './parts.ts';
+import { buildBroom, buildPedestal, PEDESTAL_HIGH } from './parts.ts';
 import { SIGN_AT, TURN } from './spots.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -13,18 +13,26 @@ const LYING = Math.PI / 2;
 /** Where his lower edge stands on the pedestal, and where it lies behind it. */
 const STANDS = { y: PEDESTAL_HIGH, z: 0.2 };
 const LIES = { y: 0.16, z: -0.75 };
+/** Seen from the turned pedestal: the brush of the broom and the height where it holds him up. */
+const BROOM_FOOT = new Vector3(-1, 0, -2);
+const HELD = { x: -0.55, high: 1.9 };
+const BROOM_FLIGHT = { right: 2, up: 8, back: 5, gravity: 15, turn: 9, seconds: 0.7 };
+const UP = new Vector3(0, 1, 0);
 
 interface ProfessorView {
   readonly view: Group;
   draw(card: Cardboard, steps: number, share: number): void;
 }
 
-/** A famous professor made of cardboard on his pedestal. */
+/** A famous professor made of cardboard, and the broom behind him. */
 export function createProfessorView(): ProfessorView {
-  const famous = buildCardboard();
+  const cardboards = buildCardboards();
+  const famous = new Group();
+  famous.add(...cardboards);
+  const broom = buildBroom();
   const turned = new Group();
   turned.rotation.y = TURN;
-  turned.add(famous);
+  turned.add(famous, broom);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -32,16 +40,43 @@ export function createProfessorView(): ProfessorView {
   note.view.position.y = PEDESTAL_HIGH + NOTE_SIZE / 2;
   const view = new Group();
   view.add(buildPedestal(), turned, sign, note.view);
+  const stick = new Vector3();
 
-  /** The wind moves him a little, a bump much more. */
-  function drawFamous(card: Cardboard, fallen: number, now: number, share: number): void {
+  /** Says how far he leans back. */
+  function drawFamous(card: Cardboard, fallen: number, now: number, share: number): number {
     const part = fallen / FALL_STEPS;
-    const lean = card.lean + card.speed * share * STEP_SECONDS + Math.sin(now * 1.6) * 0.025;
+    const tremble = card.pushed > 1 ? Math.sin(now * 45) * 0.02 : Math.sin(now * 1.6) * 0.025;
+    const lean = card.lean + card.speed * share * STEP_SECONDS + tremble;
     const back = fallen > 0 ? card.lean + (LYING - card.lean) * part ** 2 : lean;
     const slide = smooth(part);
     famous.position.y = STANDS.y + (LIES.y - STANDS.y) * slide ** 2;
     famous.position.z = STANDS.z + (LIES.z - STANDS.z) * slide;
     famous.rotation.x = -back;
+    cardboards.forEach((cardboard, i) => {
+      cardboard.visible = i === Math.min(card.cracks, cardboards.length - 1);
+    });
+    return back;
+  }
+
+  /** It leans against his back until he falls, then it flies away. */
+  function drawBroom(back: number, fallen: number): void {
+    if (fallen === 0) {
+      const high = STANDS.y + HELD.high * Math.cos(back);
+      stick.set(HELD.x, high, STANDS.z - 0.2 - HELD.high * Math.sin(back)).sub(BROOM_FOOT);
+      broom.position.copy(BROOM_FOOT);
+      broom.quaternion.setFromUnitVectors(UP, stick.normalize());
+      return;
+    }
+    const time = fallen * STEP_SECONDS;
+    const { right, up, back: far, gravity, turn, seconds } = BROOM_FLIGHT;
+    broom.visible = time < seconds;
+    broom.position.set(
+      BROOM_FOOT.x + right * time,
+      up * time - (gravity * time * time) / 2,
+      BROOM_FOOT.z - far * time,
+    );
+    broom.rotation.set(0.4, 0, -turn * time);
+    broom.scale.setScalar(Math.min(1, Math.max(0, seconds - time) * 4));
   }
 
   return {
@@ -49,7 +84,8 @@ export function createProfessorView(): ProfessorView {
     draw(card, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);
-      drawFamous(card, card.fallen + (isFalling ? share : 0), now, share);
+      const fallen = card.fallen + (isFalling ? share : 0);
+      drawBroom(drawFamous(card, fallen, now, share), fallen);
       note.draw(isRepaired(card), now);
     },
   };

@@ -6,6 +6,9 @@ const PAINT = 0.03;
 const SHEET = 0.12;
 /** So much brown cardboard is left around the painting. */
 const RIM = 0.07;
+const NECK = 2.1;
+/** After the second bump the head hangs down. */
+const BENT = 0.32;
 
 /** Painted on the front, one layer over the other. */
 function paint(
@@ -30,7 +33,7 @@ const BODY = [
   paint(0.14, 0.42, 1.09, 3.05, SKIN),
 ];
 const HEAD = [
-  paint(0.95, 0.85, 0, 2.1, SKIN),
+  paint(0.95, 0.85, 0, NECK, SKIN),
   paint(0.95, 0.22, 0, 2.85, INK, 2),
   paint(1.75, 0.16, 0, 3.05, INK, 2),
 ];
@@ -52,6 +55,17 @@ const FACE = [
   ]),
   paint(0.07, 0.42, -0.72, 2.68, YELLOW, 3),
 ];
+const FIRST_CRACKS = [
+  paint(0.06, 0.75, 0.5, 0, INK, 5, 0.35),
+  paint(0.06, 0.6, 0.55, 0.6, INK, 5, -0.5),
+  paint(0.06, 0.5, 0.95, 0.35, INK, 5, 1.2),
+];
+const MORE_CRACKS = [
+  paint(0.08, 0.9, -0.55, 0.05, INK, 5, -0.4),
+  paint(0.08, 0.7, -0.6, 0.8, INK, 5, 0.6),
+  paint(0.08, 0.7, -0.85, 0.45, INK, 5, 1.3),
+  paint(0.08, 1.2, 0.1, 1.45, INK, 5, 1.25),
+];
 
 /** The thick brown sheet behind the painting. */
 const sheetOf = ({ size, at, turn }: Block): Block => ({
@@ -61,8 +75,21 @@ const sheetOf = ({ size, at, turn }: Block): Block => ({
   turn,
 });
 
-/** The famous professor. He is painted on the front, from behind he is brown. */
-export function buildCardboard(): Mesh {
-  const painted = [...BODY, ...HEAD];
-  return buildBlocks([...painted.map(sheetOf), ...painted, ...MEDAL, ...FACE]);
+/** Turns a block of the head around the neck. */
+function bend({ size, at, colour, turn }: Block): Block {
+  const up = at[1] + size[1] / 2 - NECK;
+  const x = at[0] * Math.cos(BENT) - up * Math.sin(BENT);
+  const y = at[0] * Math.sin(BENT) + up * Math.cos(BENT) + NECK - size[1] / 2;
+  return { size, at: [x, y, at[2]], colour, turn: [0, 0, (turn?.[2] ?? 0) + BENT] };
+}
+
+/** The famous professor as he looks after 0, 1 and 2 bumps. Only one of them is shown. */
+export function buildCardboards(): Mesh[] {
+  const head = [...HEAD.map(sheetOf), ...HEAD, ...FACE];
+  const body = [...BODY.map(sheetOf), ...BODY, ...MEDAL];
+  return [
+    [...body, ...head],
+    [...body, ...head, ...FIRST_CRACKS],
+    [...body, ...head.map(bend), ...FIRST_CRACKS, ...MORE_CRACKS],
+  ].map(buildBlocks);
 }
