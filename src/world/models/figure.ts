@@ -7,6 +7,7 @@ import {
   Sphere,
   Vector3,
 } from 'three/webgpu';
+import { findParts } from '../../shared/model.ts';
 
 /** Every pose stays inside it, also with both arms up. */
 const AROUND = new Sphere(new Vector3(0, 0.65, 0), 1);
@@ -45,13 +46,6 @@ export function createFigure(view: Group): Figure {
   });
   return {
     view,
-    bones<Name extends string>(names: readonly Name[]) {
-      const found = names.map((name) => {
-        const bone = view.getObjectByName(name);
-        if (!bone) throw new Error(`The model has no bone ${name}.`);
-        return [name, bone] as const;
-      });
-      return Object.fromEntries(found) as Record<Name, Object3D>;
-    },
+    bones: (names) => findParts(view, names),
   };
 }

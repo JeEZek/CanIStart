@@ -38,8 +38,8 @@ const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
-  const things = placeThings();
-  const extras = placeExtras();
+  const things = placeThings(assets.models);
+  const extras = placeExtras(assets.models);
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
     obstacles: [...forest.obstacles, ...things.obstacles, ...extras.obstacles],

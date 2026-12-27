@@ -1,5 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader } from 'three/webgpu';
+import { createModel, MODELS, type ModelName, type Models } from '../shared/model.ts';
 import { createFigure, type Figure } from './models/figure.ts';
 import robotUrl from './models/robot.glb?url';
 import skyUrl from './models/sky.webp';
@@ -11,6 +12,7 @@ export interface Assets {
   readonly visitor: Figure;
   /** The painted evening sky. Its right end fits to its left one, so it goes on around the corner. */
   readonly sky: Texture;
+  readonly models: Models;
 }
 
 /** In a train the connection is sometimes gone for a moment, so everything is asked for twice. */
@@ -28,10 +30,15 @@ async function loadSky(): Promise<Texture> {
 export async function loadAssets(): Promise<Assets> {
   const loader = new GLTFLoader();
   const loadFigure = async (url: string) => createFigure((await loader.loadAsync(url)).scene);
-  const [robot, visitor, sky] = await Promise.all([
+  const loadModel = async (name: ModelName) => {
+    const { href } = new URL(`./models/${name}.glb`, import.meta.url);
+    return [name, createModel((await loader.loadAsync(href)).scene)] as const;
+  };
+  const [robot, visitor, sky, models] = await Promise.all([
     twice(() => loadFigure(robotUrl)),
     twice(() => loadFigure(visitorUrl)),
     twice(loadSky),
+    Promise.all(MODELS.map((name) => twice(() => loadModel(name)))),
   ]);
-  return { robot, visitor, sky };
+  return { robot, visitor, sky, models: Object.fromEntries(models) as Models };
 }
