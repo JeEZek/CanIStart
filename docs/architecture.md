@@ -87,13 +87,12 @@ The visitor starts at the front, because the camera always looks to the back. Th
 
 A road leads the visitor from the start to a free square with houses around it, and from the square one road leads to every broken thing. `world/roads.ts` has all of them in one table.
 
-The camera never turns, so somebody on a road only sees what lies behind it, seen from us. That decides where something may stand:
+The camera never turns. It stands high behind the visitor, who is always in the middle of the picture, and looks down on him (`lookDownOn` in `world/camera.ts`). So he sees the road he has come from as well as the one ahead. But of everything that stands on the land one only sees the front. That decides where something may stand:
 
 - The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
 - Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.
 - `world/views.ts` goes along all roads and marks what the camera shows there. No tree grows where it would hide a sign, and only few grow between the camera and the visitor himself. Nobody has to think of a tree when he moves a thing.
 - `world/wood.ts` says how thick the forest is: a ring at the walls, a real forest in the north west, an open wood at the front, and small groups in the meadows.
-- On the square and at the lake the camera looks up a little, up to the lighthouse.
 
 Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something only has to change one number and to run them.
 

@@ -32,10 +32,6 @@ function farShot(angle: number): Shot {
 
 /** Where the camera stands when it shows the whole world. */
 export interface Shots {
-  /** A little behind the visitor, seen from him. */
-  readonly behind: Shot;
-  /** The same from higher up, for somebody who runs towards the camera and wants to know what lies before him. */
-  readonly above: Shot;
   /** The proud picture after the building. The visitor must not see anything that is wrong. */
   far(camera: PerspectiveCamera): Shot;
   /** The end: this world and the 99 others. */
@@ -79,9 +75,6 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   let isOver = false;
   return {
     shots: {
-      // It looks a little higher than his head, because the sky is worth it.
-      behind: shot([0, 4.6, 9], [0, 1.6, -2]),
-      above: shot([0, 7.4, 11.5], [0, 0.6, 1.5]),
       far({ fov }) {
         if (fov !== angle) far = farShot(fov);
         angle = fov;
