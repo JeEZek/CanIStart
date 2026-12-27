@@ -1,20 +1,7 @@
-import { Group, type Mesh } from 'three/webgpu';
+import type { Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
-import { createPlate } from '../../shared/board.ts';
-import {
-  BLUE,
-  DARK_GREY,
-  INK,
-  LEAVES,
-  LIGHT_GREY,
-  ORANGE,
-  RED,
-  SKIN,
-  WHITE,
-  YELLOW,
-} from '../../shared/colours.ts';
+import { DARK_GREY, INK, LEAVES, ORANGE, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 import { LONG, SLICES } from './layout.ts';
-import { LABEL } from './texts.ts';
 
 const THICK = 0.1;
 const STRIPS = 5;
@@ -47,24 +34,6 @@ export const buildOrangeCrust = (): Mesh =>
       colour: ORANGE,
     },
   ]);
-
-/** The bottle stands on its zero point. */
-export function buildBottle(): Group {
-  const bottle = new Group();
-  const label = createPlate(0.92, 0.42, [LABEL], WHITE);
-  label.position.set(0, 0.62, 0.47);
-  bottle.add(
-    buildBlocks([
-      { size: [0.86, 1.2, 0.86], at: [0, 0, 0], colour: WHITE },
-      { size: [1, 0.56, 0.9], at: [0, 0.34, 0], colour: BLUE },
-      { size: [0.6, 0.16, 0.6], at: [0, 1.2, 0], colour: LIGHT_GREY },
-      { size: [0.4, 0.2, 0.4], at: [0, 1.36, 0], colour: BLUE },
-      { size: [0.18, 0.32, 0.18], at: [0, 1.56, 0], colour: BLUE },
-    ]),
-    label,
-  );
-  return bottle;
-}
 
 /** A guest with his arms stretched out along Z. He stands on his zero point. */
 export const buildGuest = (): Mesh =>
