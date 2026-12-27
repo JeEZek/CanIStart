@@ -1,9 +1,9 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { finish, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { createSalmonView } from './view.ts';
 
-/** Slices of salmon swim in the lake. Whoever touches one makes it jump, and a living fish falls back. */
+/** Slices of salmon swim in the lake. The visitor catches one by its tail and pulls it out, and a living fish falls back. */
 export function createSalmon(models: Models): Thing {
   const { view, draw } = createSalmonView(models);
   let before = start;
@@ -15,10 +15,13 @@ export function createSalmon(models: Models): Thing {
     get isRepaired() {
       return isRepaired(now);
     },
-    step(visitor) {
+    get grip() {
+      return gripOf(now);
+    },
+    step(visitor, isHeld) {
       steps++;
       before = now;
-      now = step(now, visitor);
+      now = step(now, visitor, isHeld);
     },
     finish() {
       now = finish(now);

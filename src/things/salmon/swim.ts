@@ -9,7 +9,7 @@ const ALIVE = { circle: 2.4, round: 0.013, speed: 0.055 };
 const SHY = { from: 2.2, speed: 3.8 };
 const STEERING = 0.14;
 
-/** One step on its circle. */
+/** One step on its circle. Nobody holds it. */
 export function swim(fish: Fish, visitor: Walker): Fish {
   const { circle, round, speed } = fish.isAlive ? ALIVE : SLICE;
   const far = Math.hypot(fish.x - visitor.x, fish.z - visitor.z);
