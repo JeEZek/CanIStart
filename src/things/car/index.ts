@@ -4,7 +4,7 @@ import type { Thing } from '../contract.ts';
 import { finish, floorAt, gripOf, isRepaired, start, step } from './logic.ts';
 import { createCarView } from './view.ts';
 
-/** A car on square wheels. The visitor pushes it along its road until they are round. */
+/** A car on square wheels. The visitor pulls it along its road until they are round. */
 export function createCar(models: Models): Thing {
   const { view, draw } = createCarView(models);
   let car = start;

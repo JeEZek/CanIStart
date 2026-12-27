@@ -55,15 +55,15 @@ export function highOf({ rolled, grinds }: Rolling): number {
 }
 
 /**
- * One step of the wheels. `push` from -1 to 1 says how hard somebody pushes, to the left or to the right.
+ * One step of the wheels. `pull` from -1 to 1 says how hard somebody pulls, to the left or to the right.
  * Up to the corners it is hard, behind them the car falls by itself. The corners break once when it stands on them,
  * and once more when it crashes down.
  */
-export function roll(before: Rolling, push: number, visitor: Spot): Rolling {
+export function roll(before: Rolling, pull: number, visitor: Spot): Rolling {
   const { grinds } = before;
   const heavy = heaviness(grinds);
   const climbs = heavy * Math.sin(before.rolled * Math.PI * 2);
-  const gains = (push * STRENGTH - climbs) * HASTE - before.speed * RUBS;
+  const gains = (pull * STRENGTH - climbs) * HASTE - before.speed * RUBS;
   const speed = before.speed + gains * STEP_SECONDS;
   const rolled = before.rolled + speed * STEP_SECONDS;
   const x = Math.min(LIMIT, Math.max(-LIMIT, before.x + wayOf(speed * STEP_SECONDS, grinds)));
