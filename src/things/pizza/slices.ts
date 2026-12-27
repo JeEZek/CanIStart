@@ -2,7 +2,7 @@ import { Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Guest, heave } from './guests.ts';
-import { angleOf, GUESTS, LONG, SLICES, TOP } from './layout.ts';
+import { angleOf, GUESTS, LONG, OUT, SLICES, TOP } from './layout.ts';
 import { isRepaired, stretch } from './logic.ts';
 import type { Moment } from './moment.ts';
 
@@ -11,8 +11,6 @@ const HANDY = 0.42;
 const SHRINKS = 0.4;
 /** At these seconds he takes a bite. */
 const BITES = [1.1, 1.6, 2.1];
-/** How far the loose slice sticks out, so that one sees it. */
-const STICKS_OUT = 0.24;
 /** Where hands hold a slice: so far from its end and so high above its lower side. */
 const GRIP = { along: 0.06, high: 0.1 };
 /** The mouth of a guest, from his feet, and which way the slice points from there. */
@@ -116,7 +114,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
       return 0.15 * loose;
     }
     const wags = (0.09 + Math.sin(now * 5) * 0.06) * loose;
-    layOnTable(slice, STICKS_OUT * loose, wags);
+    layOnTable(slice, OUT * loose, wags);
     return wags;
   }
 

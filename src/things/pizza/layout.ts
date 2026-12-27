@@ -1,13 +1,15 @@
 import type { Circle } from '../../core/walk.ts';
 
 export const SLICES = 8;
-/** The slice at the front. Its crust is orange. */
+/** The slice at the front, on the side of the camera. Its crust is orange and sticks out over the edge of the table. */
 export const FRONT = 0;
 /** The slices at which the guests pull: on the right and behind, where the sign does not hide them. */
 export const GUESTS: readonly number[] = [2, 5, 3];
 /** The height at which the pizza lies, and its size from the middle to the end of the crust. */
 export const TOP = 0.72;
 export const LONG = 1.5;
+/** So far the front slice has been pulled out already. */
+export const OUT = 0.72;
 /** So far from the middle a guest has his feet: at the edge of the table while he pulls, on the ground when he eats. */
 export const EDGE = 1.99;
 export const FEET = 2.5;
@@ -18,11 +20,11 @@ export const angleOf = (slice: number): number => (slice / SLICES) * Math.PI * 2
 
 /** So near that nobody gets between a guest and the table. */
 const GUEST = { away: 2.4, radius: 0.45 };
-const TABLE: Circle = { x: 0, z: 0, radius: 1.7 };
 
-/** The table and everybody who is glued to it. */
+/** The table with the crust that sticks out, and everybody who is glued to it. */
 export const DINNER: readonly Circle[] = [
-  TABLE,
+  { x: 0, z: 0, radius: 1.7 },
+  { x: 0, z: 1.72, radius: 0.5 },
   ...GUESTS.map((slice) => ({
     x: Math.sin(angleOf(slice)) * GUEST.away,
     z: Math.cos(angleOf(slice)) * GUEST.away,
