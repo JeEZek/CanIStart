@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
 import { START } from './map.ts';
 
-/** The trail bends like a river, from the front to the back of the world. It passes every broken thing. */
+/** The trail bends like a river and passes every broken thing, from the front to the back of the world. */
 const BENDS: readonly (readonly [x: number, z: number])[] = [
   [-0.6, 47.9],
   [START.x, START.z],

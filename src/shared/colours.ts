@@ -2,6 +2,7 @@
 export const WHITE = 0xffffff;
 /** The boards of the robot. */
 export const PAPER = 0xfbfaf5;
+export const SKY = 0xd9e8ee;
 export const GRID = 0xc3cad2;
 export const SUNLIGHT = 0xfff0d6;
 export const GRASS = 0xb9c4a6;

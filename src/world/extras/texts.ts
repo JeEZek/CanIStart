@@ -1,6 +1,9 @@
 /** What the small jokes of the forest say. */
 export const CRAB = ['Rust!'];
 export const PYTHON = ['Python!'];
+export const ELEPHANT = ['Postgres!'];
+export const PENGUIN = ['Linux!'];
+export const WHALE = ['Docker!'];
 
 export const GOLDFISH = ['Hi!', 'Who are you?'];
 export const GOLDFISH_PLATE = ['Best friends', 'since 2024'];
