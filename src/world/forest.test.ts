@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { plantForest } from './forest.ts';
 import { HALF, heightAt } from './map.ts';
 import { fromRoads } from './roads.ts';
+import { BEHIND } from './views.ts';
 
 /** Any two places will do, they need not be those of real things. */
 const clearings = [
@@ -27,9 +28,9 @@ test('the forest leaves room for every clearing and for the roads', () => {
 });
 
 test('no tree hides what somebody should read', () => {
-  // The camera stands 9 behind the visitor. From there to the sign one sees everything up to the visitor.
-  for (let part = 0; part < 0.5; part += 0.05) {
-    const [x, z] = [7 - 7 * part, 31 + 18 * part];
+  // From the camera behind the visitor to the sign one sees everything that is farther away than he.
+  for (let part = 0; part < 0.4; part += 0.05) {
+    const [x, z] = [7 - 7 * part, 31 + (9 + BEHIND) * part];
     for (const tree of forest.trees)
       expect(Math.hypot(tree.x - x, tree.z - z)).toBeGreaterThan(1.5);
   }

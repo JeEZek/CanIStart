@@ -1,15 +1,16 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { viewAngle } from '../../core/angle.ts';
+import { AWAY, shot, standBehind } from '../camera.ts';
 import { groundAt, HILL } from '../map.ts';
 import { lookFrom, sideAt } from './sight.ts';
 
 /** The camera behind a visitor who stands here. */
 function behind(x: number, z: number, aspect: number): PerspectiveCamera {
   const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
-  const y = groundAt(x, z) * 0.6;
-  camera.position.set(x, y + 4.6, z + 9);
-  camera.lookAt(x, y + 1.6, z - 2);
+  const { eye, target } = standBehind(x, groundAt(x, z), z, AWAY.usual, shot([0, 0, 0], [0, 0, 0]));
+  camera.position.copy(eye);
+  camera.lookAt(target);
   camera.updateMatrixWorld();
   return camera;
 }
