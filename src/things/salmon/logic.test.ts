@@ -47,13 +47,24 @@ test('broken: six slices swim, and nothing changes while nobody is there', () =>
   expect(isRepaired(later)).toBe(false);
 });
 
-test('running through the slices and jumping on them changes nothing', () => {
+test('whoever runs through a slice or jumps on it only frightens it', () => {
   let shoal = start;
+  let splashes = 0;
   for (let i = 0; i < 1200; i++) {
     const { x, z } = shoal.fish[i % FISH] ?? STILL;
     shoal = step(shoal, at(x + 0.1, z, i % 40 < 20 ? BOTTOM : 0.6), false);
+    splashes += shoal.splashes.filter(({ age }) => age === 0).length;
   }
+  expect(splashes).toBeGreaterThan(5);
   expect(alive(shoal) + inTheAir(shoal)).toBe(0);
+});
+
+test('the nearest slice comes to look at him and waves with its tail, but he has to take it', () => {
+  const near = wait(start, 300, at(0, 8));
+  const { root } = gripOf(near) ?? { root: STILL };
+  expect(Math.hypot(root.x, 8 - root.z)).toBeLessThan(3.5);
+  expect(near.fish[near.chosen]?.tail.y).toBeGreaterThan(0.35);
+  expect(gripOf(wait(near, 600, at(0, 8)))?.root.x).toBeCloseTo(root.x, 0);
 });
 
 test('he does not change his mind because another slice is a little nearer', () => {
@@ -69,6 +80,37 @@ test('somebody who only holds a slice does not get it out of the water', () => {
   const held = hold(wait(start, 1), SOFTLY, 1200);
   expect(alive(held) + inTheAir(held)).toBe(0);
   expect(held.fish[held.chosen]?.tired).toBe(0);
+});
+
+test('nobody swims through anybody else, not even when he chases them around', () => {
+  let shoal = catchOne(start);
+  let least = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < 3000; i++) {
+    shoal = step(shoal, at(Math.sin(i / 90) * 4, Math.cos(i / 90) * 4), false);
+    for (const one of shoal.fish)
+      for (const other of shoal.fish)
+        if (one !== other) least = Math.min(least, Math.hypot(one.x - other.x, one.z - other.z));
+  }
+  expect(least).toBeGreaterThan(0.7);
+});
+
+test('the others keep away from his fight', () => {
+  let shoal = wait(start, 1);
+  for (let i = 0; i < 1200; i++) {
+    shoal = hold(shoal, SOFTLY, 1);
+    const { tail, nose } = shoal.fish[shoal.chosen] ?? { tail: STILL, nose: STILL };
+    const [x, z] = [(tail.x + nose.x) / 2, (tail.z + nose.z) / 2];
+    const others = shoal.fish.filter((_, k) => k !== shoal.chosen);
+    if (i > 60)
+      for (const one of others) expect(Math.hypot(one.x - x, one.z - z)).toBeGreaterThan(1);
+  }
+});
+
+test('it splashes when he falls into the water, but not when he walks into it', () => {
+  const walked = step({ ...start, high: 0.02 }, at(0, 7, -0.01), false);
+  expect(walked.splashes).toHaveLength(0);
+  const fallen = step({ ...start, high: 0 }, at(0, 5), false);
+  expect(fallen.splashes).toMatchObject([{ x: 0, z: 5 }]);
 });
 
 test('being repaired: pulled hard, one slice comes out and falls back alive, the others do not', () => {

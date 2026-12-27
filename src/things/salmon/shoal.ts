@@ -12,11 +12,13 @@ import { type Curve, createSlices } from './slices.ts';
 const HOP = { high: 1, tilt: 0.85 };
 /** So high the middle of a fish swims. */
 const DEPTH = 0.07;
+/** When it falls back it goes under and comes up again. */
+const DIVE = { steps: 24, deep: 0.55, tilt: 1 };
 /** The front of a fish turns a little to one side while its tail beats to the other one. In radians. */
 const SWIM = { front: 0.18, tail: 0.46, leans: 0.14 };
 /** How quickly it beats, for every radian on its circle. */
 const PACE = 26;
-/** A slice rocks on the waves and bends a little like a fish. In the air it flaps. */
+/** A slice rocks on the waves and bends a little like a fish, twice as much when it is frightened. In the air it flaps. */
 const ROCKS = { haste: 0.13, high: 0.04, rolls: 0.12, bends: 0.2 };
 const FLAPS = { haste: 0.75, far: 0.16 };
 
@@ -35,13 +37,15 @@ function put(out: Curve['tail'], from: Point, to: Point, share: number, more: nu
 
 /** Lays a slice between its two ends. Where nobody holds it, it floats. */
 function bend({ tail, bow, nose }: Curve, before: Fish, now: Fish, time: number, share: number) {
-  const { leap, turn } = now;
+  const { leap, turn, fright } = now;
   const body = leap && bodyAt(leap, share);
   const rocks = Math.sin(time * ROCKS.haste);
   const way = body ? body.way : turn;
   put(tail, before.tail, now.tail, share, way);
   put(nose, before.nose, now.nose, share, leap ? sizeIn(leap, share) : 1);
-  const aside = leap ? Math.sin(time * FLAPS.haste) * FLAPS.far : rocks * ROCKS.bends;
+  const aside = leap
+    ? Math.sin(time * FLAPS.haste) * FLAPS.far
+    : rocks * ROCKS.bends * (1 + fright);
   bow.set(
     before.x + (now.x - before.x) * share + Math.cos(way) * aside,
     body ? (tail.y + nose.y) / 2 : Math.sin(time * ROCKS.haste * 0.6) * ROCKS.high,
@@ -61,9 +65,10 @@ function move(body: Object3D, before: Fish, now: Fish, i: number, share: number)
   }
   const time = (before.angle + (now.angle - before.angle) * share) * PACE + i;
   const beat = Math.sin(time);
-  const { part } = hopOf(now, i, share);
-  const high = part === null ? 0 : arc(part) * HOP.high;
-  const tilt = part === null ? 0 : -Math.cos(part * Math.PI) * HOP.tilt;
+  const { part, sinceWater } = hopOf(now, i, share);
+  const dives = Math.max(0, 1 - sinceWater / DIVE.steps);
+  const high = part === null ? -Math.sin(dives * Math.PI) * DIVE.deep : arc(part) * HOP.high;
+  const tilt = part === null ? dives * DIVE.tilt : -Math.cos(part * Math.PI) * HOP.tilt;
   body.position.set(
     before.x + (now.x - before.x) * share,
     DEPTH + high,

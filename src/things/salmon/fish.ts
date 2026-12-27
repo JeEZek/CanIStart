@@ -18,6 +18,8 @@ export interface Fish extends Place {
   readonly nose: Point;
   /** How tired it is of pulling, from 0 to 1. */
   readonly tired: number;
+  /** 1 when somebody has just touched it, then less and less. */
+  readonly fright: number;
   /** It is in the air. */
   readonly leap: Leap | null;
   /** Steps since it fell back into the water. */
