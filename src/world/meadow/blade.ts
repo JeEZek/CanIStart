@@ -23,10 +23,9 @@ import {
 import { HALF } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
-import { NEAR, SIGHT } from './tiles.ts';
+import { FULL, SIGHT } from './tiles.ts';
 
-/** Far away there are fewer blades, so they are wider. */
-const BLADE = { short: 0.09, tall: 0.21, wide: 0.0115, wideFar: 0.03, leans: 0.4 };
+const BLADE = { short: 0.09, tall: 0.21, wide: 0.0125, leans: 0.4 };
 const WIND = { strong: 0.1, speed: 1.7 };
 /** Under the feet of the visitor the grass lies down. */
 const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
@@ -36,6 +35,9 @@ const LIGHT = { root: 0.12, tip: 1.3 };
 /** Far away the blades become shorter, until only the green ground is left. */
 const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
 
+/** A blade that has to go becomes shorter on so much of its way out, so nothing disappears suddenly. */
+const GOES = 0.15;
+
 /** The time of the game on the graphics card. */
 export type Seconds = UniformNode<'float', number>;
 
@@ -43,6 +45,8 @@ interface Blades {
   readonly material: MeshLambertNodeMaterial;
   readonly feet: { value: Vector3 };
   readonly eye: { value: Vector3 };
+  /** Which part of the blades grows. The others are wider then. */
+  readonly share: { value: number };
 }
 
 /**
@@ -52,6 +56,7 @@ interface Blades {
 export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds): Blades {
   const feet = uniform(new Vector3());
   const eye = uniform(new Vector3());
+  const share = uniform(1);
   const root = positionLocal;
   const corner = attribute<'vec2'>('corner', 'vec2');
   const chance = attribute<'vec2'>('chance', 'vec2');
@@ -60,12 +65,17 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const toEye = root.xz.distance(eye.xz);
   const isHere = smoothstep(chance.y, chance.y.add(0.12), soil.b.mul(1.12));
   const isNear = smoothstep(FADES.from, FADES.to, toEye).oneMinus();
+  // The same as `keepsAt`: farther away fewer blades grow, but together they cover as much.
+  const wider = toEye.div(FULL).max(1);
+  const keeps = share.div(wider.mul(wider));
+  const stays = keeps.div(root.y).sub(1).div(GOES).clamp(0, 1);
   const patch = soil.a;
   const away = root.xz.sub(feet.xz);
   const isTrodden = smoothstep(FEET.near, FEET.far, away.length()).oneMinus();
   const tall = mix(BLADE.short, BLADE.tall, chance.x.mul(0.65).add(patch.mul(0.35)))
     .mul(isHere)
     .mul(isNear)
+    .mul(stays)
     .mul(wave.thereAt(root.xz))
     .mul(isTrodden.mul(FEET.down).oneMinus());
 
@@ -77,8 +87,10 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     .mul(tall)
     .add(away.normalize().mul(isTrodden).mul(FEET.aside));
   // The camera never turns, so every blade shows it its flat side.
-  const isFar = smoothstep(NEAR.sight * 0.7, NEAR.sight * 1.1, toEye);
-  const wide = mix(BLADE.wide, BLADE.wideFar, isFar).mul(smoothstep(0, 0.05, tall));
+  const wide = wider
+    .div(share)
+    .mul(BLADE.wide)
+    .mul(smoothstep(0, 0.05, tall));
 
   // Some blades catch the low sun and some do not, that makes the meadow sparkle.
   const facing = varying(vec3(cos(turn), 0.75, sin(turn)).normalize());
@@ -97,5 +109,5 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
     soil.r.add(tall.mul(corner.y)),
     root.z.add(lean.y.mul(corner.y)),
   );
-  return { material, feet, eye };
+  return { material, feet, eye, share };
 }

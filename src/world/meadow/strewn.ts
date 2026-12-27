@@ -20,14 +20,16 @@ const STONES = {
 const ROCKS = { all: 640, most: 220, sight: 26, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
 const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
 const FLOWERS = { spots: 170, inASpot: 9, most: 300, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
+/** On a slow computer they are only shown on this part of the way. */
+const PLAIN = 0.6;
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
 const AUTUMN = [0xd98a1f, 0xc4541d, 0xe8b03a, 0xa8381c, 0xb9772c];
 const PETALS = [0xe8431f, 0xf2b52e, 0xfff6e6, 0xd35f9a, 0xe8431f, 0xfff6e6];
 
 interface Strewn {
   readonly view: Group;
-  /** Shows only what lies near the camera. */
-  lay(eye: Eye): void;
+  /** Shows only what lies near the camera, and less of it on a slow computer. */
+  lay(eye: Eye, isPlain: boolean): void;
 }
 
 const roll = dice(41);
@@ -102,8 +104,8 @@ export function createStrewn(soil: Soil, wave: Wave): Strewn {
   ];
   return {
     view: new Group().add(...heaps.map(({ view }) => view)),
-    lay(eye) {
-      for (const heap of heaps) heap.lay(eye);
+    lay(eye, isPlain) {
+      for (const heap of heaps) heap.lay(eye, isPlain ? PLAIN : 1);
     },
   };
 }

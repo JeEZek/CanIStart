@@ -6,11 +6,23 @@ import { placeOf, SIDE, type Soil } from './soil.ts';
 export const TURF = 2;
 /** Farther away nobody sees single blades. */
 export const SIGHT = 26;
-/** Near the camera the grass is thick. `pieces` is how many are in sight at most. */
-export const NEAR = { sight: 14, blades: 1500, pieces: 70 };
-export const FAR = { blades: 260, pieces: 260 };
+/** So many blades has a piece of turf near the camera. */
+export const BLADES = 1500;
+/** Up to here all of them grow. Farther away there are fewer, and each of them is wider. */
+export const FULL = 11;
+/** From the middle of a piece to its corner. */
+const CORNER = TURF * Math.SQRT1_2;
 /** A piece at the border of the picture still counts, blades are high and lean. */
 const BORDER = 1;
+
+/** Which part of the blades still grows so far from the camera. The graphics card calculates the same. */
+export const keepsAt = (away: number): number => Math.min(1, (FULL / away) ** 2);
+
+/** Pieces from this distance on need no more blades than this part. */
+export const LEVELS = [0, 13, 16, 20].map((from) => ({
+  from,
+  part: from === 0 ? 1 : keepsAt(from - CORNER),
+}));
 
 export interface Piece {
   readonly x: number;
