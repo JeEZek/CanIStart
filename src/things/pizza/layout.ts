@@ -11,6 +11,8 @@ export const TOP = 0.72;
 export const LONG = 1.5;
 /** So far the front slice has been pulled out already. */
 export const OUT = 0.72;
+/** Where hands hold a slice: so far from its end and so high above its lower side. */
+export const GRIP = { along: 0.06, high: 0.1 };
 /** Here hands take its crust when it is at the table, and here the glue wants it back. */
 export const CRUST: Point = { x: 0, y: 0.72, z: 2.23 };
 /** So far from the middle a guest has his feet: at the edge of the table while he pulls, on the ground when he eats. */
