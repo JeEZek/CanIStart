@@ -4,7 +4,7 @@ import { type Fish, follow, HALF, onCircle, seenFrom, stayInPool, steer } from '
 
 /** How large its circle is, how fast it would like to go around, and how fast it swims at most. */
 export const SLICE = { circle: 3.5, round: 0.0025, speed: 0.022 };
-const ALIVE = { circle: 2.4, round: 0.013, speed: 0.055 };
+export const ALIVE = { circle: 2.4, round: 0.013, speed: 0.055 };
 /** The nearest slice notices him from here and comes closer to look at him, but never quite to him. */
 const CURIOUS = { from: 6.5, stays: 2.7, looks: 0.004 };
 /** Meanwhile it sticks its tail out of the water and waves with it, so that he knows which one to take. */

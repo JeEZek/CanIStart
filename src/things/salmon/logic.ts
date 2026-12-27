@@ -5,7 +5,7 @@ import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts'
 import { hopOf } from './hop.ts';
 import { bodyOf, jumpUp, popOut } from './leap.ts';
 import { type Splash, splashAt, splashOn } from './splash.ts';
-import { makeRoom, SLICE, swim } from './swim.ts';
+import { ALIVE, makeRoom, SLICE, swim } from './swim.ts';
 
 export interface Shoal {
   readonly fish: readonly Fish[];
@@ -105,10 +105,10 @@ function choose({ fish, chosen }: Shoal, { x, z }: Walker): number {
   return best;
 }
 
-/** Nobody pulls it, it jumps by itself in the direction in which it swims. */
-const leapUp = (fish: Fish): Fish => ({
+/** Nobody pulls it, it jumps by itself. Without a goal it just goes on in the direction in which it swims. */
+const leapUp = (fish: Fish, to = stayInPool(seenFrom(fish, JUMPS_AHEAD))): Fish => ({
   ...fish,
-  leap: jumpUp(bodyOf(fish.tail, fish.nose), stayInPool(seenFrom(fish, JUMPS_AHEAD))),
+  leap: jumpUp(bodyOf(fish.tail, fish.nose), to),
 });
 
 /** It gives up and flies over his head. It falls back beside him, where the middle of the lake is. */
@@ -140,8 +140,9 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
 
   const moved = shoal.fish.map((one, i): Fish => {
     if (one.leap) return fly(one, one.leap);
-    // From now on they keep the same distance, however they were caught.
-    if (joy === PARTY) return leapUp({ ...one, angle: placeOf(i) });
+    // Everyone jumps to a place of its own, and from now on they keep the same distance.
+    if (joy === PARTY)
+      return leapUp({ ...one, angle: placeOf(i) }, onCircle(ALIVE.circle, placeOf(i)));
     if (!one.isAlive && alive >= ENOUGH) return leapUp(one);
     // What he lets go is as frightened as if somebody had run through it.
     if (!isHeld && shoal.held > 0 && i === shoal.chosen) one = { ...one, fright: 1 };
