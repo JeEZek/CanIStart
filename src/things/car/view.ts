@@ -3,7 +3,7 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createDriver } from './driver.ts';
-import { type Car, isRepaired, isRound, poseOf } from './logic.ts';
+import { type Car, isRepaired, isRound } from './logic.ts';
 import { createRubber } from './rubber.ts';
 import { createSmoke } from './smoke.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -20,7 +20,7 @@ const STANDS_HIGHER = [0.1, 0.075, 0.055, 0.035, 0.02, 0.01, 0];
 const SHAKES = { seconds: 0.14, pace: 32, tilts: 0.13, squeezes: 0.16 };
 /** The steering wheel turns around its column, the faster the wheels turn the more. */
 const COLUMN = new Vector3(0.55, 0.62, 0).normalize();
-const STEERS = { pace: 13, perTurn: 0.12, most: 0.5 };
+const STEERS = { pace: 13, perTurn: 7, most: 0.5 };
 /** The motor runs as soon as the wheels are round. */
 const MOTOR = { shivers: 0.005, pace: 55 };
 /** The end of the exhaust pipe, seen from the middle of the car. */
@@ -30,7 +30,7 @@ const SMOKES = { driving: 0.08, waiting: 0.7 };
 
 interface CarView {
   readonly view: Group;
-  draw(car: Car, steps: number, share: number): void;
+  draw(before: Car, now: Car, steps: number, share: number): void;
 }
 
 /** A tin car on its short road, with its driver, its sign and the note that opens when it is repaired. */
@@ -44,7 +44,7 @@ export function createCarView({ car: model }: Models): CarView {
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(-2, 0, -2);
   const note = createNote(NOTE, NOTE_SIZE);
-  note.view.position.set(1.5, 2.2, -1.9);
+  note.view.position.set(1.05, 2.2, -1.9);
   const low = body.position.y;
   const pipe = new Vector3();
 
@@ -52,54 +52,60 @@ export function createCarView({ car: model }: Models): CarView {
   let roundAt: number | null = null;
   let puffedAt = LONG_AGO;
   let grinds = 0;
-  let wasMoving = false;
+  let wasDriving = false;
 
   /** Notices what has happened since the last picture. */
-  function notice(car: Car, x: number, now: number): void {
-    const isMoving = car.move !== null;
-    if (wasMoving && !isMoving) landedAt = now;
-    wasMoving = isMoving;
+  function notice(car: Car, seconds: number): void {
+    if (wasDriving && !car.ride) landedAt = seconds;
+    wasDriving = car.ride !== null;
     if (car.grinds === grinds) return;
     grinds = car.grinds;
-    landedAt = now;
-    rubber.burst(x, now);
-    if (isRound(car)) roundAt = now;
+    landedAt = seconds;
+    rubber.burst(car.x, seconds);
+    if (isRound(car)) roundAt = seconds;
+  }
+
+  /** The body shakes after every crash, everything else follows the wheels. */
+  function drawBody(before: Car, now: Car, seconds: number, share: number): void {
+    const mix = (from: number, to: number) => from + (to - from) * share;
+    const since = (seconds - landedAt) / SHAKES.seconds;
+    const shake = Math.exp(-since) * Math.sin(since * SHAKES.seconds * SHAKES.pace);
+    // After a somersault it stands as before, so it takes the short way.
+    const turned = now.tilt - before.tilt;
+    const short = Math.atan2(Math.sin(turned), Math.cos(turned));
+    const tilt = before.tilt + short * share + shake * SHAKES.tilts;
+    whole.rotation.z = tilt;
+    // The zero point of the model is on the ground, but it turns around its middle.
+    whole.position.x = mix(before.x, now.x) + Math.sin(tilt) * MIDDLE;
+    whole.position.y = mix(before.y, now.y) + ROAD_HIGH + (1 - Math.cos(tilt)) * MIDDLE;
+    const motor = roundAt === null ? 0 : Math.sin(seconds * MOTOR.pace) * MOTOR.shivers;
+    body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
+    body.scale.y = 1 - shake * SHAKES.squeezes;
+    whole.updateMatrix();
   }
 
   return {
     view: new Group().add(model.view, rubber.view, smoke.view, sign, note.view),
-    draw(car, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
-      const { x, y, tilt, rolled } = poseOf(car, share);
-      notice(car, x, now);
-      const gladFor = roundAt === null ? -1 : now - roundAt;
-      const motor = gladFor > 0 ? Math.sin(now * MOTOR.pace) * MOTOR.shivers : 0;
+    draw(before, now, steps, share) {
+      const seconds = (steps + share) * STEP_SECONDS;
+      notice(now, seconds);
+      const gladFor = roundAt === null ? -1 : seconds - roundAt;
+      drawBody(before, now, seconds, share);
 
-      const since = (now - landedAt) / SHAKES.seconds;
-      const shake = Math.exp(-since) * Math.sin(since * SHAKES.seconds * SHAKES.pace);
-      const turned = tilt + shake * SHAKES.tilts;
-      whole.rotation.z = turned;
-      // The zero point of the model is on the ground, but it turns around its middle.
-      whole.position.x = x + Math.sin(turned) * MIDDLE;
-      whole.position.y = y + ROAD_HIGH + (1 - Math.cos(turned)) * MIDDLE;
-      body.scale.y = 1 - shake * SHAKES.squeezes;
-      body.position.y = low + (STANDS_HIGHER[car.grinds] ?? 0) + motor;
-      const steers = car.move
-        ? STEERS.most
-        : Math.min(STEERS.most, Math.abs(car.speed) * STEERS.perTurn);
-      steering.quaternion.setFromAxisAngle(COLUMN, Math.sin(now * STEERS.pace) * steers);
-      lights.scale.setScalar(gladFor > 0 ? 1 : 0);
-      wheels.show(car.grinds, rolled);
-      driver.draw(now, gladFor);
+      const turned = now.rolled - before.rolled;
+      const steers = Math.min(STEERS.most, Math.abs(turned) * STEERS.perTurn);
+      steering.quaternion.setFromAxisAngle(COLUMN, Math.sin(seconds * STEERS.pace) * steers);
+      lights.scale.setScalar(isRound(now) ? 1 : 0);
+      wheels.show(now.grinds, before.rolled + turned * share);
+      driver.draw(seconds, gladFor);
 
-      if (gladFor > 0 && now - puffedAt > (car.move ? SMOKES.driving : SMOKES.waiting)) {
-        whole.updateMatrix();
-        smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), now);
-        puffedAt = now;
+      if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
+        smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), seconds);
+        puffedAt = seconds;
       }
-      smoke.draw(now);
-      rubber.draw(now);
-      note.draw(isRepaired(car), now);
+      smoke.draw(seconds);
+      rubber.draw(seconds);
+      note.draw(isRepaired(now), seconds);
     },
   };
 }
