@@ -3,8 +3,8 @@ import type { Walker } from '../../core/walk.ts';
 import { type Fish, onCircle, stayInPool, steer } from './fish.ts';
 
 /** How large its circle is, how fast it would like to go around, and how fast it swims at most. */
-export const SLICE = { circle: 2.8, round: 0.006, speed: 0.022 };
-const ALIVE = { circle: 3.4, round: 0.013, speed: 0.055 };
+export const SLICE = { circle: 3.5, round: 0.0025, speed: 0.022 };
+const ALIVE = { circle: 2.4, round: 0.013, speed: 0.055 };
 /** From here it gets out of his way, but slower than he runs, so that he always catches it. */
 const SHY = { from: 2.2, speed: 3.8 };
 const STEERING = 0.14;

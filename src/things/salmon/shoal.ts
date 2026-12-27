@@ -13,7 +13,7 @@ const DEPTH = { fish: 0.07, piece: 0 };
 /** The front of a fish turns a little to one side while its tail beats to the other one. In radians. */
 const SWIM = { front: 0.18, tail: 0.46, leans: 0.14 };
 /** How quickly it beats, for every radian on its circle. A piece only rocks on the waves. */
-const PACE = { fish: 26, piece: 22 };
+const PACE = { fish: 26, piece: 52 };
 
 /** Puts the body where this fish is, and says how far its tail beats to the side. */
 function move(body: Object3D, before: Fish, now: Fish, i: number, share: number): number {

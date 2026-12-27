@@ -19,7 +19,7 @@ export interface Fish extends Place {
 }
 
 /** Farther out it is too shallow. */
-const POOL = 4.3;
+const POOL = 5.4;
 
 /** A point so far ahead of somebody who is in the lake. */
 export const seenFrom = ({ x, z, turn }: Place, ahead: number): Point => ({
