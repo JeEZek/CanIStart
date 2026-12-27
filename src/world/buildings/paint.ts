@@ -1,10 +1,7 @@
 import { attribute, mix, vec3, vertexColor } from 'three/tsl';
 import {
   type BufferGeometry,
-  Color,
   Float32BufferAttribute,
-  InstancedBufferAttribute,
-  InstancedMesh,
   MeshStandardNodeMaterial,
 } from 'three/webgpu';
 import { clearUp } from '../../shared/seeThrough.ts';
@@ -51,18 +48,5 @@ function createMaterial(): MeshStandardNodeMaterial {
   return material;
 }
 
-const material = clearUp(createMaterial());
-
-/** The same building many times, each one in its own colours, in one draw call. */
-export function createRow(shape: BufferGeometry, coats: readonly Coat[]): InstancedMesh {
-  for (const part of ['wall', 'roof', 'door'] as const) {
-    const colours = coats.flatMap((coat) => new Color(coat[part]).toArray());
-    shape.setAttribute(part, new InstancedBufferAttribute(new Float32Array(colours), 3));
-  }
-  const row = new InstancedMesh(shape, material, coats.length);
-  row.castShadow = true;
-  row.receiveShadow = true;
-  // They stand everywhere, their common border would be wrong.
-  row.frustumCulled = false;
-  return row;
-}
+/** All painted buildings share it. */
+export const painted = clearUp(createMaterial());

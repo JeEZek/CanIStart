@@ -1,11 +1,12 @@
-import { type BufferGeometry, Group, Object3D, type WebGPURenderer } from 'three/webgpu';
+import { type BufferGeometry, Group, Mesh, type WebGPURenderer } from 'three/webgpu';
 import type { Circle } from '../core/walk.ts';
 import { buildHouse } from './buildings/house.ts';
 import { buildLighthouse } from './buildings/lighthouse.ts';
-import { type Coat, createRow } from './buildings/paint.ts';
-import { fromRobot, sizeAt } from './growth.ts';
-import { HILL, HOUSES, heightAt, type Spot } from './map.ts';
+import { type Coat, painted } from './buildings/paint.ts';
+import { createRow } from './buildings/row.ts';
+import { HILL, HOUSES } from './map.ts';
 import { createTrees, type Trees } from './trees/index.ts';
+import { createSight } from './trees/sight.ts';
 
 /** Only their roofs and walls are different. */
 const COATS: readonly Coat[] = [
@@ -22,43 +23,26 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
   const wantsLessMotion =
     'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const trees = createTrees(plantedTrees, !wantsLessMotion, renderer);
-  const rowOf = (shape: BufferGeometry, spots: readonly Spot[]) => ({
-    spots,
-    mesh: createRow(
-      shape,
-      spots.flatMap((_, i) => COATS[i % COATS.length] ?? []),
-    ),
-  });
-  const lighthouse = rowOf(buildLighthouse(), [{ ...HILL, turn: 0.3 }]);
-  const buildings = [rowOf(buildHouse(), HOUSES), lighthouse];
+  const paintedMesh = (shape: BufferGeometry) => new Mesh(shape, painted);
+  const lighthouse = createRow(paintedMesh(buildLighthouse()), [{ ...HILL, turn: 0.3 }], COATS);
+  const rows = [createRow(paintedMesh(buildHouse()), HOUSES, COATS), lighthouse];
   const view = new Group();
-  view.add(trees.view, ...buildings.map(({ mesh }) => mesh));
-
-  const place = new Object3D();
-  let before = -1;
+  view.add(trees.view, ...rows.map((row) => row.view));
+  const sight = createSight();
   return {
     ...trees,
     view,
     draw(camera) {
       trees.draw(camera);
+      sight.look(camera);
+      for (const row of rows) row.draw(sight);
       const { x, z } = camera.position;
       // Behind the hill the camera would stand in the tower, and one would see nothing but its walls.
-      lighthouse.mesh.visible = Math.hypot(x - HILL.x, z - HILL.z) > IN_THE_TOWER;
+      if (Math.hypot(x - HILL.x, z - HILL.z) < IN_THE_TOWER) lighthouse.view.visible = false;
     },
     grow(grown) {
-      if (grown === before) return;
-      before = grown;
       trees.grow(grown);
-      for (const { spots, mesh } of buildings) {
-        spots.forEach(({ x, z, turn }, i) => {
-          place.position.set(x, heightAt(x, z), z);
-          place.rotation.y = turn;
-          place.scale.setScalar(sizeAt(grown, fromRobot(x, z)));
-          place.updateMatrix();
-          mesh.setMatrixAt(i, place.matrix);
-        });
-        mesh.instanceMatrix.needsUpdate = true;
-      }
+      for (const row of rows) row.grow(grown);
     },
   };
 }
