@@ -32,6 +32,8 @@ const TILTS = 0.16;
 /** Pulled at one of his ends he turns around, so much for every meter from his middle. */
 const TURNS = 0.24;
 const ROCKS = { pull: 42, brake: 2.6 };
+/** So hard he jerks back whenever a part of the tape comes off. */
+const JERK = 1.3;
 /** Whoever touches the pedestal makes him lean away so far. */
 const TOUCH = { near: 0.42, leans: 0.07 };
 const THRILLS = { grows: 0.1, fades: 0.025 };
@@ -109,9 +111,10 @@ export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboa
 
   const goal = grip ? poseFor(visitor, grip, pull, holding(card)) : UPRIGHT;
   const away = isTouched ? Math.sign(seenFromHim(visitor).before) * TOUCH.leans : 0;
+  const { at, speed } = swing(card.lean, goal.lean + away, ROCKS);
   return {
     ...now,
-    lean: swing(card.lean, goal.lean + away, ROCKS),
+    lean: { at, speed: pull < 1 ? speed : speed - Math.sign(goal.lean) * JERK },
     tilt: swing(card.tilt, goal.tilt, ROCKS),
     turn: swing(card.turn, goal.turn, ROCKS),
   };
