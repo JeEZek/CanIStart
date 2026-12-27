@@ -1,7 +1,7 @@
 import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
-import { TRAIL_POINTS } from '../trail.ts';
+import { ROADS } from '../roads.ts';
 import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
@@ -47,8 +47,9 @@ function lay(at: Vector3, wild: number, size: Vector3, colour: Color): Piece {
 /** Little stones. Feet have pushed most of them to the edges of the trail. */
 function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[] {
   return Array.from({ length: all }, () => {
-    const i = 1 + Math.floor(roll() * (TRAIL_POINTS.length - 2));
-    const [before, here, after] = [TRAIL_POINTS[i - 1], TRAIL_POINTS[i], TRAIL_POINTS[i + 1]];
+    const { points } = ROADS.trail;
+    const i = 1 + Math.floor(roll() * (points.length - 2));
+    const [before, here, after] = [points[i - 1], points[i], points[i + 1]];
     if (!before || !here || !after) throw new Error('The trail is too short.');
     const along = after.clone().sub(before).normalize();
     const isAtEdge = roll() < 0.84;
@@ -63,14 +64,14 @@ function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[]
   });
 }
 
-/** Fallen leaves on the tips of the grass and on the trail. */
-function strewLeaves({ trail, bare }: Soil): Piece[] {
+/** Fallen leaves on the tips of the grass and on the roads. */
+function strewLeaves({ road, bare }: Soil): Piece[] {
   return Array.from({ length: LEAVES.all }, () => {
     const at = new Vector3((roll() - 0.5) * 2 * HALF, 0, (roll() - 0.5) * 2 * HALF);
-    const isOnTrail = soilAt(trail, at.x, at.z) > 0.5;
-    at.y = groundAt(at.x, at.z) + (isOnTrail ? 0.02 : LEAVES.high * (0.55 + roll() * 0.45));
+    const isOnRoad = soilAt(road, at.x, at.z) > 0.5;
+    at.y = groundAt(at.x, at.z) + (isOnRoad ? 0.02 : LEAVES.high * (0.55 + roll() * 0.45));
     const size = LEAVES.size * (0.7 + roll() * 0.6);
-    return lay(at, isOnTrail ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
+    return lay(at, isOnRoad ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
   }).filter(({ at }) => at.y > 0.2 && !soilAt(bare, at.x, at.z));
 }
 

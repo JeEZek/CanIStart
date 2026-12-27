@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
 import { HALF, HILL, HOUSES, heightAt, START } from '../world/map.ts';
-import { TRAIL_POINTS } from '../world/trail.ts';
+import { ROADS } from '../world/roads.ts';
 import { AT_THE_LAKE, EXTRAS_ROOM, IN_THE_FOREST } from './extras.ts';
 import { PLACES, ROOM } from './places.ts';
 
@@ -59,7 +59,7 @@ test('nobody has to run far for the first thing, and never far for the next one'
 
 test('the trail passes all things in the order of the table', () => {
   const nearest = ROOM.map(({ x, z }) => {
-    const ways = TRAIL_POINTS.map((point) => Math.hypot(x - point.x, z - point.z));
+    const ways = ROADS.trail.points.map((point) => Math.hypot(x - point.x, z - point.z));
     expect(Math.min(...ways), `${x}, ${z}`).toBeLessThan(9);
     return ways.indexOf(Math.min(...ways));
   });

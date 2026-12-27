@@ -11,12 +11,13 @@ import {
   type Point,
   START,
 } from './map.ts';
-import { fromTrail } from './trail.ts';
+import { fromRoads } from './roads.ts';
 
 const TREES = 420;
 const TRUNK = 0.3;
 const SPACE = 2.3;
-const TRAIL = 1.9;
+/** So far from the edge of a road. */
+const BESIDE = 1;
 /** From the start one has to see the first thing and its sign at once. */
 const FIRST_SIGHT: Circle = { x: -2.5, z: 32, radius: 4.8 };
 /** No trees in the wet. */
@@ -74,7 +75,7 @@ export function plantForest(clearings: readonly Circle[], looks: readonly Sightl
     if (!isMeadow(x, z) || heightAt(x, z) < DRY) return;
     if (free.some((circle) => Math.hypot(circle.x - x, circle.z - z) < circle.radius)) return;
     if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < space)) return;
-    if (fromTrail(x, z) < TRAIL) return;
+    if (fromRoads(x, z) < BESIDE) return;
     trees.push({ x, z, radius: TRUNK });
   };
 

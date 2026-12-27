@@ -1,13 +1,16 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { groundAt, HALF, HOUSES, type Spot } from '../map.ts';
-import { TRAIL_POINTS } from '../trail.ts';
+import { ROADS } from '../roads.ts';
 import { createNoise } from './noise.ts';
 
 /** So many points of the land has one side of the picture, about 19 centimeters each. */
 export const SIDE = 512;
 export const STEP = (HALF * 2) / SIDE;
-const TRAIL = { wide: 0.78, soft: 0.3 };
+/** At its edge a road ends softly. */
+const SOFT = 0.3;
+/** Farther away from a road nobody asks how far it is. */
+const FAR = 4;
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
@@ -22,10 +25,10 @@ export interface Floor extends Spot {
   readonly deep: number;
 }
 
-/** For every point of the land: how high it is, how much trail there is and how thick the grass grows. */
+/** For every point of the land: how high it is, how much road there is and how thick the grass grows. */
 export interface Soil {
   readonly high: Float32Array;
-  readonly trail: Float32Array;
+  readonly road: Float32Array;
   readonly grass: Float32Array;
   /** 1 where something has a floor of its own. */
   readonly bare: Uint8Array;
@@ -57,38 +60,44 @@ function around(x: number, z: number, reach: number, visit: (at: number, away: n
       visit(row * SIDE + column, Math.hypot(placeOf(column) - x, placeOf(row) - z));
 }
 
+/** How far every point is from the edge of the roads. */
+function measureRoads(): Float32Array {
+  const away = new Float32Array(SIDE * SIDE).fill(FAR);
+  for (const { wide, points } of Object.values(ROADS))
+    for (const { x, z } of points)
+      around(x, z, wide + SOFT * 2, (at, far) => {
+        away[at] = Math.min(away[at] ?? FAR, far - wide);
+      });
+  return away;
+}
+
 export function digSoil(floors: readonly Floor[] = []): Soil {
   const all = SIDE * SIDE;
   const soil = {
     high: new Float32Array(all),
-    trail: new Float32Array(all),
+    road: new Float32Array(all),
     grass: new Float32Array(all),
     bare: new Uint8Array(all),
   };
-  const fromTrail = new Float32Array(all).fill(Number.POSITIVE_INFINITY);
-  const reach = TRAIL.wide + TRAIL.soft + STEP;
-  for (const { x, z } of TRAIL_POINTS)
-    around(x, z, reach, (at, away) => {
-      fromTrail[at] = Math.min(fromTrail[at] ?? away, away);
-    });
+  const away = measureRoads();
   for (let at = 0; at < all; at++) {
     const x = placeOf(at % SIDE);
     const z = placeOf(Math.floor(at / SIDE));
     const high = groundAt(x, z);
-    // The edge of the trail is not quite straight.
-    const edge = TRAIL.wide + 0.09 * Math.sin(z * 2.3) + 0.06 * Math.sin(z * 5.1 + x * 3);
-    const trail = 1 - smooth(((fromTrail[at] ?? reach) - edge) / TRAIL.soft);
+    // The edge of a road is not quite straight.
+    const edge = 0.09 * Math.sin(z * 2.3) + 0.06 * Math.sin(z * 5.1 + x * 3);
+    const road = 1 - smooth(((away[at] ?? 0) - edge) / SOFT);
     soil.high[at] = high;
-    soil.trail[at] = trail;
-    soil.grass[at] = (1 - trail) * smooth((high - DRY.from) / (DRY.to - DRY.from));
+    soil.road[at] = road;
+    soil.grass[at] = (1 - road) * smooth((high - DRY.from) / (DRY.to - DRY.from));
   }
   const clear = (at: number) => {
     soil.grass[at] = 0;
     soil.bare[at] = 1;
   };
   for (const { x, z } of HOUSES)
-    around(x, z, HOUSE, (at, away) => {
-      if (away < HOUSE) clear(at);
+    around(x, z, HOUSE, (at, far) => {
+      if (far < HOUSE) clear(at);
     });
   for (const { x, z, turn, wide, deep } of floors)
     around(x, z, Math.hypot(wide, deep) / 2 + BESIDE, (at) => {
@@ -101,14 +110,14 @@ export function digSoil(floors: readonly Floor[] = []): Soil {
   return soil;
 }
 
-/** The same for the graphics card: red is the height, green the trail, blue the grass, and alpha are the spots. */
-export function createSoilMap({ high, trail, grass }: Soil): DataTexture {
+/** The same for the graphics card: red is the height, green the road, blue the grass, and alpha are the spots. */
+export function createSoilMap({ high, road, grass }: Soil): DataTexture {
   const data = new Uint16Array(SIDE * SIDE * 4);
   const noise = createNoise(9, SPOTS);
   const spotAt = (i: number) => (i / SIDE) * SPOTS;
   for (let at = 0; at < SIDE * SIDE; at++) {
     data[at * 4] = DataUtils.toHalfFloat(high[at] ?? 0);
-    data[at * 4 + 1] = DataUtils.toHalfFloat(trail[at] ?? 0);
+    data[at * 4 + 1] = DataUtils.toHalfFloat(road[at] ?? 0);
     data[at * 4 + 2] = DataUtils.toHalfFloat(grass[at] ?? 0);
     const spot = noise(spotAt(at % SIDE), spotAt(Math.floor(at / SIDE)));
     data[at * 4 + 3] = DataUtils.toHalfFloat(spot * 0.5 + 0.5);

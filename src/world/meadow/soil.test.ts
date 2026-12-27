@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { BAY, HOUSES, LAKE } from '../map.ts';
-import { TRAIL_POINTS } from '../trail.ts';
+import { ROADS } from '../roads.ts';
 import { digSoil, soilAt } from './soil.ts';
 
 /** Something has a floor of its own, like the road of the car, and it may be turned. */
@@ -11,8 +11,9 @@ const FLOORS = [
 ];
 const { grass } = digSoil(FLOORS);
 
-test('no grass grows on the trail, in the lake and in the houses', () => {
-  const places = [...TRAIL_POINTS.filter(({ z }) => Math.abs(z) < 47), ...HOUSES, LAKE, BAY];
+test('no grass grows on the roads, in the lake and in the houses', () => {
+  const roads = Object.values(ROADS).flatMap(({ points }) => points);
+  const places = [...roads.filter(({ z }) => Math.abs(z) < 47), ...HOUSES, LAKE, BAY];
   for (const { x, z } of places) expect(soilAt(grass, x, z), `${x}, ${z}`).toBe(0);
 });
 

@@ -53,8 +53,9 @@ src/
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
-  world/           forest, trail, houses, light, camera, visitor, robot
+  world/           forest, roads, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
+    roads.ts       all roads and how far a point is from them
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
   ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour

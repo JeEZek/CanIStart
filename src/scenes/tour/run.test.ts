@@ -3,7 +3,7 @@ import { readModels } from '../../../tests/models.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { plantForest } from '../../world/forest.ts';
 import { heightAt, isInside, START } from '../../world/map.ts';
-import { TRAIL_POINTS } from '../../world/trail.ts';
+import { ROADS } from '../../world/roads.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../extras.ts';
 import { placeThings, ROOM } from '../places.ts';
 import { createRun } from './run.ts';
@@ -44,8 +44,9 @@ test('he gets from the start to the end of the trail past everything that stands
       ...extras.obstacles,
     ],
   };
-  const { way, jumps, last } = follow(land, TRAIL_POINTS, things.step);
-  const end = TRAIL_POINTS.at(-1) ?? START;
+  const { points } = ROADS.trail;
+  const { way, jumps, last } = follow(land, points, things.step);
+  const end = points.at(-1) ?? START;
   expect(Math.hypot(last.x - end.x, last.z - end.z)).toBeLessThan(1);
   expect(way.length / STEPS_PER_SECOND).toBeGreaterThan(30);
   expect(way.length / STEPS_PER_SECOND).toBeLessThan(45);
