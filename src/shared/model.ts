@@ -1,15 +1,18 @@
 import { attribute } from 'three/tsl';
 import {
+  BufferAttribute,
+  type BufferGeometry,
   type Group,
   Mesh,
   MeshStandardNodeMaterial,
   type Object3D,
   SkinnedMesh,
+  Vector3,
 } from 'three/webgpu';
 import { clearUp } from './seeThrough.ts';
 
 /** Every name is a file in `world/models`. */
-export const MODELS = ['quarrel', 'whale'] as const;
+export const MODELS = ['quarrel', 'salmon', 'whale'] as const;
 export type ModelName = (typeof MODELS)[number];
 export type Models = Readonly<Record<ModelName, Model>>;
 
@@ -23,6 +26,8 @@ export interface Model {
   readonly view: Object3D;
   /** The parts with these names. In the file nothing is turned, and each part turns around its own zero point. */
   parts<Name extends string>(names: readonly Name[]): Parts<Name>;
+  /** A part that is no bone, as a mesh of its own, for `repeat`. */
+  mesh(name: string): Mesh;
 }
 
 export function findParts<Name extends string>(
@@ -48,6 +53,16 @@ function createPaint(): MeshStandardNodeMaterial {
 
 const paint = createPaint();
 
+/** In the file the positions are small whole numbers, and the mesh brings them back to their size. Here they get it at once. */
+function toRealSize({ geometry, matrix }: Mesh): BufferGeometry {
+  const packed = geometry.getAttribute('position');
+  const position = new BufferAttribute(new Float32Array(packed.count * 3), 3);
+  const point = new Vector3();
+  for (let i = 0; i < packed.count; i++)
+    position.setXYZ(i, ...point.fromBufferAttribute(packed, i).applyMatrix4(matrix).toArray());
+  return geometry.setAttribute('position', position);
+}
+
 /** All bones together cost one draw call and one more for their shadow, however many there are. */
 export function createModel(view: Group): Model {
   view.traverse((part) => {
@@ -67,5 +82,11 @@ export function createModel(view: Group): Model {
   return {
     view,
     parts: (names) => findParts(view, names),
+    mesh(name) {
+      const mesh = findParts(view, [name])[name]?.children[0];
+      if (!(mesh instanceof Mesh)) throw new Error(`The part ${name} is a bone.`);
+      mesh.updateMatrix();
+      return new Mesh(toRealSize(mesh), paint);
+    },
   };
 }
