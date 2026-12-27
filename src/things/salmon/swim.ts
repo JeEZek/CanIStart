@@ -1,6 +1,6 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { type Fish, onCircle, stayInPool, steer } from './fish.ts';
+import { type Fish, follow, HALF, onCircle, seenFrom, stayInPool, steer } from './fish.ts';
 
 /** How large its circle is, how fast it would like to go around, and how fast it swims at most. */
 export const SLICE = { circle: 3.5, round: 0.0025, speed: 0.022 };
@@ -25,6 +25,13 @@ export function swim(fish: Fish, visitor: Walker): Fish {
   const goZ = (goal.z - fish.z) * swims + Math.cos(away) * flees;
 
   const { x, z } = stayInPool({ x: fish.x + goX, y: 0, z: fish.z + goZ });
-  const turn = steer(fish.turn, Math.atan2(goX, goZ), STEERING);
-  return { ...fish, x, z, turn, angle, landed: fish.landed + 1 };
+  const place = { x, z, turn: steer(fish.turn, Math.atan2(goX, goZ), STEERING) };
+  return {
+    ...fish,
+    ...place,
+    angle,
+    tail: follow(fish.tail, seenFrom(place, -HALF)),
+    nose: follow(fish.nose, seenFrom(place, HALF)),
+    landed: fish.landed + 1,
+  };
 }
