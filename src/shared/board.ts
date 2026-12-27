@@ -34,7 +34,8 @@ const CURL = { parts: 6, bottom: 0.1, corner: 0.2, thick: 0.004 };
 /** Something with words on it. */
 type Paper = Mesh<BufferGeometry, MeshStandardNodeMaterial>;
 
-function show(shape: BufferGeometry, material: MeshStandardNodeMaterial): Paper {
+/** Puts glued pieces on the stage, with light and shadow. */
+export function show(shape: BufferGeometry, material: MeshStandardNodeMaterial): Paper {
   const paper = new Mesh(shape, material);
   paper.castShadow = paper.receiveShadow = true;
   return paper;
@@ -49,7 +50,7 @@ export function nail(sheet: Paper, blocks: Mesh): Mesh {
   return show(glue([sheet.geometry.applyMatrix4(sheet.matrix), shape]), sheet.material);
 }
 
-/** A line in the printed letters of the robot. */
+/** A line in the letters of all signs. `size` is a part of the height of the board. */
 export const paint = (text: string, size: number, isRed = false): Line => ({
   text,
   size,
