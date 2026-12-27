@@ -26,14 +26,16 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 
   let held: readonly string[] = [];
+  const allDone = page.getByText('4 of 4');
   for (const keys of play()) {
+    if (await allDone.isVisible()) break;
     await hold(page, held, keys);
     await pass(page, PICTURE_MS / 1000);
     held = keys;
   }
   await hold(page, held, []);
   await pass(page, 1);
-  await expect(page.getByText('3 of 3')).toBeVisible();
+  await expect(allDone).toBeVisible();
 
   // He enjoys the repair for a few seconds, then the robot comes back.
   const map = page.getByRole('img', { name: 'Map' });

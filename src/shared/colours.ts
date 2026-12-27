@@ -21,3 +21,4 @@ export const RED = 0xe0452c;
 export const MINT = 0x8ff0dc;
 export const SKIN = 0xf0c8a4;
 export const BLUE = 0x4d86c4;
+export const STEEL = 0x7d9db5;

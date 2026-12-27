@@ -1,6 +1,6 @@
 import { shorten } from '../src/core/input.ts';
 import { type Land, standAt, walk } from '../src/core/walk.ts';
-import { placeThings, ROOM } from '../src/scenes/places.ts';
+import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
 import { plantForest } from '../src/world/forest.ts';
 import { heightAt, START } from '../src/world/map.ts';
 
@@ -40,6 +40,7 @@ function wishFor(keys: Keys) {
  * The keys of a visitor who repairs everything, move by move. He does not know how it works:
  * he runs back and forth at every thing and jumps until it is repaired.
  * He plays the same rules in his head, so he finds his way after the map has changed too.
+ * Only the fish swim by themselves. There he goes on until somebody sees on the yellow note that all is done.
  */
 export function* play(): Generator<Keys> {
   // The signs are written on a canvas. Nobody reads them here.
@@ -55,7 +56,7 @@ export function* play(): Generator<Keys> {
     let side = -ASIDE;
     let movesThere = 0;
     let detourUntil = 0;
-    for (let move = 1; !things.done[i]; move++) {
+    for (let move = 1; goal === PLACES.salmon || !things.done[i]; move++) {
       if (move > PATIENCE) throw new Error(`he cannot repair the thing at ${goal.x}, ${goal.z}`);
       const isThere = Math.hypot(goal.x - visitor.x, goal.z - visitor.z) < ASIDE + 2;
       if (isThere && ++movesThere % TURNS_AFTER === 0) side = -side;

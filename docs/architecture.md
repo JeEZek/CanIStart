@@ -49,7 +49,7 @@ src/
     host.ts        where the robot is in every chapter
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
-    hand/ car/ pizza/
+    hand/ car/ pizza/ salmon/
   world/           forest, trail, houses, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
@@ -141,7 +141,6 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 
 ## Not built yet
 
-- More broken things.
 - The CV as its own page and a picture for browsers without 3D.
 - Sound, final models made in Blender, a loading screen.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.

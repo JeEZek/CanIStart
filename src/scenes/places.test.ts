@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
 import { HALF, HILL, HOUSES, heightAt, START } from '../world/map.ts';
 import { TRAIL_POINTS } from '../world/trail.ts';
-import { ROOM } from './places.ts';
+import { PLACES, ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
 const HILL_ROOM = 4.5;
@@ -23,12 +23,13 @@ test('things and houses do not stand in each other', () => {
   expectRoom([...ROOM, ...houses, { ...HILL, radius: HILL_ROOM }]);
 });
 
-test('every thing stands on dry land', () => {
-  for (const { x, z } of ROOM) expect(heightAt(x, z)).toBeGreaterThan(0.3);
+test('only the salmon stands in the water', () => {
+  for (const place of Object.values(PLACES))
+    expect(heightAt(place.x, place.z) > 0).toBe(place !== PLACES.salmon);
 });
 
 test('it is nearly flat under every thing', () => {
-  for (const { x, z, radius } of ROOM) {
+  for (const { x, z, radius } of ROOM.filter((place) => place !== PLACES.salmon)) {
     const heights = Array.from({ length: 24 }, (_, i) => {
       const away = radius * (i % 2 ? 0.9 : 0.5);
       return heightAt(x + Math.cos(i) * away, z + Math.sin(i) * away);
