@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten, type Wish } from '../../core/input.ts';
-import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
+import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE } from './frame.ts';
 import { dryOf, type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
 
@@ -66,6 +66,19 @@ test('broken: the house stays folded and the family sits in the rain', () => {
   expect(isRepaired(facade)).toBe(false);
 });
 
+test('running into the front only makes this thin board swing', () => {
+  const him = { ...STILL, ...fromHouse({ x: 0.5, deep: -0.6 }) };
+  let facade = step(start, { ...him, speedX: 4 }, false);
+  let most = 0;
+  for (let i = 0; i < 300; i++) {
+    facade = step(facade, { ...him, speedX: 4 }, false);
+    most = Math.max(most, facade.lean.at);
+  }
+  expect(most).toBeGreaterThan(0.05);
+  expect(facade.lean.at).toBeCloseTo(0, 3);
+  expect(facade.folds).toBe(0);
+});
+
 test('whoever only runs across it and jumps changes nothing', () => {
   for (const { x, z } of [{ x: 0.5, z: 2.4 }, fromHouse(TABLE), fromHouse({ x: 1.8, deep: 0.5 })])
     for (let way = 0; way < 8; way++) {
@@ -111,6 +124,17 @@ test('repaired: the last fold throws him over, everybody is dry, and it stays so
   const { facade } = playUntil(whole, NOTHING, never, 3);
   expect(facade.edge.at).toBeCloseTo(FULL);
   expect(dryOf(facade)).toBe(FAMILY.length);
+});
+
+test('whoever takes it and runs away to the right or towards us repairs it in some seconds', () => {
+  const ways = [pullTo(1, 1), RIGHT, pullTo(1, -1), pullTo(0, -1), pullTo(-1, -1)];
+  for (const x of [-3, 0.5, 4])
+    for (const way of ways) {
+      const held = playUntil(enter(x, 4), HOLD, ({ grasp }) => grasp.isHolding);
+      const { seconds } = playUntil(held, way, isDone);
+      expect(seconds, `from ${x} to ${way.right}, ${way.ahead}`).toBeLessThan(12);
+      expect(seconds).toBeGreaterThan(5);
+    }
 });
 
 test('walls and roof go up when somebody is inside, and come down behind him', () => {
