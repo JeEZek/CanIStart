@@ -1,4 +1,10 @@
-import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import {
+  InstancedMesh,
+  Matrix4,
+  PerspectiveCamera,
+  Vector3,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Wish } from '../core/input.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
@@ -94,7 +100,9 @@ test('all trees fall away from the push and then stand exactly as before', () =>
     { x: 2, z: 12, radius: 0.3 },
   ];
   const push = { x: 1, z: 1 };
-  const scenery = createScenery(trees);
+  // Nobody takes pictures of the trees here.
+  const renderer = { setRenderTarget() {}, render() {} } as unknown as WebGPURenderer;
+  const scenery = createScenery(trees, renderer);
   scenery.grow(1000);
   // The forest shows only what a camera sees. This one stands high in front of all four.
   const camera = new PerspectiveCamera(60);

@@ -1,4 +1,4 @@
-import { type BufferGeometry, Group, Object3D } from 'three/webgpu';
+import { type BufferGeometry, Group, Object3D, type WebGPURenderer } from 'three/webgpu';
 import type { Circle } from '../core/walk.ts';
 import { buildHouse } from './buildings/house.ts';
 import { buildLighthouse } from './buildings/lighthouse.ts';
@@ -15,11 +15,11 @@ const COATS: readonly Coat[] = [
 ];
 
 /** Everything on the land that only stands there: houses, the tower and the forest. */
-export function createScenery(plantedTrees: readonly Circle[]): Trees {
+export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPURenderer): Trees {
   // In a test there is no window that could be asked.
   const wantsLessMotion =
     'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const trees = createTrees(plantedTrees, !wantsLessMotion);
+  const trees = createTrees(plantedTrees, !wantsLessMotion, renderer);
   const rowOf = (shape: BufferGeometry, spots: readonly Spot[]) => ({
     spots,
     mesh: createRow(

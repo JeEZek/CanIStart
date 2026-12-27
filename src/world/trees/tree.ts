@@ -31,6 +31,9 @@ export interface Tree {
 export interface Pose {
   readonly place: Matrix4;
   readonly foot: Vector3;
+  /** Where one meter of its height goes and how wide one meter of its width is. */
+  readonly up: Vector3;
+  wide: number;
   /** How much the wind bends it. */
   bowX: number;
   bowZ: number;
@@ -39,6 +42,8 @@ export interface Pose {
 export const createPose = (): Pose => ({
   place: new Matrix4(),
   foot: new Vector3(),
+  up: new Vector3(),
+  wide: 1,
   bowX: 0,
   bowZ: 0,
 });
@@ -73,9 +78,11 @@ export function pose(tree: Tree, windX: number, windZ: number, out: Pose): Pose 
   // Who lies hides nobody, so a tree that ducks gets its full size while it falls.
   const now = tree.size * tree.share * (1 - DUCKS * tree.duck * (1 - tree.lean));
   out.foot.copy(tree.at).y += tree.lean * LIFT * now;
-  turned.setFromAxisAngle(tree.axis, tree.lean * LYING).multiply(tree.turn);
-  scale.set(now * tree.wide, now, now * tree.wide);
-  out.place.compose(out.foot, turned, scale);
+  turned.setFromAxisAngle(tree.axis, tree.lean * LYING);
+  out.up.set(0, now, 0).applyQuaternion(turned);
+  out.wide = now * tree.wide;
+  turned.multiply(tree.turn);
+  out.place.compose(out.foot, turned, scale.set(out.wide, now, out.wide));
   const stands = now * (1 - tree.lean);
   out.bowX = windX * stands;
   out.bowZ = windZ * stands;

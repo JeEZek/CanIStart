@@ -3,32 +3,39 @@ import {
   type Color,
   DynamicDrawUsage,
   InstancedBufferAttribute,
+  type InstancedBufferGeometry,
   InstancedMesh,
   type Material,
+  Mesh,
 } from 'three/webgpu';
 import type { Pose } from './tree.ts';
 
+/** What bends in the wind only leans if it is flat. This much, and its top comes to the same place. */
+const LEANS = 1.6;
+
 /** Trees of the same shape that are drawn at once. In every frame it is filled again. */
 export interface Crowd {
-  readonly mesh: InstancedMesh;
+  readonly mesh: Mesh;
   clear(): void;
   add(pose: Pose, colour: Color): void;
   /** Sends the trees to the graphics card. */
   finish(): void;
 }
 
+const createRow = (most: number, size: number) =>
+  new InstancedBufferAttribute(new Float32Array(most * size), size).setUsage(DynamicDrawUsage);
+
+/** Trees that are built of cards. */
 export function createCrowd(shape: BufferGeometry, material: Material, most: number): Crowd {
   const mesh = new InstancedMesh(shape, material, most);
-  const bow = new InstancedBufferAttribute(new Float32Array(most * 2), 2);
-  const tint = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
+  const bow = createRow(most, 2);
+  const tint = createRow(most, 3);
   shape.setAttribute('bow', bow).setAttribute('tint', tint);
-  const changing = [mesh.instanceMatrix, bow, tint];
-  for (const one of changing) one.setUsage(DynamicDrawUsage);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   // Somebody else has already chosen the trees that one can see.
   mesh.frustumCulled = false;
-  mesh.count = 0;
   return {
     mesh,
     clear() {
@@ -42,7 +49,39 @@ export function createCrowd(shape: BufferGeometry, material: Material, most: num
     },
     finish() {
       mesh.visible = mesh.count > 0;
-      for (const one of changing) one.needsUpdate = true;
+      for (const one of [mesh.instanceMatrix, bow, tint]) one.needsUpdate = true;
+    },
+  };
+}
+
+/** Flat trees with a picture on them. */
+export function createFlatCrowd(
+  piece: InstancedBufferGeometry,
+  material: Material,
+  most: number,
+): Crowd {
+  const foot = createRow(most, 3);
+  const up = createRow(most, 4);
+  const tint = createRow(most, 3);
+  piece.setAttribute('foot', foot).setAttribute('up', up).setAttribute('tint', tint);
+  const mesh = new Mesh(piece, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return {
+    mesh,
+    clear() {
+      piece.instanceCount = 0;
+    },
+    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour) {
+      const i = piece.instanceCount++;
+      foot.setXYZ(i, at.x, at.y, at.z);
+      up.setXYZW(i, x + bowX * LEANS, y, z + bowZ * LEANS, wide);
+      tint.setXYZ(i, colour.r, colour.g, colour.b);
+    },
+    finish() {
+      mesh.visible = piece.instanceCount > 0;
+      for (const one of [foot, up, tint]) one.needsUpdate = true;
     },
   };
 }

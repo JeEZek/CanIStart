@@ -52,7 +52,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const set = createStageSet(scene, assets.sky);
   const meadow = createMeadow(wave, forest.trees);
   const daylight = createDaylight(scene);
-  const scenery = createScenery(forest.trees);
+  const scenery = createScenery(forest.trees, renderer);
   const host = createHost(assets.robot);
   const visitor = createVisitor(assets.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])

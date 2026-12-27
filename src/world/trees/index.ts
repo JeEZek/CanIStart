@@ -1,23 +1,32 @@
-import { type BufferGeometry, type Camera, Group, Quaternion, Vector3 } from 'three/webgpu';
+import {
+  type Camera,
+  Group,
+  Quaternion,
+  type Texture,
+  Vector3,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
-import { FINE, ROUGH, TINY } from './cards.ts';
+import { photograph } from './album.ts';
+import { FINE, ROUGH } from './cards.ts';
 import { firColour, leafColour } from './colours.ts';
-import { type Crowd, createCrowd } from './crowd.ts';
+import { type Crowd, createCrowd, createFlatCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
+import { createFlatMaterial, cutOut } from './flat.ts';
 import { buildLeafTree } from './leafTree.ts';
-import { createTreeMaterial } from './material.ts';
+import { createCardMaterials } from './material.ts';
 import { createSight } from './sight.ts';
 import { createPose, duck, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** Trees that are nearer have more cards and a shadow. */
 const NEAR = 28;
-/** From so high above all trees are small, and one sees the shadows of all of them. */
+/** From so high above all trees are small and flat, and one sees the shadows of all of them. */
 const HIGH = 24;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
@@ -33,16 +42,20 @@ export interface Trees {
   draw(camera: Camera): void;
 }
 
-/** The same kind of tree with many cards, with fewer and with very few. */
+/** The same kind of tree with many cards, with fewer and as a flat piece. */
 interface Kind {
   readonly trees: readonly Tree[];
   readonly near: Crowd;
   readonly far: Crowd;
-  readonly tiny: Crowd;
+  readonly flat: Crowd;
 }
 
-/** The forest. `isWindy` lets the trees sway a little. */
-export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees {
+/** The forest. `isWindy` lets the trees sway a little. `renderer` takes pictures of them for the flat ones. */
+export function createTrees(
+  planted: readonly Circle[],
+  isWindy: boolean,
+  renderer: WebGPURenderer,
+): Trees {
   const roll = dice(5);
   const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
     at: new Vector3(x, heightAt(x, z), z),
@@ -68,26 +81,24 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
   const leafTrees = plantAll(false);
   const all = [...firs, ...leafTrees];
 
-  const material = createTreeMaterial();
-  const crowd = (shape: BufferGeometry, most: number) =>
-    createCrowd(shape, material, Math.max(1, most));
-  const kinds: Kind[] = [
-    {
-      trees: firs,
-      near: crowd(buildFir(FINE), firs.length),
-      far: crowd(buildFir(ROUGH), firs.length),
-      tiny: crowd(buildFir(TINY), firs.length),
-    },
-    {
-      trees: leafTrees,
-      near: crowd(buildLeafTree(FINE), leafTrees.length),
-      far: crowd(buildLeafTree(ROUGH), leafTrees.length),
-      tiny: crowd(buildLeafTree(TINY), leafTrees.length),
-    },
-  ];
+  const shapes = [buildFir(FINE), buildLeafTree(FINE)];
+  const materials = createCardMaterials();
+  const album: Texture = photograph(renderer, shapes, materials.picture);
+  const flat = createFlatMaterial(album);
+  const kinds = shapes.map((shape, row): Kind => {
+    const trees = row === 0 ? firs : leafTrees;
+    const most = Math.max(1, trees.length);
+    const rough = row === 0 ? buildFir(ROUGH) : buildLeafTree(ROUGH);
+    return {
+      trees,
+      near: createCrowd(shape, materials.near, most),
+      far: createCrowd(rough, materials.near, most),
+      flat: createFlatCrowd(cutOut(row, shapes.length), flat, most),
+    };
+  });
   // The light does not reach so far, except from high above.
   for (const { far } of kinds) far.mesh.castShadow = false;
-  const crowds = kinds.flatMap(({ near, far, tiny }) => [near, far, tiny]);
+  const crowds = kinds.flatMap((kind) => [kind.near, kind.far, kind.flat]);
   const view = new Group();
   view.add(...crowds.map(({ mesh }) => mesh));
 
@@ -132,14 +143,14 @@ export function createTrees(planted: readonly Circle[], isWindy: boolean): Trees
       eye.setFromMatrixPosition(camera.matrixWorld);
       const seconds = isWindy ? steps * STEP_SECONDS : 0;
       for (const one of crowds) one.clear();
-      for (const { trees, near, far, tiny } of kinds)
+      for (const { trees, near, far, flat } of kinds)
         for (const tree of trees) {
           if (tree.share === 0) continue;
           const isNear = tree.at.distanceTo(eye) < NEAR;
           if (!sight.sees(tree.at, tree.lean) && !(isNear && sight.seesShadow(tree.at))) continue;
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
-          const to = isNear ? near : eye.y < HIGH ? far : tiny;
+          const to = isNear ? near : eye.y < HIGH ? far : flat;
           to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
         }
       for (const one of crowds) one.finish();

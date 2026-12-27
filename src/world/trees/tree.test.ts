@@ -28,7 +28,9 @@ const heightOf = (tree: Tree) =>
 test.each([-1, 1])('a tree in the way gets small and stays straight, side %s', (side) => {
   const tree = duckFor(treeAt(side, 4), 60);
   expect(heightOf(tree)).toBeLessThan(0.3);
-  expect(pose(tree, 0, 0, createPose())).toMatchObject({ bowX: 0, bowZ: 0 });
+  const { up } = pose(tree, 0, 0, createPose());
+  expect(up.x).toBeCloseTo(0);
+  expect(up.z).toBeCloseTo(0);
 });
 
 test.each([

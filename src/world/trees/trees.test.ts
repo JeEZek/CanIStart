@@ -1,8 +1,17 @@
-import { InstancedMesh, PerspectiveCamera } from 'three/webgpu';
+import {
+  InstancedBufferGeometry,
+  InstancedMesh,
+  Mesh,
+  PerspectiveCamera,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { plantForest } from '../forest.ts';
 import { groundAt } from '../map.ts';
 import { createTrees } from './index.ts';
+
+/** Nobody sees the pictures here, so nobody takes them. */
+const renderer = { setRenderTarget() {}, render() {} } as unknown as WebGPURenderer;
 
 /** The twigs are painted on a canvas. Here nobody sees them. */
 beforeEach(() => {
@@ -14,9 +23,12 @@ afterEach(() => {
 
 const LIMIT = { calls: 8, triangles: 120_000 };
 
+const countOf = ({ geometry }: Mesh) =>
+  geometry instanceof InstancedBufferGeometry ? geometry.instanceCount : 1;
+
 /** What the forest costs when somebody looks from `eye` to `target`, shadows included. */
 function createMeter() {
-  const trees = createTrees(plantForest([]).trees, true);
+  const trees = createTrees(plantForest([]).trees, true, renderer);
   trees.grow(1000);
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   return (eye: readonly [number, number, number], target: readonly [number, number, number]) => {
@@ -27,10 +39,11 @@ function createMeter() {
     let calls = 0;
     let triangles = 0;
     for (const mesh of trees.view.children) {
-      if (!(mesh instanceof InstancedMesh) || !mesh.visible) continue;
+      if (!(mesh instanceof Mesh) || !mesh.visible) continue;
+      const count = mesh instanceof InstancedMesh ? mesh.count : countOf(mesh);
       const times = mesh.castShadow ? 2 : 1;
       calls += times;
-      triangles += ((mesh.geometry.index?.count ?? 0) / 3) * mesh.count * times;
+      triangles += ((mesh.geometry.index?.count ?? 0) / 3) * count * times;
     }
     return { calls, triangles };
   };
