@@ -1,6 +1,6 @@
 import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import { groundAt, HALF } from '../map.ts';
+import { groundAt, HALF, type Point } from '../map.ts';
 import { ROADS } from '../roads.ts';
 import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
@@ -8,16 +8,12 @@ import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './sight.ts';
 import { type Soil, soilAt } from './soil.ts';
 
-const STONES = {
-  all: 7600,
-  most: 1400,
-  sight: 17,
-  aside: 0.8,
-  small: 0.024,
-  large: 0.06,
-  sunk: 0.35,
-};
-const ROCKS = { all: 640, most: 220, sight: 26, aside: 0.84, small: 0.055, large: 0.13, sunk: 0.4 };
+const STONES = { all: 7600, most: 1400, sight: 17, small: 0.024, large: 0.06, sunk: 0.35 };
+const ROCKS = { all: 640, most: 220, sight: 26, small: 0.055, large: 0.13, sunk: 0.4 };
+/** Most stones lie at the edge of a road: so far inside and outside of it. */
+const AT_EDGE = { share: 0.84, inside: 0.1, outside: 0.2 };
+/** So far beside the edge there has to be a meadow. If it is a road again, two of them meet here. */
+const BESIDE = 0.55;
 const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
 const FLOWERS = { spots: 170, inASpot: 9, most: 300, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
 /** On a slow computer they are only shown on this part of the way. */
@@ -44,24 +40,34 @@ function lay(at: Vector3, wild: number, size: Vector3, colour: Color): Piece {
   return { at, place: new Matrix4().compose(at, turned(wild), size), colour };
 }
 
-/** Little stones. Feet have pushed most of them to the edges of the trail. */
-function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[] {
+const cut = (points: readonly Point[], wide: number) =>
+  points.slice(1).map((to, i) => ({ from: points[i] ?? to, to, wide }));
+/** Every piece of a road. */
+const PIECES = Object.values(ROADS).flatMap(({ wide, points }) => cut(points, wide));
+
+/** Little stones. Feet have pushed most of them to the edges of the roads. */
+function strewStones({ road }: Soil, { all, small, large, sunk }: typeof STONES): Piece[] {
   return Array.from({ length: all }, () => {
-    const { points } = ROADS.trail;
-    const i = 1 + Math.floor(roll() * (points.length - 2));
-    const [before, here, after] = [points[i - 1], points[i], points[i + 1]];
-    if (!before || !here || !after) throw new Error('The trail is too short.');
-    const along = after.clone().sub(before).normalize();
-    const isAtEdge = roll() < 0.84;
-    const out = aside * (isAtEdge ? 0.86 + 0.34 * roll() : 0.86 * roll()) * (roll() < 0.5 ? -1 : 1);
-    const at = here.clone().addScaledVector(along, (roll() - 0.5) * 0.6);
-    at.x -= along.z * out;
-    at.z += along.x * out;
+    const piece = PIECES[Math.floor(roll() * PIECES.length)];
+    if (!piece) throw new Error('There are no roads.');
+    const { from, to, wide } = piece;
+    const long = Math.hypot(to.x - from.x, to.z - from.z);
+    const aside = new Vector3((from.z - to.z) / long, 0, (to.x - from.x) / long);
+    const side = roll() < 0.5 ? -1 : 1;
+    const isAtEdge = roll() < AT_EDGE.share;
+    const spread = roll() * (AT_EDGE.inside + AT_EDGE.outside) - AT_EDGE.inside;
+    const out = side * (isAtEdge ? wide + spread : wide * roll());
+    const part = roll();
+    const middle = new Vector3(from.x, 0, from.z).lerp(new Vector3(to.x, 0, to.z), part);
+    const at = middle.clone().addScaledVector(aside, out);
+    const beside = middle.addScaledVector(aside, side * (wide + BESIDE));
+    const isJunction = soilAt(road, beside.x, beside.z) > 0.5;
     const size = small + (large - small) * roll() ** 3;
     at.y = groundAt(at.x, at.z) + size * sunk;
     const scale = new Vector3(0.8 + roll() * 0.5, 0.5 + roll() * 0.3, 0.8 + roll() * 0.5);
-    return lay(at, 0.5, scale.multiplyScalar(size), pick(GREYS));
-  });
+    const stone = lay(at, 0.5, scale.multiplyScalar(size), pick(GREYS));
+    return isAtEdge && isJunction ? [] : [stone];
+  }).flat();
 }
 
 /** Fallen leaves on the tips of the grass and on the roads. */
@@ -98,8 +104,8 @@ function plantFlowers({ grass }: Soil): Piece[] {
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
 export function createStrewn(soil: Soil, wave: Wave): Strewn {
   const heaps = [
-    createHeap(createPebble(0), strewStones(STONES), STONES, wave),
-    createHeap(createPebble(1), strewStones(ROCKS), ROCKS, wave),
+    createHeap(createPebble(0), strewStones(soil, STONES), STONES, wave),
+    createHeap(createPebble(1), strewStones(soil, ROCKS), ROCKS, wave),
     createHeap(createLeaf(), strewLeaves(soil), LEAVES, wave),
     createHeap(createFlower(), plantFlowers(soil), FLOWERS, wave),
   ];
