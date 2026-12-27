@@ -26,8 +26,8 @@ export const QUIET: Cabin = {
   look: 0,
 };
 
-/** How hard the springs are, how soon they are quiet, and how far a rope pulls the body out. */
-const SPRINGS = { pull: 210, brake: 6.5, gives: 0.09 };
+/** How hard the springs are, how soon they are quiet, and how far a rope and a quick bend pull the body out. */
+const SPRINGS = { pull: 210, brake: 6.5, gives: 0.09, bend: 0.0022 };
 /** What a crash of the car does to the body. */
 const SHAKEN = { along: 0.3, down: 0.4 };
 const WATCHES_STEPS = 100;
@@ -45,6 +45,8 @@ interface Happens {
   readonly hit: number;
   /** How hard somebody has just run into it, along the road and from the side. */
   readonly bump: Spot;
+  /** How many meters it drives in a second. */
+  readonly pace: number;
   /** Somebody holds the rope or leans on the car. */
   readonly isTouched: boolean;
 }
@@ -57,12 +59,12 @@ function swing(at: number, speed: number, to: number, kick: number): readonly [n
 
 /** One step. `him` is the visitor, seen from the car. */
 export function shake(cabin: Cabin, him: Spot, happens: Happens): Cabin {
-  const { tension, hit, bump, isTouched } = happens;
+  const { tension, hit, bump, pace, isTouched } = happens;
   const { leans, leaning, watches, cheers, awake, look } = cabin;
   const along = hit * SHAKEN.along + bump.x;
   const [x, speedX] = swing(leans.x, leaning.x, tension * SPRINGS.gives, along);
   const [y, speedY] = swing(leans.y, leaning.y, 0, -Math.abs(hit) * SHAKEN.down);
-  const [z, speedZ] = swing(leans.z, leaning.z, 0, bump.z);
+  const [z, speedZ] = swing(leans.z, leaning.z, pace ** 2 * SPRINGS.bend, bump.z);
   const way = Math.atan2(him.x - SEAT.x, him.z - SEAT.z);
   return {
     leans: { x, y, z },

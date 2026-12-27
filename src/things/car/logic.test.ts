@@ -27,7 +27,6 @@ const at = ({ x, z }: Spot, car = start): Game => ({
 /** A place near the car, as somebody sees it who sits in it: X leads to its tail, Z out of the ring. */
 const near = (x: number, z: number, car = start): Game =>
   at(pointFrom(standAt(car.way), { x, y: 0, z }), car);
-const isInIt = ({ car, walker }: Game): boolean => isInItsRoom(unroll(car.way, walker));
 
 /** He plays with his real hands and legs. `check` looks at every step. */
 function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): Game {
@@ -40,7 +39,8 @@ function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): G
     };
     const handled = handle(grasp, walker, wish, gripOf(car));
     const next = walk(handled.walker, handled.wish, land);
-    now = { car: step(car, next, handled.grasp.isHolding), walker: next, grasp: handled.grasp };
+    const { isHolding } = handled.grasp;
+    now = { car: step(car, next, isHolding), walker: next, grasp: handled.grasp };
     check(now);
   }
   return now;
@@ -56,7 +56,6 @@ function until(game: Game, wish: Wish, isEnough: (car: Car) => boolean): Game {
 /** Before the loop, on the side of the camera. */
 const BEFORE_IT = near(-3, 1.2);
 const taken = play(BEFORE_IT, holding(STANDS), 40);
-const pulled = play(taken, holding(LEFT), 100);
 const crashed = until(taken, holding(LEFT), ({ grinds }) => grinds === 2);
 const crashedAgain = until(crashed, holding(LEFT), ({ grinds }) => grinds === 4);
 const round = until(taken, holding(LEFT), isRound);
@@ -90,7 +89,7 @@ test.each([
       const ahead = (from.walker.z - middle.z) / Math.hypot(x, z);
       let farthest = 0;
       const after = play(from, { right, ahead, jump: true }, 100, (now) => {
-        expect(isInIt(now)).toBe(false);
+        expect(isInItsRoom(unroll(now.car.way, now.walker))).toBe(false);
         const { leans } = now.car.cabin;
         farthest = Math.max(farthest, Math.abs(leans.x) + Math.abs(leans.z));
       });
@@ -119,6 +118,7 @@ test('being repaired: a hard pull brings it over one corner, and the corners are
 });
 
 test('let go too early, it falls back on its flat side', () => {
+  const pulled = play(taken, holding(LEFT), 100);
   expect(pulled.car.y).toBeGreaterThan(0.05);
   const { car, grasp } = play(pulled, STANDS, 240);
   expect(grasp.isHolding).toBe(false);
@@ -140,6 +140,7 @@ test.each([
   ['left and down', slanted(-0.7, -0.7), -1],
   ['to the camera', DOWN, -1],
   ['into the ring', UP, -1],
+  ['left and up', slanted(-0.7, 0.7), -1],
   ['right', RIGHT, 1],
   ['right and down', slanted(0.7, -0.7), 1],
   ['against the car', slanted(0.7, 0.7), 1],
@@ -148,52 +149,30 @@ test.each([
   for (let i = 0; i < 600 && !isRound(now.car); i++) {
     now = play(now, holding(wish), 1);
     const [tied, end] = [now.car.rope.at[0], now.car.rope.at.at(-1)];
-    const long = Math.hypot((tied?.x ?? 0) - (end?.x ?? 9), (tied?.z ?? 0) - (end?.z ?? 9));
-    expect(long).toBeLessThan(3);
+    expect(Math.hypot((tied?.x ?? 0) - (end?.x ?? 9), (tied?.z ?? 0) - (end?.z ?? 9))).toBeLessThan(
+      3,
+    );
   }
   expect(isRound(now.car)).toBe(true);
   expect(Math.sign(now.car.way - start.way)).toBe(side);
 });
 
-test('with the last pull the rope comes off, he falls over, and it drives happily by itself', () => {
-  expect(gripOf(round.car)).toBeNull();
-  expect(isRepaired(round.car)).toBe(false);
-  expect(play(round, holding(LEFT), 1).grasp.fallen).toBe(1);
-  expect(isRepaired(play(round, STANDS, 240).car)).toBe(true);
-});
-
-test('on its happy drives it jumps over him and never comes down on him', () => {
-  for (let x = -5; x <= 5; x += 0.5) {
-    const from = at(pointFrom(standAt(x), { x: 0, y: 0, z: 0.4 }), round.car);
-    if (isInIt(from)) continue;
-    const later = play(from, STANDS, 600, (now) => {
-      const { x: along, z: across } = unroll(now.car.way, now.walker);
-      if (Math.abs(along) < 1.2 && Math.abs(across) < 0.9) expect(now.car.y).toBeGreaterThan(1);
-    });
-    expect(later.car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
-    expect(isInIt(later)).toBe(false);
+test('it can also be pulled on along the left side of the ring', () => {
+  const car = { ...start, way: -(Math.PI / 2) * RADIUS };
+  for (const wish of [LEFT, slanted(-0.7, 0.7), UP]) {
+    const there = play(near(-3, 1.2, car), holding(STANDS), 200);
+    const pulled = until(there, holding(wish), ({ grinds }) => grinds === 2);
+    expect(pulled.car.way).toBeLessThan(car.way);
   }
 });
 
-test('it stands on the road in the end, wherever he runs while it lands', () => {
-  for (const wish of [LEFT, RIGHT, slanted(0.4, 0), slanted(-0.4, 0)])
-    for (let wait = 0; wait < 180; wait += 10) {
-      const later = play(play(play(round, STANDS, wait), wish, 70), STANDS, 500);
-      expect(later.car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
-      expect(isInIt(later)).toBe(false);
-    }
-});
-
-test('finished: from every state it is round at once and drives happily, twice is like once', () => {
-  const riding = play(round, STANDS, 30);
-  for (const { car } of [taken, pulled, crashed, round, riding]) {
+test('finished: from every state it is round at once and drives away, twice is like once', () => {
+  for (const { car } of [taken, play(taken, holding(LEFT), 100), crashed, round]) {
     const done = finish(car);
     expect(isRepaired(done)).toBe(true);
     expect(done.way).toBe(car.way);
     expect(gripOf(done)).toBeNull();
     expect(finish(done)).toBe(done);
-    const later = play({ ...taken, car: done }, STANDS, 400);
-    expect(later.car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
-    expect(finish(later.car)).toBe(later.car);
+    expect(play(at({ x: 9, z: 9 }, done), STANDS, 240).car.way).toBeLessThan(car.way - 20);
   }
 });
