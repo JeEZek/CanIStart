@@ -31,6 +31,8 @@ const CACTUS = { waves: 0.08, wind: 0.012, pace: 6.5 };
 const ALONG = new Vector3(Math.cos(DOOR_WALL), 0, -Math.sin(DOOR_WALL));
 
 interface Scene {
+  /** One step ago. */
+  readonly before: Stairs;
   readonly stairs: Stairs;
   readonly friend: Friend | null;
   readonly isOnRoof: boolean;
@@ -69,10 +71,10 @@ export function createStairsView({ stairs: model }: Models): StairsView {
 
   return {
     view,
-    draw({ stairs, friend, isOnRoof }, share) {
+    draw({ before, stairs, friend, isOnRoof }, share) {
       const now = (stairs.steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
-      cart.draw(stairs, now, share);
+      cart.draw(before, stairs, share, now);
       man.draw(friend, since, now, isOnRoof);
       lady.draw(man.at, since, now);
       cheer.draw(since);

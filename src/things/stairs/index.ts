@@ -31,6 +31,7 @@ export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC, ...ON
 export function createStairs(models: Models): Thing {
   const { view, draw } = createStairsView(models);
   let stairs = start;
+  let before = stairs;
   let friend: Friend | null = null;
   let since = 0;
   let visitor: Walker = STILL;
@@ -45,6 +46,7 @@ export function createStairs(models: Models): Thing {
     },
     step(now, isHeld) {
       visitor = now;
+      before = stairs;
       stairs = step(stairs, visitor, isHeld);
       if (isRepaired(stairs)) {
         since += STEP_SECONDS;
@@ -52,7 +54,7 @@ export function createStairs(models: Models): Thing {
       }
     },
     draw(share) {
-      draw({ stairs, friend, isOnRoof: isOnRoof(visitor) }, share);
+      draw({ before, stairs, friend, isOnRoof: isOnRoof(visitor) }, share);
     },
     finish() {
       stairs = finish(stairs);
