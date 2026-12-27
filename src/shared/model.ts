@@ -16,6 +16,7 @@ export const MODELS = [
   'beach',
   'brick',
   'broom',
+  'car',
   'elephant',
   'goldfish',
   'monument',
