@@ -1,7 +1,7 @@
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { FAMILY, FOLDED, FOLDS, FULL, HALF, HOUSE, type Spot, TABLE, toHouse } from './frame.ts';
+import { FAMILY, FOLDED, FOLDS, FULL, HALF, HOUSE, type Spot, toHouse } from './frame.ts';
 
 export interface Facade {
   /** How far behind the front the orange edge is. */
@@ -10,7 +10,7 @@ export interface Facade {
   readonly goal: number;
   /** Where the visitor is who has the edge in his hands. */
   readonly hold: Spot | null;
-  /** Somebody has pulled at it or run into it, so the stick has fallen. */
+  /** Somebody has pulled at it, so the stick has fallen. */
   readonly isTouched: boolean;
   /** So many of the family have had a roof over their heads. */
   readonly dry: number;
@@ -18,8 +18,6 @@ export interface Facade {
   readonly lean: number;
   readonly sway: number;
   readonly isBumped: boolean;
-  /** He is in a side wall or at the table. One visit counts once. */
-  readonly isInTheWay: boolean;
   /** From 0 to 1: walls and roof go up so that one sees who is inside. */
   readonly lift: number;
   /** Steps since the house is whole. */
@@ -30,7 +28,6 @@ export interface Facade {
 export const SNAP = 3.4;
 const FOLD = (SNAP - FOLDED) / FOLDS;
 const REACH = 0.75;
-const TABLE_REACH = 1.35;
 /** The edge stays so far behind the back of the one who pulls. */
 const ARM = 0.25;
 const PULL = 2.4;
@@ -55,7 +52,6 @@ export const start: Facade = {
   lean: 0,
   sway: 0,
   isBumped: false,
-  isInTheWay: false,
   lift: 0,
   age: 0,
 };
@@ -77,9 +73,9 @@ function holdOf(facade: Facade, him: Spot): Spot | null {
   return isHeld ? him : null;
 }
 
-/** Whoever touches it or stumbles over it shakes one fold loose. Without him it slides back to its last fold. */
-function goalAfter({ goal }: Facade, hold: Spot | null, isShaken: boolean): number {
-  if (isShaken) return Math.min(SNAP, goal + FOLD);
+/** Whoever takes it shakes one fold loose. Without him it slides back to its last fold. */
+function goalAfter({ goal }: Facade, hold: Spot | null, isGrabbed: boolean): number {
+  if (isGrabbed) return Math.min(SNAP, goal + FOLD);
   if (hold) return Math.min(SNAP, Math.max(goal, hold.deep - ARM));
   const lastFold = FOLDED + foldsOf(goal) * FOLD;
   return Math.max(lastFold, goal - SLIDES_BACK * STEP_SECONDS);
@@ -98,8 +94,7 @@ const isInside = ({ x, deep }: Spot, depth: number) =>
 export function step(facade: Facade, visitor: Walker): Facade {
   const him = toHouse(visitor);
   const isBumped = bumps(him, visitor);
-  const isHit = isBumped && !facade.isBumped;
-  const kick = isHit ? BUMP : 0;
+  const kick = isBumped && !facade.isBumped ? BUMP : 0;
   const sway = facade.sway + kick - (SPRING * facade.lean + DRAG * facade.sway) * STEP_SECONDS;
   const board = { lean: facade.lean + sway * STEP_SECONDS, sway, isBumped };
 
@@ -111,22 +106,18 @@ export function step(facade: Facade, visitor: Walker): Facade {
   }
   const hold = holdOf(facade, him);
   const isIn = !hold && isInside(him, facade.depth);
-  const isAtTable = Math.hypot(him.x - TABLE.x, him.deep - TABLE.deep) < TABLE_REACH;
-  const isInTheWay = !hold && (isAtTable || (isIn && Math.abs(him.x) > HALF - 0.3));
   const isGrabbed = hold !== null && !facade.hold;
-  const isShaken = isHit || isGrabbed || (isInTheWay && !facade.isInTheWay);
-  const goal = goalAfter(facade, hold, isShaken);
+  const goal = goalAfter(facade, hold, isGrabbed);
   const move = PULL * STEP_SECONDS;
   const depth = facade.depth + Math.min(move, Math.max(-move, goal - facade.depth));
   const isWhole = depth >= SNAP;
   const isUnderRoof = ({ deep }: Spot) => deep < depth;
   return {
     ...board,
-    isInTheWay,
     depth,
     goal,
     hold: isWhole ? null : hold,
-    isTouched: facade.isTouched || isShaken,
+    isTouched: facade.isTouched || isGrabbed,
     dry: isWhole ? FAMILY.length : Math.max(facade.dry, FAMILY.filter(isUnderRoof).length),
     lift: closer(facade.lift, Number(isIn)),
     age: isWhole ? 1 : 0,
