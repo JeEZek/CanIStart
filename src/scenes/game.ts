@@ -2,7 +2,7 @@ import { listen, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import { type Land, standAt, walk } from '../core/walk.ts';
+import { type Land, standAt } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
@@ -18,8 +18,10 @@ import { createWave } from '../world/wave.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
+import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
+import { createLearning } from './learning.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
@@ -28,9 +30,6 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
-/** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
-const LEARNS_WAY = 15;
-const TIRES_WAY = 70;
 const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 /** The world is built and the visitor stands at its beginning. */
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
@@ -62,6 +61,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let progress: tale.Progress = { done: 0, all: things.done.length };
   const cv = findCv();
   const isReading = () => cv.isOpen;
+  const grabbing = createGrabbing(things.all);
   const askWish = listen(renderer.domElement, isReading);
   const asks = {
     start: () => {
@@ -92,7 +92,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let steps = 0;
   let unseen = 0;
   let outside = 0;
-  let hasJumped = false;
+  const learns = createLearning();
   let chapter = story.chapter;
   let shown = 0;
   let isPlain = false;
@@ -113,7 +113,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     if (chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
     else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
     else if (isNew && chapter === 'is over') stand(START, Math.PI);
-    else walker = walk(walker, wish, land);
+    else walker = grabbing.step(walker, wish, land);
     outside = wayOutside(outside, before, walker);
     if (isAstray(outside, walker)) story = tale.goAstray(story);
   }
@@ -153,7 +153,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-    visitor.draw(before, walker, share, now, isPuzzled);
+    visitor.draw(before, walker, share, now, isPuzzled, grabbing.grasp);
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
@@ -173,16 +173,15 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, walker, hands) ?? askWish(director.aside);
       const isFree = tale.isFree(story);
-      hasJumped ||= isFree && wish.jump;
-      move(isFree ? wish : NOBODY_ASKS);
+      const asked = isFree ? wish : NOBODY_ASKS;
+      move(asked);
       host.step(story, walker);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings();
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
-      const knowsHow = walker.way > (hasJumped ? LEARNS_WAY : TIRES_WAY);
-      talk.step(story, { walker, done: things.done, progress, knowsHow });
+      talk.step(story, { walker, done: things.done, progress, knowsHow: learns(walker, asked) });
     },
     draw,
     rehearse(look) {

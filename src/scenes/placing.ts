@@ -72,7 +72,7 @@ export interface Place<T extends Standing> extends Circle {
 
 export interface Placed<T> {
   readonly view: Group;
-  readonly all: readonly { readonly thing: T; readonly spot: Spot }[];
+  readonly all: readonly { readonly thing: T; readonly spot: Spot; readonly height: number }[];
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;

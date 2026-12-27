@@ -1,4 +1,5 @@
 import type { Object3D } from 'three/webgpu';
+import type { Grip } from '../core/grab.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 
 /**
@@ -10,6 +11,8 @@ export interface Thing {
   /** What nobody can walk through. */
   readonly obstacles: readonly Circle[];
   readonly isRepaired: boolean;
+  /** The orange part that the visitor can take now. */
+  readonly grip?: Grip | null;
   /** Applies the rules for one step of the game. */
   step(visitor: Walker): void;
   draw(share: number): void;

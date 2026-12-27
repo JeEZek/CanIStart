@@ -1,6 +1,9 @@
+import { EMPTY_HANDS, type Grasp } from '../../core/grab.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { fly, land, run, stand, wonder } from './moves.ts';
 import { createPose, mixPose, type Pose } from './pose.ts';
+import { createPulling } from './pulling.ts';
+import { towards } from './towards.ts';
 
 /** One step of his legs is so long. */
 const STEP_LENGTH = 0.7;
@@ -14,13 +17,16 @@ const LONGEST_PAUSE = 0.1;
 const AROUND_HIS_HEAD = 0.9;
 const LEANS = { most: 0.28, perTurn: 2.2 };
 
-/** One picture closer to the goal, equally fast on every screen. */
-const towards = (from: number, to: number, haste: number, passed: number) =>
-  from + (to - from) * (1 - Math.exp(-haste * passed));
-
 interface Mood {
   /** What the walker does right now, softly mixed with what he did before. `wonders` says that he scratches his head in any case. */
-  pose(before: Walker, now: Walker, share: number, seconds: number, wonders: boolean): Pose;
+  pose(
+    before: Walker,
+    now: Walker,
+    share: number,
+    seconds: number,
+    wonders: boolean,
+    grasp?: Grasp,
+  ): Pose;
 }
 
 /** Decides from the steps of the game how his body moves. */
@@ -34,13 +40,14 @@ export function createMood(): Mood {
   let lands = 0;
   let ponders = 0;
   let leans = 0;
+  const pull = createPulling();
   return {
-    pose(before, now, share, seconds, wonders) {
+    pose(before, now, share, seconds, wonders, grasp = EMPTY_HANDS) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, seconds - last));
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
-      if (isInTheAir || speed > 0.05) stoodSince = seconds;
+      if (isInTheAir || speed > 0.05 || grasp.goal) stoodSince = seconds;
       const stood = seconds - stoodSince - WONDERS.after;
       const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
 
@@ -69,6 +76,7 @@ export function createMood(): Mood {
       const lean = Math.min(LEANS.most, Math.max(-LEANS.most, turned * LEANS.perTurn));
       leans = towards(leans, lean * speed, HASTE.leans, passed);
       shown.hips.tip -= leans;
+      pull(shown, now, grasp, passed);
       return shown;
     },
   };

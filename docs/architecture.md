@@ -47,6 +47,8 @@ src/
     words.ts       what the panel says, with texts.ts
     search.ts      notices that somebody finds nothing
     astray.ts      notices that somebody has left the world, and throws him back
+    grabbing.ts    what the visitor wants to take in his hands
+    learning.ts    notices that somebody knows how to run and jump
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
@@ -130,6 +132,7 @@ export function step(hand: Hand, visitor: Walker): Hand;
 | `view`       | the picture                                         |
 | `obstacles`  | what nobody can walk through                        |
 | `isRepaired` | is it repaired                                      |
+| `grip`       | the orange part that one can take right now         |
 | `step`       | applies the rules once                              |
 | `draw`       | shows the state between two steps                   |
 | `finish`     | goes right at once, when Kirill does it himself     |
