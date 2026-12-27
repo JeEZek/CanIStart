@@ -16,7 +16,7 @@ const LIMIT = { calls: 8, triangles: 120_000 };
 
 /** What the forest costs when somebody looks from `eye` to `target`, shadows included. */
 function createMeter() {
-  const trees = createTrees(plantForest([]).trees);
+  const trees = createTrees(plantForest([]).trees, true);
   trees.grow(1000);
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   return (eye: readonly [number, number, number], target: readonly [number, number, number]) => {

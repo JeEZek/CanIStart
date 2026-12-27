@@ -1,4 +1,18 @@
-import { attribute, float, mix, normalViewGeometry, texture, vec3, vec4 } from 'three/tsl';
+import {
+  attribute,
+  cos,
+  dot,
+  Fn,
+  float,
+  mix,
+  normalViewGeometry,
+  positionLocal,
+  sin,
+  texture,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import {
   CustomBlending,
   DoubleSide,
@@ -14,8 +28,34 @@ const CUT = 0.32;
 /** The leaves of one tree are between these two versions of its colour. */
 const REDDER = vec3(1.1, 0.86, 0.75);
 const YELLOWER = vec3(0.92, 1.14, 1.1);
+/** Even a straight tree gets a tiny bow, so that nothing is divided by zero. */
+const STRAIGHT = 0.002;
 
-/** One material for all trees. Every tree brings its own colour. */
+/** Bends a tree over to the side: its trunk becomes a part of a circle, and the crown goes along. */
+const bent = Fn(() => {
+  const foot = attribute<'vec3'>('foot', 'vec3');
+  const bow = attribute<'vec2'>('bow', 'vec2');
+  const curve = bow.length().max(STRAIGHT).toVar();
+  const way = bow
+    .add(vec2(STRAIGHT / 2, 0))
+    .normalize()
+    .toVar();
+  const from = positionLocal.sub(foot).toVar();
+  const angle = from.y.mul(curve).toVar();
+  const along = dot(from.xz, way).toVar();
+  const moved = cos(angle)
+    .oneMinus()
+    .div(curve)
+    .add(along.mul(cos(angle)))
+    .sub(along);
+  const high = sin(angle)
+    .div(curve)
+    .sub(along.mul(sin(angle)));
+  const flat = from.xz.add(way.mul(moved));
+  return foot.add(vec3(flat.x, high, flat.y));
+});
+
+/** One material for all trees. Every tree brings its own colour, its foot and its bow. */
 export function createTreeMaterial(): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
   const twig = texture(paintTwigs());
@@ -36,5 +76,6 @@ export function createTreeMaterial(): MeshStandardNodeMaterial {
   material.blendDstAlpha = OneFactor;
   // Both sides of a card belong to the same round crown.
   material.normalNode = normalViewGeometry;
+  material.positionNode = bent();
   return material;
 }

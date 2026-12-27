@@ -33,7 +33,10 @@ type Scenery = Omit<Trees, 'view'> & { readonly view: Group };
 
 /** Everything on the land that only stands there: houses, the tower and the forest. */
 export function createScenery(plantedTrees: readonly Circle[]): Scenery {
-  const trees = createTrees(plantedTrees);
+  // In a test there is no window that could be asked.
+  const wantsLessMotion =
+    'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const trees = createTrees(plantedTrees, !wantsLessMotion);
   const kindOf = (spots: readonly Spot[], one: Mesh) => ({
     spots,
     mesh: repeat(one, spots.length),
