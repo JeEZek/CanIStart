@@ -3,15 +3,16 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Model } from '../../shared/model.ts';
 import { createBroom } from './broom.ts';
 import { createFlap } from './flap.ts';
-import { type Cardboard, FALL_STEPS } from './logic.ts';
+import { type Cardboard, FALL_STEPS, holding } from './logic.ts';
+import { TAPES } from './spots.ts';
 import { createTape } from './tape.ts';
 
 const LYING = Math.PI / 2;
 /** Where he lies behind the pedestal in the end. */
 const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12 };
-/** The raised hand gives up after the first crack, the head after the second one. */
+/** The raised hand gives up after the first strip, the head after the second one. */
 const BENT = { arm: 2.3, most: 2.9, head: 0.62, tilt: 0.16 };
-/** How much a loose end swings when the cardboard is pushed. */
+/** How much a loose part swings when the cardboard is pulled. */
 const SHAKES = { arm: 1.2, head: 0.8 };
 
 /** The cardboard with everything that hangs on it, and the broom behind it. */
@@ -35,7 +36,7 @@ export function createFamous(model: Model) {
   /** Says how far he leans back. */
   function drawCard(state: Cardboard, fallen: number, now: number, share: number): number {
     const part = Math.min(1, fallen / FALL_STEPS);
-    const tremble = state.pushed > 1 ? Math.sin(now * 45) * 0.02 : Math.sin(now * 1.6) * 0.025;
+    const tremble = state.pull > 0.5 ? Math.sin(now * 45) * 0.02 : Math.sin(now * 1.6) * 0.025;
     const lean = state.lean + state.speed * share * STEP_SECONDS + tremble;
     const bounce = 0.12 * arc(Math.min(1, Math.max(0, (fallen - FALL_STEPS) / 16)));
     const back = fallen > 0 ? state.lean + (LYING - state.lean) * part ** 2 - bounce : lean;
@@ -54,13 +55,15 @@ export function createFamous(model: Model) {
     step(state: Cardboard) {
       const shake = state.speed - speed;
       speed = state.speed;
-      hand.step(state.cracks >= 1 ? BENT.arm : 0, shake * SHAKES.arm);
-      neck.step(state.cracks >= 2 ? BENT.head : 0, shake * SHAKES.head);
+      const gone = TAPES.length - holding(state);
+      hand.step(gone >= 1 ? BENT.arm : 0, shake * SHAKES.arm);
+      neck.step(gone >= 2 ? BENT.head : 0, shake * SHAKES.head);
       tape.step(state);
     },
     draw(state: Cardboard, fallen: number, now: number, share: number) {
-      crease0.scale.setScalar(state.cracks >= 1 ? 1 : 0);
-      crease1.scale.setScalar(state.cracks >= 2 ? 1 : 0);
+      const gone = TAPES.length - holding(state);
+      crease0.scale.setScalar(gone >= 1 ? 1 : 0);
+      crease1.scale.setScalar(gone >= 2 ? 1 : 0);
       broom.draw(drawCard(state, fallen, now, share), fallen);
       arm.rotation.x = Math.min(BENT.most, hand.at(share));
       const bent = neck.at(share);

@@ -30,13 +30,13 @@ export const seenFromHim = ({ x, z }: Spot) => ({
   before: x * sin + z * cos,
 });
 
-/** The distances leave small hollows between the circles. There he stops and pushes instead of sliding off. */
-export const PEDESTAL: readonly Circle[] = [-1.35, -0.45, 0.45, 1.35].map((across) => ({
-  ...beside(across, 0),
+/** Here the long sides of the pedestal end and it gets round. */
+const STRAIGHT = 1.35;
+/** So many circles in a row that he slides along it. */
+const PEDESTAL: readonly Circle[] = [-3, -2, -1, 0, 1, 2, 3].map((i) => ({
+  ...beside((i / 3) * STRAIGHT, 0),
   radius: 0.45,
 }));
-/** Where the broom stands on the ground. Nobody is stopped by a broom, but he kicks it. */
-export const BROOM: Circle = { ...beside(1, -2), radius: 0.3 };
 
 /** A strip of tape on his gown. */
 export interface Tape {
@@ -68,6 +68,14 @@ const put = (across: number, before: number, y: number): Point => ({
 export const ENDS = TAPES.map((tape) =>
   put(acrossAt(tape, LOOSE.before - FRONT), LOOSE.before, LOOSE.high),
 );
+
+/** Does the straight way to a loose end lead through the pedestal? If it only meets one of its round ends, one slides around it. */
+export function isHidden(from: Spot, end: Spot): boolean {
+  const here = seenFromHim(from);
+  const there = seenFromHim(end);
+  const part = here.before / (here.before - there.before);
+  return here.before < 0 && Math.abs(here.across + (there.across - here.across) * part) < STRAIGHT;
+}
 
 /** Where a strip is still fastened when so much of it has come off, from 0 to 1. */
 export function rootOf(i: number, part: number): Point {

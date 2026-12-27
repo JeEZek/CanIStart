@@ -1,8 +1,8 @@
 import type { Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { type Cardboard, LEAP } from './logic.ts';
-import { BOOKS, FANS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
+import { type Cardboard, holding, LEAP } from './logic.ts';
+import { BOOKS, FANS, PEDESTAL_HIGH, PILE_HIGH, TAPES } from './spots.ts';
 
 const LEAP_HIGH = 1.5;
 /** On the pedestal nobody overlooks him any more. */
@@ -73,7 +73,8 @@ export function createPeople(model: Model) {
     fan.body.position.set(x, high, z);
     fan.body.rotation.y = turn;
     const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
-    fan.waist.rotation.x = card.cracks === 0 ? worships : cheer > 0 ? 0 : WORSHIP.starts;
+    const isWhole = holding(card) === TAPES.length;
+    fan.waist.rotation.x = isWhole ? worships : cheer > 0 ? 0 : WORSHIP.starts;
     const claps = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
     fan.arms.forEach((arm, side) => {
       const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide;
