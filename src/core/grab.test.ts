@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EMPTY_HANDS, type Grasp, type Grip, handle, stretchOf } from './grab.ts';
+import { EMPTY_HANDS, type Grasp, type Grip, handle } from './grab.ts';
 import type { Wish } from './input.ts';
 import { type Land, STILL, type Walker, walk } from './walk.ts';
 
@@ -42,10 +42,16 @@ test('without holding it he only looks at it', () => {
   expect(grasp.isHolding).toBe(false);
 });
 
-test('the farther he runs away with it, the more it stretches', () => {
-  const stretched = (wish: Wish, steps: number) => stretchOf(GRIP, play(wish, steps).walker);
-  expect(stretched(HOLD, 30)).toBeLessThan(0.1);
-  expect(stretched(PULL, 30)).toBeGreaterThan(stretched(PULL, 15) + 0.2);
+test('the farther he pulls, the slower he gets on', () => {
+  const early = play(PULL, 20);
+  const late = play(PULL, 20, at(3.2), early.grasp);
+  expect(early.walker.z - 1.6).toBeGreaterThan((late.walker.z - 3.2) * 1.5);
+  expect(late.walker.z).toBeGreaterThan(3.2);
+});
+
+test('holding without running he is pulled back softly', () => {
+  const { grasp } = play(PULL, 1);
+  expect(play(HOLD, 60, at(3), grasp).walker.z).toBeLessThan(2.7);
 });
 
 test('letting go he is free at once', () => {
@@ -53,7 +59,20 @@ test('letting go he is free at once', () => {
   expect(handle(grasp, at(3), NOTHING, GRIP).grasp.isHolding).toBe(false);
 });
 
-test('it comes off: his hands are empty', () => {
+test('it comes off: he falls over backwards, sits, and gets up again', () => {
   const { grasp, walker } = play(PULL, 40);
-  expect(handle(grasp, walker, PULL, null).grasp).toBe(EMPTY_HANDS);
+  const fallen = handle(grasp, walker, PULL, null);
+  expect(fallen.walker.rise).toBeGreaterThan(0);
+  expect(fallen.walker.speedZ).toBeGreaterThan(0);
+  expect(play(PULL, 30, at(6), fallen.grasp).grasp.fallen).toBeGreaterThan(0);
+  expect(play(PULL, 60, at(6), fallen.grasp).grasp.fallen).toBe(0);
+  expect(play(NOTHING, 90, at(6), fallen.grasp).grasp.fallen).toBe(0);
+});
+
+test('something soft only leaves his hands, he stays on his feet', () => {
+  const soft = { ...GRIP, isSoft: true };
+  const { grasp } = handle(EMPTY_HANDS, at(1.6), PULL, soft);
+  const { grasp: after, walker } = handle(grasp, at(3), PULL, null);
+  expect(after).toBe(EMPTY_HANDS);
+  expect(walker.rise).toBe(0);
 });

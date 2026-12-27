@@ -1,4 +1,4 @@
-import { listen, type Wish } from '../core/input.ts';
+import { listen, NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
@@ -30,7 +30,6 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
-const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 /** The world is built and the visitor stands at its beginning. */
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
@@ -173,7 +172,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, walker, hands) ?? askWish(director.aside);
       const isFree = tale.isFree(story);
-      const asked = isFree ? wish : NOBODY_ASKS;
+      const asked = isFree ? wish : NO_WISH;
       move(asked);
       host.step(story, walker);
       director.step(story, walker);

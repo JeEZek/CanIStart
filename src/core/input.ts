@@ -7,6 +7,8 @@ export interface Wish {
   readonly grabs?: boolean;
 }
 
+export const NO_WISH: Wish = { right: 0, ahead: 0, jump: false };
+
 interface Point {
   readonly x: number;
   readonly y: number;

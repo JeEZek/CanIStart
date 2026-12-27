@@ -48,7 +48,15 @@ function reach({ root, bow, tip }: Curve, before: Hand, now: Hand, i: number, sh
   const end = now.fingers[i]?.tip.at;
   if (!home || !old || !end) return;
   const { out, long } = home;
-  root.set(home.root.x, home.root.y, home.root.z, 1);
+  const from = before.lean.at;
+  const to = now.lean.at;
+  const high = home.root.y;
+  root.set(
+    home.root.x + (from.x + (to.x - from.x) * share) * high,
+    high,
+    home.root.z + (from.z + (to.z - from.z) * share) * high,
+    1,
+  );
   tip.set(
     old.x + (end.x - old.x) * share,
     old.y + (end.y - old.y) * share,
@@ -69,8 +77,8 @@ type Off = NonNullable<Hand['fingers'][number]['flight']>;
 
 /** It turns over in the air around its middle. */
 function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number): void {
-  const place = placeOf(flight, flight.age + share);
-  const half = long / 2;
+  const place = placeOf(flight, flight.age + share, long);
+  const half = place.long / 2;
   const flat = Math.cos(place.tilt) * half;
   const x = Math.sin(place.way) * flat;
   const y = Math.sin(place.tilt) * half;
@@ -81,7 +89,7 @@ function fly({ root, bow, tip }: Curve, flight: Off, long: number, share: number
     place.x - x / 3 + Math.cos(place.way) * CROOKED,
     place.y - y / 3,
     place.z - z / 3 - Math.sin(place.way) * CROOKED,
-    1,
+    thinness(long, place.long),
   );
 }
 
@@ -105,12 +113,19 @@ export function createHandView(): HandView {
   const note = createNote(NOTE, 1);
   note.view.position.set(0, 1.45, 0.32);
   note.view.rotation.x = TOP.lean;
+  /** What leans when somebody pulls. */
+  const body = new Group();
+  body.add(buildStill(), note.view);
   const view = new Group();
-  view.add(buildStill(), extras.view, sign, note.view);
+  view.add(body, extras.view, sign);
 
   return {
     view,
     draw(before, now, share) {
+      const from = before.lean.at;
+      const to = now.lean.at;
+      body.rotation.x = from.z + (to.z - from.z) * share;
+      body.rotation.z = -(from.x + (to.x - from.x) * share);
       extras.curves.forEach((curve, i) => {
         const flight = now.fingers[i]?.flight;
         if (flight) fly(curve, flight, HOMES[i]?.long ?? 1, share);
