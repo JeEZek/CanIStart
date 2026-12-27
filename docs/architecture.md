@@ -135,7 +135,7 @@ The size of the picture has a limit, a smaller one for phones. Without 3D the vi
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera.
 
-How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person.
+How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person. `tour/result.ts` describes the numbers that `?tour=send` sends to `/speed`.
 
 ## Tests
 
