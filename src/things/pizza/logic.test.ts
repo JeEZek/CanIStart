@@ -85,6 +85,15 @@ test('running into the table and jumping at it only makes the bottle wobble', ()
   }
 });
 
+test('whoever comes from behind the sign gets through between its end and the chair', () => {
+  for (const x of [-5.4, -4.8, -4.2]) {
+    let walker = standAt(x, -1.6, LAND);
+    const wish = { ...NOTHING, right: 0.7, ahead: -0.7 };
+    for (let i = 0; i < 150; i++) walker = walk(walker, wish, LAND);
+    expect(walker.z, `from ${x}`).toBeGreaterThan(5);
+  }
+});
+
 test('wherever he sees it, holding space is enough: he goes there and has it in his hands', () => {
   let farthest = 0;
   for (let x = -6; x <= 6; x += 0.5)
