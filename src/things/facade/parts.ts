@@ -24,6 +24,4 @@ export interface Moment {
   /** The end of the orange loop, and how much the family looks there, from 0 to 1. */
   readonly end: Vector3;
   readonly attention: number;
-  /** How high walls and roof are above their place, because somebody is inside. */
-  readonly raised: number;
 }

@@ -48,7 +48,7 @@ const COS = Math.cos(HOUSE.turn);
 const SIN = Math.sin(HOUSE.turn);
 
 /** A point of the ground that is told from the middle of the whole thing. */
-interface Ground {
+export interface Ground {
   readonly x: number;
   readonly z: number;
 }

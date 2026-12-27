@@ -14,13 +14,13 @@ export function createCloud(model: Model) {
   // One sees its long side.
   cloud.rotation.y = -HOUSE.turn;
   return {
-    draw({ depth, now, since, raised }: Moment) {
+    draw({ depth, now, since }: Moment) {
       const gone = Math.max(0, since - LEAVES.waits) / LEAVES.seconds;
       const away = gone * gone * LEAVES.right;
       const lifted = smooth((depth - HANGS.from) / (HANGS.to - HANGS.from)) * HANGS.higher;
       cloud.position.set(
         CLOUD.x + Math.sin(now * 0.6) * 0.08 + away * Math.cos(HOUSE.turn),
-        HANGS.y + lifted + raised + Math.sin(now * 0.9) * 0.04 + gone * LEAVES.up,
+        HANGS.y + lifted + Math.sin(now * 0.9) * 0.04 + gone * LEAVES.up,
         -CLOUD.deep + away * Math.sin(HOUSE.turn),
       );
       cloud.scale.setScalar(1 - smooth((gone - 0.35) / 0.65));

@@ -7,12 +7,14 @@ import {
   FOLDS,
   FULL,
   fromHouse,
+  type Ground,
   HALF,
   HOUSE,
   type Spot,
   toHouse,
 } from './frame.ts';
 import { followAll, restAt, type Spring, type Springs, swing, swingAll } from './spring.ts';
+import { isWall } from './walls.ts';
 
 export interface Facade {
   /** So many folds are open. */
@@ -32,8 +34,8 @@ export interface Facade {
   readonly isBumped: boolean;
   /** From 0 to 1: the family looks at him, because he has the loop in his hands. */
   readonly attention: number;
-  /** From 0 to 1: walls and roof go up so that one sees who is inside. */
-  readonly lift: number;
+  /** A wall has jumped over him or closed around him. Until he is out there is none for him. */
+  readonly isCaught: boolean;
   /** Steps since the house is whole. */
   readonly age: number;
   readonly steps: number;
@@ -67,7 +69,6 @@ const BUMP = 1.1;
 const RECOIL = -0.5;
 const SWAYS = { pull: 60, brake: 4 };
 const LEANS = 0.05;
-const LIFT_WAITS = 90;
 const LONG_AGO = 1000;
 
 const depthOf = (folds: number): number => FOLDED + folds * FOLD;
@@ -89,12 +90,16 @@ export const start: Facade = {
   lean: restAt(0),
   isBumped: false,
   attention: 0,
-  lift: 0,
+  isCaught: false,
   age: 0,
   steps: 0,
 };
 
-export const isRepaired = (facade: Facade): boolean => facade.age > 0;
+export const isRepaired = ({ age }: Facade): boolean => age > 0;
+
+/** Does a wall stop him here? */
+export const stopsAt = ({ folds, edge, isCaught }: Facade, place: Ground): boolean =>
+  !isCaught && isWall(toHouse(place), edge.at, folds === FOLDS);
 
 /** So many of the family have a roof over their heads. */
 export function dryOf({ folds }: Facade): number {
@@ -118,9 +123,6 @@ function bumps({ x, deep }: Spot, { speedX, speedZ }: Walker): boolean {
   const isClose = deep < 0 && deep > -0.75 && Math.abs(x) < HALF + 0.2;
   return isClose && -speedX * Math.sin(HOUSE.turn) - speedZ * Math.cos(HOUSE.turn) > RUNS;
 }
-
-const isInside = ({ x, deep }: Spot, depth: number) =>
-  Math.abs(x) < HALF + 0.15 && deep > 0 && deep < depth + 0.1;
 
 /** It waves like a hand that says "come here", but it stays at its edge until he takes it. */
 function beckon({ x, y, z }: Point, steps: number): Point {
@@ -150,11 +152,12 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const isBumped = bumps(him, visitor);
   const kick = (isBumped && !facade.isBumped ? BUMP : 0) + (opens ? RECOIL : 0);
   const gives = stretch * GIVES.first + (opens ? 0 : effort * GIVES.more);
+  const next = stopped(swing(edge, depthOf(folds) + gives, JUMPS));
   const root = alongLoop(depthOf(folds), 0.5);
   return {
     folds,
     calm: opens ? 0 : facade.calm + 1,
-    edge: stopped(swing(edge, depthOf(folds) + gives, JUMPS)),
+    edge: next,
     loop: grip
       ? followAll(loop, handsOf(visitor, stretch))
       : swingAll(loop, beckon(alongLoop(edge.at, 1), steps), SNAPS),
@@ -163,7 +166,7 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
     lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
     attention: closer(facade.attention, Number(isHeld)),
-    lift: closer(facade.lift, Number(age > LIFT_WAITS && isInside(him, FULL))),
+    isCaught: isWall(him, next.at, folds === FOLDS),
     age,
     steps,
   };

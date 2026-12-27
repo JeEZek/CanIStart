@@ -20,7 +20,7 @@ export function createSmoke(model: Model): Smoke {
   const place = new Object3D();
   return {
     view,
-    draw({ now, since, raised }) {
+    draw({ now, since }) {
       view.visible = since > RISES.waits;
       if (!view.visible) return;
       for (let i = 0; i < PUFFS; i++) {
@@ -28,7 +28,7 @@ export function createSmoke(model: Model): Smoke {
         const begins = smooth((since - RISES.waits) / RISES.seconds - part + 0.2);
         place.position.set(
           CHIMNEY.x + part * part * RISES.aside,
-          CHIMNEY.y + raised + part * RISES.high,
+          CHIMNEY.y + part * RISES.high,
           CHIMNEY.z + Math.sin(part * 5 + i) * 0.06,
         );
         place.rotation.set(part * 1.4, i * 2, 0);

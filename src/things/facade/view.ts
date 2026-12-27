@@ -21,8 +21,6 @@ export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
 const NOTE_AT = { x: 3.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
-/** Walls and roof go up so far when somebody is inside. */
-const LIFTS = 2.4;
 /** So far and so fast the edge trembles. */
 const TREMBLES = { far: 0.022, haste: 70 };
 
@@ -37,6 +35,7 @@ interface FacadeView {
 export function createFacadeView({ facade: model }: Models): FacadeView {
   const smoke = createSmoke(model);
   const rain = createRain(model);
+  // The body comes first, because the loop hangs on it.
   const parts = [
     createBody(model),
     createFolds(model),
@@ -74,12 +73,11 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     trembles: 0,
     end: new Vector3(),
     attention: 0,
-    raised: 0,
   };
   return {
     view,
     draw(before, facade, share) {
-      const { edge, loop, lean, folds, effort, attention, lift } = facade;
+      const { edge, loop, lean, folds, effort, attention } = facade;
       const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
@@ -97,7 +95,6 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
         )
         .applyMatrix4(toHouse);
       moment.attention = attention;
-      moment.raised = lift * LIFTS;
       for (const part of parts) part.draw(moment);
     },
   };

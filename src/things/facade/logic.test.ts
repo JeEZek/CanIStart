@@ -2,19 +2,14 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten, type Wish } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
-import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE } from './frame.ts';
-import { dryOf, type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE, toHouse } from './frame.ts';
+import { dryOf, type Facade, finish, gripOf, isRepaired, start, step, stopsAt } from './logic.ts';
+import { ALWAYS_THERE } from './walls.ts';
 
-const LAND: Land = {
-  heightAt: () => 0,
-  obstacles: [
-    ...Array.from({ length: 18 }, (_, i) => ({
-      ...fromHouse({ x: (i - 8.5) * 0.2, deep: 0 }),
-      radius: 0.3,
-    })),
-    { ...fromHouse(TABLE), radius: 0.9 },
-  ],
-};
+const landOf = (facade: Facade): Land => ({
+  heightAt: (x, z) => (stopsAt(facade, { x, z }) ? 3 : 0),
+  obstacles: ALWAYS_THERE,
+});
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 const HOLD: Wish = { ...NOTHING, grabs: 'near' };
 const pullTo = (right: number, ahead: number): Wish => ({ ...HOLD, ...shorten(right, ahead) });
@@ -27,7 +22,7 @@ interface Scene {
   readonly facade: Facade;
 }
 const enter = (x: number, z: number, facade = start): Scene => ({
-  walker: standAt(x, z, LAND),
+  walker: standAt(x, z, landOf(start)),
   grasp: EMPTY_HANDS,
   facade,
 });
@@ -36,7 +31,7 @@ const enter = (x: number, z: number, facade = start): Scene => ({
 function play({ walker, grasp, facade }: Scene, wish: Wish): Scene {
   const wanted = grasp.isHolding || !wish.grabs ? wish : HOLD;
   const handled = handle(grasp, walker, wanted, gripOf(facade));
-  const moved = walk(handled.walker, handled.wish, LAND);
+  const moved = walk(handled.walker, handled.wish, landOf(facade));
   const { isHolding } = handled.grasp;
   return {
     walker: isHolding ? { ...moved, turn: handled.walker.turn } : moved,
@@ -137,12 +132,21 @@ test('whoever takes it and runs away to the right or towards us repairs it in so
     }
 });
 
-test('walls and roof go up when somebody is inside, and come down behind him', () => {
-  const whole = playUntil(enter(0.5, 4), RIGHT, isDone);
-  const { x, z } = fromHouse({ x: 1.4, deep: 2 });
-  const inside = playUntil(enter(x, z, whole.facade), NOTHING, never, 3);
-  expect(inside.facade.lift).toBeGreaterThan(0.9);
-  expect(playUntil(enter(9, 9, inside.facade), NOTHING, never, 2).facade.lift).toBeLessThan(0.01);
+test('nobody runs through the walls that he has pulled out', () => {
+  for (const { facade } of [openFolds(3), playUntil(enter(0.5, 4), RIGHT, isDone)]) {
+    const { x, z } = fromHouse({ x: 4, deep: 1.5 });
+    const { walker } = playUntil(enter(x, z, facade), pullTo(-0.57, 0.82), never, 3);
+    expect(toHouse(walker).x).toBeGreaterThan(2.1);
+    expect(walker.y).toBe(0);
+  }
+});
+
+test('whoever is inside when the house closes gets out again', () => {
+  const { x, z } = fromHouse({ x: 1.5, deep: 3.4 });
+  const inside = playUntil(enter(x, z, finish(start)), NOTHING, never, 1);
+  expect(inside.walker.y).toBe(0);
+  const { walker } = playUntil(inside, { ...NOTHING, right: 1 }, never, 1);
+  expect(toHouse(walker).x).toBeGreaterThan(2.1);
 });
 
 test('finished: from every state it opens from where it is, twice is like once', () => {
