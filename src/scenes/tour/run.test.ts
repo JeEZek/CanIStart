@@ -3,7 +3,7 @@ import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { plantForest } from '../../world/forest.ts';
 import { heightAt, isInside, START } from '../../world/map.ts';
 import { TRAIL_POINTS } from '../../world/trail.ts';
-import { EXTRAS_ROOM, placeExtras } from '../extras.ts';
+import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../extras.ts';
 import { placeThings, ROOM } from '../places.ts';
 import { createRun } from './run.ts';
 
@@ -37,7 +37,7 @@ test('he gets from the start to the end of the trail past everything that stands
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
     obstacles: [
-      ...plantForest([...ROOM, ...EXTRAS_ROOM]).obstacles,
+      ...plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS).obstacles,
       ...things.obstacles,
       ...extras.obstacles,
     ],

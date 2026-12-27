@@ -17,7 +17,7 @@ import { createVisitor } from '../world/visitor.ts';
 import { createWave } from '../world/wave.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
-import { EXTRAS_ROOM, placeExtras } from './extras.ts';
+import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
 import { placeThings, ROOM } from './places.ts';
@@ -37,7 +37,7 @@ const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
-  const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
+  const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const things = placeThings();
   const extras = placeExtras();
   const land: Land = {

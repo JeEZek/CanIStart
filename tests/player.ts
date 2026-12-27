@@ -1,6 +1,6 @@
 import { shorten } from '../src/core/input.ts';
 import { type Land, standAt, walk } from '../src/core/walk.ts';
-import { EXTRAS_ROOM, placeExtras } from '../src/scenes/extras.ts';
+import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../src/scenes/extras.ts';
 import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
 import { plantForest } from '../src/world/forest.ts';
 import { heightAt, START } from '../src/world/map.ts';
@@ -46,7 +46,7 @@ export function* play(): Generator<Keys> {
   // The signs are written on a canvas. Nobody reads them here.
   Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
   const things = placeThings();
-  const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
+  const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const land: Land = {
     heightAt,
     obstacles: [...forest.obstacles, ...things.obstacles, ...placeExtras().obstacles],

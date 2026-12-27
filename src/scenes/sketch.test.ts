@@ -4,7 +4,7 @@ import { HALF, heightAt, LAKE, START } from '../world/map.ts';
 import { ROOM } from './places.ts';
 import { sketchWorld } from './sketch.ts';
 
-const sketch = sketchWorld(ROOM, plantForest(ROOM).trees);
+const sketch = sketchWorld(ROOM, plantForest(ROOM, []).trees);
 
 test('the land on the map is the land of the world, with all its corners', () => {
   for (const { x, z } of sketch.land) {

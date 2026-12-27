@@ -28,7 +28,7 @@ const countOf = ({ geometry }: Mesh) =>
 
 /** What the forest costs when somebody looks from `eye` to `target`, shadows included. */
 function createMeter() {
-  const trees = createTrees(plantForest([]).trees, true, renderer);
+  const trees = createTrees(plantForest([], []).trees, true, renderer);
   trees.grow(1000);
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   return (eye: readonly [number, number, number], target: readonly [number, number, number]) => {

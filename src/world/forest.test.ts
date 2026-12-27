@@ -8,7 +8,8 @@ const clearings = [
   { x: -1, z: -14, radius: 5 },
   { x: 2, z: 26, radius: 6 },
 ];
-const forest = plantForest(clearings);
+const looks = [{ from: { x: 0, z: 40 }, to: { x: 7, z: 31 } }];
+const forest = plantForest(clearings, looks);
 
 test('there are many trees and none of them stands in the water', () => {
   expect(forest.trees.length).toBeGreaterThan(250);
@@ -25,8 +26,17 @@ test('the forest leaves room for every clearing and for the trail', () => {
   }
 });
 
+test('no tree hides what somebody should read', () => {
+  // The camera stands 9 behind the visitor. From there to the sign one sees everything up to the visitor.
+  for (let part = 0; part < 0.5; part += 0.05) {
+    const [x, z] = [7 - 7 * part, 31 + 18 * part];
+    for (const tree of forest.trees)
+      expect(Math.hypot(tree.x - x, tree.z - z)).toBeGreaterThan(1.5);
+  }
+});
+
 test('the same forest grows every time', () => {
-  expect(plantForest(clearings).trees).toEqual(forest.trees);
+  expect(plantForest(clearings, looks).trees).toEqual(forest.trees);
 });
 
 test('the walls stand behind many trees, but one can walk between any two of them', () => {

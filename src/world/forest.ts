@@ -1,6 +1,16 @@
 import type { Circle } from '../core/walk.ts';
 import { dice } from './dice.ts';
-import { AT_THE_BORDERS, CLEARINGS, HALF, HILL, HOUSES, heightAt, isMeadow, START } from './map.ts';
+import {
+  AT_THE_BORDERS,
+  CLEARINGS,
+  HALF,
+  HILL,
+  HOUSES,
+  heightAt,
+  isMeadow,
+  type Point,
+  START,
+} from './map.ts';
 import { fromTrail } from './trail.ts';
 
 const TREES = 420;
@@ -14,13 +24,38 @@ const DRY = 0.45;
 /** Along the walls stand more trees, closer together. They hide where the painted sky meets the grass. */
 const AT_WALLS = { trees: 190, space: 1.75, deep: 6, side: 0.4 };
 
+/** Who stands `from` should see what stands `to`, for example read its sign. */
+export interface Sightline {
+  readonly from: Point;
+  readonly to: Point;
+}
+/** The camera is so far behind the visitor. Trees between the two of them duck anyway. */
+const BEHIND = 9;
+/** On both sides of such a look a tree has room for its branches. */
+const BRANCHES = 1.7;
+
+/** No tree may hide what one should see: a row of places from it almost to the visitor. */
+function keepFree({ from, to }: Sightline): Circle[] {
+  const x = from.x - to.x;
+  const z = from.z + BEHIND - to.z;
+  const long = Math.hypot(x, z);
+  return Array.from({ length: Math.max(0, Math.ceil(long - BEHIND)) }, (_, i) => ({
+    x: to.x + (x * i) / long,
+    z: to.z + (z * i) / long,
+    radius: BRANCHES,
+  }));
+}
+
 interface Forest {
   readonly trees: readonly Circle[];
   readonly obstacles: readonly Circle[];
 }
 
-/** Fills the land with trees. `clearings` are the places of the broken things, the forest leaves room for them. */
-export function plantForest(clearings: readonly Circle[]): Forest {
+/**
+ * Fills the land with trees. `clearings` are the places of the broken things, the forest leaves room for them.
+ * And no tree stands in the way of the `looks`.
+ */
+export function plantForest(clearings: readonly Circle[], looks: readonly Sightline[]): Forest {
   const houses = HOUSES.map(({ x, z }) => ({ x, z, radius: 1.8 }));
   const free: Circle[] = [
     ...clearings,
@@ -30,6 +65,7 @@ export function plantForest(clearings: readonly Circle[]): Forest {
     { ...HILL, radius: 4.5 },
     { ...START, radius: 6 },
     FIRST_SIGHT,
+    ...looks.flatMap(keepFree),
     ...CLEARINGS,
   ];
 
