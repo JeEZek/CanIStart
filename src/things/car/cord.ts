@@ -9,8 +9,8 @@ const UP = new Vector3(0, 1, 0);
 
 interface Cord {
   readonly view: Object3D;
-  /** Shows the rope between two steps. */
-  draw(rope: Rope, share: number): void;
+  /** Shows the rope between two steps. `size` makes it disappear. */
+  draw(rope: Rope, size: number, share: number): void;
 }
 
 /** An orange rope. Nobody sees through it, not even when it hides the visitor, because he has to find it. */
@@ -22,7 +22,8 @@ export function createCord(): Cord {
   const way = new Vector3();
   return {
     view,
-    draw({ at, before }, share) {
+    draw({ at, before }, size, share) {
+      view.visible = size > 0;
       points.forEach((point, i) => {
         const old = before[i];
         const now = at[i];
@@ -31,7 +32,7 @@ export function createCord(): Cord {
         if (!last) return;
         way.subVectors(point, last);
         piece.position.lerpVectors(last, point, 0.5);
-        piece.scale.y = way.length() / LONG;
+        piece.scale.set(size, way.length() / LONG, size);
         piece.quaternion.setFromUnitVectors(UP, way.normalize());
         piece.updateMatrix();
         view.setMatrixAt(i - 1, piece.matrix);

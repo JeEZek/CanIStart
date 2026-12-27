@@ -1,4 +1,5 @@
 import { Group, Vector3 } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
@@ -28,6 +29,8 @@ const MOTOR = { shivers: 0.005, pace: 55 };
 const PIPE = new Vector3(1.5, 0.42, 0.3);
 /** So many seconds after a tuft of smoke comes the next one. On its way the car leaves a whole trail behind. */
 const SMOKES = { driving: 0.08, waiting: 0.7 };
+/** So many seconds after it has come off the rope gets smaller, until it is gone. */
+const ROPE_LIES = { until: 1.5, shrinks: 0.4 };
 
 interface CarView {
   readonly view: Group;
@@ -100,8 +103,8 @@ export function createCarView({ car: model }: Models): CarView {
       lights.scale.setScalar(isRound(now) ? 1 : 0);
       wheels.show(now.grinds, before.rolled + turned * share);
       driver.draw(seconds, gladFor);
-      cord.view.visible = !isRound(now);
-      cord.draw(now.rope, share);
+      const looseFor = now.sinceRound * STEP_SECONDS;
+      cord.draw(now.rope, 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks), share);
 
       if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
         smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), seconds);

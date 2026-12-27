@@ -5,10 +5,13 @@ export interface Spot {
   readonly z: number;
 }
 
+/** Half of the asphalt, and the stones along its sides. */
+const ASPHALT = { long: 5.15, wide: 1.01, high: 0.06 };
+const KERB = { wide: 1.17, high: 0.13 };
 /** The middle of the car stays inside of this, so that the whole car stays on the road. */
 export const LIMIT = 3.6;
-/** Half of the car, and the same with the room that he needs beside it. */
-const CAR = { long: 1.5, wide: 0.9 };
+/** Half of the car, and the same with the room that he needs beside it. The loop lies farther out, so he gets around to it. */
+export const CAR = { long: 1.5, wide: 0.9 };
 export const ROOM = { long: CAR.long + 0.25, wide: CAR.wide + 0.08 };
 /** Too high for every jump. */
 export const WALL = 3;
@@ -27,4 +30,11 @@ export function pushOf(carX: number, him: Walker): Spot {
   const speed = way * (isBeside ? him.speedZ : him.speedX);
   if (speed < RUNS_INTO.speed || !isInside(RUNS_INTO, carX, him)) return { x: 0, z: 0 };
   return isBeside ? { x: 0, z: way } : { x: way, z: 0 };
+}
+
+/** How high the ground is that one stands on. Beside the road it is only grass. */
+export function groundAt({ x, z }: Spot): number {
+  const aside = Math.abs(z);
+  if (Math.abs(x) > ASPHALT.long || aside > KERB.wide) return Number.NEGATIVE_INFINITY;
+  return aside > ASPHALT.wide ? KERB.high : ASPHALT.high;
 }
