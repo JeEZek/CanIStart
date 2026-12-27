@@ -2,8 +2,7 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { repeat } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
 import { CLOUD, FAMILY, FULL, HALF, HOUSE, SLOPE, TOP } from './frame.ts';
-import type { Facade } from './logic.ts';
-import { allOf } from './parts.ts';
+import { allOf, type Moment } from './parts.ts';
 
 const DROPS = 110;
 const FROM = 3.7;
@@ -50,20 +49,13 @@ const ALL = Array.from({ length: DROPS }, (_, i): Drop => {
   return { x, deep, late: chance(i + 601) * WAY, over };
 });
 
-/** Puts a drop on its way: down, along the roof if there is one, and down again. `since` the repair it only rains a little longer. */
-function fall(
-  place: Object3D,
-  drop: Drop,
-  facade: Facade,
-  now: number,
-  since: number,
-  raised: number,
-): void {
+/** Puts a drop on its way: down, along the roof if there is one, and down again. After the repair it only rains a little longer. */
+function fall(place: Object3D, drop: Drop, { depth, dry, now, since, raised }: Moment): void {
   const { x, deep, late, over } = drop;
   const way = (now * FALLS + late) % WAY;
   const isLate = since - way / FALLS > STOPS;
-  const hasRoof = deep < facade.depth;
-  const ends = !hasRoof && over >= facade.dry ? (SHIELDS[over]?.high ?? 0) : 0;
+  const hasRoof = deep < depth;
+  const ends = !hasRoof && over >= dry ? (SHIELDS[over]?.high ?? 0) : 0;
   const roof = TOP + 0.1 + raised - Math.abs(x) * Math.tan(SLOPE);
   const side = Math.sign(x) || 1;
   const from = FROM + (hasRoof ? raised + 0.6 : 0);
@@ -85,8 +77,7 @@ function fall(
 
 interface Rain {
   readonly view: InstancedMesh;
-  /** `since` seconds ago the house has become whole, and `raised` is how high the roof is above its place. */
-  draw(facade: Facade, now: number, since: number, raised: number): void;
+  draw(moment: Moment): void;
 }
 
 /** It rains only on the family and into its soup. All drops are one draw call. */
@@ -102,15 +93,17 @@ export function createRain(model: Model): Rain {
   }));
   return {
     view,
-    draw(facade, now, since, raised) {
+    draw(moment) {
+      view.visible = moment.since < STOPS + WAY / FALLS;
+      if (!view.visible) return;
       ALL.forEach((one, i) => {
-        fall(place, one, facade, now, since, raised);
+        fall(place, one, moment);
         place.updateMatrix();
         view.setMatrixAt(i, place.matrix);
       });
       view.instanceMatrix.needsUpdate = true;
       plates.forEach(({ water, low }, i) => {
-        const full = (now / PLATES.seconds + i / PLATES.count) % 1;
+        const full = (moment.now / PLATES.seconds + i / PLATES.count) % 1;
         water.position.y = low + full * PLATES.deep;
         water.scale.x = water.scale.z = PLATES.narrow + full * PLATES.wider;
       });

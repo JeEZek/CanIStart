@@ -1,7 +1,7 @@
 import { Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
 import { BEHIND, FOLDED, FOLDS, FULL, HALF, PANEL, PANELS, SKIN, SLOPE, TOP } from './frame.ts';
-import { allOf } from './parts.ts';
+import { allOf, type Moment } from './parts.ts';
 
 const SIN = Math.sin(SLOPE);
 const COS = Math.cos(SLOPE);
@@ -47,8 +47,8 @@ export function createFolds(model: Model) {
   /** Where every fold begins, how deep one of its panels is now, and how far it could go in. */
   const folds = allOf(model, 'rod', FOLDS).map((rod) => ({ rod, z: 0, step: 0, most: 0 }));
   return {
-    /** Pulls everything out until it reaches so far behind the front. */
-    draw(depth: number) {
+    /** Pulls everything out until it reaches the edge. */
+    draw({ depth }: Moment) {
       const open = ((depth - FOLDED) / (FULL - FOLDED)) * FOLDS;
       let z = -BEHIND;
       let before = 0;
