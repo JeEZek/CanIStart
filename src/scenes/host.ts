@@ -5,6 +5,7 @@ import { pop } from '../shared/pop.ts';
 import { createDoubter } from '../world/extras/doubter.ts';
 import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
+import type { Figure } from '../world/models/figure.ts';
 import { createRobot } from '../world/robot.ts';
 import { isFree, type Story, secondsOf } from './story.ts';
 
@@ -15,7 +16,6 @@ const BESIDE = [
 ] as const;
 const POPS_SECONDS = 0.6;
 const TURNS_SECONDS = 0.7;
-const ON_HIS_HEAD = 1;
 /** One leap from the front edge of the world to somebody who has run away. */
 const LEAP = { seconds: 0.7, high: 1.8 };
 /** From farther away nobody sees a person or a robot. */
@@ -38,13 +38,12 @@ interface Host {
 
 /**
  * The robot in the story: he asks, turns around, builds and goes away. He leaps after somebody who leaves the world,
- * and at the end he comes back with a parrot on his head.
+ * and at the end he comes back with a parrot on his helmet.
  */
-export function createHost(): Host {
-  const robot = createRobot();
+export function createHost(figure: Figure): Host {
+  const robot = createRobot(figure);
   const doubter = createDoubter();
-  doubter.view.position.y = ON_HIS_HEAD;
-  robot.view.add(doubter.view);
+  robot.wear(doubter.view);
   let beside: Point = ROBOT;
   let isLeaving = false;
   const place = new Vector3();
