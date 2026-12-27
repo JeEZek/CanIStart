@@ -15,6 +15,8 @@ export interface Facade {
   readonly goal: number;
   /** Where the visitor is who has the edge in his hands. */
   readonly hold: Spot | null;
+  /** So many of the family have had a roof over their heads. */
+  readonly dry: number;
   /** Steps since the house is whole. */
   readonly age: number;
 }
@@ -27,6 +29,13 @@ export const FOLDED = 0.5;
 export const FULL = 4.2;
 /** Pulled out so far, it opens by itself. */
 export const SNAP = 3.4;
+/** The table with the family, from the one next to the front to the one at the back. */
+export const TABLE: Spot = { x: 0, deep: 2.5 };
+export const FAMILY: readonly Spot[] = [
+  { x: -0.1, deep: 1.6 },
+  { x: -0.85, deep: 2.7 },
+  { x: 0.25, deep: 3.4 },
+];
 
 const REACH = 0.75;
 /** The edge stays so far behind the back of the one who pulls. */
@@ -40,7 +49,7 @@ const SLIPS = { ahead: 3, back: 0.4, aside: 3.3 };
 const COS = Math.cos(HOUSE.turn);
 const SIN = Math.sin(HOUSE.turn);
 
-export const start: Facade = { depth: FOLDED, goal: FOLDED, hold: null, age: 0 };
+export const start: Facade = { depth: FOLDED, goal: FOLDED, hold: null, dry: 0, age: 0 };
 
 export const isRepaired = (facade: Facade): boolean => facade.age > 0;
 
@@ -81,11 +90,18 @@ export function step(facade: Facade, visitor: Walker): Facade {
   const goal = goalAfter(facade, hold);
   const depth = Math.min(goal, facade.depth + PULL * STEP_SECONDS);
   const isWhole = depth >= SNAP;
-  return { depth, goal, hold: isWhole ? null : hold, age: isWhole ? 1 : 0 };
+  const isUnderRoof = ({ deep }: Spot) => deep < depth;
+  return {
+    depth,
+    goal,
+    hold: isWhole ? null : hold,
+    dry: isWhole ? FAMILY.length : Math.max(facade.dry, FAMILY.filter(isUnderRoof).length),
+    age: isWhole ? 1 : 0,
+  };
 }
 
 /** The house opens at once from where it is. */
 export function finish(facade: Facade): Facade {
   if (isRepaired(facade)) return facade;
-  return { ...facade, goal: SNAP, hold: null, age: 1 };
+  return { ...facade, goal: SNAP, hold: null, dry: FAMILY.length, age: 1 };
 }

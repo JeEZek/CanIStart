@@ -1,6 +1,6 @@
 import type { Circle } from '../../core/walk.ts';
 import type { Thing } from '../contract.ts';
-import { FULL, finish, fromHouse, isRepaired, start, step } from './logic.ts';
+import { FULL, finish, fromHouse, isRepaired, start, step, TABLE } from './logic.ts';
 import { createFacadeView, SIGN_AT } from './view.ts';
 
 const FRONT: readonly Circle[] = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((x) => ({
@@ -13,7 +13,7 @@ const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
   radius: 0.3,
 }));
 
-/** A house that is only a front. The visitor pulls the rest out of it. */
+/** A house that is only a front. The visitor pulls the rest out over the family that sits in the rain. */
 export function createFacade(): Thing {
   const { view, draw } = createFacadeView();
   let before = start;
@@ -21,7 +21,7 @@ export function createFacade(): Thing {
   let steps = 0;
   return {
     view,
-    obstacles: [...FRONT, ...SIGN],
+    obstacles: [...FRONT, { ...fromHouse(TABLE), radius: 0.9 }, ...SIGN],
     get isRepaired() {
       return isRepaired(facade);
     },
