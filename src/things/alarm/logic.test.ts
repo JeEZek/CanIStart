@@ -67,7 +67,6 @@ function pullOften(times: number): Game {
 test('broken: the sock stays in the bell while nobody comes', () => {
   const later = wait(start, 60);
   expect(later.slip.at).toBe(0);
-  expect(later.angle).toBe(0);
   expect(isRepaired(later)).toBe(false);
 });
 
@@ -89,9 +88,9 @@ test('whoever only holds it and stands there changes nothing either', () => {
 });
 
 test('being repaired: the bell leans over to him, and the sock is out by a clear step and stays there', () => {
-  const pulling = play(enter(3, 0.75), 1.6, pullTo(Math.PI / 2));
+  const pulling = play(enter(0.3, 3), 1.4, PULLS_TO_US);
   expect(pulling.alarm.isHeld).toBe(true);
-  expect(pulling.alarm.angle).toBeGreaterThan(0.15);
+  expect(pulling.alarm.bell.z.at).toBeGreaterThan(0.15);
   for (let times = 1; times < PULLS; times++) {
     const { alarm, grasp } = pullOften(times);
     expect(alarm.slip.at).toBeLessThan(wait(alarm, 1).slip.at - 0.1);
