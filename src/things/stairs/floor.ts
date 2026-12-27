@@ -35,17 +35,16 @@ const RAILS = {
   slope: 0.35,
 };
 
-/** The posts on the edge of the roof. Below them he slides along the wall. */
+/** The posts on the edges of the roof. Below them he slides along the wall. */
 const POST = { radius: 0.05, every: 0.2, gate: 0.85 };
 const POSTS = Array.from({ length: 14 }, (_, i) => (i - 6.5) * POST.every);
-export const FENCE: readonly Circle[] = [
-  // Along the blank wall, seen from the middle of the house.
-  ...POSTS.map((aside) => pointFrom(HOUSE, DOOR_WALL - Math.PI / 2, aside, HALF - POST.radius)),
-  // Beside the door, with a gate for him in the middle.
-  ...POSTS.filter((aside) => Math.abs(aside) > POST.gate).map((aside) =>
-    pointFrom(HOUSE, DOOR_WALL, aside, HALF - POST.radius),
-  ),
-].map((at) => ({ ...at, radius: POST.radius }));
+export const FENCE: readonly Circle[] = [0, 1, 2, 3].flatMap((side) =>
+  // Beside the door there is a gate for him in the middle.
+  POSTS.filter((aside) => side > 0 || Math.abs(aside) > POST.gate).map((aside) => ({
+    ...pointFrom(HOUSE, DOOR_WALL + (side * Math.PI) / 2, aside, HALF - POST.radius),
+    radius: POST.radius,
+  })),
+);
 
 function stairsAt(aside: number, out: number): number {
   const side = Math.abs(aside);
