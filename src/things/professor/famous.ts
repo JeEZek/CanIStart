@@ -9,7 +9,7 @@ import { createTape } from './tape.ts';
 const LYING = Math.PI / 2;
 /** Where he lies behind the pedestal in the end. */
 const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12 };
-/** The raised hand gives up after the first bump, the head after the second one. */
+/** The raised hand gives up after the first crack, the head after the second one. */
 const BENT = { arm: 2.3, most: 2.9, head: 0.62, tilt: 0.16 };
 /** How much a loose end swings when the cardboard is pushed. */
 const SHAKES = { arm: 1.2, head: 0.8 };
@@ -56,6 +56,7 @@ export function createFamous(model: Model) {
       speed = state.speed;
       hand.step(state.cracks >= 1 ? BENT.arm : 0, shake * SHAKES.arm);
       neck.step(state.cracks >= 2 ? BENT.head : 0, shake * SHAKES.head);
+      tape.step(state);
     },
     draw(state: Cardboard, fallen: number, now: number, share: number) {
       crease0.scale.setScalar(state.cracks >= 1 ? 1 : 0);
@@ -64,7 +65,7 @@ export function createFamous(model: Model) {
       arm.rotation.x = Math.min(BENT.most, hand.at(share));
       const bent = neck.at(share);
       head.rotation.set(bent, 0, (bent / BENT.head) * BENT.tilt);
-      tape.draw(state.cracks);
+      tape.draw();
     },
   };
 }

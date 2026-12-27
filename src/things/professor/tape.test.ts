@@ -1,7 +1,11 @@
 import { Object3D, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { FRONT, PEDESTAL_HIGH, RIM, TAPES } from './spots.ts';
+import { STILL, type Walker } from '../../core/walk.ts';
+import { type Cardboard, gripOf, start, step } from './logic.ts';
+import { FRONT, PEDESTAL_HIGH, RIM, seenFromHim, TAPES } from './spots.ts';
 import { createTape } from './tape.ts';
+
+const far: Walker = { ...STILL, z: 9 };
 
 /** The strips on a cardboard that nobody moves. */
 function setUp() {
@@ -9,8 +13,18 @@ function setUp() {
   card.position.set(0, PEDESTAL_HIGH, FRONT);
   card.updateMatrix();
   const tape = createTape(card);
+  let state = start;
   return {
-    draw: tape.draw,
+    get state() {
+      return state;
+    },
+    play(next: (state: Cardboard) => Cardboard, steps: number): void {
+      for (let i = 0; i < steps; i++) {
+        state = next(state);
+        tape.step(state);
+      }
+      tape.draw();
+    },
     /** All corners of a strip, seen from the middle of the pedestal. */
     cornersOf(n: number): Vector3[] {
       const place = tape.view.geometry.getAttribute('position');
@@ -21,10 +35,16 @@ function setUp() {
     },
   };
 }
+const rest = (state: Cardboard) => step(state, far, false);
+/** So far away from the root of his strip he pulls, as a part of what it can bear. */
+const pulled = (part: number) => (state: Cardboard) => {
+  const { root, most } = gripOf(state) ?? { root: { x: 0, z: 0 }, most: 0 };
+  return step(state, { ...STILL, x: root.x, z: root.z + most * part, turn: Math.PI }, true);
+};
 
 test('it sticks to his gown, and its loose end hangs over the rim of the pedestal', () => {
-  const { draw, cornersOf } = setUp();
-  draw(0);
+  const { play, cornersOf } = setUp();
+  play(rest, 1);
   TAPES.forEach(({ high }, n) => {
     const corners = cornersOf(n);
     const top = Math.max(...corners.map(({ y }) => y));
@@ -35,4 +55,14 @@ test('it sticks to his gown, and its loose end hangs over the rim of the pedesta
     for (const { x, y, z } of corners)
       if (Math.abs(x) < 1.2 && y < PEDESTAL_HIGH - 0.1) expect(z).toBeGreaterThan(RIM - 0.05);
   });
+});
+
+test('its end is in the hands of whoever pulls', () => {
+  const strip = setUp();
+  strip.play(pulled(0.9), 60);
+  const { chosen, strips } = strip.state;
+  const { across, before } = seenFromHim(strips[chosen]?.end ?? { x: 0, z: 0 });
+  const hands = new Vector3(across, strips[chosen]?.end.y, before);
+  const near = strip.cornersOf(chosen).map((corner) => corner.distanceTo(hands));
+  expect(Math.min(...near)).toBeLessThan(0.1);
 });

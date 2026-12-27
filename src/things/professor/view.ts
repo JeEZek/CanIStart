@@ -20,7 +20,7 @@ const LIES = { y: 0.2, z: 1.1, back: -1.35, aside: 0.12 };
 interface ProfessorView {
   readonly view: Group;
   step(card: Cardboard): void;
-  draw(card: Cardboard, steps: number, share: number): void;
+  draw(card: Cardboard, share: number): void;
 }
 
 /** A famous professor made of cardboard, the broom behind him, and the small real one. */
@@ -55,8 +55,8 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   return {
     view: new Group().add(model.view, beam.view, sign, note.view),
     step: famous.step,
-    draw(card, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
+    draw(card, share) {
+      const now = (card.steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);
       const fallen = card.fallen + (isFalling ? share : 0);
       const since = note.draw(isRepaired(card), now);
