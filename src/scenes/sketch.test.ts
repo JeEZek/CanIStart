@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { plantForest } from '../world/forest.ts';
-import { HALF, heightAt, LAKE, START } from '../world/map.ts';
+import { HALF, heightAt, LAKE, SQUARE, START } from '../world/map.ts';
+import { ROADS } from '../world/roads.ts';
 import { ROOM } from './places.ts';
 import { sketchWorld } from './sketch.ts';
 
@@ -35,7 +36,15 @@ test('it shows every place, and no tree hides one', () => {
       expect(Math.hypot(tree.x - place.x, tree.z - place.z)).toBeGreaterThan(8);
 });
 
-test('the trail begins where the visitor starts', () => {
-  const [first] = sketch.trail;
-  expect(Math.hypot((first?.x ?? 99) - START.x, (first?.z ?? 99) - START.z)).toBeLessThan(10);
+test('the first road on the map begins where the visitor starts, and all others are there too', () => {
+  const [first] = sketch.roads;
+  const [begins] = first ?? [];
+  expect(Math.hypot((begins?.x ?? 99) - START.x, (begins?.z ?? 99) - START.z)).toBeLessThan(10);
+  expect(sketch.roads).toHaveLength(Object.keys(ROADS).length);
+});
+
+test('the square on the map lies around the middle of the village', () => {
+  for (const { x, z } of sketch.square)
+    expect(Math.hypot(x - SQUARE.x, z - SQUARE.z)).toBeGreaterThan(SQUARE.radius - 2);
+  expect(sketch.square.length).toBeGreaterThan(12);
 });

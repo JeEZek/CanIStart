@@ -193,8 +193,13 @@
   fill: #5f9fd8aa;
 }
 
-.map .trail {
+.map .road {
   stroke-dasharray: 2.4 2.2;
+}
+
+.map .square {
+  fill: #ffe88a;
+  stroke-width: 0.9;
 }
 
 .map .tree,
