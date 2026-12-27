@@ -26,8 +26,8 @@ export function createSleep(model: Model) {
     { quilt: quilt2, boots: boots2, letters: [zed2, zed3], bed: BEDS[1] },
   ].map((one) => ({ ...one, home: one.quilt.position.clone() }));
   return {
-    /** `since` counts the seconds after the repair, `shake` is how much the bell disturbs them. */
-    draw(now: number, since: number, shake: number) {
+    /** `since` counts the seconds after the repair, `shake` and `sleeps` say how much the bell disturbs them. */
+    draw(now: number, since: number, shake: number, sleeps: number) {
       const fly = Math.min(1, since / FLIGHT.seconds);
       for (const { quilt, boots, letters, bed, home } of sleepers) {
         const { x, z, side } = bed;
@@ -45,7 +45,8 @@ export function createSleep(model: Model) {
           const sway = Math.sin(part * 5) * LETTERS.sways;
           letter.position.set(x + side * LETTERS.x + sway, LETTERS.from + part * LETTERS.way, z);
           letter.rotation.z = Math.sin(part * 5 + 1) * 0.2;
-          show(letter, since > 0 ? 0 : (0.6 + part * 0.7) * Math.min(1, (1 - part) * 5));
+          const grown = (0.6 + part * 0.7) * Math.min(1, part * 8, (1 - part) * 5);
+          show(letter, since > 0 ? 0 : grown * sleeps);
         });
       }
     },
