@@ -21,7 +21,7 @@ export const buildStill = (): Mesh =>
   ]);
 
 /** So far the mouth of the bell is below the point where it hangs. */
-const MOUTH = 1.5;
+export const MOUTH = 1.5;
 
 export const buildBell = (): Mesh =>
   buildBlocks([
@@ -50,4 +50,15 @@ export const buildSock = (): Mesh =>
     { size: [0.25, 0.62, 0.8], at: [0.8, -SOCK_LONG, 0], colour: ORANGE },
     { size: [0.25, 0.62, 0.8], at: [1.05, -SOCK_LONG, 0], colour: WHITE },
     { size: [0.36, 0.58, 0.76], at: [1.34, 0.01 - SOCK_LONG, 0], colour: BLUE },
+  ]);
+
+/** One meter of the rope, around its middle. */
+export const buildCord = (): Mesh =>
+  buildBlocks([{ size: [0.13, 1, 0.13], at: [0, -0.5, 0], colour: ORANGE }]);
+
+/** The thick end of the rope, for his hands. */
+export const buildKnot = (): Mesh =>
+  buildBlocks([
+    { size: [0.36, 0.3, 0.36], at: [0, -0.1, 0], colour: ORANGE },
+    { size: [0.24, 0.3, 0.24], at: [0, -0.38, 0], colour: ORANGE },
   ]);
