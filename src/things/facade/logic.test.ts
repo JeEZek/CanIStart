@@ -1,86 +1,105 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
-import { FAMILY, FOLDED, FULL, fromHouse } from './frame.ts';
-import { type Facade, finish, foldsOf, isRepaired, start, step } from './logic.ts';
+import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
+import { shorten, type Wish } from '../../core/input.ts';
+import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
+import { FAMILY, FOLDED, FULL, fromHouse, TABLE } from './frame.ts';
+import { type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
 
-const at = (x: number, deep: number): Walker => ({ ...STILL, ...fromHouse({ x, deep }) });
-const farAway = at(0, 12);
+const LAND: Land = {
+  heightAt: () => 0,
+  obstacles: [
+    ...Array.from({ length: 18 }, (_, i) => ({
+      ...fromHouse({ x: (i - 8.5) * 0.2, deep: 0 }),
+      radius: 0.3,
+    })),
+    { ...fromHouse(TABLE), radius: 0.9 },
+  ],
+};
+const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
+const HOLD: Wish = { ...NOTHING, grabs: 'near' };
+const pullTo = (right: number, ahead: number): Wish => ({ ...HOLD, ...shorten(right, ahead) });
+const RIGHT = pullTo(1, 0);
 
-const play = (facade: Facade, visitor: Walker, steps = 1): Facade =>
-  Array.from({ length: steps }).reduce<Facade>((now) => step(now, visitor), facade);
-
-/** He runs straight away from the front with the edge in his hands. */
-function pull(facade: Facade, from: number, to: number): Facade {
-  let now = facade;
-  for (let deep = from; deep < to; deep += 0.05) now = step(now, at(0.5, deep));
-  return now;
+/** Somebody who plays: where he is, what he has in his hands, and the house. */
+interface Scene {
+  readonly walker: Walker;
+  readonly grasp: Grasp;
+  readonly facade: Facade;
 }
+const enter = (x: number, z: number, facade = start): Scene => ({
+  walker: standAt(x, z, LAND),
+  grasp: EMPTY_HANDS,
+  facade,
+});
+
+/** One step of the game, in the order of the game. He only pulls when he holds something. */
+function play({ walker, grasp, facade }: Scene, wish: Wish): Scene {
+  const wanted = grasp.isHolding || !wish.grabs ? wish : HOLD;
+  const handled = handle(grasp, walker, wanted, gripOf(facade));
+  const moved = walk(handled.walker, handled.wish, LAND);
+  const { isHolding } = handled.grasp;
+  return {
+    walker: isHolding ? { ...moved, turn: handled.walker.turn } : moved,
+    grasp: handled.grasp,
+    facade: step(facade, moved, isHolding),
+  };
+}
+/** Goes on like this until it is so far, or for so many seconds. */
+function playUntil(scene: Scene, wish: Wish, isSoFar: (now: Scene) => boolean, seconds = 30) {
+  let now = scene;
+  let steps = 0;
+  while (!isSoFar(now) && steps < seconds * 60) {
+    now = play(now, wish);
+    steps++;
+  }
+  return { ...now, seconds: steps / 60 };
+}
+const isDone = ({ facade }: Scene) => isRepaired(facade);
+const never = () => false;
+const openFolds = (folds: number) =>
+  playUntil(enter(0.5, 4), RIGHT, ({ facade }) => facade.folds === folds);
 
 test('broken: the house stays folded and the family sits in the rain', () => {
-  const later = play(start, farAway, 300);
-  expect(later.depth).toBe(FOLDED);
-  expect(later.dry).toBe(0);
-  expect(isRepaired(later)).toBe(false);
+  const { facade } = playUntil(enter(9, 9), NOTHING, never, 5);
+  expect(facade.depth).toBeCloseTo(FOLDED);
+  expect(facade.dry).toBe(0);
+  expect(isRepaired(facade)).toBe(false);
 });
 
-test('running into the front only makes it sway, standing there does not', () => {
-  const front = at(0.5, -0.6);
-  expect(play(start, front, 60).depth).toBe(FOLDED);
-  const bumped = play(start, { ...front, speedX: 5 }, 5);
-  expect(bumped.lean).toBeGreaterThan(0.01);
-  const later = play(bumped, { ...front, speedX: 5 }, 300);
-  expect(later.depth).toBe(FOLDED);
-  expect(Math.abs(later.lean)).toBeLessThan(0.001);
+test('being repaired: the strap gives a little, and after a while a fold springs open', () => {
+  const held = playUntil(enter(0.5, 4), RIGHT, ({ facade }) => facade.effort > 0.9);
+  expect(held.facade.folds).toBe(0);
+  expect(held.facade.depth).toBeGreaterThan(FOLDED + 0.2);
+  const { facade } = playUntil(held, RIGHT, ({ facade }) => facade.folds > 0);
+  expect(facade.folds).toBe(1);
+  expect(isRepaired(facade)).toBe(false);
 });
 
-test('whoever stumbles over the table changes nothing', () => {
-  expect(play(start, at(1.1, 3), 300).depth).toBe(FOLDED);
-});
-
-test('being repaired: the first touch sticks, running away pulls fold after fold', () => {
-  const touched = step(start, at(0.5, 0.8));
-  expect(touched.hold).not.toBeNull();
-  expect(touched.isTouched).toBe(true);
-  const half = pull(touched, 0.8, 2.6);
-  expect(foldsOf(half.depth)).toBeGreaterThanOrEqual(2);
-  expect(half.dry).toBe(1);
-  expect(isRepaired(half)).toBe(false);
-});
-
-test('without him it slides back only to the last fold, and pressing never folds it', () => {
-  const half = pull(start, 0.8, 2.6);
-  const left = play(half, farAway, 600);
-  expect(left.hold).toBeNull();
-  expect(foldsOf(left.depth)).toBeGreaterThanOrEqual(foldsOf(half.depth));
-  expect(half.depth - left.depth).toBeLessThan(0.7);
-  expect(play(half, at(0.5, half.depth - 0.3), 300).depth).toBeGreaterThanOrEqual(half.depth);
-});
-
-test('repaired: it opens by itself, everybody is dry, and it stays so', () => {
-  const whole = pull(pull(start, 0.8, 2.6), 2.4, 4.8);
-  expect(isRepaired(whole)).toBe(true);
-  expect(whole.dry).toBe(FAMILY.length);
-  const later = play(whole, at(0.5, 0.8), 600);
-  expect(later.depth).toBeCloseTo(FULL);
-  expect(isRepaired(later)).toBe(true);
+test('repaired: the last fold throws him over, everybody is dry, and it stays so', () => {
+  const whole = playUntil(enter(0.5, 4), RIGHT, isDone);
+  expect(gripOf(whole.facade)).toBeNull();
+  expect(play(whole, RIGHT).grasp.fallen).toBeGreaterThan(0);
+  const { facade } = playUntil(whole, NOTHING, never, 3);
+  expect(facade.depth).toBeCloseTo(FULL);
+  expect(facade.dry).toBe(FAMILY.length);
 });
 
 test('walls and roof go up when somebody is inside, and come down behind him', () => {
-  const whole = play(pull(start, 0.8, 4.8), farAway, 200);
-  expect(whole.lift).toBeLessThan(0.01);
-  const visited = play(whole, at(1.4, 2), 60);
-  expect(visited.lift).toBeGreaterThan(0.9);
-  expect(play(visited, farAway, 120).lift).toBeLessThan(0.01);
+  const whole = playUntil(enter(0.5, 4), RIGHT, isDone);
+  const { x, z } = fromHouse({ x: 1.4, deep: 2 });
+  const inside = playUntil(enter(x, z, whole.facade), NOTHING, never, 3);
+  expect(inside.facade.lift).toBeGreaterThan(0.9);
+  expect(playUntil(enter(9, 9, inside.facade), NOTHING, never, 2).facade.lift).toBeLessThan(0.01);
 });
 
-test('finished: from every state it unfolds from where it is, twice is like once', () => {
-  for (const facade of [start, step(start, at(0.5, 0.8)), pull(start, 0.8, 2.6)]) {
+test('finished: from every state it opens from where it is, twice is like once', () => {
+  for (const { facade } of [enter(9, 9), openFolds(1), openFolds(4)]) {
     const done = finish(facade);
     expect(isRepaired(done)).toBe(true);
     expect(done.depth).toBe(facade.depth);
-    expect(done.hold).toBeNull();
-    expect(done.dry).toBe(FAMILY.length);
     expect(finish(done)).toBe(done);
-    expect(play(done, farAway, 60).depth).toBeCloseTo(FULL, 1);
+    const later = playUntil(enter(9, 9, done), NOTHING, never, 2).facade;
+    expect(later.depth).toBeCloseTo(FULL);
+    expect(later.dry).toBe(FAMILY.length);
   }
 });
