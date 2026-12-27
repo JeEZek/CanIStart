@@ -32,17 +32,16 @@ export const ROADS = {
     [0.2, 17],
     [0.6, 12],
   ]),
-  /** The car stands on a short road of its own, between the end of this one and the beginning of the next. */
+  /** The car drives around on a ring of its own. This road ends at its kerb, and the next one begins there. */
   toCar: build(0.75, [
     [0.8, 32.8],
     [6, 33.9],
     [12, 33.6],
-    [16.8, 31.2],
-    [19.2, 27.8],
-    [18.8, 24.4],
+    [15.8, 31.5],
+    [18.4, 27.7],
   ]),
   toLake: build(0.85, [
-    [27, 23.4],
+    [27.6, 23],
     [30.6, 20.8],
     [32, 15.6],
     [30, 10.8],

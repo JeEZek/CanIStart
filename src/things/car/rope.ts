@@ -1,5 +1,5 @@
 import type { Point } from '../../core/grab.ts';
-import { CAR, groundAt, pointFrom, type Spot, seenFrom } from './road.ts';
+import { CAR, groundAt, pointFrom, type Stand, seenFrom } from './road.ts';
 
 /** A chain of points. The first one is tied to the car, the last one is the far end of the loop. */
 export interface Rope {
@@ -19,7 +19,7 @@ export interface Draws {
 /** The point to which it is tied, and the car that it does not go through. */
 export interface Knot {
   readonly at: Point;
-  readonly car: Spot;
+  readonly car: Stand;
 }
 
 type Moving = { -readonly [Axis in keyof Point]: Point[Axis] };
@@ -41,7 +41,7 @@ const KEEPS = { air: 0.97, ground: 0.6 };
 /** So often the links pull at each other until all of them fit. */
 const ROUNDS = 14;
 /** How it lies on the road before the car, and after how many steps it lies still. */
-const LIES = { ahead: 0.75, aside: 0.55 };
+const LIES = { ahead: 0.9, aside: 0.2 };
 const SETTLES = 200;
 /** So fast its loop flies when it comes off, in every step, and so much faster its other end. */
 const TOSSED = { away: 0.035, up: 0.07, whips: 1.3 };
@@ -139,7 +139,7 @@ export function tossRope({ at, link }: Rope): Rope {
   return { at, before, link };
 }
 
-/** It hangs down from the car and lies in a loose curve on the road, its loop on the side of the camera. */
+/** It hangs down from the car and lies in a loose curve on the road, its loop a little nearer to the camera. */
 export function layRope(knot: Knot): Rope {
   const { at: tied, car } = knot;
   const down = tied.y - THICK;

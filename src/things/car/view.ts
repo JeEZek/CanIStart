@@ -6,13 +6,17 @@ import type { Models } from '../../shared/model.ts';
 import { createCord } from './cord.ts';
 import { createDriver } from './driver.ts';
 import { type Car, isRepaired, isRound } from './logic.ts';
+import { createRing } from './ring.ts';
 import { standAt } from './road.ts';
 import { createRubber } from './rubber.ts';
 import { createSmoke } from './smoke.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { createWheels } from './wheels.ts';
 
-const NOTE_SIZE = 1.9;
+/** Both stand side by side on the island. They are so low in the grass that nobody loses sight of the car behind them. */
+export const SIGN_AT = { x: -1.2, y: -0.4, z: 1.2 };
+const NOTE_AT = { x: 1.2, y: 0.95, z: 1.3 };
+const NOTE_SIZE = 1.6;
 const LONG_AGO = -100;
 /** It turns around this height in the air, not around its wheels. */
 const MIDDLE = 0.75;
@@ -39,19 +43,21 @@ interface CarView {
   draw(before: Car, now: Car, share: number): void;
 }
 
-/** A tin car on its short road, with its driver, its rope, its sign and the note that opens when it is repaired. */
+/** A tin car on its ring, with its driver, its rope, its sign and the note that opens when it is repaired. */
 export function createCarView({ car: model }: Models): CarView {
   const { car: whole, body, steering, lights } = model.parts(['car', 'body', 'steering', 'lights']);
+  const place = model.view;
   const wheels = createWheels(model);
   whole.add(...wheels.views);
+  const ring = createRing(model);
   const driver = createDriver(model);
   const cord = createCord();
   const rubber = createRubber(model);
   const smoke = createSmoke(model);
   const sign = createSign(SIGN, SIGN_SMALL);
-  sign.position.set(-2, 0, -2);
+  sign.position.set(SIGN_AT.x, SIGN_AT.y, SIGN_AT.z);
   const note = createNote(NOTE, NOTE_SIZE);
-  note.view.position.set(1.05, 2.2, -1.9);
+  note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const low = body.position.y;
   const spot = new Vector3();
   let puffedAt = LONG_AGO;
@@ -62,31 +68,32 @@ export function createCarView({ car: model }: Models): CarView {
     const mix = (from: number, to: number) => from + (to - from) * share;
     const from = before.cabin.leans;
     const to = now.cabin.leans;
+    const { x, z, turn } = standAt(mix(before.way, now.way));
+    place.position.set(x, mix(before.y, now.y) + ROAD_HIGH, z);
+    place.rotation.y = turn;
     // After a somersault it stands as before, so it takes the short way.
     const turned = now.tilt - before.tilt;
     const tilt = before.tilt + Math.atan2(Math.sin(turned), Math.cos(turned)) * share;
     whole.rotation.z = tilt;
     // The zero point of the model is on the ground, but it turns around its middle.
-    whole.position.x = standAt(mix(before.way, now.way)).x + Math.sin(tilt) * MIDDLE;
-    whole.position.y = mix(before.y, now.y) + ROAD_HIGH + (1 - Math.cos(tilt)) * MIDDLE;
+    whole.position.set(Math.sin(tilt) * MIDDLE, (1 - Math.cos(tilt)) * MIDDLE, 0);
     const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
     const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
     body.rotation.z = Math.sin(seconds * TREMBLES.pace) * strain * TREMBLES.far - mix(from.x, to.x);
     body.rotation.x = mix(from.z, to.z);
     body.scale.y = 1 + mix(from.y, to.y);
-    whole.updateMatrix();
-    body.updateMatrix();
+    for (const part of [place, whole, body]) part.updateMatrix();
   }
 
   return {
-    view: new Group().add(model.view, cord.view, rubber.view, smoke.view, sign, note.view),
+    view: new Group().add(ring, place, cord.view, rubber.view, smoke.view, sign, note.view),
     draw(before, now, share) {
       const seconds = (before.steps + share) * STEP_SECONDS;
       const looseFor = now.sinceRound * STEP_SECONDS;
       if (now.grinds !== grinds) {
         grinds = now.grinds;
-        rubber.burst(standAt(now.way).x, seconds);
+        rubber.burst(now.way, seconds);
       }
       drawBody(before, now, seconds, share);
 
@@ -96,12 +103,13 @@ export function createCarView({ car: model }: Models): CarView {
       lights.scale.setScalar(isRound(now) ? 1 : 0);
       wheels.show(now.grinds, before.rolled + turned * share);
       driver.draw(seconds, now.cabin, isRound(now));
-      spot.copy(BUMPER).applyMatrix4(body.matrix).applyMatrix4(whole.matrix);
+      spot.copy(BUMPER);
+      for (const { matrix } of [body, whole, place]) spot.applyMatrix4(matrix);
       const size = 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks);
       cord.draw(now.rope, isRound(now) ? null : spot, size, share);
 
       if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
-        smoke.puff(spot.copy(PIPE).applyMatrix4(whole.matrix), seconds);
+        smoke.puff(spot.copy(PIPE).applyMatrix4(whole.matrix).applyMatrix4(place.matrix), seconds);
         puffedAt = seconds;
       }
       smoke.draw(seconds);

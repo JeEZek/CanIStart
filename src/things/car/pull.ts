@@ -1,6 +1,6 @@
 import type { Walker } from '../../core/walk.ts';
 import { knotOf, TIED } from './loop.ts';
-import { pushOf, type Spot, seenFrom, standAt } from './road.ts';
+import { meet, pushOf, type Spot, seenFrom, standAt } from './road.ts';
 
 /** The car and how somebody has pulled it until now. */
 interface Pulled {
@@ -32,25 +32,20 @@ const farFrom = (way: number, him: Spot): number => {
 export const isHeldBack = (car: Pulled, him: Spot, way = car.way): boolean =>
   car.isHeld && farFrom(way, him) >= Math.max(REACHES, farFrom(car.way, him));
 
-/** How he runs by himself, seen from the car. The rope also draws him back to the bumper, but that is not his own effort. */
+/** How he runs by himself on the unrolled road. The rope also draws him back to the bumper, but that is not his own effort. */
 function effortOf({ way }: Pulled, him: Walker): Walker {
   const { at } = knotOf({ way, y: 0 });
   const far = farFrom(way, him) || 1;
   const x = (him.x - at.x) / far;
   const z = (him.z - at.z) / far;
   const drawn = Math.min(0, him.speedX * x + him.speedZ * z);
-  return {
-    ...him,
-    ...seenFrom(standAt(way), him),
-    speedX: him.speedX - x * drawn,
-    speedZ: him.speedZ - z * drawn,
-  };
+  return meet(way, { ...him, speedX: him.speedX - x * drawn, speedZ: him.speedZ - z * drawn });
 }
 
 /**
- * Only the part of his pull along the road counts, so this says to which side it goes. It is generous: to the left,
- * to the camera and away from it all mean ahead. If the car itself is in his way, he takes it along to where he runs.
- * `stretch` says how tight the rope is.
+ * On a ring only the part of his pull along the road counts, so this says to which side it goes. It is generous:
+ * to the left, to the outside and to the inside of the ring all mean ahead. If the car itself is in his way,
+ * he takes it along to where he runs. `stretch` says how tight the rope is.
  */
 export function pullOf(car: Pulled, him: Walker, stretch: number): Pull {
   if (!car.isHeld) return { hard: 0, isBack: false };

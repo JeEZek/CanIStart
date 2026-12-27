@@ -1,5 +1,5 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { isInItsRoom, LIMIT, type Spot, seenFrom, standAt } from './road.ts';
+import { isInItsRoom, type Spot, unroll } from './road.ts';
 
 /** Half of a wheel from one flat side to the other. */
 export const WHEEL = 0.42;
@@ -55,7 +55,7 @@ export function highOf({ rolled, grinds }: Rolling): number {
 }
 
 /**
- * One step of the wheels. `pull` from -1 to 1 says how hard somebody pulls, to the left or to the right.
+ * One step of the wheels. `pull` from -1 to 1 says how hard somebody pulls, ahead or back.
  * Up to the corners it is hard, behind them the car falls by itself. The corners break once when it stands on them,
  * and once more when it crashes down.
  */
@@ -66,9 +66,9 @@ export function roll(before: Rolling, pull: number, visitor: Spot): Rolling {
   const gains = (pull * STRENGTH - climbs) * HASTE - before.speed * RUBS;
   const speed = before.speed + gains * STEP_SECONDS;
   const rolled = before.rolled + speed * STEP_SECONDS;
-  const way = Math.min(LIMIT, Math.max(-LIMIT, before.way + wayOf(speed * STEP_SECONDS, grinds)));
+  const way = before.way + wayOf(speed * STEP_SECONDS, grinds);
   // It never rolls over somebody who stands before it.
-  if (isInItsRoom(seenFrom(standAt(way), visitor))) return { ...before, speed: 0, hit: 0 };
+  if (isInItsRoom(unroll(way, visitor))) return { ...before, speed: 0, hit: 0 };
   const isOnCorner = Math.round(rolled) !== Math.round(before.rolled);
   const isDown = Math.floor(rolled) !== Math.floor(before.rolled);
   const hit = isDown ? speed * heavy : 0;
