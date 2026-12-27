@@ -1,5 +1,5 @@
 import { Matrix4, type Mesh, type Object3D, Vector3 } from 'three/webgpu';
-import { type Cardboard, start } from './logic.ts';
+import { type Cardboard, isRepaired, start } from './logic.ts';
 import { createRibbons, type Ribbons, type Row } from './ribbon.ts';
 import { createRope, type Knot } from './rope.ts';
 import { acrossAt, FRONT, PEDESTAL_HIGH, RIM, seenFromHim, TAPES, type Tape } from './spots.ts';
@@ -73,7 +73,6 @@ function createStrip(number: number, tape: Tape, card: Object3D, ribbons: Ribbon
   /** Down to here it sticks. */
   let sticks = LAID;
   let stretched = 1;
-  let isGone = false;
 
   /** The broad side turns softly, and no row turns against the one before. */
   function turn({ point, last, next }: (typeof rows)[number]): void {
@@ -100,14 +99,14 @@ function createStrip(number: number, tape: Tape, card: Object3D, ribbons: Ribbon
 
   return {
     step(strip: Strip, pull: number) {
-      isGone = isOff(strip);
-      if (pull > 0 || strip.torn > 0)
+      if (isOff(strip)) sticks = Number.NEGATIVE_INFINITY;
+      else if (pull > 0 || strip.torn > 0)
         sticks = Math.max((-strip.torn / PARTS) * tape.high, sticks - RIPS);
       const end = seenFromHim(strip.end);
       hands.set(end.across, strip.end.y, end.before);
       points.forEach(({ knot, down }, i) => {
         const isStuck = down <= sticks;
-        knot.isHeld = isStuck || i === HELD;
+        knot.isHeld = isStuck || (i === HELD && (!isOff(strip) || strip.stays > 0));
         if (!knot.isHeld) return;
         knot.before.copy(knot.at);
         if (isStuck) stick(down, knot.at);
@@ -115,7 +114,7 @@ function createStrip(number: number, tape: Tape, card: Object3D, ribbons: Ribbon
       });
       stretched += (measure(pull) - stretched) * STRETCHES;
       rope.step(stretched);
-      stayBefore(card, rope.knots);
+      if (!isOff(strip)) stayBefore(card, rope.knots);
       rows.forEach(turn);
     },
     draw(share: number) {
@@ -126,8 +125,6 @@ function createStrip(number: number, tape: Tape, card: Object3D, ribbons: Ribbon
         across.copy(point.side).addScaledVector(along, -point.side.dot(along)).normalize();
         placeOf(point, share, at);
         row.wide = point.down <= sticks ? WIDE.most : narrow;
-        // What has come off one does not see any more.
-        if (isGone) row.wide = 0;
         ribbons.lay(number, i, row);
       });
     },
@@ -149,8 +146,8 @@ export function createTape(card: Object3D): TapeView {
       const told = state.strips[i];
       if (told) strip.step(told, i === state.chosen ? state.pull : 0);
     });
-    // What is gone must not cost anything.
-    ribbons.view.visible = !state.strips.every(isOff);
+    // What lies on the ground needs no shadow.
+    if (isRepaired(state)) ribbons.view.castShadow = false;
   }
   card.updateMatrix();
   step(start);

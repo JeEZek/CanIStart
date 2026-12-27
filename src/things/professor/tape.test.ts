@@ -1,8 +1,9 @@
 import { Object3D, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { type Cardboard, gripOf, start, step } from './logic.ts';
+import { type Cardboard, finish, gripOf, start, step } from './logic.ts';
 import { FRONT, PEDESTAL_HIGH, RIM, seenFromHim, TAPES } from './spots.ts';
+import { isOff } from './strip.ts';
 import { createTape } from './tape.ts';
 
 const far: Walker = { ...STILL, z: 9 };
@@ -65,4 +66,26 @@ test('its end is in the hands of whoever pulls', () => {
   const hands = new Vector3(across, strips[chosen]?.end.y, before);
   const near = strip.cornersOf(chosen).map((corner) => corner.distanceTo(hands));
   expect(Math.min(...near)).toBeLessThan(0.1);
+});
+
+test('when it has come off it falls to the ground and stays there', () => {
+  const strip = setUp();
+  strip.play(pulled(1), 3);
+  expect(strip.state.strips.filter(isOff)).toHaveLength(1);
+  strip.play(rest, 400);
+  const gone = strip.state.strips.findIndex(isOff);
+  const before = strip.cornersOf(gone);
+  expect(Math.max(...before.map(({ y }) => y))).toBeLessThan(0.3);
+  strip.play(rest, 60);
+  strip.cornersOf(gone).forEach((corner, i) => {
+    expect(corner.distanceTo(before[i] ?? far)).toBeLessThan(0.02);
+  });
+});
+
+test('finished, all of them come off by themselves', () => {
+  const strip = setUp();
+  strip.play(finish, 1);
+  strip.play(rest, 400);
+  for (const n of TAPES.keys())
+    expect(Math.min(...strip.cornersOf(n).map(({ y }) => y))).toBeLessThan(0.2);
 });
