@@ -88,6 +88,7 @@ test.each([
     farthest = Math.max(farthest, Math.abs(car.cabin.leans.x) + Math.abs(car.cabin.leans.z));
   });
   expect(farthest).toBeGreaterThan(0.02);
+  expect(after.car.cabin.awake).toBeGreaterThan(0.9);
   const later = play({ ...after, walker: { ...STILL, x: 9, z: 9 } }, STANDS, 200);
   expect(later.car.grinds).toBe(0);
   expect(later.car.x).toBeCloseTo(start.x);
@@ -101,6 +102,7 @@ test('only holding the loop changes nothing', () => {
 test('being repaired: a hard pull brings it over one corner, and the corners are ground off', () => {
   expect(start.x - crashed.car.x).toBeCloseTo(0.8, 1);
   expect(crashed.car.rolled).toBeCloseTo(-1, 1);
+  expect(crashed.car.cabin.cheers).toBeGreaterThan(0);
   expect(isRepaired(crashed.car)).toBe(false);
 });
 

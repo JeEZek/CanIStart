@@ -30,6 +30,9 @@ const PIPE = new Vector3(1.5, 0.42, 0.3);
 const BUMPER = new Vector3(-1.5, 0.14, 0.3);
 /** So many seconds after a tuft of smoke comes the next one. On its way the car leaves a whole trail behind. */
 const SMOKES = { driving: 0.08, waiting: 0.7 };
+/** He begins and ends his cheering in so many steps, and the body throws him so high when it springs back. */
+const CHEERS_STEPS = 10;
+const THROWS = 1.6;
 /** So many seconds after it has come off the rope gets smaller, until it is gone. */
 const ROPE_LIES = { until: 1.5, shrinks: 0.4 };
 
@@ -82,18 +85,24 @@ export function createCarView({ car: model }: Models): CarView {
     draw(before, now, share) {
       const seconds = (before.steps + share) * STEP_SECONDS;
       const looseFor = now.sinceRound * STEP_SECONDS;
+      const { cabin, rolled } = now;
       if (now.grinds !== grinds) {
         grinds = now.grinds;
         rubber.burst(now.x, seconds);
       }
       drawBody(before, now, seconds, share);
 
-      const turned = now.rolled - before.rolled;
+      const turned = rolled - before.rolled;
       const steers = Math.min(STEERS.most, Math.abs(turned) * STEERS.perTurn);
       steering.quaternion.setFromAxisAngle(COLUMN, Math.sin(seconds * STEERS.pace) * steers);
       lights.scale.setScalar(isRound(now) ? 1 : 0);
       wheels.show(now.grinds, before.rolled + turned * share);
-      driver.draw(seconds, isRound(now) ? looseFor : -1);
+      driver.draw(seconds, {
+        awake: cabin.awake,
+        glad: isRound(now) ? 1 : smooth(cabin.cheers / CHEERS_STEPS),
+        thrown: Math.max(0, cabin.leans.y) * THROWS,
+        look: cabin.look,
+      });
       spot.copy(BUMPER).applyMatrix4(body.matrix).applyMatrix4(whole.matrix);
       const size = 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks);
       cord.draw(now.rope, isRound(now) ? null : spot, size, share);

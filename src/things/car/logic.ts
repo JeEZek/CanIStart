@@ -138,9 +138,13 @@ export function step(car: Car, visitor: Walker, isHeld: boolean): Car {
   const speed = car.speed + push.x * kick * PUSHED.rocks;
   const now = { ...car, isHeld, isPushed, speed, steps: car.steps + 1 };
   const moved = isRound(car) ? enjoy(now, visitor) : clatter(now, visitor);
-  const bump = { x: push.x * kick * PUSHED.along, z: push.z * kick * PUSHED.aside };
-  const { tension, hit } = moved;
-  return { ...moved, cabin: shake(car.cabin, { tension, hit, bump }) };
+  const cabin = shake(car.cabin, moved.x, visitor, {
+    tension: moved.tension,
+    hit: moved.hit,
+    bump: { x: push.x * kick * PUSHED.along, z: push.z * kick * PUSHED.aside },
+    isTouched: isPushed || isHeld || isRound(moved),
+  });
+  return { ...moved, cabin };
 }
 
 /** The wheels are round at once, and then it drives happily. */

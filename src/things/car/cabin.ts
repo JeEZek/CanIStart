@@ -1,20 +1,41 @@
+import { closer } from '../../core/curves.ts';
 import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
+import type { Walker } from '../../core/walk.ts';
 
-/** The body of the car on its springs. It only shows what happens, nothing depends on it. */
+/** The body of the car on its springs, and the driver in it. It only shows what happens, nothing depends on it. */
 export interface Cabin {
   /** How far the body leans along the road, how much it is pressed down, and how far it leans to the camera. And how fast. */
   readonly leans: Point;
   readonly leaning: Point;
+  /** So many steps longer the driver looks at the visitor, and so many he throws his arms up. */
+  readonly watches: number;
+  readonly cheers: number;
+  /** How awake he is, from 0 to 1, and where the visitor is, in radians. 0 is the camera. */
+  readonly awake: number;
+  readonly look: number;
 }
 
 const NOWHERE: Point = { x: 0, y: 0, z: 0 };
-export const QUIET: Cabin = { leans: NOWHERE, leaning: NOWHERE };
+export const QUIET: Cabin = {
+  leans: NOWHERE,
+  leaning: NOWHERE,
+  watches: 0,
+  cheers: 0,
+  awake: 0,
+  look: 0,
+};
 
 /** How hard the springs are, how soon they are quiet, and how far a rope pulls the body out. */
 const SPRINGS = { pull: 210, brake: 6.5, gives: 0.09 };
 /** What a crash of the car does to the body. */
 const SHAKEN = { along: 0.3, down: 0.4 };
+const WATCHES_STEPS = 100;
+/** From this strength on he likes a crash. */
+const CHEERS = { from: 1.5, steps: 48 };
+/** Where he sits, seen from the middle of the car, and how far he can turn his head. */
+const SEAT = { x: 0.37, z: 0.2 };
+const NECK = 1.35;
 
 /** What happens to the car in this step. */
 interface Happens {
@@ -24,6 +45,8 @@ interface Happens {
   readonly hit: number;
   /** How hard somebody has just run into it, along the road and from the side. */
   readonly bump: Pick<Point, 'x' | 'z'>;
+  /** Somebody holds the rope or leans on the car. */
+  readonly isTouched: boolean;
 }
 
 function swing(at: number, speed: number, to: number, kick: number): readonly [number, number] {
@@ -32,10 +55,20 @@ function swing(at: number, speed: number, to: number, kick: number): readonly [n
   return [at + next * STEP_SECONDS, next];
 }
 
-export function shake({ leans, leaning }: Cabin, { tension, hit, bump }: Happens): Cabin {
+export function shake(cabin: Cabin, carX: number, visitor: Walker, happens: Happens): Cabin {
+  const { tension, hit, bump, isTouched } = happens;
+  const { leans, leaning, watches, cheers, awake, look } = cabin;
   const along = hit * SHAKEN.along + bump.x;
   const [x, speedX] = swing(leans.x, leaning.x, tension * SPRINGS.gives, along);
   const [y, speedY] = swing(leans.y, leaning.y, 0, -Math.abs(hit) * SHAKEN.down);
   const [z, speedZ] = swing(leans.z, leaning.z, 0, bump.z);
-  return { leans: { x, y, z }, leaning: { x: speedX, y: speedY, z: speedZ } };
+  const way = Math.atan2(visitor.x - carX - SEAT.x, visitor.z - SEAT.z);
+  return {
+    leans: { x, y, z },
+    leaning: { x: speedX, y: speedY, z: speedZ },
+    watches: isTouched ? WATCHES_STEPS : Math.max(0, watches - 1),
+    cheers: Math.abs(hit) > CHEERS.from ? CHEERS.steps : Math.max(0, cheers - 1),
+    awake: closer(awake, watches > 0 ? 1 : 0),
+    look: closer(look, Math.min(NECK, Math.max(-NECK, way))),
+  };
 }
