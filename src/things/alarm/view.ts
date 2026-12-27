@@ -13,7 +13,7 @@ import { BEDS, SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
 import { createSock } from './sock.ts';
 import { drawJerk, drawRing } from './sound.ts';
-import { seen } from './spring.ts';
+import { fade, seen } from './spring.ts';
 import { dressAll } from './stuff.ts';
 import { createSwarm, DROP, SMOKE } from './swarm.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -22,9 +22,6 @@ const MOST = { puffs: 12, drops: 40 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
 const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
-
-/** Trembles from 1 to 0, so many seconds after a blow. */
-const fade = (age: number) => Math.exp(-6 * age) * Math.cos(24 * age);
 
 interface AlarmView {
   readonly view: Group;
@@ -93,7 +90,7 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       fire.draw(puffs, drops, now, since);
       if (isDone) drawRing(drops, struck, lean);
       else drawJerk(drops, pulled, lean);
-      hound.draw(now, dog, sock.liftAt(dog.x, since));
+      hound.draw(now, dog, sock.liftAt(dog, since));
     },
   };
 }
