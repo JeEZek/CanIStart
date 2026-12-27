@@ -1,10 +1,4 @@
-import {
-  BackSide,
-  CylinderGeometry,
-  type InstancedMesh,
-  Mesh,
-  MeshBasicMaterial,
-} from 'three/webgpu';
+import type { InstancedMesh, Mesh } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import {
   BLUE,
@@ -91,20 +85,3 @@ export const buildFlowers = (count: number): InstancedMesh =>
     ]),
     count,
   );
-
-/**
- * The light that falls on somebody who deserves it. It stands on its zero point.
- * Only its far side is drawn, so it does not make him pale.
- */
-export function buildLight(): Mesh {
-  const high = 6;
-  const shape = new CylinderGeometry(0.2, 1.15, high, 24, 1, true).translate(0, high / 2, 0);
-  const material = new MeshBasicMaterial({
-    color: YELLOW,
-    transparent: true,
-    opacity: 0.45,
-    side: BackSide,
-    depthWrite: false,
-  });
-  return new Mesh(shape, material);
-}

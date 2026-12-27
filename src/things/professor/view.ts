@@ -3,10 +3,10 @@ import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createPlate, createSign } from '../../shared/board.ts';
 import { LIGHT_GREY } from '../../shared/colours.ts';
-import { pop } from '../../shared/pop.ts';
+import { createBeam } from './beam.ts';
 import { buildCardboards } from './cardboard.ts';
 import { type Cardboard, FALL_STEPS, isRepaired, LEAP } from './logic.ts';
-import { buildBroom, buildLight, buildPedestal, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
+import { buildBroom, buildPedestal, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
 import { createPeople } from './people.ts';
 import { BOOKS, SIGN_AT, TURN } from './spots.ts';
 import { NOTE, PLATE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -39,8 +39,8 @@ export function createProfessorView(): ProfessorView {
   const turned = new Group();
   turned.rotation.y = TURN;
   turned.add(famous, broom, plate);
-  const light = buildLight();
-  light.position.y = PEDESTAL_HIGH;
+  const beam = createBeam();
+  beam.view.position.y = PEDESTAL_HIGH;
   const people = createPeople();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
@@ -48,7 +48,7 @@ export function createProfessorView(): ProfessorView {
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(BOOKS.x, PILE_HIGH + NOTE_SIZE / 2, BOOKS.z);
   const view = new Group();
-  view.add(buildPedestal(), turned, light, people.view, sign, note.view);
+  view.add(buildPedestal(), turned, beam.view, people.view, sign, note.view);
   const stick = new Vector3();
 
   /** Says how far he leans back. */
@@ -106,9 +106,7 @@ export function createProfessorView(): ProfessorView {
       drawBroom(drawFamous(card, fallen, now, share), fallen);
       drawPlate(fallen);
       people.draw(card, fallen, since, now);
-      light.visible = since > 0;
-      const open = pop(since / 0.5);
-      light.scale.set(open, 1, open);
+      beam.draw(since);
     },
   };
 }
