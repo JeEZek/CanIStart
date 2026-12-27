@@ -1,19 +1,48 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
+import type { Wish } from '../../core/input.ts';
+import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
 import {
   type Car,
   finish,
+  floorAt,
   isRepaired,
   isRound,
-  LIMIT,
   poseOf,
   ROUND,
   start,
   step,
 } from './logic.ts';
+import { isInside, LIMIT, ROOM } from './road.ts';
+
+interface Game {
+  readonly car: Car;
+  readonly walker: Walker;
+}
+
+const STANDS: Wish = { right: 0, ahead: 0, jump: false };
+const LEFT: Wish = { ...STANDS, right: -1 };
+const RIGHT: Wish = { ...STANDS, right: 1 };
+const UP: Wish = { ...STANDS, ahead: 1 };
+const DOWN: Wish = { ...STANDS, ahead: -1 };
 
 const at = (x: number, z = 0): Walker => ({ ...STILL, x, z });
 const away = at(0, 9);
+
+/** He plays with his real legs. `check` looks at every step. */
+function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): Game {
+  let now = game;
+  for (let i = 0; i < steps; i++) {
+    const { car, walker } = now;
+    const land: Land = {
+      heightAt: (x, z) => Math.max(0, floorAt(car, walker, { x, z })),
+      obstacles: [],
+    };
+    const next = walk(walker, wish, land);
+    now = { car: step(car, next), walker: next };
+    check(now);
+  }
+  return now;
+}
 
 function wait(car: Car, visitor = away, steps = 600): Car {
   for (let i = 0; i < steps; i++) car = step(car, visitor);
@@ -32,6 +61,18 @@ test('broken: the wheels are square and nothing changes while nobody touches it'
   expect(isRepaired(start)).toBe(false);
   expect(wait(start)).toBe(start);
   expect(wait(start, at(2.5))).toBe(start);
+});
+
+test.each([
+  ['the front', at(-4, 0.2), RIGHT],
+  ['behind', at(4, 0.2), LEFT],
+  ['the side', at(0, 3), UP],
+  ['the far side', at(0, -3), DOWN],
+])('nobody runs through it from %s or jumps on it', (_, from, wish) => {
+  play({ car: start, walker: from }, { ...wish, jump: true }, 600, ({ car, walker }) => {
+    expect(walker.y).toBeLessThan(1.5);
+    if (car.move?.kind !== 'leap') expect(isInside(ROOM, poseOf(car).x, walker)).toBe(false);
+  });
 });
 
 test('being repaired: a push moves it away and grinds the wheels once', () => {

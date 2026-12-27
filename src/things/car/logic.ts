@@ -1,6 +1,7 @@
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
+import { isInside, LIMIT, pushOf, ROOM, type Spot, WALL } from './road.ts';
 
 /** shove: clatters away along the road, leap: jumps over the visitor, ride: drives by itself. */
 type Kind = 'shove' | 'leap' | 'ride';
@@ -35,8 +36,6 @@ export interface Car {
 
 export const ROUND = 6;
 export const WHEEL = 0.42;
-/** The middle of the car stays inside of this, so that the whole car stays on the road. */
-export const LIMIT = 3.6;
 const END = 1.75;
 const SIDE = 1.25;
 const TOO_CLOSE = 0.7;
@@ -137,6 +136,14 @@ export function poseOf(car: Car, later = 0): Pose {
   };
 }
 
+/** How high one stands at this place. Nobody runs through the car. But if it lands on somebody, he gets out from under it. */
+export function floorAt(car: Car, him: Spot, spot: Spot): number {
+  const { x } = poseOf(car);
+  const isAway = car.rides > 0 || car.move?.kind === 'leap';
+  const isCar = !isAway && isInside(ROOM, x, spot) && !isInside(ROOM, x, him);
+  return isCar ? WALL : Number.NEGATIVE_INFINITY;
+}
+
 /** On a happy drive it jumps over a visitor who stands on the road. */
 function liftOver(x: number, visitor: Walker): number {
   const { high, before, rises, beside, falls } = OVER_HIM;
@@ -153,7 +160,8 @@ export function step(car: Car, visitor: Walker): Car {
     return move.kind === 'ride' ? { ...moved, lift: liftOver(poseOf(moved).x, visitor) } : moved;
   }
   if (car.rides > 0) return ride(car);
-  const isHit = Math.abs(visitor.x - car.x) < END && Math.abs(visitor.z) < SIDE;
+  const hit = pushOf(car.x, visitor);
+  const isHit = hit.x !== 0 || hit.z !== 0 || isInside(ROOM, car.x, visitor);
   return isHit ? push(car, visitor) : car;
 }
 
