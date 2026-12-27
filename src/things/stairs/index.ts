@@ -4,7 +4,7 @@ import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
-import { finish, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { pointFrom } from './track.ts';
 import { createStairsView, SIGN_AT } from './view.ts';
 
@@ -27,12 +27,12 @@ const ON_THE_ROOF: readonly Circle[] = [
 
 export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC, ...ON_THE_ROOF];
 
-/** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
+/** Stairs that lead to a blank wall. The visitor takes them by a rail and pulls them around the corner to the door. */
 export function createStairs(models: Models): Thing {
   const { view, draw } = createStairsView(models);
   let stairs = start;
+  let before = stairs;
   let friend: Friend | null = null;
-  let steps = 0;
   let since = 0;
   let visitor: Walker = STILL;
   return {
@@ -41,17 +41,20 @@ export function createStairs(models: Models): Thing {
     get isRepaired() {
       return isRepaired(stairs);
     },
-    step(now) {
+    get grip() {
+      return gripOf(stairs);
+    },
+    step(now, isHeld) {
       visitor = now;
-      steps++;
-      stairs = step(stairs, visitor);
+      before = stairs;
+      stairs = step(stairs, visitor, isHeld);
       if (isRepaired(stairs)) {
         since += STEP_SECONDS;
         friend = moveFriend(friend, since, visitor, isOnRoof(visitor));
       }
     },
     draw(share) {
-      draw({ stairs, friend, isOnRoof: isOnRoof(visitor) }, steps, share);
+      draw({ before, stairs, friend, isOnRoof: isOnRoof(visitor) }, share);
     },
     finish() {
       stairs = finish(stairs);

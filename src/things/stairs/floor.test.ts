@@ -70,8 +70,9 @@ test('the man runs around the house to see him on the roof, and back again', () 
   expect(man?.isHome).toBe(true);
   expect(man?.z).toBeLessThan(HOUSE.z);
   expect(nearest).toBeGreaterThan(2);
-  for (let i = 0; i < 400; i++) man = moveFriend(man, 9, { ...STILL, z: 9 });
-  expect(man?.z).toBeGreaterThan(2);
+  for (let i = 0; i < 600; i++) man = moveFriend(man, 9, { ...STILL, z: 9 });
+  expect(man?.isHome).toBe(true);
+  expect(man?.x).toBeGreaterThan(3);
 });
 
 test('before that there is no way up, only flowers', () => {
@@ -90,7 +91,7 @@ describe('Kirill does it himself', () => {
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);
     expect(finish(done)).toBe(done);
-    for (let i = 0; i < 25; i++) done = step(done, STILL);
+    for (let i = 0; i < 25; i++) done = step(done, STILL, false);
     expect(isRepaired(done)).toBe(true);
     const { x, z } = spotAt(done.way);
     expect(x).toBeCloseTo(DOOR_SPOT.x);

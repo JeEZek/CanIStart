@@ -1,5 +1,7 @@
 /** Half of a side of the square house. It stands with a corner to the camera. */
 export const HALF = 1.35;
+/** The end of a rail, seen from the middle of the upper end of the stairs. Here he takes it. */
+export const RAIL = { aside: 0.615, out: 2.08, high: 0.95 };
 /** So much way it takes to swing around one corner. */
 const CORNER = 2;
 const SIDE = HALF * 2 + CORNER;

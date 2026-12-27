@@ -17,8 +17,8 @@ export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** It unrolls when he stands up there, so from below nobody can read it. */
 const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
 const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
-/** In front of the blank wall, where the stairs stood. */
-const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
+/** At the corner, between the blank wall and the stairs. Farther to the left it would be outside of a narrow picture. */
+const NOTE_AT = { x: -0.25, y: 1.55, z: 0.5 };
 const NOTE_SIZE = 1.4;
 const NOTE_WAITS = 0.35;
 const DOOR_OPEN = 2.1;
@@ -31,6 +31,8 @@ const CACTUS = { waves: 0.08, wind: 0.012, pace: 6.5 };
 const ALONG = new Vector3(Math.cos(DOOR_WALL), 0, -Math.sin(DOOR_WALL));
 
 interface Scene {
+  /** One step ago. */
+  readonly before: Stairs;
   readonly stairs: Stairs;
   readonly friend: Friend | null;
   readonly isOnRoof: boolean;
@@ -38,7 +40,7 @@ interface Scene {
 
 interface StairsView {
   readonly view: Group;
-  draw(scene: Scene, steps: number, share: number): void;
+  draw(scene: Scene, share: number): void;
 }
 
 /** A house with a door that nobody reaches, the stairs, the man on the roof, the lady below, the sign and the note. */
@@ -64,17 +66,19 @@ export function createStairsView({ stairs: model }: Models): StairsView {
   roofSign.rotation.x = -Math.PI / 2;
   roofSign.visible = false;
   let unrolled = 0;
+  let hope = 0;
   const view = new Group();
   view.add(model.view, cheer.view, sign, roofSign, note.view);
 
   return {
     view,
-    draw({ stairs, friend, isOnRoof }, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
+    draw({ before, stairs, friend, isOnRoof }, share) {
+      const now = (stairs.steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
-      cart.draw(stairs, now, share);
-      man.draw(friend, since, now, isOnRoof);
-      lady.draw(man.at, since, now);
+      cart.draw(before, stairs, share, now);
+      hope = closer(hope, stairs.strain > 0.1 ? 1 : 0);
+      man.draw(friend, since, now, { way: stairs.way, hope, isAmazed: isOnRoof });
+      lady.draw(man.at, since, now, hope);
       cheer.draw(since);
       door.rotation.y = DOOR_OPEN * doorAt(since);
       mat.quaternion.setFromAxisAngle(ALONG, -MAT_LIES * doorAt(since));

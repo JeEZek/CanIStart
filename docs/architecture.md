@@ -171,6 +171,8 @@ The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the 
 
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.
 
+The rails of the stairs bend without any code of their own. The file says how much every point of them goes along with a bone at their lower end, and `things/stairs/cart.ts` only puts this bone into the hands of the visitor.
+
 ## Speed
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.

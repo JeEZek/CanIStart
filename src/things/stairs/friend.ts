@@ -20,8 +20,8 @@ export const STEPS = 4;
 /** The lowest one has to be low enough for the foot of the visitor, also where the ground leans. */
 export const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
 
-/** Beside the blanket with the tea and the cake. */
-const HOME: Point = { x: 2.75, z: 2.1 };
+/** Behind the blanket with the tea and the cake. In front of it sits whoever has pulled the stairs. */
+const HOME: Point = { x: 3.35, z: 0.05 };
 /** From here he and the visitor on the roof see each other. */
 const LOOKS_UP: Point = { x: -3.6, z: -2.9 };
 const SPEED = 2.6 * STEP_SECONDS;
