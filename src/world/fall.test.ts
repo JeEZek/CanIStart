@@ -1,6 +1,6 @@
 import {
-  InstancedMesh,
-  Matrix4,
+  InstancedBufferGeometry,
+  Mesh,
   PerspectiveCamera,
   Vector3,
   type WebGPURenderer,
@@ -55,6 +55,7 @@ test('the wave goes outwards and everything is over after about four seconds', (
   expect(FALL_SECONDS).toBeCloseTo(4);
 });
 
+const NOWHERE = new Vector3(Number.NaN);
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 const landOf = ({ obstacles }: Extra): Land => ({ heightAt: () => 0, obstacles });
 
@@ -108,40 +109,37 @@ test('all trees fall away from the push and then stand exactly as before', () =>
   const camera = new PerspectiveCamera(60);
   camera.position.set(0, 12, 34);
   camera.lookAt(0, 0, 0);
-  const [forest] = scenery.view.children;
-  const matrices = () => {
+  /** All of them are so far away that they are flat. Where are their feet, and where do their trunks go? */
+  const look = () => {
     scenery.draw(camera);
-    return (forest?.children ?? []).flatMap((mesh) =>
-      mesh instanceof InstancedMesh
-        ? Array.from({ length: mesh.count }, (_, i) => {
-            const matrix = new Matrix4();
-            mesh.getMatrixAt(i, matrix);
-            return matrix;
-          })
-        : [],
-    );
+    const flat: { foot: Vector3; up: Vector3 }[] = [];
+    scenery.view.traverse((one) => {
+      if (!(one instanceof Mesh && one.geometry instanceof InstancedBufferGeometry)) return;
+      const { foot, up } = one.geometry.attributes;
+      for (let i = 0; foot && up && i < one.geometry.instanceCount; i++)
+        flat.push({
+          foot: new Vector3().fromBufferAttribute(foot, i),
+          up: new Vector3().fromBufferAttribute(up, i),
+        });
+    });
+    return flat;
   };
-  const before = matrices();
+  const before = look();
+  expect(before).toHaveLength(trees.length);
   scenery.fall(null);
-  expect(matrices()).toEqual(before);
+  expect(look()).toEqual(before);
 
   // All of them lie at this moment.
   for (let i = 0; i < 1.8 / STEP_SECONDS; i++) scenery.fall(push);
-  const lying = matrices().filter((matrix, i) => !matrix.equals(before[i] ?? matrix));
-  expect(lying).toHaveLength(trees.length);
-  for (const matrix of lying) {
-    const foot = new Vector3().setFromMatrixPosition(matrix);
-    const top = new Vector3(0, 3, 0).applyMatrix4(matrix);
+  for (const { foot, up } of look()) {
     const outwards = new Vector3(foot.x - push.x, 0, foot.z - push.z).normalize();
-    const trunk = top.sub(foot).normalize();
-    expect(trunk.dot(outwards)).toBeGreaterThan(0.95);
+    expect(up.normalize().dot(outwards)).toBeGreaterThan(0.95);
   }
 
   // The push may last too long, for example when nobody sees the brick any more. They fall only once.
   for (let i = 0; i < FALL_STEPS * 2; i++) scenery.fall(push);
-  matrices().forEach((matrix, i) => {
-    matrix.elements.forEach((value, k) => {
-      expect(value).toBeCloseTo(before[i]?.elements[k] ?? Number.NaN);
-    });
+  look().forEach(({ foot, up }, i) => {
+    expect(foot.distanceTo(before[i]?.foot ?? NOWHERE)).toBeCloseTo(0);
+    expect(up.distanceTo(before[i]?.up ?? NOWHERE)).toBeCloseTo(0);
   });
 });

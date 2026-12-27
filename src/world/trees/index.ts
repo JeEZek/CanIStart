@@ -12,8 +12,7 @@ import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
-import { photograph } from './album.ts';
-import { FINE, ROUGH } from './cards.ts';
+import { photograph, TURNS } from './album.ts';
 import { firColour, leafColour } from './colours.ts';
 import { type Crowd, createCrowd, createFlatCrowd } from './crowd.ts';
 import { buildFir } from './fir.ts';
@@ -24,10 +23,8 @@ import { createSight } from './sight.ts';
 import { createPose, duck, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
-/** Trees that are nearer have more cards and a shadow. */
-const NEAR = 28;
-/** From so high above all trees are small and flat, and one sees the shadows of all of them. */
-const HIGH = 24;
+/** Trees that are nearer to the camera are built of cards, all others are flat. */
+const NEAR = 15;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
@@ -42,11 +39,10 @@ export interface Trees {
   draw(camera: Camera): void;
 }
 
-/** The same kind of tree with many cards, with fewer and as a flat piece. */
+/** One kind of tree, built of cards and as a flat piece. */
 interface Kind {
   readonly trees: readonly Tree[];
   readonly near: Crowd;
-  readonly far: Crowd;
   readonly flat: Crowd;
 }
 
@@ -57,18 +53,22 @@ export function createTrees(
   renderer: WebGPURenderer,
 ): Trees {
   const roll = dice(5);
-  const plant = ({ x, z }: Circle, isFir: boolean): Tree => ({
-    at: new Vector3(x, heightAt(x, z), z),
-    turn: new Quaternion().setFromAxisAngle(UP, (roll() - 0.5) * 1.4),
-    size: 0.85 + roll() * 0.5,
-    wide: 0.88 + roll() * 0.24,
-    colour: isFir ? firColour(roll) : leafColour(x, z, roll),
-    distance: fromRobot(x, z),
-    share: 0,
-    lean: 0,
-    axis: new Vector3(),
-    duck: 0,
-  });
+  const plant = ({ x, z }: Circle, isFir: boolean): Tree => {
+    const turn = Math.floor(roll() * TURNS.length);
+    return {
+      at: new Vector3(x, heightAt(x, z), z),
+      turn,
+      turned: new Quaternion().setFromAxisAngle(UP, TURNS[turn] ?? 0),
+      size: 0.85 + roll() * 0.5,
+      wide: 0.88 + roll() * 0.24,
+      colour: isFir ? firColour(roll) : leafColour(x, z, roll),
+      distance: fromRobot(x, z),
+      share: 0,
+      lean: 0,
+      axis: new Vector3(),
+      duck: 0,
+    };
+  };
   const isFir = planted.map(() => roll() < 0.6);
   // The first trees hide the others. The camera never turns around, so the order stays the same.
   const fromTheFront = (one: Tree, other: Tree) => other.at.z - one.at.z;
@@ -81,24 +81,21 @@ export function createTrees(
   const leafTrees = plantAll(false);
   const all = [...firs, ...leafTrees];
 
-  const shapes = [buildFir(FINE), buildLeafTree(FINE)];
+  const shapes = [buildFir(), buildLeafTree()];
   const materials = createCardMaterials();
   const album: Texture = photograph(renderer, shapes, materials.picture);
   const flat = createFlatMaterial(album);
   const kinds = shapes.map((shape, row): Kind => {
     const trees = row === 0 ? firs : leafTrees;
     const most = Math.max(1, trees.length);
-    const rough = row === 0 ? buildFir(ROUGH) : buildLeafTree(ROUGH);
+    const piece = cutOut(shape, row, shapes.length);
     return {
       trees,
       near: createCrowd(shape, materials.near, most),
-      far: createCrowd(rough, materials.near, most),
-      flat: createFlatCrowd(cutOut(row, shapes.length), flat, most),
+      flat: createFlatCrowd(piece, flat, most),
     };
   });
-  // The light does not reach so far, except from high above.
-  for (const { far } of kinds) far.mesh.castShadow = false;
-  const crowds = kinds.flatMap((kind) => [kind.near, kind.far, kind.flat]);
+  const crowds = kinds.flatMap((kind) => [kind.near, kind.flat]);
   const view = new Group();
   view.add(...crowds.map(({ mesh }) => mesh));
 
@@ -143,15 +140,18 @@ export function createTrees(
       eye.setFromMatrixPosition(camera.matrixWorld);
       const seconds = isWindy ? steps * STEP_SECONDS : 0;
       for (const one of crowds) one.clear();
-      for (const { trees, near, far, flat } of kinds)
+      for (const { trees, near, flat } of kinds)
         for (const tree of trees) {
           if (tree.share === 0) continue;
+          const isSeen = sight.sees(tree.at, tree.lean);
+          if (!isSeen && !sight.seesShadow(tree.at)) continue;
           const isNear = tree.at.distanceTo(eye) < NEAR;
-          if (!sight.sees(tree.at, tree.lean) && !(isNear && sight.seesShadow(tree.at))) continue;
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
-          const to = isNear ? near : eye.y < HIGH ? far : flat;
-          to.add(pose(tree, WIND.x * wind, WIND.z * wind, now), tree.colour);
+          pose(tree, WIND.x * wind, WIND.z * wind, now);
+          if (isSeen && isNear) near.add(now, tree.colour, tree.turn, true);
+          // The flat ones also throw the shadows of the near ones.
+          flat.add(now, tree.colour, tree.turn, isSeen && !isNear);
         }
       for (const one of crowds) one.finish();
     },
