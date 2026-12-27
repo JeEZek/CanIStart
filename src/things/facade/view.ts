@@ -18,7 +18,7 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 /** So far to the left that one sees the door beside it. */
 export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
 /** To the right of the windows, because somebody looks out of them. */
-const NOTE_AT = { x: 3.7, y: 0.95, z: 2.1 };
+const NOTE_AT = { x: 4.1, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 /** So far and so fast the edge trembles. */

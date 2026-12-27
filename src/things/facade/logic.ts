@@ -45,11 +45,11 @@ export interface Facade {
 export const POST = { x: HALF + 0.06, y: 0.95 };
 const LOOP = { x: 0.5, y: 0.25, deep: 0.48 };
 /** It is measured from the middle of the loop, so that nobody takes it through the front. */
-const LEASH = { free: 0.6, most: 1.5 };
+const LEASH = { free: 0.6, most: 1.3 };
 /** Whoever is farther away than this when the edge jumps, loses the loop. */
-const SLIPS = 2.2;
+const SLIPS = 2;
 /** So many steps he works on the first fold, and so many more on every next one. */
-const WORKS = { first: 36, more: 14 };
+const WORKS = { first: 40, more: 12 };
 /** So far a fold gives before it springs open: when he stretches the loop, and when he works on it. */
 const GIVES = { first: 0.1, more: 0.25 };
 const FOLD = (FULL - FOLDED) / FOLDS;
