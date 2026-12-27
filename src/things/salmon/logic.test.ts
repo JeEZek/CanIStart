@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
+import { EMPTY_HANDS, handle } from '../../core/grab.ts';
+import { NO_WISH } from '../../core/input.ts';
+import { STILL, type Walker, walk } from '../../core/walk.ts';
 import { LEAP_STEPS } from './leap.ts';
 import {
   ENOUGH,
@@ -101,6 +103,36 @@ test('the fourth one throws him over, and nobody has to run after the last two',
   expect(gripOf(done)).toBeNull();
   expect(alive(wait(done, 1000))).toBe(FISH);
   expect(isRepaired(wait(done, 1000))).toBe(true);
+});
+
+/** Plays with the hands and legs of the game: he goes to the next slice, takes it, and always pulls into the same direction. */
+function play(right: number, ahead: number): number {
+  const land = { heightAt: () => BOTTOM, obstacles: [] };
+  let [shoal, visitor, grasp] = [start, at(0, 7), EMPTY_HANDS];
+  let steps = 0;
+  for (let first = 0; !isRepaired(shoal) && steps < 3600; first ||= Number(grasp.isHolding)) {
+    const runs = grasp.isHolding ? { right, ahead, jump: false } : NO_WISH;
+    const handled = handle(grasp, visitor, { ...runs, grabs: 'far' }, gripOf(shoal));
+    grasp = handled.grasp;
+    visitor = { ...walk(handled.walker, handled.wish, land), turn: handled.walker.turn };
+    shoal = step(shoal, visitor, grasp.isHolding);
+    steps += first;
+  }
+  return steps / 60;
+}
+
+const SLANTED = Math.SQRT1_2;
+test.each([
+  ['to the camera', 0, -1],
+  ['away from it', 0, 1],
+  ['to the left', -1, 0],
+  ['to the right', 1, 0],
+  ['to the camera and to the left', -SLANTED, -SLANTED],
+  ['to the camera and to the right', SLANTED, -SLANTED],
+])('repaired: whoever pulls %s has it in 8 to 20 seconds', (_, right, ahead) => {
+  const seconds = play(right, ahead);
+  expect(seconds).toBeGreaterThan(8);
+  expect(seconds).toBeLessThan(20);
 });
 
 test('finished: from every state all slices jump and come back alive, twice is like once', () => {
