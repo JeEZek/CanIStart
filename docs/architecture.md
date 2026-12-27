@@ -218,6 +218,8 @@ How smooth the game really is only shows on a real device. So `?tour` lets the g
 | Borders between folders | a test reads the imports          | milliseconds |
 | The whole site          | a real browser opens it and plays | seconds      |
 
+The test of a file stands beside it and has the same name: `walk.ts`, `walk.test.ts`. So one sees at once whether a file has a test, and both move together. `tests/` is for what belongs to no single file: the borders, the rules for the code and the whole site in a real browser. No test gets into the built site.
+
 The player in `tests/player.ts` does not follow a fixed path. He plays the same rules in his head, so the test survives a new map.
 
 ## Not built yet
