@@ -6,6 +6,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { readModels } from '../../tests/models.ts';
 import type { Wish } from '../core/input.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../core/walk.ts';
@@ -22,6 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const models = await readModels();
 const FALL_STEPS = Math.ceil(FALL_SECONDS / STEP_SECONDS);
 const steps = Array.from({ length: FALL_STEPS + 1 }, (_, i) => i);
 const leansOf = (distance: number) => steps.map((step) => leanAt(distance, step * STEP_SECONDS));
@@ -75,7 +77,7 @@ test('whoever runs to the brick fells the forest, from every side and at every p
   for (let i = 0; i < 72; i++) {
     const angle = (i / 72) * Math.PI * 2;
     const [right, ahead] = [Math.cos(angle), Math.sin(angle)];
-    const brick = createBrick();
+    const brick = createBrick(models);
     const start = standAt(-right * 4, ahead * 4, landOf(brick));
     expect(play(brick, start, NOTHING, 60).pushes).toBe(0);
     expect(play(brick, start, { right, ahead, jump: false }, 60).pushes).toBe(1);
@@ -83,7 +85,7 @@ test('whoever runs to the brick fells the forest, from every side and at every p
 });
 
 test('who stays there has to jump, who has gone away can come back', () => {
-  const brick = createBrick();
+  const brick = createBrick(models);
   const inside = standAt(0, 0.8, landOf(brick));
   const first = play(brick, inside, NOTHING, FALL_STEPS * 3);
   expect(first.pushes).toBe(1);
