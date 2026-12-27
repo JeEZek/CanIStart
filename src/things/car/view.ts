@@ -18,9 +18,9 @@ const ROAD_HIGH = 0.055;
 /** The mudguards need more room over a square wheel than over a round one, so the body comes down with every grind. */
 const STANDS_HIGHER = [0.1, 0.075, 0.055, 0.035, 0.02, 0.01, 0];
 const SHAKES = { seconds: 0.14, pace: 32, tilts: 0.13, squeezes: 0.16 };
-/** The steering wheel turns around its column, on bad roads to and fro. */
+/** The steering wheel turns around its column, the faster the wheels turn the more. */
 const COLUMN = new Vector3(0.55, 0.62, 0).normalize();
-const STEERS = { pace: 13, turns: 0.5 };
+const STEERS = { pace: 13, perTurn: 0.12, most: 0.5 };
 /** The motor runs as soon as the wheels are round. */
 const MOTOR = { shivers: 0.005, pace: 55 };
 /** The end of the exhaust pipe, seen from the middle of the car. */
@@ -84,8 +84,10 @@ export function createCarView({ car: model }: Models): CarView {
       whole.position.y = y + ROAD_HIGH + (1 - Math.cos(turned)) * MIDDLE;
       body.scale.y = 1 - shake * SHAKES.squeezes;
       body.position.y = low + (STANDS_HIGHER[car.grinds] ?? 0) + motor;
-      const steers = car.move ? Math.sin(now * STEERS.pace) * STEERS.turns : 0;
-      steering.quaternion.setFromAxisAngle(COLUMN, steers);
+      const steers = car.move
+        ? STEERS.most
+        : Math.min(STEERS.most, Math.abs(car.speed) * STEERS.perTurn);
+      steering.quaternion.setFromAxisAngle(COLUMN, Math.sin(now * STEERS.pace) * steers);
       lights.scale.setScalar(gladFor > 0 ? 1 : 0);
       wheels.show(car.grinds, rolled);
       driver.draw(now, gladFor);

@@ -1,6 +1,6 @@
 import { type InstancedMesh, Object3D } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
-import { ROUND, WHEEL } from './logic.ts';
+import { ROUND, WHEEL } from './rolling.ts';
 import { takeOut } from './takeOut.ts';
 
 /** Where the wheels are, seen from the middle of the car. */
