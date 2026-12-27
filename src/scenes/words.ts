@@ -13,8 +13,8 @@ export interface Choices {
 
 /** What the robot remembers. */
 interface Memory {
-  /** How many seconds the visitor needed for everything. */
-  readonly time: number;
+  /** How long the visitor needed for everything, null if Kirill has helped him. */
+  readonly time: number | null;
   readonly isAllChecked: boolean;
   /** He has promised never to ask again. */
   readonly hasPromised: boolean;
@@ -67,6 +67,8 @@ export function wordsFor(
       };
     case 'throws back':
       return { report: hasPromised ? texts.PROMISES : texts.WAITS };
+    case 'helps':
+      return { report: texts.KIRILL_HELPS };
     case 'returns':
       return { report: texts.returned(time) };
     case 'boasts':

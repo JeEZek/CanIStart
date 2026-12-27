@@ -20,6 +20,7 @@ export const TASKS = {
   pizza: 'Eat the pizza',
 };
 export const progress = (done: number, all: number) => `${done} of ${all}`;
+export const LET_KIRILL = 'Let Kirill do the rest';
 /** The two sides of the note. */
 export const MAP = 'Map';
 export const LIST = 'List';
@@ -35,12 +36,17 @@ export const WAITS = '● Of course! I will wait.';
 export const PROMISES = '● OK. I will never ask again.';
 export const ASKS_ANYWAY = '● I know, I promised. But this place is still empty.';
 
+export const KIRILL_HELPS = '● Kirill checks the rest. But it was done already!';
+
 export const KIRILL = 'Kirill';
 
 const minutes = (seconds: number) =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
-export const returned = (seconds: number) =>
-  `● You checked one world in ${minutes(seconds)}. I made 99 more in 10 seconds.`;
+/** Whoever has done it all himself hears how long it took. */
+export const returned = (seconds: number | null) =>
+  seconds === null
+    ? '● You checked one world. I made 99 more.'
+    : `● You checked one world in ${minutes(seconds)}. I made 99 more in 10 seconds.`;
 export const RETURN_QUESTION = 'Can you check them too?';
 export const CHECK_ALL = 'I will check them all';
 export const CALL_KIRILL = 'Better call Kirill';

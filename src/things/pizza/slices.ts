@@ -87,12 +87,14 @@ export function createSlices(table: Object3D, guests: readonly Object3D[], view:
     places,
     draw(moment: Moment) {
       const { pizza, now, since } = moment;
+      // Without the glue even a slice that nobody has touched slips back to its place.
+      const loose = 1 - smooth(since / SHRINKS);
       for (let slice = 0; slice < SLICES; slice++) {
         const guest = guests[GUESTS.indexOf(slice)];
         if (guest) giveToGuest(guest, since);
         else if (slice !== pizza.mine) layOnTable(slice, 0, 0);
         else if (pizza.isHeld) stickToVisitor(moment);
-        else layOnTable(slice, STICKS_OUT, 0.09 + Math.sin(now * 5) * 0.06);
+        else layOnTable(slice, STICKS_OUT * loose, (0.09 + Math.sin(now * 5) * 0.06) * loose);
         places[slice]?.copy(place.matrix);
         slices.setMatrixAt(slice, place.matrix);
         if (slice === pizza.mine) crust.matrix.copy(place.matrix);

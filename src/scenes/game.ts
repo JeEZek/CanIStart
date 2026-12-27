@@ -20,6 +20,8 @@ import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
 import { createTalk } from './talk.ts';
 
+/** When Kirill does the rest, he needs so many steps for each thing. */
+const HELPS_EVERY = 42;
 /** So long it takes until all 99 others are there. */
 const BOASTS_SECONDS = 5;
 /** Whoever has run so far and jumped once needs no hint any more, and whoever has run very far does not want one. */
@@ -31,7 +33,10 @@ const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 export function openGame({ scene, camera, renderer }: Stage): Play {
   const forest = plantForest(ROOM);
   const things = placeThings();
-  const land: Land = { heightAt, obstacles: [...forest.obstacles, ...things.obstacles] };
+  const land: Land = {
+    heightAt,
+    obstacles: [...forest.obstacles, ...things.obstacles],
+  };
   let walker = standAt(START.x, START.z, land);
   let before = walker;
   let thrownFrom = walker;
@@ -65,6 +70,9 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
         cv.open(() => {
           story = tale.callKirill(story);
         });
+      },
+      askHelp: () => {
+        story = tale.askHelp(story, progress);
       },
     },
     isReading,
@@ -104,6 +112,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
   function stepThings(): void {
     things.step(walker);
     set.step(walker);
+    if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
     const done = things.done.filter(Boolean).length;
     if (done !== progress.done) progress = { ...progress, done };
     scenery.clear(director.eye, walker);

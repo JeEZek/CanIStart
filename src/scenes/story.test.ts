@@ -1,19 +1,23 @@
 import { expect, test } from 'vitest';
 import {
+  askHelp,
   beginning,
   builtPart,
   callKirill,
   checkAll,
   goAstray,
   isFree,
+  offersHelp,
   type Story,
   sayNotYet,
   sayYes,
   tell,
 } from './story.ts';
 
+const progress = (done: number) => ({ done, all: 8 });
+
 function wait(story: Story, seconds: number, done = 0): Story {
-  for (let i = 0; i < seconds * 60; i++) story = tell(story, { done, all: 8 });
+  for (let i = 0; i < seconds * 60; i++) story = tell(story, progress(done));
   return story;
 }
 
@@ -50,6 +54,16 @@ test('the robot comes back only when everything is checked, and first the last r
   expect(back.chapter).toBe('returns');
   expect(isFree(back)).toBe(false);
   expect(boasting.chapter).toBe('boasts');
+});
+
+test('whoever is tired after three repairs may leave the rest to Kirill, and comes to the same end', () => {
+  expect(offersHelp(running, progress(2))).toBe(false);
+  expect(askHelp(running, progress(2))).toBe(running);
+  expect(offersHelp(running, progress(3))).toBe(true);
+  const helped = askHelp(running, progress(3));
+  expect(helped.chapter).toBe('helps');
+  expect(wait(helped, 11, 8).chapter).toBe('boasts');
+  expect(offersHelp(running, progress(8))).toBe(false);
 });
 
 test('whoever wants to check them all gets 99 more and only one answer', () => {

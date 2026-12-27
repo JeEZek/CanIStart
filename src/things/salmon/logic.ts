@@ -19,6 +19,8 @@ export interface Shoal {
   readonly fish: readonly Fish[];
   /** Steps since the last fillet became a fish. */
   readonly joy: number;
+  /** Kirill has done it himself, so nobody has to wait until they jump together. */
+  readonly isFinished: boolean;
 }
 
 export const FISH = 6;
@@ -49,9 +51,13 @@ const createFillet = (_: unknown, i: number): Fish => {
   };
 };
 
-export const start: Shoal = { fish: Array.from({ length: FISH }, createFillet), joy: 0 };
+export const start: Shoal = {
+  fish: Array.from({ length: FISH }, createFillet),
+  joy: 0,
+  isFinished: false,
+};
 
-export const isRepaired = (shoal: Shoal): boolean => shoal.joy >= PARTY;
+export const isRepaired = (shoal: Shoal): boolean => shoal.joy >= PARTY || shoal.isFinished;
 
 function stayInPool(x: number, z: number): { x: number; z: number } {
   const far = Math.max(1, Math.hypot(x, z) / POOL);
@@ -106,12 +112,19 @@ export function step(shoal: Shoal, visitor: Walker): Shoal {
   const wantToo = (one: Fish): Fish =>
     alive < ENOUGH || one.isAlive ? one : { ...one, leap: one.leap ?? 0 };
   const fish = shoal.fish.map((one) => wantToo(stepFish(one, visitor)));
-  if (joy !== PARTY) return { fish, joy };
+  if (joy !== PARTY) return { ...shoal, fish, joy };
   // From now on they keep the same distance, however they were caught.
   const together = (one: Fish, i: number): Fish => ({
     ...one,
     angle: (i / FISH) * Math.PI * 2,
     leap: one.leap ?? 0,
   });
-  return { fish: fish.map(together), joy };
+  return { ...shoal, fish: fish.map(together), joy };
+}
+
+/** Every fillet jumps at once, wherever it swims, and comes back as a fish. */
+export function finish(shoal: Shoal): Shoal {
+  if (isRepaired(shoal)) return shoal;
+  const jump = (one: Fish): Fish => (one.isAlive ? one : { ...one, leap: one.leap ?? 0 });
+  return { ...shoal, fish: shoal.fish.map(jump), isFinished: true };
 }

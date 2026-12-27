@@ -103,3 +103,7 @@ export function step(pizza: Pizza, visitor: Walker): Pizza {
   const next = { ...moved, worn: Math.min(1, pizza.worn + stretch(moved) * WEAR) };
   return threadsLeft(next) < threadsLeft(pizza) ? { ...next, jolt: 1 } : next;
 }
+
+/** All threads tear at once. If no slice sticks to him, all of them stay on the table. */
+export const finish = (pizza: Pizza): Pizza =>
+  isRepaired(pizza) ? pizza : { ...pizza, worn: 1, jolt: 1 };

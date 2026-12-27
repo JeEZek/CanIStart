@@ -51,6 +51,8 @@ export function createHost(): Host {
   const edge = new Vector3();
   const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
   const isAtEdge = ({ chapter }: Story) => chapter === 'asks again' || chapter === 'throws back';
+  /** He has run away to build more. */
+  const isAway = (story: Story) => isFree(story) || story.chapter === 'helps';
 
   /** Where he stands now. The land under his feet has grown so far. */
   function placeAt(story: Story, grown: number): Vector3 {
@@ -88,7 +90,7 @@ export function createHost(): Host {
       const size = sizeAt(story);
       isLeaving = story.chapter === 'shows' && size > 0;
       robot.view.position.copy(placeAt(story, grown));
-      robot.view.visible = !isFree(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
+      robot.view.visible = !isAway(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
       robot.view.scale.setScalar(size);
       robot.view.rotation.y = Math.PI * turnAt(story);
       const isHappy =

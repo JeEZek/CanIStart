@@ -18,7 +18,7 @@ test('a finger runs, even if it starts on the hint of the panel', async ({ page 
     fingers.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as [] });
   const before = await look(page, info.outputPath('before.png'));
   const standing = await look(page, info.outputPath('standing.png'));
-  expect(await changed(page, before, standing)).toBeLessThan(0.02);
+  expect(await changed(page, before, standing)).toBeLessThan(0.1);
   await touch('touchStart', [{ x, y }]);
   await touch('touchMove', [{ x, y: y - 100 }]);
   await pass(page, 1);

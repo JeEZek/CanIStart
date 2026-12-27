@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { ENOUGH, FISH, isRepaired, LEAP_STEPS, PARTY, type Shoal, start, step } from './logic.ts';
+import {
+  ENOUGH,
+  FISH,
+  finish,
+  isRepaired,
+  LEAP_STEPS,
+  PARTY,
+  type Shoal,
+  start,
+  step,
+} from './logic.ts';
 
 const at = (x: number, z: number, y = -0.26): Walker => ({ ...STILL, x, y, z });
 const far = at(20, 20);
@@ -73,4 +83,17 @@ test('repaired: all are caught within twelve seconds, jump together and stay ali
   const later = wait(shoal, 1000);
   expect(alive(later)).toBe(FISH);
   expect(isRepaired(later)).toBe(true);
+});
+
+test('finished: from every state all fillets jump and come back alive, twice is like once', () => {
+  const [first] = start.fish;
+  const touched = step(start, at(first?.x ?? 0, first?.z ?? 0));
+  for (const shoal of [start, wait(touched, 10), wait(touched, LEAP_STEPS * 2)]) {
+    const done = finish(shoal);
+    expect(isRepaired(done)).toBe(true);
+    expect(done.fish.every(({ isAlive, leap }) => isAlive || leap !== null)).toBe(true);
+    expect(finish(done)).toBe(done);
+    expect(alive(wait(done, LEAP_STEPS))).toBe(FISH);
+    expect(isRepaired(wait(done, 1000))).toBe(true);
+  }
 });

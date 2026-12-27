@@ -1,6 +1,6 @@
 import type { Thing } from '../contract.ts';
 import { OBSTACLES } from './layout.ts';
-import { isRepaired, start, step } from './logic.ts';
+import { finish, isRepaired, start, step } from './logic.ts';
 import { createPizzaView } from './view.ts';
 
 /** A pizza full of glue. A slice sticks to the visitor, and he runs away until the last thread tears. */
@@ -19,6 +19,9 @@ export function createPizza(): Thing {
       steps++;
       before = pizza;
       pizza = step(pizza, visitor);
+    },
+    finish() {
+      pizza = finish(pizza);
     },
     draw(share) {
       draw(before, pizza, steps, share);

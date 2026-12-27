@@ -91,7 +91,7 @@ export async function look(page: Page, path: string, before?: Buffer): Promise<B
   return picture;
 }
 
-/** How much of the picture is different, from 0 to 1. */
+/** How much of the picture is different, from 0 to 1. Rain and animals change a little of it all the time. */
 export const changed = (page: Page, before: Buffer, after: Buffer): Promise<number> =>
   page.evaluate(
     async (pictures) => {
