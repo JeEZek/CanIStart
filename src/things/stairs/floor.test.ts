@@ -5,7 +5,7 @@ import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
-import { DOOR, HOUSE, LONG, pointFrom, ROUND, spotAt } from './track.ts';
+import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
 const landAt = (way: number): Land => ({
   heightAt: (x, z) => Math.max(0, floorAt(way, { x, z })),
@@ -101,7 +101,7 @@ describe('Kirill does it himself', () => {
   const at = (way: number): Stairs => ({ ...start, way });
   const states: readonly Stairs[] = [
     start,
-    at(DOOR - ROUND / 2),
+    at(FIRST),
     at(DOOR / 2),
     { ...start, strain: 0.5, speed: 2 },
   ];

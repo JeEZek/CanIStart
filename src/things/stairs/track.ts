@@ -5,17 +5,17 @@ export const LONG = 2.1;
 export const WIDE = 1.3;
 /** The end of a rail, seen from the middle of the upper end of the stairs. Here he takes it. */
 export const RAIL = { aside: 0.615, out: 2.08, high: 0.95 };
-/** So much way it takes to swing around one corner. */
-const CORNER = 2;
-const SIDE = HALF * 2 + CORNER;
+
 const QUARTER = Math.PI / 2;
 /** Where the blank wall looks, in radians. The door is in the next wall. */
 const BLANK_WALL = -Math.PI / 4;
 export const DOOR_WALL = BLANK_WALL + QUARTER;
-/** Once around the house. */
-export const ROUND = SIDE * 4;
+/** The way around the corner is as long as the way of the rails there. So the stairs are equally heavy everywhere. */
+const CORNER = QUARTER * Math.hypot(RAIL.aside, RAIL.out);
+/** At the left end of the blank wall. */
+export const FIRST = WIDE / 2 - HALF;
 /** The way from the middle of the blank wall to the door. */
-export const DOOR = SIDE;
+export const DOOR = HALF * 2 + CORNER;
 
 export interface Point {
   readonly x: number;
@@ -46,19 +46,12 @@ export function seenFrom({ x, z, turn }: Spot, point: Point) {
   return { aside: right * cos - near * sin, out: right * sin + near * cos };
 }
 
-/** Where the top of the stairs is after `way` metres along the walls. At a corner it only turns. */
+/** Where the top of the stairs is after `way` metres along the walls. At the corner it only turns. */
 export function spotAt(way: number): Spot {
-  const all = (((way + HALF) % ROUND) + ROUND) % ROUND;
-  const side = Math.floor(all / SIDE);
-  const rest = all - side * SIDE;
-  const wall = BLANK_WALL + side * QUARTER;
-  const bend = Math.max(0, rest - HALF * 2) / CORNER;
-  const at = pointFrom(HOUSE, wall, Math.min(rest, HALF * 2) - HALF, HALF);
-  return { ...at, turn: wall + bend * QUARTER };
-}
-
-/** The shortest way to the door. Plus and minus are the two directions around the house. */
-export function wayToDoor(way: number): number {
-  const all = (((DOOR - way) % ROUND) + ROUND) % ROUND;
-  return all > ROUND / 2 ? all - ROUND : all;
+  const bend = Math.min(1, Math.max(0, (way - HALF) / CORNER));
+  const at =
+    way < HALF
+      ? pointFrom(HOUSE, BLANK_WALL, way, HALF)
+      : pointFrom(HOUSE, DOOR_WALL, Math.max(-HALF, way - DOOR), HALF);
+  return { ...at, turn: BLANK_WALL + bend * QUARTER };
 }

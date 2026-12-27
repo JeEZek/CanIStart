@@ -6,7 +6,7 @@ import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { gripOf, isRepaired, type Stairs, standsAt, start, step } from './logic.ts';
-import { DOOR, RAIL } from './track.ts';
+import { DOOR, FIRST, RAIL } from './track.ts';
 
 type Keys = readonly [right: number, ahead: number, space?: boolean];
 
@@ -85,6 +85,8 @@ describe('being repaired: he takes a rail and runs to the right or towards the c
     [-2, 3.5],
     [-5, 2],
     [-4, -0.5],
+    // From up there he sees that they lead nowhere.
+    [-1.5, -0.2],
   ] as const;
   test.each(starts.flatMap((from) => ways.map((way) => [...from, ...way] as const)))(
     'from %d, %d with the keys %d, %d',
@@ -109,6 +111,14 @@ test('let go in the middle they stay there, the rail swings back, and later he g
   expect(grip?.at.x).toBeCloseTo(grip?.root.x ?? 0, 1);
   expect(grip?.at.y).toBeCloseTo(RAIL.high, 1);
   expect(repairedAfter(play(arrive(1, 4, gone.stairs), pull(1, 0)))).toBeGreaterThan(0);
+});
+
+test('pulled to the left they roll to the end of the wall, and there the rail slips out of his hands', () => {
+  const all = play(arrive(-2, 3.5), pull(-1, 0));
+  expect(wayOf(last(all))).toBeCloseTo(FIRST);
+  expect(all.some(({ stairs }) => stairs.hasSlipped)).toBe(true);
+  expect(all.every(({ grasp }) => grasp.fallen === 0)).toBe(true);
+  expect(repairedAfter(play(last(all), pull(1, 0)))).toBeGreaterThan(0);
 });
 
 test('the man leaves the visitor his place', () => {
