@@ -22,9 +22,6 @@ import type { Sightline } from '../world/forest.ts';
 import { BAY, HILL, SQUARE } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
-/** From above nobody recognizes a small joke between the trees. */
-const SIGHT = { far: 32, perMeter: 0, shadows: 18 };
-
 /** These live in the lake and on its shore. */
 export const AT_THE_LAKE: readonly Place<Extra>[] = [
   { create: createWhale, x: BAY.x, z: BAY.z - 0.5, radius: 2.2 },
@@ -59,4 +56,4 @@ export const EXTRAS_ROOM: readonly Circle[] = ALL;
 export const EXTRAS_LOOKS: readonly Sightline[] = [{ from: SQUARE, to: HILL }];
 
 /** Small jokes that nobody has to repair. Nobody has to find them all. */
-export const placeExtras = (models: Models): Placed<Extra> => putDown(ALL, models, SIGHT);
+export const placeExtras = (models: Models): Placed<Extra> => putDown(ALL, models);
