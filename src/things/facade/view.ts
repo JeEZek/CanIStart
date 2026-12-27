@@ -1,12 +1,12 @@
 import { Group } from 'three/webgpu';
-import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
-import { pop } from '../../shared/pop.ts';
+import { createBody } from './body.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
-import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
+import { FOLDS, HOUSE } from './frame.ts';
+import { type Facade, foldsOf, isRepaired } from './logic.ts';
 import { createProps } from './prop.ts';
 import { createRain } from './rain.ts';
 import { createSky } from './sky.ts';
@@ -18,8 +18,6 @@ export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
 const NOTE_AT = { x: 3.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
-const POPS_SECONDS = 0.45;
-const DOOR = { waits: 0.8, seconds: 0.4, opens: -1.9 };
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
 const LONG_AGO = -100;
@@ -33,25 +31,11 @@ interface FacadeView {
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
-  const { front, door, shell, edge, back } = model.parts([
-    'front',
-    'door',
-    'shell',
-    'edge',
-    'back',
-  ]);
-  // They jump out of the walls when the house is whole, one after the other.
-  const { window0, window1, chimney } = model.parts(['window0', 'window1', 'chimney']);
-  const jumpers = [
-    { part: window0, waits: 0.35 },
-    { part: window1, waits: 0.5 },
-    { part: chimney, waits: 0.7 },
-  ];
-  const folds = createFolds(model);
-  const props = createProps(model);
-  const family = createFamily(model);
   const sky = createSky(model);
   const rain = createRain(model);
+  const parts = [createBody(model), createFolds(model), sky, rain];
+  const props = createProps(model);
+  const family = createFamily(model);
   // The file also holds one drop and one puff. Only their copies are shown.
   for (const one of Object.values(model.parts(['drop', 'puff']))) one.removeFromParent();
   const house = new Group();
@@ -66,40 +50,38 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const view = new Group();
   view.add(house, sign, note.view);
 
+  const moment = {
+    now: 0,
+    since: 0,
+    jumped: 0,
+    folds: 0,
+    dry: 0,
+    depth: 0,
+    lean: 0,
+    raised: 0,
+  };
   let jumpedAt = LONG_AGO;
-  let folded = 0;
   let wasTouched = false;
   return {
     view,
     draw(facade, depth, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const isDone = isRepaired(facade);
-      const since = note.draw(isDone, now);
-      const pulled = foldsOf(facade.depth);
-      if (pulled > folded || facade.isTouched !== wasTouched) jumpedAt = now;
-      folded = pulled;
+      const folds = isDone ? FOLDS : foldsOf(facade.depth);
+      if (folds > moment.folds || facade.isTouched !== wasTouched) jumpedAt = now;
       wasTouched = facade.isTouched;
-      const time = now - jumpedAt;
-      const shake = Math.exp(-6 * time) * Math.sin(28 * time) * (isDone ? 0.12 : 0.07);
-
       const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
-      const raised = facade.lift * LIFTS;
-      front.rotation.x = -facade.lean;
-      shell.rotation.x = -facade.lean;
-      shell.position.y = raised;
-      shell.scale.set(1 + shake, 1 - shake, 1);
-      folds.draw(depth + breath);
-      edge.position.z = back.position.z = -depth - breath;
-      edge.scale.setScalar(isDone ? 0 : 1);
-      back.scale.setScalar(isDone ? 1 : 0);
-      for (const { part, waits } of jumpers)
-        part.scale.setScalar(pop((since - waits) / POPS_SECONDS));
-      door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
-
+      moment.now = now;
+      moment.since = note.draw(isDone, now);
+      moment.jumped = now - jumpedAt;
+      moment.folds = folds;
+      moment.dry = facade.dry;
+      moment.depth = depth + breath;
+      moment.lean = facade.lean;
+      moment.raised = facade.lift * LIFTS;
+      for (const part of parts) part.draw(moment);
       props.draw(facade, depth, now);
-      family.draw(facade, now, since);
-      sky.draw(depth, now, since, raised);
-      rain.draw(facade, now, since, raised);
+      family.draw(facade, now, moment.since);
     },
   };
 }

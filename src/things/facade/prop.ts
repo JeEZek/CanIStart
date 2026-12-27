@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
-import { SANDBAG } from './frame.ts';
-import { type Facade, HALF, isRepaired } from './logic.ts';
+import { HALF, SANDBAG } from './frame.ts';
+import { type Facade, isRepaired } from './logic.ts';
 
 const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, 1);

@@ -1,12 +1,7 @@
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-
-/** A place in the house: `x` along the front, `deep` behind it. Before the front `deep` is below 0. */
-interface Spot {
-  readonly x: number;
-  readonly deep: number;
-}
+import { FAMILY, FOLDED, FOLDS, FULL, HALF, HOUSE, type Spot, TABLE, toHouse } from './frame.ts';
 
 export interface Facade {
   /** How far behind the front the orange edge is. */
@@ -31,24 +26,9 @@ export interface Facade {
   readonly age: number;
 }
 
-/** Where the middle of the front stands and how it is turned: one sees the front and what is behind it. */
-export const HOUSE = { x: -1.5, z: 0.9, turn: -0.96 };
-/** Half of the front. */
-export const HALF = 1.8;
-export const FOLDED = 0.5;
-export const FULL = 4.2;
 /** Pulled out so far, it opens by itself. */
 export const SNAP = 3.4;
-const FOLDS = 5;
 const FOLD = (SNAP - FOLDED) / FOLDS;
-/** The table with the family, from the one next to the front to the one at the back. */
-export const TABLE: Spot = { x: 0, deep: 2.5 };
-export const FAMILY: readonly Spot[] = [
-  { x: -0.1, deep: 1.6 },
-  { x: -0.85, deep: 2.7 },
-  { x: 0.25, deep: 3.4 },
-];
-
 const REACH = 0.75;
 const TABLE_REACH = 1.35;
 /** The edge stays so far behind the back of the one who pulls. */
@@ -65,9 +45,6 @@ const BUMP = 0.9;
 const SPRING = 60;
 const DRAG = 4;
 const LIFT_WAITS = 90;
-
-const COS = Math.cos(HOUSE.turn);
-const SIN = Math.sin(HOUSE.turn);
 
 export const start: Facade = {
   depth: FOLDED,
@@ -87,17 +64,6 @@ export const isRepaired = (facade: Facade): boolean => facade.age > 0;
 
 /** How many folds are pulled out. */
 export const foldsOf = (depth: number): number => Math.floor((depth - FOLDED) / FOLD + 1e-6);
-
-export function toHouse(x: number, z: number): Spot {
-  const right = x - HOUSE.x;
-  const near = z - HOUSE.z;
-  return { x: right * COS - near * SIN, deep: -right * SIN - near * COS };
-}
-
-export const fromHouse = ({ x, deep }: Spot): { x: number; z: number } => ({
-  x: HOUSE.x + x * COS - deep * SIN,
-  z: HOUSE.z - x * SIN - deep * COS,
-});
 
 const asideOf = ({ x }: Spot) => Math.max(0, Math.abs(x) - HALF);
 
@@ -122,7 +88,7 @@ function goalAfter({ goal }: Facade, hold: Spot | null, isShaken: boolean): numb
 /** He runs into the front, not only past it. */
 function bumps(him: Spot, { speedX, speedZ }: Walker): boolean {
   const isClose = him.deep < 0 && him.deep > -REACH && asideOf(him) < 0.2;
-  return isClose && -speedX * SIN - speedZ * COS > RUNS;
+  return isClose && -speedX * Math.sin(HOUSE.turn) - speedZ * Math.cos(HOUSE.turn) > RUNS;
 }
 
 const isInside = ({ x, deep }: Spot, depth: number) =>
@@ -130,7 +96,7 @@ const isInside = ({ x, deep }: Spot, depth: number) =>
 
 /** One step: he runs into the front, or he pulls the house out until it opens by itself. */
 export function step(facade: Facade, visitor: Walker): Facade {
-  const him = toHouse(visitor.x, visitor.z);
+  const him = toHouse(visitor);
   const isBumped = bumps(him, visitor);
   const isHit = isBumped && !facade.isBumped;
   const kick = isHit ? BUMP : 0;

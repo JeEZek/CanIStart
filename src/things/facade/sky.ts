@@ -2,8 +2,8 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
-import { CHIMNEY, CLOUD } from './frame.ts';
-import { HOUSE } from './logic.ts';
+import { CHIMNEY, CLOUD, HOUSE } from './frame.ts';
+import type { Moment } from './parts.ts';
 
 /** So high the cloud hangs. The roof that comes from the front lifts it, when it is pulled out so far. */
 const HANGS = { y: 3.62, higher: 0.85, from: 1.7, to: 2.8 };
@@ -14,8 +14,7 @@ const SMOKE = { waits: 1.1, seconds: 3.4, high: 1.7, aside: 1.1 };
 
 interface Sky {
   readonly smoke: InstancedMesh;
-  /** `raised` is how high the roof is above its place. */
-  draw(depth: number, now: number, since: number, raised: number): void;
+  draw(moment: Moment): void;
 }
 
 /** The cloud that rains on the family, and the smoke when the house is whole. */
@@ -28,7 +27,7 @@ export function createSky(model: Model): Sky {
   const place = new Object3D();
   return {
     smoke,
-    draw(depth, now, since, raised) {
+    draw({ depth, now, since, raised }) {
       const gone = Math.max(0, since - LEAVES.waits) / LEAVES.seconds;
       const away = gone * gone * LEAVES.right;
       const lifted = smooth((depth - HANGS.from) / (HANGS.to - HANGS.from)) * HANGS.higher;
