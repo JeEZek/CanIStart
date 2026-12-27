@@ -1,5 +1,5 @@
 import { Group, Vector3 } from 'three/webgpu';
-import { closer } from '../../core/curves.ts';
+import { closer, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createPlate, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
@@ -25,6 +25,8 @@ const DOOR_OPEN = 2.1;
 /** The mat hangs in the air until there is something below it. */
 const MAT_LIES = 1.45;
 const HATCH_OPEN = 1.9;
+/** It has both arms up too. While the man calls for help it waves with him, later there is only the wind. */
+const CACTUS = { waves: 0.08, wind: 0.012, pace: 6.5 };
 /** Along the wall with the door. The mat and the hatch turn around lines that run like this. */
 const ALONG = new Vector3(Math.cos(DOOR_WALL), 0, -Math.sin(DOOR_WALL));
 
@@ -39,9 +41,15 @@ interface StairsView {
   draw(scene: Scene, steps: number, share: number): void;
 }
 
-/** A house with a door that nobody reaches, the stairs, the man on the roof, the sign and the note. */
+/** A house with a door that nobody reaches, the stairs, the man on the roof, the lady below, the sign and the note. */
 export function createStairsView({ stairs: model }: Models): StairsView {
-  const { house, door, mat, hatch } = model.parts(['house', 'door', 'mat', 'hatch']);
+  const { house, door, mat, hatch, cactus } = model.parts([
+    'house',
+    'door',
+    'mat',
+    'hatch',
+    'cactus',
+  ]);
   const cart = createCart(model);
   const man = createMan(model);
   const lady = createLady(model);
@@ -71,6 +79,8 @@ export function createStairsView({ stairs: model }: Models): StairsView {
       door.rotation.y = DOOR_OPEN * doorAt(since);
       mat.quaternion.setFromAxisAngle(ALONG, -MAT_LIES * doorAt(since));
       hatch.quaternion.setFromAxisAngle(ALONG, -HATCH_OPEN * hatchAt(since));
+      const { waves, wind, pace } = CACTUS;
+      cactus.rotation.z = Math.sin(now * pace) * (wind + (waves - wind) * (1 - smooth(since)));
       unrolled = closer(unrolled, isOnRoof ? 1 : 0);
       roofSign.visible = unrolled > 0.01;
       roofSign.scale.x = unrolled;
