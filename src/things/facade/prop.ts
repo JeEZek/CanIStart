@@ -1,11 +1,12 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
+import { SANDBAG } from './frame.ts';
 import { type Facade, HALF, isRepaired } from './logic.ts';
 
 const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, 1);
 /** The beam stands beside the house and leans against its front. When somebody touches the house, it falls. */
-const FOOT = new Vector3(2.38, -0.04, -1.2);
+const FOOT = new Vector3(SANDBAG.x - 0.02, -0.04, 0.05 - SANDBAG.deep);
 const LEANS = new Vector3(-0.45, 1.25, 0.86).normalize();
 const LIES = new Vector3(0.2, 0.03, 1).normalize();
 const FALLS_SECONDS = 0.45;

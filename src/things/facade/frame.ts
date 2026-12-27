@@ -13,5 +13,7 @@ export const PANEL = (FULL - BEHIND) / PANELS;
 export const SKIN = 0.044;
 /** The upper end of the chimney. */
 export const CHIMNEY = { x: 0.72, y: 4.22, z: -2.55 };
+/** It lies on the foot of the beam that holds the front. */
+export const SANDBAG = { x: 2.4, deep: 1.25 };
 /** Here the cloud hangs over the table. */
 export const CLOUD = { x: 0.35, deep: 3.1 };
