@@ -24,8 +24,9 @@ const FALLS = 9.8 / 60 ** 2;
 const AIR = 0.95;
 /** So often all links are pulled right in one step. */
 const ROUNDS = 12;
-/** So high it lies on something, also on the stones of the square. */
+/** So high it lies on something, also on the stones of the square, and so high it goes over the rim. */
 const LIES = 0.05;
+const BENDS = 0.01;
 /** So much of its speed the ground takes. */
 const RUBS = 0.5;
 /** The slab of the pedestal and its lower steps: how high they are and how far out. */
@@ -48,6 +49,16 @@ function tie({ one, other, least, most }: Link, stretched: number): void {
 
 /** How far out from the middle line of the pedestal. */
 const awayOf = ({ x, z }: Vector3): number => Math.hypot(Math.max(0, Math.abs(x) - STRAIGHT), z);
+
+/** Between two points it goes over the rim of the pedestal and does not cut it off. */
+function bendOver({ one, other }: Link): void {
+  const from = awayOf(one.at);
+  const to = awayOf(other.at);
+  if (from >= RIM || to <= RIM || other.isHeld) return;
+  const part = (RIM - from) / (to - from);
+  const above = one.at.y + (other.at.y - one.at.y) * part - PEDESTAL_HIGH - BENDS;
+  if (above < 0) other.at.y -= above / part;
+}
 
 /** It lies on the ground and on the pedestal. */
 function stayOutside({ at, before }: Knot): void {
@@ -75,7 +86,8 @@ export function createRope(places: readonly Vector3[], gap: number): Rope {
   const knots = places.map((at) => ({ at: at.clone(), before: at.clone(), isHeld: false }));
   const link = (step: number, least: number, most: number): Link[] =>
     knots.slice(step).map((other, i) => ({ one: knots[i] ?? other, other, least, most }));
-  const links = [...link(1, gap, gap), ...link(2, gap * STIFF, Number.POSITIVE_INFINITY)];
+  const neighbours = link(1, gap, gap);
+  const links = [...neighbours, ...link(2, gap * STIFF, Number.POSITIVE_INFINITY)];
   return {
     knots,
     step(stretched) {
@@ -88,6 +100,7 @@ export function createRope(places: readonly Vector3[], gap: number): Rope {
       }
       for (let round = 0; round < ROUNDS; round++) for (const one of links) tie(one, stretched);
       for (const knot of knots) if (!knot.isHeld) stayOutside(knot);
+      neighbours.forEach(bendOver);
     },
   };
 }

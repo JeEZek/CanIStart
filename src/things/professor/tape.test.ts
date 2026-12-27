@@ -45,7 +45,7 @@ const pulled = (part: number) => (state: Cardboard) => {
 
 test('it sticks to his gown, and its loose end hangs over the rim of the pedestal', () => {
   const { play, cornersOf } = setUp();
-  play(rest, 240);
+  play(rest, 1);
   TAPES.forEach(({ high }, n) => {
     const corners = cornersOf(n);
     const top = Math.max(...corners.map(({ y }) => y));

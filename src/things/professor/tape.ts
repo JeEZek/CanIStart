@@ -28,6 +28,8 @@ const HIGH = 0.4;
 const TURNS = { haste: 0.25, keeps: 0.5 };
 /** Half as wide as the cardboard. */
 const HALF = 1.14;
+/** Before the game begins they hang and lie still. */
+const SETTLES = 90;
 
 const row: Row = { at: new Vector3(), across: new Vector3(), along: new Vector3(), wide: 0 };
 const { at, across, along } = row;
@@ -153,7 +155,7 @@ export function createTape(card: Object3D): TapeView {
     if (isRepaired(state)) ribbons.view.castShadow = false;
   }
   card.updateMatrix();
-  step(start);
+  for (let i = 0; i < SETTLES; i++) step(start);
   return {
     view: ribbons.view,
     step,
