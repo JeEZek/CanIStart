@@ -10,6 +10,7 @@ import { type Facade, isRepaired } from './logic.ts';
 import { createProps } from './prop.ts';
 import { createRain } from './rain.ts';
 import { createSky } from './sky.ts';
+import type { Spring } from './spring.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 /** So far to the left that one sees the door beside it. */
@@ -20,11 +21,12 @@ const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
-const LONG_AGO = -100;
+
+const between = (from: Spring, to: Spring, share: number) => from.at + (to.at - from.at) * share;
 
 interface FacadeView {
   readonly view: Group;
-  draw(facade: Facade, depth: number, steps: number, share: number): void;
+  draw(before: Facade, now: Facade, share: number): void;
 }
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
@@ -58,22 +60,21 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     lean: 0,
     raised: 0,
   };
-  let jumpedAt = LONG_AGO;
   return {
     view,
-    draw(facade, depth, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
-      if (facade.folds > moment.folds) jumpedAt = now;
+    draw(before, facade, share) {
+      const { edge, lean, folds, lift } = facade;
+      const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
-      moment.jumped = now - jumpedAt;
-      moment.folds = facade.folds;
+      moment.jumped = (facade.calm + share) * STEP_SECONDS;
+      moment.folds = folds;
       moment.dry = facade.dry;
-      moment.depth = depth;
-      moment.lean = facade.lean;
-      moment.raised = facade.lift * LIFTS;
+      moment.depth = between(before.edge, edge, share);
+      moment.lean = between(before.lean, lean, share);
+      moment.raised = lift * LIFTS;
       for (const part of parts) part.draw(moment);
-      props.draw(facade, depth, now);
+      props.draw(facade, moment.depth, now);
       family.draw(facade, now, moment.since);
     },
   };

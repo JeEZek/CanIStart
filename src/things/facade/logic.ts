@@ -1,6 +1,5 @@
 import { closer } from '../../core/curves.ts';
 import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
-import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import {
   FAMILY,
@@ -13,12 +12,15 @@ import {
   type Spot,
   toHouse,
 } from './frame.ts';
+import { restAt, type Spring, swing } from './spring.ts';
 
 export interface Facade {
   /** So many folds are open. */
   readonly folds: number;
+  /** Steps since the last one has sprung open. */
+  readonly calm: number;
   /** How far behind the front the orange edge is. */
-  readonly depth: number;
+  readonly edge: Spring;
   /** The hands of the visitor who holds the orange strap at this edge. */
   readonly hold: Point | null;
   /** From 0 to 1: with all his strength he works on the next fold. At 1 it springs open. */
@@ -27,14 +29,14 @@ export interface Facade {
   readonly hasSlipped: boolean;
   /** So many of the family have had a roof over their heads. */
   readonly dry: number;
-  /** The front is only a board: how far it leans back, in radians, and how fast. */
-  readonly lean: number;
-  readonly sway: number;
+  /** The front is only a board: how far it leans back, in radians. */
+  readonly lean: Spring;
   readonly isBumped: boolean;
   /** From 0 to 1: walls and roof go up so that one sees who is inside. */
   readonly lift: number;
   /** Steps since the house is whole. */
   readonly age: number;
+  readonly steps: number;
 }
 
 /** The strap hangs on the post of the edge that is next to the camera, and sticks out to its side. */
@@ -49,27 +51,32 @@ const WORKS = { first: 36, more: 14 };
 /** So far a fold gives before it springs open: when he stretches the strap, and when he works on it. */
 const GIVES = { first: 0.1, more: 0.25 };
 const FOLD = (FULL - FOLDED) / FOLDS;
+const JUMPS = { pull: 240, brake: 13 };
+/** When the walls are flat, the edge hits its end and comes back a little. */
+const BOUNCES = 0.25;
 
-const REACH = 0.75;
-/** Faster than this towards the front is a bump. */
+/** Faster than this towards the front is a bump. A fold that springs open pushes the front away. */
 const RUNS = 1;
-const BUMP = 0.9;
-const SPRING = 60;
-const DRAG = 4;
+const BUMP = 1.1;
+const RECOIL = -0.5;
+const SWAYS = { pull: 60, brake: 4 };
+const LEANS = 0.05;
 const LIFT_WAITS = 90;
+const LONG_AGO = 1000;
 
 export const start: Facade = {
   folds: 0,
-  depth: FOLDED,
+  calm: LONG_AGO,
+  edge: restAt(FOLDED),
   hold: null,
   effort: 0,
   hasSlipped: false,
   dry: 0,
-  lean: 0,
-  sway: 0,
+  lean: restAt(0),
   isBumped: false,
   lift: 0,
   age: 0,
+  steps: 0,
 };
 
 export const isRepaired = (facade: Facade): boolean => facade.age > 0;
@@ -84,28 +91,31 @@ export const alongStrap = (depth: number, part: number): Point => ({
 
 export function gripOf(facade: Facade): Grip | null {
   if (isRepaired(facade) || facade.hasSlipped) return null;
-  const { folds, depth } = facade;
+  const { folds, edge } = facade;
   return {
-    at: alongStrap(depth, 1),
-    root: alongStrap(depth, 0.5),
+    at: alongStrap(edge.at, 1),
+    root: alongStrap(edge.at, 0.5),
     ...LEASH,
     isSoft: folds < FOLDS - 1,
   };
 }
 
-const asideOf = ({ x }: Spot) => Math.max(0, Math.abs(x) - HALF);
-
 /** He runs into the front, not only past it. */
-function bumps(him: Spot, { speedX, speedZ }: Walker): boolean {
-  const isClose = him.deep < 0 && him.deep > -REACH && asideOf(him) < 0.2;
+function bumps({ x, deep }: Spot, { speedX, speedZ }: Walker): boolean {
+  const isClose = deep < 0 && deep > -0.75 && Math.abs(x) < HALF + 0.2;
   return isClose && -speedX * Math.sin(HOUSE.turn) - speedZ * Math.cos(HOUSE.turn) > RUNS;
 }
 
 const isInside = ({ x, deep }: Spot, depth: number) =>
   Math.abs(x) < HALF + 0.15 && deep > 0 && deep < depth + 0.1;
 
+/** The walls do not get any longer than flat. */
+const stopped = ({ at, speed }: Spring): Spring =>
+  at < FULL ? { at, speed } : { at: FULL, speed: -speed * BOUNCES };
+
 /** One step: he pulls at the strap until the next fold springs open, or he runs into the front. */
 export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
+  const { edge, lean } = facade;
   const him = toHouse(visitor);
   const grip = isHeld ? gripOf(facade) : null;
   const stretch = grip ? stretchOf(grip, visitor) : 0;
@@ -116,27 +126,27 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const age = isRepaired(facade) || folds === FOLDS ? facade.age + 1 : 0;
 
   const isBumped = bumps(him, visitor);
-  const kick = isBumped && !facade.isBumped ? BUMP : 0;
-  const sway = facade.sway + kick - (SPRING * facade.lean + DRAG * facade.sway) * STEP_SECONDS;
+  const kick = (isBumped && !facade.isBumped ? BUMP : 0) + (opens ? RECOIL : 0);
   const gives = stretch * GIVES.first + (opens ? 0 : effort * GIVES.more);
   const root = alongStrap(depthOf(folds), 0.5);
   return {
     folds,
-    depth: closer(facade.depth, depthOf(folds) + gives),
+    calm: opens ? 0 : facade.calm + 1,
+    edge: stopped(swing(edge, depthOf(folds) + gives, JUMPS)),
     hold: grip ? handsOf(visitor, stretch) : null,
     effort: opens ? 0 : effort,
     hasSlipped: opens && Math.hypot(visitor.x - root.x, visitor.z - root.z) > SLIPS,
     dry: FAMILY.filter(({ deep }) => deep <= depthOf(folds)).length,
-    lean: facade.lean + sway * STEP_SECONDS,
-    sway,
+    lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
     lift: closer(facade.lift, Number(age > LIFT_WAITS && isInside(him, FULL))),
     age,
+    steps: facade.steps + 1,
   };
 }
 
 /** All folds are free at once, and the house opens from where it is. */
 export function finish(facade: Facade): Facade {
   if (isRepaired(facade)) return facade;
-  return { ...facade, folds: FOLDS, hold: null, age: 1 };
+  return { ...facade, folds: FOLDS, calm: 0, hold: null, age: 1 };
 }

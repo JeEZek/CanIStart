@@ -61,7 +61,7 @@ const openFolds = (folds: number) =>
 
 test('broken: the house stays folded and the family sits in the rain', () => {
   const { facade } = playUntil(enter(9, 9), NOTHING, never, 5);
-  expect(facade.depth).toBeCloseTo(FOLDED);
+  expect(facade.edge.at).toBeCloseTo(FOLDED);
   expect(facade.dry).toBe(0);
   expect(isRepaired(facade)).toBe(false);
 });
@@ -77,14 +77,14 @@ test('whoever only runs across it and jumps changes nothing', () => {
         3,
       );
       expect(facade.folds).toBe(0);
-      expect(facade.depth).toBeCloseTo(FOLDED);
+      expect(facade.edge.at).toBeCloseTo(FOLDED);
     }
 });
 
 test('being repaired: the strap gives a little, and after a while a fold springs open', () => {
   const held = playUntil(enter(0.5, 4), RIGHT, ({ facade }) => facade.effort > 0.9);
   expect(held.facade.folds).toBe(0);
-  expect(held.facade.depth).toBeGreaterThan(FOLDED + 0.2);
+  expect(held.facade.edge.at).toBeGreaterThan(FOLDED + 0.2);
   const { facade } = playUntil(held, RIGHT, ({ facade }) => facade.folds > 0);
   expect(facade.folds).toBe(1);
   expect(isRepaired(facade)).toBe(false);
@@ -95,7 +95,7 @@ test('repaired: the last fold throws him over, everybody is dry, and it stays so
   expect(gripOf(whole.facade)).toBeNull();
   expect(play(whole, RIGHT).grasp.fallen).toBeGreaterThan(0);
   const { facade } = playUntil(whole, NOTHING, never, 3);
-  expect(facade.depth).toBeCloseTo(FULL);
+  expect(facade.edge.at).toBeCloseTo(FULL);
   expect(facade.dry).toBe(FAMILY.length);
 });
 
@@ -111,10 +111,10 @@ test('finished: from every state it opens from where it is, twice is like once',
   for (const { facade } of [enter(9, 9), openFolds(1), openFolds(4)]) {
     const done = finish(facade);
     expect(isRepaired(done)).toBe(true);
-    expect(done.depth).toBe(facade.depth);
+    expect(done.edge).toBe(facade.edge);
     expect(finish(done)).toBe(done);
     const later = playUntil(enter(9, 9, done), NOTHING, never, 2).facade;
-    expect(later.depth).toBeCloseTo(FULL);
+    expect(later.edge.at).toBeCloseTo(FULL);
     expect(later.dry).toBe(FAMILY.length);
   }
 });
