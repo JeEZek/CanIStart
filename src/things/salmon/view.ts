@@ -7,6 +7,7 @@ import { isRepaired, type Shoal } from './logic.ts';
 import { createShoal } from './shoal.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
+export const SIGN_AT = { x: 1.25, y: -0.3, z: -4.7 };
 const NOTE_SIZE = 1.9;
 
 interface SalmonView {
@@ -19,7 +20,7 @@ export function createSalmonView({ salmon }: Models): SalmonView {
   const shoal = createShoal(salmon);
   const drops = createDrops(salmon);
   const sign = createSign(SIGN, SIGN_SMALL);
-  sign.position.set(1.25, -0.3, -4.7);
+  sign.position.set(SIGN_AT.x, SIGN_AT.y, SIGN_AT.z);
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(-1.2, 1.7, -1.5);
   return {

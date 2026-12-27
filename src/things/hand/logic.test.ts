@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest';
-import { STILL, type Walker } from '../../core/walk.ts';
+import { EMPTY_HANDS, handle } from '../../core/grab.ts';
+import { NO_WISH } from '../../core/input.ts';
+import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { OBSTACLES } from './index.ts';
 import { finish, gripOf, type Hand, isRepaired, start, step } from './logic.ts';
 import { EXTRA_FINGERS, HOMES } from './sizes.ts';
 
@@ -59,6 +62,48 @@ test('repaired: after three fingers there is nothing left to grab', () => {
   const repaired = pullOff(pullOff(pullOff(start)));
   expect(isRepaired(repaired)).toBe(true);
   expect(gripOf(step(repaired, at(2), false))).toBeNull();
+});
+
+/** The hand is turned a little in the world, but the arrow keys are not. */
+const TURNED = 0.1;
+/** Plays with the hands and legs of the game: he goes to the next finger, takes it, and always pulls into the same direction. */
+function pullAll(x: number, z: number, way: number): number {
+  const land: Land = { heightAt: () => 0, obstacles: OBSTACLES };
+  const [right, ahead] = [Math.sin(way + TURNED), Math.cos(way + TURNED)];
+  let [hand, visitor, grasp] = [start, standAt(x, z, land), EMPTY_HANDS];
+  let steps = 0;
+  for (; !isRepaired(hand) && steps < 1800; steps++) {
+    const runs = grasp.isHolding ? { right, ahead, jump: false } : NO_WISH;
+    const handled = handle(grasp, visitor, { ...runs, grabs: 'far' }, gripOf(hand));
+    grasp = handled.grasp;
+    visitor = { ...walk(handled.walker, handled.wish, land), turn: handled.walker.turn };
+    hand = step(hand, visitor, grasp.isHolding);
+  }
+  return steps / 60;
+}
+
+test.each([
+  ['up', 0],
+  ['up and right, where the sign stands,', 1],
+  ['right', 2],
+  ['down and right', 3],
+  ['down', 4],
+  ['down and left', 5],
+  ['left', 6],
+  ['up and left', 7],
+])('repaired: whoever pulls %s with the keys has all fingers in 8 to 15 seconds', (_, eighth) => {
+  for (const [x, z] of [
+    [0, 5],
+    [3.2, 1],
+    // From here they come, along the road.
+    [4.7, 4],
+    [5.5, -2.5],
+    [-4, -2],
+  ] as const) {
+    const seconds = pullAll(x, z, (eighth * Math.PI) / 4);
+    expect(seconds, `from ${x}, ${z}`).toBeGreaterThan(8);
+    expect(seconds, `from ${x}, ${z}`).toBeLessThan(15);
+  }
 });
 
 test('finished: from the start or in the middle all extra fingers are gone, twice is like once', () => {

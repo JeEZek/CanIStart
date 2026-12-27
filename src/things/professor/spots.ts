@@ -1,5 +1,6 @@
 import type { Point } from '../../core/grab.ts';
 import type { Circle } from '../../core/walk.ts';
+import { solidSign } from '../../shared/sign.ts';
 
 interface Spot {
   readonly x: number;
@@ -98,5 +99,5 @@ export const OBSTACLES: readonly Circle[] = [
   ...PEDESTAL,
   BOOKS,
   ...FANS.map((fan) => ({ ...fan, radius: 0.25 })),
-  ...[-0.95, 0, 0.95].map((side) => ({ x: SIGN_AT.x + side, z: SIGN_AT.z, radius: 0.25 })),
+  ...solidSign(SIGN_AT),
 ];

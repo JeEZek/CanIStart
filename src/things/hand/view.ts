@@ -10,6 +10,8 @@ import { type Curve, createRubberFingers } from './rubber.ts';
 import { HOMES, LONG, RIGHT_FINGERS, SIZE, TOP } from './sizes.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
+/** Behind the hand, so that it does not hide who pulls to this side. */
+export const SIGN_AT = { x: 3.4, z: -0.9, turn: -0.35 };
 const RADIUS = 0.09;
 const THUMB = { parts: [0.38, 0.3], radius: 0.1, x: -0.58, y: 0.3, z: 0.03, turn: 0.94 };
 /** A finger leaves the hand straight for this part of its length, and for more of it when it is pulled down. */
@@ -107,9 +109,8 @@ export function createHandView(): HandView {
     }),
   );
   const sign = createSign(SIGN, SIGN_SMALL);
-  // Behind the hand, so that it does not hide who pulls to this side.
-  sign.position.set(3.4, 0, -0.9);
-  sign.rotation.y = -0.35;
+  sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
+  sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, 1);
   note.view.position.set(0, 1.45, 0.32);
   note.view.rotation.x = TOP.lean;

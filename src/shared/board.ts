@@ -9,6 +9,7 @@ import { PAPER, YELLOW } from './colours.ts';
 import { createLettered, type Line, layLetters, leaveEmpty, type Size } from './letters.ts';
 import { pop } from './pop.ts';
 import { clearUp } from './seeThrough.ts';
+import { SIGN, SIGN_NAME } from './sign.ts';
 import { createMatch, layRow } from './sticks.ts';
 import { SIGNATURE } from './texts.ts';
 import { carve, glue, NO_WOOD } from './wood.ts';
@@ -18,8 +19,6 @@ const BY_HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 const NOTE_LETTERS = { size: 0.17, weight: 700, family: BY_HAND };
 const OPENS_SECONDS = 0.5;
 
-/** The board of a sign, and how far up its middle is. */
-const SIGN = { width: 2.7, height: 1.3, middle: 1.5 };
 /** Sticks in front of the matches and behind them. */
 const STICKS = { count: 5, thick: 0.045 };
 /** The two matches stand so far from the middle, as a part of the width, and so much higher than the board. */
@@ -82,10 +81,12 @@ function buildSign(board: Board, lines: readonly Line[]): Mesh {
       leaveEmpty(part.translate(x * MATCH.aside, MATCH.low, 0)),
     ),
   );
-  return show(glue([...sticks, ...matches]), clearUp(createLettered(board, lines)));
+  const sign = show(glue([...sticks, ...matches]), clearUp(createLettered(board, lines)));
+  sign.name = SIGN_NAME;
+  return sign;
 }
 
-/** The proud sign of the robot, 2.7 wide. It stands on the ground and looks along Z. */
+/** The proud sign of the robot, 2.7 wide. It stands on the ground and looks along Z. `solidSign` says what is in the way there. */
 export const createSign = (title: string, text: string): Mesh =>
   buildSign(SIGN, [paint(title, 0.38, true), paint(text, 0.17)]);
 

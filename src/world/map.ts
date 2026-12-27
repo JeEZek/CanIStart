@@ -1,5 +1,6 @@
 import { smooth } from '../core/curves.ts';
 import type { Circle } from '../core/walk.ts';
+import { solidSign } from '../shared/sign.ts';
 
 /**
  * The plan of the world. X goes to the right, Z towards the camera, the water lies at height 0.
@@ -64,12 +65,17 @@ export const WALL_THICK = 0.5;
 export const POSTS = [-48, -32, -16, 0, 16, 32, 48];
 export const PROP_OUT = 4;
 
-export const SIGN_EDGE: Point = { x: 5.4, z: 45.6 };
+/** A sign of the robot, and how wide its board is. */
+interface Sign extends Point {
+  readonly width: number;
+}
+
+export const SIGN_EDGE: Sign = { x: 5.4, z: 45.6, width: 3.4 };
 /** Here somebody still paints the sky on the left wall. */
 export const LADDER: Point = { x: -46.7, z: 1 };
 /** At the end the visitor stands here at the front edge, with the robot between him and the sign. */
 export const LAST_PLACE: Point = { x: 0.9, z: 46.7 };
-export const SIGN_SKY: Point = { x: 4.2, z: -46.9 };
+export const SIGN_SKY: Sign = { x: 4.2, z: -46.9, width: 2.3 };
 
 /** His nose touches the sky before his middle does. */
 const NOSE = 0.42;
@@ -139,9 +145,6 @@ export const CLEARINGS: readonly Circle[] = [
   { x: 8, z: -45, radius: 6 },
 ];
 
-const aroundPosts = ({ x, z }: Point) =>
-  [-0.9, 0, 0.9].map((aside) => ({ x: x + aside, z, radius: 0.15 }));
-
 /** The feet of the props are in the way of somebody who walks around outside. */
 const props = POSTS.flatMap((along) =>
   [1, 2, 3, 4].flatMap((out) => {
@@ -156,7 +159,7 @@ const props = POSTS.flatMap((along) =>
 
 /** What stands in the way at the borders of the world. */
 export const AT_THE_BORDERS: readonly Circle[] = [
-  ...[SIGN_EDGE, SIGN_SKY].flatMap(aroundPosts),
+  ...[SIGN_EDGE, SIGN_SKY].flatMap((sign) => solidSign(sign, sign.width)),
   { ...LADDER, radius: 0.75 },
   ...props,
 ];

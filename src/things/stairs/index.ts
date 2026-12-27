@@ -1,18 +1,13 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Circle, STILL, type Walker } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
+import { solidSign } from '../../shared/sign.ts';
 import type { Thing } from '../contract.ts';
 import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { standsAt } from './roll.ts';
-import { pointFrom } from './track.ts';
 import { createStairsView, SIGN_AT } from './view.ts';
-
-const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
-  ...pointFrom(SIGN_AT, SIGN_AT.turn, side, 0),
-  radius: 0.3,
-}));
 
 /** The lady at the picnic and her basket. */
 const PICNIC: readonly Circle[] = [
@@ -26,7 +21,12 @@ const ON_THE_ROOF: readonly Circle[] = [
   { x: -1.39, z: -1.8, radius: 0.22 },
 ];
 
-export const OBSTACLES: readonly Circle[] = [...FENCE, ...SIGN, ...PICNIC, ...ON_THE_ROOF];
+export const OBSTACLES: readonly Circle[] = [
+  ...FENCE,
+  ...solidSign(SIGN_AT),
+  ...PICNIC,
+  ...ON_THE_ROOF,
+];
 
 /** Stairs that lead to a blank wall. The visitor takes them by a rail and pulls them around the corner to the door. */
 export function createStairs(models: Models): Thing {

@@ -1,16 +1,10 @@
-import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
+import { solidSign } from '../../shared/sign.ts';
 import type { Thing } from '../contract.ts';
 import { TOP } from './frame.ts';
 import { finish, gripOf, isRepaired, start, step, stopsAt } from './logic.ts';
 import { createFacadeView, SIGN_AT } from './view.ts';
 import { ALWAYS_THERE } from './walls.ts';
-
-const SIGN: readonly Circle[] = [-0.95, 0, 0.95].map((side) => ({
-  x: SIGN_AT.x + side,
-  z: SIGN_AT.z,
-  radius: 0.3,
-}));
 
 /** A house that is only a front. The visitor pulls the rest out over the family that sits in the rain. */
 export function createFacade(models: Models): Thing {
@@ -19,7 +13,7 @@ export function createFacade(models: Models): Thing {
   let before = facade;
   return {
     view,
-    obstacles: [...ALWAYS_THERE, ...SIGN],
+    obstacles: [...ALWAYS_THERE, ...solidSign(SIGN_AT)],
     get isRepaired() {
       return isRepaired(facade);
     },

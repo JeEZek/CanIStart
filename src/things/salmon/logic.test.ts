@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, handle } from '../../core/grab.ts';
 import { NO_WISH } from '../../core/input.ts';
 import { STILL, type Walker, walk } from '../../core/walk.ts';
+import { OBSTACLES } from './index.ts';
 import { LEAP_STEPS } from './leap.ts';
 import {
   ENOUGH,
@@ -149,7 +150,7 @@ test('the fourth one throws him over, and nobody has to run after the last two',
 
 /** Plays with the hands and legs of the game: he goes to the next slice, takes it, and always pulls into the same direction. */
 function play(right: number, ahead: number): number {
-  const land = { heightAt: () => BOTTOM, obstacles: [] };
+  const land = { heightAt: () => BOTTOM, obstacles: OBSTACLES };
   let [shoal, visitor, grasp] = [start, at(0, 7), EMPTY_HANDS];
   let steps = 0;
   for (let first = 0; !isRepaired(shoal) && steps < 3600; first ||= Number(grasp.isHolding)) {
@@ -171,6 +172,8 @@ test.each([
   ['to the right', 1, 0],
   ['to the camera and to the left', -SLANTED, -SLANTED],
   ['to the camera and to the right', SLANTED, -SLANTED],
+  ['away from it and to the left', -SLANTED, SLANTED],
+  ['away from it and to the right', SLANTED, SLANTED],
 ])('repaired: whoever pulls %s has it in 8 to 20 seconds', (_, right, ahead) => {
   const seconds = play(right, ahead);
   expect(seconds).toBeGreaterThan(8);
