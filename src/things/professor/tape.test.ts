@@ -23,7 +23,7 @@ function setUp() {
         state = next(state);
         tape.step(state);
       }
-      tape.draw();
+      tape.draw(1);
     },
     /** All corners of a strip, seen from the middle of the pedestal. */
     cornersOf(n: number): Vector3[] {
@@ -44,7 +44,7 @@ const pulled = (part: number) => (state: Cardboard) => {
 
 test('it sticks to his gown, and its loose end hangs over the rim of the pedestal', () => {
   const { play, cornersOf } = setUp();
-  play(rest, 1);
+  play(rest, 240);
   TAPES.forEach(({ high }, n) => {
     const corners = cornersOf(n);
     const top = Math.max(...corners.map(({ y }) => y));

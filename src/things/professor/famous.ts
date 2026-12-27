@@ -68,7 +68,7 @@ export function createFamous(model: Model) {
       arm.rotation.x = Math.min(BENT.most, hand.at(share));
       const bent = neck.at(share);
       head.rotation.set(bent, 0, (bent / BENT.head) * BENT.tilt);
-      tape.draw();
+      tape.draw(share);
     },
   };
 }
