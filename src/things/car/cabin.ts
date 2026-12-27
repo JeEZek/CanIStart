@@ -11,7 +11,7 @@ export interface Cabin {
   /** So many steps longer the driver looks at the visitor, and so many he throws his arms up. */
   readonly watches: number;
   readonly cheers: number;
-  /** How awake he is, from 0 to 1, and where the visitor is, in radians. 0 is straight out of the ring. */
+  /** How awake he is, from 0 to 1, and where the visitor is, in radians. 0 is straight ahead, and plus is out of the ring. */
   readonly awake: number;
   readonly look: number;
 }
@@ -33,9 +33,9 @@ const SHAKEN = { along: 0.3, down: 0.4 };
 const WATCHES_STEPS = 100;
 /** From this strength on he likes a crash. */
 const CHEERS = { from: 1.5, steps: 48 };
-/** Where he sits, seen from the middle of the car, and how far he can turn his head. */
+/** Where he sits, seen from the middle of the car, and how far he can look over his shoulders into the ring and out of it. */
 const SEAT = { x: 0.37, z: 0.2 };
-const NECK = 1.35;
+const NECK = { inside: -1.5, outside: 2.9 };
 
 /** What happens to the car in this step. */
 interface Happens {
@@ -65,13 +65,13 @@ export function shake(cabin: Cabin, him: Spot, happens: Happens): Cabin {
   const [x, speedX] = swing(leans.x, leaning.x, tension * SPRINGS.gives, along);
   const [y, speedY] = swing(leans.y, leaning.y, 0, -Math.abs(hit) * SHAKEN.down);
   const [z, speedZ] = swing(leans.z, leaning.z, pace ** 2 * SPRINGS.bend, bump.z);
-  const way = Math.atan2(him.x - SEAT.x, him.z - SEAT.z);
+  const way = Math.atan2(him.z - SEAT.z, SEAT.x - him.x);
   return {
     leans: { x, y, z },
     leaning: { x: speedX, y: speedY, z: speedZ },
     watches: isTouched ? WATCHES_STEPS : Math.max(0, watches - 1),
     cheers: Math.abs(hit) > CHEERS.from ? CHEERS.steps : Math.max(0, cheers - 1),
     awake: closer(awake, watches > 0 ? 1 : 0),
-    look: closer(look, Math.min(NECK, Math.max(-NECK, way))),
+    look: closer(look, Math.min(NECK.outside, Math.max(NECK.inside, way))),
   };
 }
