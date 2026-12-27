@@ -1,7 +1,7 @@
 import { shorten, type Wish } from '../src/core/input.ts';
-import { type Land, standAt } from '../src/core/walk.ts';
+import { type Land, standAt, type Walker } from '../src/core/walk.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from '../src/scenes/extras.ts';
-import { canGrab, createGrabbing } from '../src/scenes/grabbing.ts';
+import { canGrab, createGrabbing, type Grabbing } from '../src/scenes/grabbing.ts';
 import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
 import type { Models } from '../src/shared/model.ts';
 import { plantForest } from '../src/world/forest.ts';
@@ -24,6 +24,8 @@ const LEFT = 'ArrowLeft';
 const UP = 'ArrowUp';
 const DOWN = 'ArrowDown';
 const SPACE = 'Space';
+/** Less than this part of the way to one side is not worth a key. */
+const SLANTED = 0.38;
 /** The ways he tries when he is stuck, one after the other. */
 const WAYS = [RIGHT, UP, LEFT, DOWN];
 
@@ -33,6 +35,17 @@ const wayTo = (right: number, near: number): Keys => [
   ...(Math.abs(right) < 0.25 ? [] : [right > 0 ? RIGHT : LEFT]),
   ...(Math.abs(near) < 0.25 ? [] : [near > 0 ? DOWN : UP]),
 ];
+
+/** Holds it and runs away from where it is fastened, in one of the eight directions that the keys know. */
+function pullAt({ held, grip }: Grabbing, { x, z }: Walker): Keys {
+  if (!held || !grip) return [SPACE];
+  const [right, near] = [x - grip.root.x, z - grip.root.z];
+  const straight = Math.hypot(right, near) * SLANTED;
+  return [
+    SPACE,
+    ...wayTo(Math.abs(right) < straight ? 0 : right, Math.abs(near) < straight ? 0 : near),
+  ];
+}
 
 function wishFor(keys: Keys): Wish {
   const right = Number(keys.includes(RIGHT)) - Number(keys.includes(LEFT));
@@ -87,7 +100,7 @@ export function* play(models: Models): Generator<Keys> {
         ...(move % JUMPS_EVERY === 0 ? [SPACE] : []),
       ];
       const pulls = grabbing.held !== null || canGrab(grabbing, visitor);
-      const keys = pulls ? [SPACE, DOWN] : running;
+      const keys = pulls ? pullAt(grabbing, visitor) : running;
       const wish = wishFor(keys);
       const jumps = keys.includes(SPACE) && !before.includes(SPACE);
       for (let step = 0; step < STEPS; step++) {

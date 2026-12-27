@@ -6,7 +6,7 @@ import { type Placed, toWorld } from './placing.ts';
 
 type One = Placed<Thing>['all'][number];
 
-interface Grabbing {
+export interface Grabbing {
   readonly grasp: Grasp;
   /** What he holds. */
   readonly held: Thing | null;
