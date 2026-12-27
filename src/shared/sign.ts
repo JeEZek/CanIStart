@@ -18,8 +18,8 @@ const END = 0.4;
 const APART = 0.24;
 
 /** What nobody can walk through at a sign: circles in a row along its board. One of them is in the middle. */
-export function solidSign({ x, z, turn = 0 }: Spot) {
-  const last = SIGN.width / 2 - END;
+export function solidSign({ x, z, turn = 0 }: Spot, width = SIGN.width) {
+  const last = width / 2 - END;
   const count = Math.round(last / APART) * 2 + 1;
   return Array.from({ length: count }, (_, i) => {
     // First every second one. They push him out one after the other, and in the order of the row they would

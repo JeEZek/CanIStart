@@ -5,6 +5,7 @@ import { type Land, RUN_SPEED, standAt, walk } from '../core/walk.ts';
 import { SIGN_NAME, solidSign } from '../shared/sign.ts';
 import { plantForest } from '../world/forest.ts';
 import { heightAt } from '../world/map.ts';
+import { createSigns } from '../world/set/signs.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { PLACES, placeThings, ROOM } from './places.ts';
 
@@ -74,7 +75,12 @@ const runsAt = (sign: Sign, slants: readonly number[]) =>
     slants.flatMap((degrees) => PARTS.map((part) => runAt(sign, side, degrees, part))),
   );
 
-const SIGNS = Object.keys(PLACES).map((name, i) => [name, things.all[i]?.thing.view] as const);
+const [edge, sky] = createSigns();
+const SIGNS = [
+  ...Object.keys(PLACES).map((name, i) => [name, things.all[i]?.thing.view] as const),
+  ['at the front edge', edge] as const,
+  ['at the painted sky', sky] as const,
+];
 
 test.each(SIGNS)('nobody runs through the sign of the robot: %s', (_, view) => {
   const sign = findSign(view);
