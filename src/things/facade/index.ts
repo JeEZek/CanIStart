@@ -1,6 +1,7 @@
 import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
+import { SANDBAG } from './frame.ts';
 import { FULL, finish, fromHouse, isRepaired, start, step, TABLE } from './logic.ts';
 import { createFacadeView, SIGN_AT } from './view.ts';
 
@@ -22,7 +23,12 @@ export function createFacade(models: Models): Thing {
   let steps = 0;
   return {
     view,
-    obstacles: [...FRONT, { ...fromHouse(TABLE), radius: 0.9 }, ...SIGN],
+    obstacles: [
+      ...FRONT,
+      { ...fromHouse(TABLE), radius: 0.9 },
+      { ...fromHouse(SANDBAG), radius: 0.15 },
+      ...SIGN,
+    ],
     get isRepaired() {
       return isRepaired(facade);
     },
