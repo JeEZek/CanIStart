@@ -13,14 +13,14 @@ const EARS = new Vector3(Math.cos(LOOKS.turn), 0, -Math.sin(LOOKS.turn));
 /** How high his face is above his feet. */
 const HIS_FACE = 0.85;
 const WAVES = { pace: 7, wide: 0.3 };
-/** When he comes, she lifts the other arm too and hops. */
-const JOY = { from: 0.6, to: 1, lifts: 1.7, pace: 9, high: 0.12 };
+/** When he comes, she lifts the other arm too and hops. She already begins with it while somebody pulls the stairs. */
+const JOY = { from: 0.6, to: 1, lifts: 1.7, pace: 9, high: 0.12, hope: 0.7 };
 
 const within = (value: number, most: number) => Math.min(most, Math.max(-most, value));
 
 interface Lady {
-  /** `him` is where the man stands. */
-  draw(him: Vector3, since: number, now: number): void;
+  /** `him` is where the man stands. `hope` from 0 to 1 says how much somebody works on the stairs. */
+  draw(him: Vector3, since: number, now: number, hope: number): void;
 }
 
 /** She waits below the door with tea and a cake, waves to him and never looks away. */
@@ -36,14 +36,14 @@ export function createLady(model: Model): Lady {
   let aside = 0;
   let up = 0;
   return {
-    draw(him, since, now) {
+    draw(him, since, now, hope) {
       const x = him.x - HEAD.x;
       const z = him.z - HEAD.z;
       const high = Math.atan2(him.y + HIS_FACE - HEAD.y, Math.hypot(x, z));
       aside = closer(aside, within(Math.atan2(x, z) - LOOKS.turn, NECK.aside));
       up = closer(up, within(high - LOOKS.up, NECK.up));
       head.quaternion.setFromAxisAngle(UP, aside).multiply(nod.setFromAxisAngle(EARS, -up));
-      const joy = smooth((since - JOY.from) / (JOY.to - JOY.from));
+      const joy = Math.max(hope * JOY.hope, smooth((since - JOY.from) / (JOY.to - JOY.from)));
       const wave = Math.sin(now * WAVES.pace) * WAVES.wide;
       right.rotation.x = wave;
       left.rotation.z = joy * (wave - JOY.lifts);

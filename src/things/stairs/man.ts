@@ -1,11 +1,11 @@
 import type { Vector3 } from 'three/webgpu';
-import { arc, smooth } from '../../core/curves.ts';
+import { arc, closer, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { ROOF } from './floor.ts';
 import { DIVE, type Friend, isInside, treadAt, walkedOut } from './friend.ts';
-import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
+import { DOOR, DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
 
-/** He runs from one edge to the other: here are the stairs, there is the door. */
+/** He runs from one edge to the other: here are the stairs, there is the door. Once they roll, he goes along with them. */
 const EDGE = 0.72;
 const EDGE_Z = HOUSE.z + EDGE;
 const ROUND_SECONDS = 4;
@@ -13,7 +13,7 @@ const ROUND_SECONDS = 4;
 const HATCH = pointFrom(HOUSE, DOOR_WALL, 0.42, -0.92);
 /** A leap into the hatch: how high it goes, and how deep he falls until nobody sees him. */
 const LEAP = { high: 1, deep: 1.1 };
-const JUMPS = 7;
+const JUMPS = { pace: 7, high: 0.28, higher: 0.3 };
 /** At the top of a jump he is long, on the ground he is short. */
 const STRETCH = 0.08;
 /** In the model he holds both arms up. So he waves, and so he holds them in front of him to clap. */
@@ -29,13 +29,22 @@ function edgeAt(now: number): number {
 }
 
 /** From 0, on the ground, to 1, at the top of a jump. */
-const jumpAt = (now: number) => Math.abs(Math.sin(now * JUMPS));
+const jumpAt = (now: number) => Math.abs(Math.sin(now * JUMPS.pace));
+
+/** What he sees from the roof. */
+interface Sight {
+  /** How far the stairs have rolled. */
+  readonly way: number;
+  /** From 0 to 1, how much somebody works on them. */
+  readonly hope: number;
+  /** Somebody has climbed on the roof, and he claps. */
+  readonly isAmazed: boolean;
+}
 
 interface Man {
   /** Where he is now. */
   readonly at: Vector3;
-  /** `isAmazed`: somebody has climbed on the roof, and he claps. */
-  draw(friend: Friend | null, since: number, now: number, isAmazed: boolean): void;
+  draw(friend: Friend | null, since: number, now: number, sight: Sight): void;
 }
 
 /** The man who waves for help on the roof, comes out of the door and is happy. */
@@ -47,11 +56,14 @@ export function createMan(model: Model): Man {
     manArmR: right,
   } = model.parts(['man', 'manHead', 'manArmL', 'manArmR']);
 
-  function onRoof(since: number, now: number): void {
-    const edge = edgeAt(now);
+  let edge = -1;
+
+  function onRoof(since: number, now: number, { way, hope }: Sight): void {
+    edge = closer(edge, way === 0 ? edgeAt(now) : Math.max(-1, (way / DOOR) * 2 - 1));
     const part = Math.min(1, Math.max(0, (since - DIVE.from) / (DIVE.to - DIVE.from)));
     const x = edge * EDGE;
-    const high = part > 0 ? LEAP.high * arc(part) - LEAP.deep * part : jumpAt(now) * 0.28;
+    const jumps = jumpAt(now) * (JUMPS.high + JUMPS.higher * hope);
+    const high = part > 0 ? LEAP.high * arc(part) - LEAP.deep * part : jumps;
     body.position.set(x + (HATCH.x - x) * part, ROOF + high, EDGE_Z + (HATCH.z - EDGE_Z) * part);
     body.rotation.y = edge * 0.6;
   }
@@ -65,13 +77,13 @@ export function createMan(model: Model): Man {
 
   return {
     at: body.position,
-    draw(friend, since, now, isAmazed) {
+    draw(friend, since, now, sight) {
       if (friend) {
         body.position.set(friend.x, jumpAt(now) * (friend.isHome ? 0.4 : 0.1), friend.z);
         body.rotation.y = friend.turn;
-      } else if (since < DIVE.to) onRoof(since, now);
+      } else if (since < DIVE.to) onRoof(since, now, sight);
       else onStairs(since, now);
-      const claps = isAmazed && friend !== null;
+      const claps = sight.isAmazed && friend !== null;
       const wave = Math.sin(now * WAVES.pace) * WAVES.wide;
       const clap = CLAPS.inwards + Math.sin(now * CLAPS.pace) * CLAPS.wide;
       left.rotation.set(claps ? CLAPS.forward : 0, 0, claps ? clap : wave);
