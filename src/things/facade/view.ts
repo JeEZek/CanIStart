@@ -14,7 +14,8 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 /** So far to the left that one sees the door beside it. */
 export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
-const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
+/** To the right of the windows, because somebody looks out of them. */
+const NOTE_AT = { x: 3.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 const POPS_SECONDS = 0.45;
@@ -24,8 +25,6 @@ const LIFTS = 2.4;
 const LONG_AGO = -100;
 /** The orange edge breathes, because it wants to be touched. */
 const BREATH = { speed: 4, deep: 0.1 };
-/** The model has these parts as well, but their turn comes later. Until then they are made of boxes. */
-const NOT_YET = ['kid', 'mom', 'dad', 'chair0', 'chair1', 'chair2', 'umbrella0', 'umbrella1'];
 
 interface FacadeView {
   readonly view: Group;
@@ -34,7 +33,6 @@ interface FacadeView {
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
-  for (const part of Object.values(model.parts(NOT_YET))) part.scale.setScalar(0);
   const { front, door, shell, edge, back } = model.parts([
     'front',
     'door',
@@ -51,7 +49,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   ];
   const folds = createFolds(model);
   const props = createProps(model);
-  const family = createFamily();
+  const family = createFamily(model);
   const sky = createSky(model);
   const rain = createRain(model);
   // The file also holds one drop and one puff. Only their copies are shown.
@@ -59,7 +57,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, family.view, rain.view, sky.smoke);
+  house.add(model.view, rain.view, sky.smoke);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -99,7 +97,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
       door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);
 
       props.draw(facade, depth, now);
-      family.draw(facade, now);
+      family.draw(facade, now, since);
       sky.draw(depth, now, since, raised);
       rain.draw(facade, now, since, raised);
     },

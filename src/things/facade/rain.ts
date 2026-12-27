@@ -13,7 +13,12 @@ const WAY = 9;
 /** It stops so many seconds after the house has become whole. */
 const STOPS = 1.2;
 const EAVES = HALF + 0.25;
-const UMBRELLA = { radius: 0.62, high: 1.6 };
+/** So high the drops hit the pot of the child and the two umbrellas. */
+const SHIELDS = [
+  { radius: 0.25, high: 1.35 },
+  { radius: 0.62, high: 1.45 },
+  { radius: 0.62, high: 1.45 },
+];
 /** They fall so far around the middle of the cloud. */
 const AROUND = { wide: 1.75, narrow: 1.05 };
 /** The rain fills the plates again and again. */
@@ -39,7 +44,9 @@ const ALL = Array.from({ length: DROPS }, (_, i): Drop => {
   const sin = Math.sin(HOUSE.turn);
   const x = Math.min(HALF, Math.max(-HALF, CLOUD.x + right * cos - near * sin));
   const deep = Math.min(FULL, CLOUD.deep - right * sin - near * cos);
-  const over = FAMILY.findIndex((one) => Math.hypot(one.x - x, one.deep - deep) < UMBRELLA.radius);
+  const over = FAMILY.findIndex(
+    (one, who) => Math.hypot(one.x - x, one.deep - deep) < (SHIELDS[who]?.radius ?? 0),
+  );
   return { x, deep, late: chance(i + 601) * WAY, over };
 });
 
@@ -56,7 +63,7 @@ function fall(
   const way = (now * FALLS + late) % WAY;
   const isLate = since - way / FALLS > STOPS;
   const hasRoof = deep < facade.depth;
-  const ends = !hasRoof && over >= facade.dry ? UMBRELLA.high : 0;
+  const ends = !hasRoof && over >= facade.dry ? (SHIELDS[over]?.high ?? 0) : 0;
   const roof = TOP + 0.1 + raised - Math.abs(x) * Math.tan(SLOPE);
   const side = Math.sign(x) || 1;
   const from = FROM + (hasRoof ? raised + 0.6 : 0);
