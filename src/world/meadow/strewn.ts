@@ -1,4 +1,4 @@
-import { positionLocal, vec3 } from 'three/tsl';
+import { normalWorldGeometry, positionLocal, vec3 } from 'three/tsl';
 import {
   type BufferGeometry,
   Color,
@@ -6,7 +6,6 @@ import {
   Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardNodeMaterial,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
@@ -14,6 +13,7 @@ import { dice } from '../dice.ts';
 import { groundAt, HALF } from '../map.ts';
 import { fromTrail, TRAIL_POINTS } from '../trail.ts';
 import type { Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './tiles.ts';
 
@@ -74,7 +74,7 @@ function strewStones({ all, aside, small, large, sunk }: typeof STONES): Piece[]
     at.x -= along.z * out;
     at.z += along.x * out;
     const size = small + (large - small) * roll() ** 3;
-    at.y = groundAt(at.x, at.z) - 0.05 + size * sunk;
+    at.y = groundAt(at.x, at.z) + size * sunk;
     const scale = new Vector3(0.8 + roll() * 0.5, 0.5 + roll() * 0.3, 0.8 + roll() * 0.5);
     return lay(at, 0.5, scale.multiplyScalar(size), pick(GREYS));
   });
@@ -85,7 +85,7 @@ function strewLeaves(): Piece[] {
   return Array.from({ length: LEAVES.all }, () => {
     const at = new Vector3((roll() - 0.5) * 2 * HALF, 0, (roll() - 0.5) * 2 * HALF);
     const isOnTrail = fromTrail(at.x, at.z) < STONES.aside;
-    at.y = groundAt(at.x, at.z) + (isOnTrail ? -0.03 : LEAVES.high * (0.55 + roll() * 0.45));
+    at.y = groundAt(at.x, at.z) + (isOnTrail ? 0.02 : LEAVES.high * (0.55 + roll() * 0.45));
     const size = LEAVES.size * (0.7 + roll() * 0.6);
     return lay(at, isOnTrail ? 0.35 : 0.9, new Vector3(size, size, size), pick(AUTUMN));
   }).filter(({ at }) => at.y > 0.2);
@@ -120,11 +120,10 @@ interface Limits {
 
 /** Shows the pieces that are near, all of them in one draw call. */
 function createHeap(shape: BufferGeometry, pieces: readonly Piece[], limits: Limits, wave: Wave) {
-  const material = new MeshStandardNodeMaterial({
-    roughness: 0.85,
-    side: DoubleSide,
-    vertexColors: shape.hasAttribute('color'),
-  });
+  const material = createMatte(
+    { normal: normalWorldGeometry },
+    { side: DoubleSide, vertexColors: shape.hasAttribute('color') },
+  );
   const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
   material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
   const { most, sight } = limits;

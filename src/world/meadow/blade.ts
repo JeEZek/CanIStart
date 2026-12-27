@@ -16,12 +16,13 @@ import {
 import {
   type DataTexture,
   DoubleSide,
-  MeshStandardNodeMaterial,
+  type MeshLambertNodeMaterial,
   type UniformNode,
   Vector3,
 } from 'three/webgpu';
 import { HALF } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
 import { NEAR, SIGHT } from './tiles.ts';
 
 /** Far away there are fewer blades, so they are wider. */
@@ -31,7 +32,7 @@ const WIND = { strong: 0.1, speed: 1.7 };
 const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
 const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
 /** Between the roots it is dark. */
-const LIGHT = { root: 0.1, tip: 1.3 };
+const LIGHT = { root: 0.12, tip: 1.3 };
 /** Far away the blades become shorter, until only the green ground is left. */
 const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
 
@@ -39,7 +40,7 @@ const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
 export type Seconds = UniformNode<'float', number>;
 
 interface Blades {
-  readonly material: MeshStandardNodeMaterial;
+  readonly material: MeshLambertNodeMaterial;
   readonly feet: { value: Vector3 };
   readonly eye: { value: Vector3 };
 }
@@ -79,15 +80,8 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const isFar = smoothstep(NEAR.sight * 0.7, NEAR.sight * 1.1, toEye);
   const wide = mix(BLADE.wide, BLADE.wideFar, isFar).mul(smoothstep(0, 0.05, tall));
 
-  const material = new MeshStandardNodeMaterial({ roughness: 1, side: DoubleSide });
-  material.positionNode = vec3(
-    root.x.add(corner.x.mul(wide)).add(lean.x.mul(corner.y)),
-    soil.r.add(tall.mul(corner.y)),
-    root.z.add(lean.y.mul(corner.y)),
-  );
   // Some blades catch the low sun and some do not, that makes the meadow sparkle.
-  const facing = vec3(cos(turn), 0.75, sin(turn)).normalize();
-  material.normalNode = transformNormalToView(facing);
+  const facing = varying(vec3(cos(turn), 0.75, sin(turn)).normalize());
   const green = mix(
     colourNode(TINT.fresh),
     colourNode(TINT.young),
@@ -95,6 +89,13 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   );
   const isDry = smoothstep(0.74, 1.05, chance.y.add(patch.mul(0.25)));
   const light = mix(LIGHT.root, LIGHT.tip, corner.y);
-  material.colorNode = varying(mix(green, colourNode(TINT.dry), isDry.mul(0.8)).mul(light));
+  const colour = varying(mix(green, colourNode(TINT.dry), isDry.mul(0.8)).mul(light));
+  const material = createMatte({ colour, normal: facing }, { side: DoubleSide });
+  material.normalNode = transformNormalToView(facing);
+  material.positionNode = vec3(
+    root.x.add(corner.x.mul(wide)).add(lean.x.mul(corner.y)),
+    soil.r.add(tall.mul(corner.y)),
+    root.z.add(lean.y.mul(corner.y)),
+  );
   return { material, feet, eye };
 }

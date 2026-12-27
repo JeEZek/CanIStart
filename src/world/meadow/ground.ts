@@ -1,15 +1,24 @@
-import { cameraPosition, mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
-import { type DataTexture, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import {
+  cameraPosition,
+  mix,
+  normalLocal,
+  positionLocal,
+  smoothstep,
+  texture,
+  varying,
+  vec2,
+  vec3,
+} from 'three/tsl';
+import { type DataTexture, Mesh, PlaneGeometry } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
+import { createMatte } from './matte.ts';
 import { NOISE_WIDE } from './noise.ts';
 
 const PIECE = 1.2;
 /** Before the wave comes the land hides right under the white floor. */
 const HIDDEN = FLOOR - 0.06;
-/** The trail lies a little lower than the grass. */
-const DEEP = 0.05;
 /** Around the lake there is sand. */
 const SHORE = { wet: 0.24, dry: 0.4 };
 const EARTH = 0x6d5a30;
@@ -40,14 +49,15 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const { r: grain, g: dust } = texture(pictures.noise, positionLocal.xz.div(NOISE_WIDE));
   const spots = soil.a;
 
-  const isFar = smoothstep(SHADE.from, SHADE.to, positionLocal.distance(cameraPosition));
+  const away = positionLocal.distance(cameraPosition);
+  const isFar = varying(smoothstep(SHADE.from, SHADE.to, away));
   const grass = mix(colourNode(GRASS), colourNode(TIPS), isFar);
   const meadow = mix(colourNode(EARTH), grass, spots.mul(0.3).add(0.72))
     .mul(grain.mul(0.5).add(0.7))
     .mul(mix(SHADE.near, 1, isFar));
   const trail = colourNode(TRAIL).mul(grain.mul(0.14).add(dust.mul(0.12)).add(0.84));
   const sand = colourNode(SAND).mul(dust.mul(0.25).add(0.82));
-  const toPeak = positionLocal.xz.distance(vec3(HILL.x, HILL.z, 0).xy);
+  const toPeak = varying(positionLocal.xz.distance(vec2(HILL.x, HILL.z)));
   const isPeak = smoothstep(PEAK.from, PEAK.to, toPeak.add(grain));
   const isShore = smoothstep(SHORE.wet, SHORE.dry, soil.r.add(grain.mul(0.08))).oneMinus();
   const land = mix(
@@ -57,10 +67,13 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   );
   const isTrail = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
-  material.positionNode = vec3(x, mix(HIDDEN, y.sub(soil.g.mul(DEEP)), wave.isThere), z);
-  material.colorNode = mix(colourNode(WHITE), mix(land, trail, isTrail), wave.isThere);
+  const isThere = varying(wave.isThere);
+  const colour = mix(colourNode(WHITE), mix(land, trail, isTrail), isThere);
+  const material = createMatte({ colour, normal: normalLocal });
+  material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
+  // Most of it is hidden under the grass. What is drawn last there costs nothing.
+  ground.renderOrder = 1;
   return ground;
 }
