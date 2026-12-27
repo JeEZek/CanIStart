@@ -5,8 +5,8 @@ import type { Models } from '../../shared/model.ts';
 import { createBody } from './body.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
-import { FOLDS, HOUSE } from './frame.ts';
-import { type Facade, foldsOf, isRepaired } from './logic.ts';
+import { HOUSE } from './frame.ts';
+import { type Facade, isRepaired } from './logic.ts';
 import { createProps } from './prop.ts';
 import { createRain } from './rain.ts';
 import { createSky } from './sky.ts';
@@ -21,8 +21,6 @@ const NOTE_WAITS = 0.4;
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
 const LONG_AGO = -100;
-/** The orange edge breathes, because it wants to be touched. */
-const BREATH = { speed: 4, deep: 0.1 };
 
 interface FacadeView {
   readonly view: Group;
@@ -61,22 +59,17 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     raised: 0,
   };
   let jumpedAt = LONG_AGO;
-  let wasTouched = false;
   return {
     view,
     draw(facade, depth, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
-      const isDone = isRepaired(facade);
-      const folds = isDone ? FOLDS : foldsOf(facade.depth);
-      if (folds > moment.folds || facade.isTouched !== wasTouched) jumpedAt = now;
-      wasTouched = facade.isTouched;
-      const breath = facade.isTouched ? 0 : (1 + Math.sin(now * BREATH.speed)) * BREATH.deep;
+      if (facade.folds > moment.folds) jumpedAt = now;
       moment.now = now;
-      moment.since = note.draw(isDone, now);
+      moment.since = note.draw(isRepaired(facade), now);
       moment.jumped = now - jumpedAt;
-      moment.folds = folds;
+      moment.folds = facade.folds;
       moment.dry = facade.dry;
-      moment.depth = depth + breath;
+      moment.depth = depth;
       moment.lean = facade.lean;
       moment.raised = facade.lift * LIFTS;
       for (const part of parts) part.draw(moment);
