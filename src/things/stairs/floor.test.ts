@@ -5,8 +5,7 @@ import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
 import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
-import { LONG } from './touch.ts';
-import { DOOR, HOUSE, pointFrom, ROUND, spotAt } from './track.ts';
+import { DOOR, HOUSE, LONG, pointFrom, ROUND, spotAt } from './track.ts';
 
 const LAND: Land = {
   heightAt: (x, z) => Math.max(0, floorAt(true, { x, z })),

@@ -1,7 +1,17 @@
 import type { Circle, Walker } from '../../core/walk.ts';
 import { PLATFORM, STEP, TOP, treadAt } from './friend.ts';
-import { LONG, WIDE } from './touch.ts';
-import { DOOR, DOOR_WALL, HALF, HOUSE, type Point, pointFrom, seenFrom, spotAt } from './track.ts';
+import {
+  DOOR,
+  DOOR_WALL,
+  HALF,
+  HOUSE,
+  LONG,
+  type Point,
+  pointFrom,
+  seenFrom,
+  spotAt,
+  WIDE,
+} from './track.ts';
 
 /** From the platform one jump is enough. */
 export const ROOF = 2.75;
