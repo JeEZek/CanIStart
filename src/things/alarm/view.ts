@@ -1,4 +1,5 @@
 import { Group, type InstancedMesh, Object3D, Vector3 } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
@@ -22,6 +23,8 @@ const MOST = { puffs: 12, drops: 40 };
 /** The note hangs on the left post, there it hides nobody who pulls. */
 const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 1.1 };
 const LONG_AGO = -100;
+/** After every pull the firemen open their eyes, for so many seconds, and then fall asleep again. */
+const STARTLED = { from: 0.9, seconds: 0.5 };
 /** So far the mouth of the bell is below the point where it hangs. */
 const MOUTH = 1.4;
 
@@ -89,7 +92,8 @@ export function createAlarmView({ alarm: model }: Models): AlarmView {
       bell.draw(alarm.bell, share, isDone, struck);
       sock.draw(alarm, share, now, since, jerk);
       rope.draw(alarm.rope, share);
-      crew.draw(now, since, isDone ? 0 : Math.max(0, jerk) * alarm.slip.at);
+      const sleeps = smooth((pulled - STARTLED.from) / STARTLED.seconds);
+      crew.draw(now, since, isDone ? 0 : Math.max(0, jerk) * alarm.slip.at, sleeps);
       fire.draw(puffs, drops, now, since);
       mouth.set(0, -MOUTH, 0).applyQuaternion(hanger.quaternion).add(hanger.position);
       if (isDone) drawRing(drops, struck, mouth);

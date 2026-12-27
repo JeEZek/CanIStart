@@ -82,8 +82,11 @@ export function createMan(
   }
 
   return {
-    /** `time` counts the seconds since he was woken, `shake` is how much the bell disturbs him in his sleep. */
-    draw(now: number, time: number, shake: number) {
+    /**
+     * `time` counts the seconds since he was woken. `shake` is how much the bell disturbs him in his sleep, and
+     * `sleeps` how far he has closed his eyes again.
+     */
+    draw(now: number, time: number, shake: number, sleeps: number) {
       const part = smooth(time / JUMPS);
       const cheer = time - JUMPS - SPRAYS;
       const back = smooth(cheer / TURNS);
@@ -107,7 +110,7 @@ export function createMan(
 
       const rolls = Math.sin(now * 0.5 + n * 2) * FACE.rolls;
       head.rotation.y = (FACE.turn + rolls) * side * (1 - part);
-      show(parts[`man${n}Lids`], 1 - part);
+      show(parts[`man${n}Lids`], (1 - part) * sleeps);
       show(parts[`man${n}Nightcap`], 1 - smooth(part * 2));
       putOnHelmet(part);
 

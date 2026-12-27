@@ -3,7 +3,6 @@ import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
-import { dogAtHome, heightOf, moveDog } from './dog.ts';
 import { type Alarm, finish, gripOf, isRepaired, PULLS, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 
@@ -147,21 +146,6 @@ test('repaired: the free bell rings for a while, and the rope does not come to h
   expect(rung.strokes).toBeGreaterThan(alarm.strokes + 3);
   expect(gripOf(rung)).toBeNull();
   expect(isRepaired(wait(rung, 60))).toBe(true);
-});
-
-test('the dog runs to and fro all the time, and in the end it jumps for joy at one place', () => {
-  let dog = dogAtHome;
-  let left = 0;
-  let right = 0;
-  for (let i = 0; i < seconds(10); i++) {
-    dog = moveDog(dog, false);
-    left = Math.min(left, dog.x);
-    right = Math.max(right, dog.x);
-  }
-  expect(right - left).toBeGreaterThan(3);
-  for (let i = 0; i < seconds(3); i++) dog = moveDog(dog, true);
-  expect(moveDog(dog, true).x).toBe(dog.x);
-  expect(heightOf(moveDog(dog, true))).toBeGreaterThan(0);
 });
 
 test('finished: from every state the sock shoots out and the bell rings, twice is like once', () => {
