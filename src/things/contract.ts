@@ -15,4 +15,6 @@ export interface Thing {
   draw(share: number): void;
   /** Kirill does it himself: it goes right at once, with the same happy moment. */
   finish(): void;
+  /** How high one stands at this point, for example on stairs. Without it there is only the ground. */
+  floorAt?(x: number, z: number): number;
 }

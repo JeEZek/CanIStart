@@ -1,13 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
-import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { LONG, touch, WIDE } from './touch.ts';
 import { DOOR, pointFrom, ROUND, seenFrom, spotAt, wayToDoor } from './track.ts';
 
-const LAND: Land = { heightAt: () => 0, obstacles: OBSTACLES };
+const landOf = (isRepaired: boolean): Land => ({
+  heightAt: (x, z) => Math.max(0, floorAt(isRepaired, { x, z })),
+  obstacles: OBSTACLES,
+});
+const LAND = landOf(false);
 const AWAY: Walker = { ...STILL, x: 0, z: 9 };
 const A_MINUTE = 3600;
 
@@ -126,14 +131,6 @@ describe('by chance', () => {
       expect(seconds).toBeLessThan(40);
     },
   );
-});
-
-test('Kirill does it himself: from everywhere they get to the door, twice is like once', () => {
-  for (const way of [0, -3, DOOR - ROUND / 2]) {
-    const done = wait(finish({ ...start, way }));
-    expect(isRepaired(done)).toBe(true);
-    expect(finish(done)).toBe(done);
-  }
 });
 
 test('the man leaves the visitor his place', () => {

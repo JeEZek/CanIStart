@@ -67,6 +67,8 @@ export interface Placed {
   readonly view: Group;
   readonly all: readonly { readonly thing: Thing; readonly spot: Spot }[];
   readonly obstacles: readonly Circle[];
+  /** How high one stands on something at this point of the large world. */
+  floorAt(x: number, z: number): number;
   /** Shows what the wave of the building has reached and what is not too far from the camera. */
   grow(grown: number, eye: Vector3): void;
   step(visitor: Walker): void;
@@ -95,6 +97,15 @@ export function putDown(places: readonly Place[]): Placed {
     obstacles: all.flatMap(({ thing, spot }) =>
       thing.obstacles.map((circle) => ({ ...toWorld(spot, circle), radius: circle.radius })),
     ),
+    floorAt(x, z) {
+      let highest = Number.NEGATIVE_INFINITY;
+      for (const { thing, spot, height } of all) {
+        if (!thing.floorAt) continue;
+        const here = toThing(spot, { x, z });
+        highest = Math.max(highest, height + thing.floorAt(here.x, here.z));
+      }
+      return highest;
+    },
     grow(grown, eye) {
       const sight = SIGHT + eye.y * SIGHT_PER_METER;
       for (const { holder, spot, save } of all) {

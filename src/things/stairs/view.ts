@@ -1,17 +1,22 @@
 import { Group, Object3D } from 'three/webgpu';
+import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { createNote, createSign } from '../../shared/board.ts';
+import { createNote, createPlate, createSign } from '../../shared/board.ts';
 import { repeat } from '../../shared/many.ts';
 import { createCheer } from './cheer.ts';
+import { ROOF } from './floor.ts';
 import { doorAt, type Friend, TOP } from './friend.ts';
 import { heightOf, isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
 import { buildDoor, buildHouse, buildStairs, buildWheel, DOOR_WIDE, WHEEL } from './parts.ts';
-import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
+import { NOTE, ROOF_SIGN, SIGN, SIGN_SMALL } from './texts.ts';
 import { LONG, WIDE } from './touch.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom, spotAt } from './track.ts';
 
 export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
+/** It unrolls when he stands up there, so from below nobody can read it. */
+const ROOF_SIGN_AT = { x: 0.52, z: -2.05 };
+const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
 /** In front of the blank wall, where the stairs stood. */
 const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
 const NOTE_SIZE = 1.4;
@@ -24,6 +29,7 @@ const WHEELS = [-1, 1].flatMap((side) =>
 interface Scene {
   readonly stairs: Stairs;
   readonly friend: Friend | null;
+  readonly isOnRoof: boolean;
 }
 
 interface StairsView {
@@ -79,18 +85,26 @@ export function createStairsView(): StairsView {
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
+  const roofSign = createPlate(...ROOF_SIGN_SIZE, ROOF_SIGN);
+  roofSign.position.set(ROOF_SIGN_AT.x, ROOF + 0.03, ROOF_SIGN_AT.z);
+  roofSign.rotation.x = -Math.PI / 2;
+  roofSign.visible = false;
+  let unrolled = 0;
   const view = new Group();
-  view.add(house, door, rolling.view, man.view, cheer.view, sign, note.view);
+  view.add(house, door, rolling.view, man.view, cheer.view, sign, roofSign, note.view);
 
   return {
     view,
-    draw({ stairs, friend }, steps, share) {
+    draw({ stairs, friend, isOnRoof }, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
       rolling.draw(stairs, now, share);
-      man.draw(friend, since, now);
+      man.draw(friend, since, now, isOnRoof);
       cheer.draw(since);
       door.rotation.y = DOOR_WALL + DOOR_OPEN * doorAt(since);
+      unrolled = closer(unrolled, isOnRoof ? 1 : 0);
+      roofSign.visible = unrolled > 0.01;
+      roofSign.scale.x = unrolled;
       const shock = since > 0 ? Math.sin(since * 30) * Math.exp(-6 * since) * 0.04 : 0;
       house.scale.set(1 - shock, 1 + shock, 1 - shock);
     },
