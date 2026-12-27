@@ -1,11 +1,11 @@
 import { type Grip, handsOf, type Point } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import { pointFrom, type Spot } from './road.ts';
+import { pointFrom, type Spot, standAt } from './road.ts';
 import { type Draws, type Knot, LINKS, LOOP_LINKS, type Rope } from './rope.ts';
 
 /** What one has to know about the car to find its loop. */
 interface Tied {
-  readonly x: number;
+  readonly way: number;
   readonly y: number;
   readonly rope: Rope;
   readonly isHeld: boolean;
@@ -31,8 +31,8 @@ const CATCHES = 0.35;
 const BECKONS = { from: 5.2, at: { x: -2.4, y: 0.72, z: 1.05 }, haste: 0.08 };
 const WAVES = { aside: 0.16, down: 0.08, pace: 0.11 };
 
-export function knotOf({ x, y }: Pick<Tied, 'x' | 'y'>): Knot {
-  const car = { x, z: 0 };
+export function knotOf({ way, y }: Pick<Tied, 'way' | 'y'>): Knot {
+  const car = standAt(way);
   return { at: pointFrom(car, { ...TIED, y: y + TIED.y }), car };
 }
 
@@ -61,7 +61,7 @@ export function isTooFar(car: Tied, him: Spot, spot: Spot): boolean {
 /** What draws the loop: his hands, or its own wish to be taken. */
 export function drawLoop(car: Tied, visitor: Walker, stretch: number): Draws | null {
   if (car.isHeld) return { to: handsOf(visitor, stretch), haste: CATCHES };
-  const { x, y, z } = pointFrom(knotOf(car).car, BECKONS.at);
+  const { x, y, z } = pointFrom(standAt(car.way), BECKONS.at);
   if (farFrom({ x, z }, visitor) > BECKONS.from) return null;
   const wave = Math.sin(car.steps * WAVES.pace);
   const to = { x: x + wave * WAVES.aside, y: y - wave ** 2 * WAVES.down, z };

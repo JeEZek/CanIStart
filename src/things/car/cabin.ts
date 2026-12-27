@@ -1,7 +1,7 @@
 import { closer } from '../../core/curves.ts';
 import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Walker } from '../../core/walk.ts';
+import type { Spot } from './road.ts';
 
 /** The body of the car on its springs, and the driver in it. It only shows what happens, nothing depends on it. */
 export interface Cabin {
@@ -44,7 +44,7 @@ interface Happens {
   /** How hard it has just crashed down. */
   readonly hit: number;
   /** How hard somebody has just run into it, along the road and from the side. */
-  readonly bump: Pick<Point, 'x' | 'z'>;
+  readonly bump: Spot;
   /** Somebody holds the rope or leans on the car. */
   readonly isTouched: boolean;
 }
@@ -55,14 +55,15 @@ function swing(at: number, speed: number, to: number, kick: number): readonly [n
   return [at + next * STEP_SECONDS, next];
 }
 
-export function shake(cabin: Cabin, carX: number, visitor: Walker, happens: Happens): Cabin {
+/** One step. `him` is the visitor, seen from the car. */
+export function shake(cabin: Cabin, him: Spot, happens: Happens): Cabin {
   const { tension, hit, bump, isTouched } = happens;
   const { leans, leaning, watches, cheers, awake, look } = cabin;
   const along = hit * SHAKEN.along + bump.x;
   const [x, speedX] = swing(leans.x, leaning.x, tension * SPRINGS.gives, along);
   const [y, speedY] = swing(leans.y, leaning.y, 0, -Math.abs(hit) * SHAKEN.down);
   const [z, speedZ] = swing(leans.z, leaning.z, 0, bump.z);
-  const way = Math.atan2(visitor.x - carX - SEAT.x, visitor.z - SEAT.z);
+  const way = Math.atan2(him.x - SEAT.x, him.z - SEAT.z);
   return {
     leans: { x, y, z },
     leaning: { x: speedX, y: speedY, z: speedZ },

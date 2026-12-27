@@ -6,6 +6,7 @@ import type { Models } from '../../shared/model.ts';
 import { createCord } from './cord.ts';
 import { createDriver } from './driver.ts';
 import { type Car, isRepaired, isRound } from './logic.ts';
+import { standAt } from './road.ts';
 import { createRubber } from './rubber.ts';
 import { createSmoke } from './smoke.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
@@ -66,7 +67,7 @@ export function createCarView({ car: model }: Models): CarView {
     const tilt = before.tilt + Math.atan2(Math.sin(turned), Math.cos(turned)) * share;
     whole.rotation.z = tilt;
     // The zero point of the model is on the ground, but it turns around its middle.
-    whole.position.x = mix(before.x, now.x) + Math.sin(tilt) * MIDDLE;
+    whole.position.x = standAt(mix(before.way, now.way)).x + Math.sin(tilt) * MIDDLE;
     whole.position.y = mix(before.y, now.y) + ROAD_HIGH + (1 - Math.cos(tilt)) * MIDDLE;
     const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
     const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
@@ -85,7 +86,7 @@ export function createCarView({ car: model }: Models): CarView {
       const looseFor = now.sinceRound * STEP_SECONDS;
       if (now.grinds !== grinds) {
         grinds = now.grinds;
-        rubber.burst(now.x, seconds);
+        rubber.burst(standAt(now.way).x, seconds);
       }
       drawBody(before, now, seconds, share);
 

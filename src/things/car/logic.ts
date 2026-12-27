@@ -3,7 +3,7 @@ import type { Walker } from '../../core/walk.ts';
 import { type Cabin, QUIET, shake } from './cabin.ts';
 import { drawLoop, findGrip, isCloseTo, isTooFar, knotOf } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
-import { groundAt, isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
+import { groundAt, isInItsRoom, pushOf, type Spot, seenFrom, standAt, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
 import { layRope, moveRope, type Rope, tossRope } from './rope.ts';
 
@@ -35,13 +35,13 @@ export interface Car extends Rolling {
 }
 
 /** It is parked at the right end of its road, so there is room to pull it to the left. */
-const PARKED = { x: 3, y: 0 };
+const PARKED = { way: 3, y: 0 };
 /** So softly the rope gets tight. */
 const BUILDS = 0.05;
 /** The car would rather roll ahead. It only rolls back for somebody who is so much farther to the right than the bumper. */
 const BACKWARDS = { from: 1.2, until: 0.4 };
-/** When somebody runs into the car, its wheels rock, and its body leans away from him. */
-const PUSHED = { rocks: 1, along: 1.4, aside: 1.8 };
+/** When somebody runs into the car so fast, its wheels rock, and its body leans away from him. */
+const PUSHED = { from: 1.5, rocks: 1, along: 1.4, aside: 1.8 };
 const RIDES = 3;
 /** So hard it comes down after its last leap. */
 const LANDS = 3;
@@ -70,7 +70,7 @@ export const start: Car = {
 
 export const isRound = ({ grinds }: Car): boolean => grinds === ROUND;
 /** As long as it drives happily, nothing of it stands in the way. */
-export const isDriving = ({ rides, ride }: Car): boolean => rides > 0 || ride !== null;
+const isDriving = ({ rides, ride }: Car): boolean => rides > 0 || ride !== null;
 export const isRepaired = (car: Car): boolean =>
   isRound(car) && (car.isFinished || !isDriving(car));
 
@@ -79,7 +79,7 @@ export const gripOf = (car: Car): Grip | null => (isRound(car) ? null : findGrip
 
 /** How high one stands at this place. Nobody runs through the car, and at the end of the rope he runs on the spot. */
 export function floorAt(car: Car, him: Spot, spot: Spot): number {
-  const isCar = !isDriving(car) && isInside(ROOM, car.x, spot);
+  const isCar = !isDriving(car) && isInItsRoom(seenFrom(standAt(car.way), spot));
   return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : groundAt(spot);
 }
 
@@ -110,38 +110,42 @@ function clatter(car: Car, visitor: Walker): Car {
 
 /** One step of a car with round wheels. */
 function enjoy(car: Car, visitor: Walker): Car {
-  const { x, speed, ride, rides } = car;
+  const { way, speed, ride, rides } = car;
   const rope = moveRope(car.rope, null, null);
   const free = { ...car, rope, speed: 0, hit: 0, sinceRound: car.sinceRound + 1 };
   if (ride && !isOver(ride)) {
     const later = { ...ride, age: ride.age + 1 };
     const place = placeOf(later, visitor, car.lift);
-    const rolled = car.rolled + (place.x - x) / wayOf(1, ROUND);
+    const rolled = car.rolled + (place.way - way) / wayOf(1, ROUND);
     return { ...free, ...place, rolled, ride: later };
   }
   const hit = ride && ride.high > 0 ? LANDS * Math.sign(ride.to - ride.from) : 0;
   // If somebody has run under it, it leaps once more.
-  const left = ride && rides === 0 && isInside(ROOM, x, visitor) ? 1 : rides;
+  const left = ride && rides === 0 && isInItsRoom(seenFrom(standAt(way), visitor)) ? 1 : rides;
   if (left === 0) {
     const lift = rise(car.lift, 0);
     return { ...free, hit, lift, y: lift, tilt: 0, ride: null };
   }
-  const side = Math.sign(speed) || (x > 0 ? -1 : 1);
-  return { ...free, hit, ride: startRide(x, side, left === 1, visitor), rides: left - 1 };
+  const side = Math.sign(speed) || (way > 0 ? -1 : 1);
+  return { ...free, hit, ride: startRide(way, side, left === 1, visitor), rides: left - 1 };
 }
 
 export function step(car: Car, visitor: Walker, isHeld: boolean): Car {
-  const push = pushOf(car.x, visitor);
-  const isPushed = push.x !== 0 || push.z !== 0;
+  const him = { ...visitor, ...seenFrom(standAt(car.way), visitor) };
+  const push = pushOf(him);
+  const isPushed = Math.abs(push.x) + Math.abs(push.z) > PUSHED.from;
   // Only the first moment of it shakes the car.
   const kick = isPushed && !car.isPushed ? 1 : 0;
-  const speed = car.speed + push.x * kick * PUSHED.rocks;
+  const speed = car.speed + Math.sign(push.x) * kick * PUSHED.rocks;
   const now = { ...car, isHeld, isPushed, speed, steps: car.steps + 1 };
   const moved = isRound(car) ? enjoy(now, visitor) : clatter(now, visitor);
-  const cabin = shake(car.cabin, moved.x, visitor, {
+  const cabin = shake(car.cabin, him, {
     tension: moved.tension,
     hit: moved.hit,
-    bump: { x: push.x * kick * PUSHED.along, z: push.z * kick * PUSHED.aside },
+    bump: {
+      x: Math.sign(push.x) * kick * PUSHED.along,
+      z: Math.sign(push.z) * kick * PUSHED.aside,
+    },
     isTouched: isPushed || isHeld || isRound(moved),
   });
   return { ...moved, cabin };

@@ -2,18 +2,8 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
-import {
-  type Car,
-  finish,
-  floorAt,
-  gripOf,
-  isDriving,
-  isRepaired,
-  isRound,
-  start,
-  step,
-} from './logic.ts';
-import { isInside, LIMIT, ROOM } from './road.ts';
+import { type Car, finish, floorAt, gripOf, isRepaired, isRound, start, step } from './logic.ts';
+import { isInItsRoom, LIMIT, pointFrom, type Spot, seenFrom, standAt } from './road.ts';
 
 interface Game {
   readonly car: Car;
@@ -29,13 +19,15 @@ const DOWN: Wish = { ...STANDS, ahead: -1 };
 const holding = (wish: Wish): Wish => ({ ...wish, grabs: 'near' });
 const slanted = (right: number, ahead: number): Wish => ({ ...STANDS, right, ahead });
 
-const at = (x: number, z: number, car = start): Game => ({
+const at = ({ x, z }: Spot, car = start): Game => ({
   car,
   walker: { ...STILL, x, z },
   grasp: EMPTY_HANDS,
 });
-/** Before the loop, on the side of the camera. */
-const BEFORE_IT = at(0, 2.2);
+/** A place near the car, as somebody sees it who sits in it: X leads to its tail, Z to the camera. */
+const near = (x: number, z: number, car = start): Game =>
+  at(pointFrom(standAt(car.way), { x, y: 0, z }), car);
+const isInIt = ({ car, walker }: Game): boolean => isInItsRoom(seenFrom(standAt(car.way), walker));
 
 /** He plays with his real hands and legs. `check` looks at every step. */
 function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): Game {
@@ -65,16 +57,18 @@ function until(game: Game, wish: Wish, isEnough: (car: Car) => boolean): Game {
   return now;
 }
 
+/** Before the loop, on the side of the camera. */
+const BEFORE_IT = near(-3, 2.2);
 const taken = play(BEFORE_IT, holding(STANDS), 40);
 const crashed = until(taken, holding(LEFT), ({ grinds }) => grinds === 2);
 const crashedAgain = until(crashed, holding(LEFT), ({ grinds }) => grinds === 4);
 const round = until(taken, holding(LEFT), isRound);
 
 test('broken: it stands on square wheels, and its loop lies on the road', () => {
-  const alone = play(at(-9, 9), STANDS, 300);
-  expect(isRepaired(alone.car)).toBe(false);
-  expect(alone.car).toMatchObject({ x: start.x, grinds: 0 });
-  expect(gripOf(alone.car)?.at.y).toBeLessThan(0.2);
+  const { car } = play(at({ x: -9, z: 9 }), STANDS, 300);
+  expect(isRepaired(car)).toBe(false);
+  expect(car).toMatchObject({ way: start.way, grinds: 0 });
+  expect(gripOf(car)?.at.y).toBeLessThan(0.2);
 });
 
 test('its loop beckons to somebody who comes near', () => {
@@ -89,16 +83,16 @@ test.each([
 ])('running into it %s and jumping only makes it rock', (_, x, z, wish) => {
   for (const { car: old } of [taken, crashed, crashedAgain]) {
     let farthest = 0;
-    const hits = { ...wish, jump: true };
-    const after = play(at(old.x + x, z, old), hits, 600, ({ car, walker }) => {
-      expect(isInside(ROOM, car.x, walker)).toBe(false);
-      farthest = Math.max(farthest, Math.abs(car.cabin.leans.x) + Math.abs(car.cabin.leans.z));
+    const after = play(near(x, z, old), { ...wish, jump: true }, 600, (now) => {
+      expect(isInIt(now)).toBe(false);
+      const { leans } = now.car.cabin;
+      farthest = Math.max(farthest, Math.abs(leans.x) + Math.abs(leans.z));
     });
     expect(farthest).toBeGreaterThan(0.03);
     expect(after.car.cabin.awake).toBeGreaterThan(0.9);
-    const { car } = play(at(9, 9, after.car), STANDS, 200);
+    const { car } = play(at({ x: 9, z: 9 }, after.car), STANDS, 200);
     expect(car.grinds).toBe(old.grinds);
-    expect(car.x).toBeCloseTo(old.x, 1);
+    expect(car.way).toBeCloseTo(old.way, 1);
   }
 });
 
@@ -108,7 +102,7 @@ test('only holding the loop changes nothing', () => {
 });
 
 test('being repaired: a hard pull brings it over one corner, and the corners are ground off', () => {
-  expect(start.x - crashed.car.x).toBeCloseTo(0.8, 1);
+  expect(start.way - crashed.car.way).toBeCloseTo(0.8, 1);
   expect(crashed.car.rolled).toBeCloseTo(-1, 1);
   expect(crashed.car.cabin.cheers).toBeGreaterThan(0);
   expect(isRepaired(crashed.car)).toBe(false);
@@ -146,7 +140,7 @@ test.each([
     expect(Math.hypot((tied?.x ?? 0) - (end?.x ?? 9), (tied?.z ?? 0) - (end?.z ?? 9))).toBeLessThan(
       3,
     );
-    expect(Math.abs(now.car.x)).toBeLessThanOrEqual(LIMIT);
+    expect(Math.abs(now.car.way)).toBeLessThanOrEqual(LIMIT);
   }
   expect(isRound(now.car)).toBe(true);
 });
@@ -162,22 +156,23 @@ test('with the last pull the rope comes off, he falls over, and it drives happil
 
 test('on its happy drives it jumps over him and never comes down on him', () => {
   for (let x = -5; x <= 5; x += 0.5) {
-    if (isInside(ROOM, round.car.x, { x, z: 0 })) continue;
-    const { car, walker } = play(at(x, 0.4, round.car), STANDS, 600, (now) => {
-      const isUnderWheels = isInside({ long: 1.2, wide: 0.9 }, now.car.x, now.walker);
-      if (isUnderWheels) expect(now.car.y).toBeGreaterThan(1);
+    const from = at({ x, z: 0.4 }, round.car);
+    if (isInIt(from)) continue;
+    const later = play(from, STANDS, 600, (now) => {
+      const { x: along, z: across } = seenFrom(standAt(now.car.way), now.walker);
+      if (Math.abs(along) < 1.2 && Math.abs(across) < 0.9) expect(now.car.y).toBeGreaterThan(1);
     });
-    expect(car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
-    expect(isInside(ROOM, car.x, walker)).toBe(false);
+    expect(later.car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
+    expect(isInIt(later)).toBe(false);
   }
 });
 
 test('it stands on the road in the end, wherever he runs while it lands', () => {
   for (const wish of [LEFT, RIGHT, slanted(0.4, 0), slanted(-0.4, 0)])
     for (let wait = 0; wait < 180; wait += 10) {
-      const { car, walker } = play(play(play(round, STANDS, wait), wish, 70), STANDS, 500);
-      expect(car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
-      expect(isInside(ROOM, car.x, walker)).toBe(false);
+      const later = play(play(play(round, STANDS, wait), wish, 70), STANDS, 500);
+      expect(later.car).toMatchObject({ ride: null, rides: 0, y: 0, tilt: 0 });
+      expect(isInIt(later)).toBe(false);
     }
 });
 
@@ -187,11 +182,11 @@ test('finished: from every state it is round at once and drives happily, twice i
   for (const { car } of [taken, pulled, crashed, round, riding]) {
     const done = finish(car);
     expect(isRepaired(done)).toBe(true);
-    expect(done.x).toBe(car.x);
+    expect(done.way).toBe(car.way);
     expect(gripOf(done)).toBeNull();
     expect(finish(done)).toBe(done);
     const later = play({ ...taken, car: done }, STANDS, 400);
-    expect(isDriving(later.car)).toBe(false);
+    expect(later.car).toMatchObject({ ride: null, rides: 0 });
     expect(finish(later.car)).toBe(later.car);
   }
 });
