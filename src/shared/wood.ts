@@ -9,6 +9,7 @@ import {
   type Node,
 } from 'three/webgpu';
 import { paintGrain } from './grain.ts';
+import { clearUp } from './seeThrough.ts';
 
 /** How much of the wood one sees: polished, only sawn, under a coat of paint, or no wood at all. */
 export const POLISHED = 1;
@@ -46,7 +47,7 @@ function createWoodColour(): Node<'vec3'> {
 export const woodColour = createWoodColour();
 export const woodRoughness: Node<'float'> = mix(DULL, SHINY, showsWood.sqrt());
 
-const material = new MeshStandardNodeMaterial();
+const material = clearUp(new MeshStandardNodeMaterial());
 material.colorNode = woodColour;
 material.roughnessNode = woodRoughness;
 

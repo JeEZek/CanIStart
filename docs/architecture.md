@@ -84,6 +84,8 @@ The visitor starts at the front, because the camera always looks to the back, an
 
 A slow phone draws fewer frames, but it runs the same game.
 
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground, the grass, the people of the story, the sky and the notes of Kirill. `scenes/director.ts` says in every picture where he is.
+
 ## A broken thing
 
 ```

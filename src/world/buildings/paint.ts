@@ -7,6 +7,7 @@ import {
   InstancedMesh,
   MeshStandardNodeMaterial,
 } from 'three/webgpu';
+import { clearUp } from '../../shared/seeThrough.ts';
 
 /** Every building may have its own colours for these parts. All other parts are the same everywhere. */
 export interface Coat {
@@ -50,7 +51,7 @@ function createMaterial(): MeshStandardNodeMaterial {
   return material;
 }
 
-const material = createMaterial();
+const material = clearUp(createMaterial());
 
 /** The same building many times, each one in its own colours, in one draw call. */
 export function createRow(shape: BufferGeometry, coats: readonly Coat[]): InstancedMesh {
