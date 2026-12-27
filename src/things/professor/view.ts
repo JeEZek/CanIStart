@@ -17,8 +17,8 @@ const LYING = Math.PI / 2;
 const STANDS = { y: PEDESTAL_HIGH, z: 0.2 };
 const LIES = { y: 0.16, z: -0.75 };
 /** Seen from the turned pedestal: the brush of the broom and the height where it holds him up. */
-const BROOM_FOOT = new Vector3(-1, 0, -2);
-const HELD = { x: -0.55, high: 1.9 };
+const BROOM_FOOT = new Vector3(1, 0, -2);
+const HELD = { x: 0.55, high: 1.9 };
 const BROOM_FLIGHT = { right: 2, up: 8, back: 5, gravity: 15, turn: 9, seconds: 1 };
 const PLATE_HIGH = 0.44;
 const PLATE_FRONT = 0.56;
