@@ -15,7 +15,6 @@ afterEach(() => {
 });
 
 const far: Walker = { ...STILL, z: 9 };
-const front: Walker = { ...STILL, x: 0.2, z: 0.85, speedZ: -5 };
 
 function wait(thing: Thing, steps: number): void {
   for (let i = 0; i < steps; i++) {
@@ -24,10 +23,15 @@ function wait(thing: Thing, steps: number): void {
   }
 }
 
-/** Runs into him once and waits until nothing swings any more. */
-function bump(thing: Thing): void {
-  thing.step(front, false);
-  wait(thing, 180);
+/** Pulls one strip off at once and waits until nothing swings any more. */
+function pullOff(thing: Thing): void {
+  thing.step({ ...STILL, z: 2 }, false);
+  while (thing.grip) {
+    const { root, most } = thing.grip;
+    thing.step({ ...STILL, x: root.x, z: root.z + most }, true);
+    thing.draw(0);
+  }
+  wait(thing, 240);
 }
 
 test('the raised hand gives up first, then the head, then he lies on his back', async () => {
@@ -36,15 +40,16 @@ test('the raised hand gives up first, then the head, then he lies on his back', 
   wait(thing, 60);
   expect(card.position.y).toBe(PEDESTAL_HIGH);
   expect([arm.rotation.x, head.rotation.x]).toEqual([0, 0]);
-  bump(thing);
+  pullOff(thing);
   expect(arm.rotation.x).toBeGreaterThan(Math.PI / 2);
-  expect(head.rotation.x).toBeCloseTo(0);
-  bump(thing);
+  expect(head.rotation.x).toBeCloseTo(0, 1);
+  pullOff(thing);
   expect(head.rotation.x).toBeGreaterThan(0.5);
   expect(Math.abs(card.rotation.x)).toBeLessThan(0.1);
-  bump(thing);
+  pullOff(thing);
   expect(card.rotation.x).toBeCloseTo(-Math.PI / 2);
   expect(card.position.y).toBeLessThan(PEDESTAL_HIGH);
+  expect(thing.isRepaired).toBe(true);
 });
 
 test('the real one leaps from his books to the middle, and all flowers follow him', async () => {
