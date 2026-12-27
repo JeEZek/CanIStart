@@ -20,7 +20,7 @@ export interface Spot extends Point {
 export const START: Point = { x: 0, z: 40 };
 /** Here the robot asks and builds. */
 export const ROBOT: Point = { x: 0, z: 36 };
-/** The free middle of the land. Everybody comes through here, and from here one road leads to every thing. */
+/** The free middle of the village. Everybody comes through here, and from here one road leads to every thing. */
 export const SQUARE: Circle = { x: 0, z: 5, radius: 10.5 };
 /** The hill is low, or the lighthouse would stand above the upper edge of the picture for everybody on the square. */
 export const HILL: Point = { x: 21, z: -37.4 };
@@ -30,9 +30,25 @@ export const BAY: Point = { x: 35.4, z: -7.4 };
 /** Here the shore of the lake begins. The water reaches about 2.5 less far. */
 export const LAKE_REACH = 10;
 
+/** A place for something that looks at somebody who stands there. */
+const facing = (x: number, z: number, to: Point = SQUARE): Spot => ({
+  x,
+  z,
+  turn: Math.atan2(to.x - x, to.z - z),
+});
+
+/** The village stands around its square and along the street. The last three are farther away, each of them alone. */
 export const HOUSES: readonly Spot[] = [
-  { x: -17, z: 37, turn: 0.6 },
-  { x: -21, z: -35, turn: 0.4 },
+  facing(-22.2, 5.6),
+  facing(-10.4, -9.2),
+  facing(8.2, -8.8),
+  facing(14.3, -2),
+  facing(-7.6, -15.6, { x: -2, z: -11 }),
+  facing(11.4, -13.4, { x: 5, z: -8 }),
+  facing(9.4, 19.8, { x: 0, z: 20 }),
+  facing(39, 24, { x: 30, z: 30 }),
+  facing(34, -20.6, { x: 30, z: -8 }),
+  facing(-16.6, -43.4, { x: -19, z: -36 }),
 ];
 
 /** The land reaches so far to every side. */
@@ -86,7 +102,7 @@ function fromLake(x: number, z: number): number {
 export const PLAIN = 0.7;
 /** At its edge the land is flat, so that the cut is straight. */
 const FLAT = 6;
-/** Somebody has levelled the ground of the square and of the car. So far around it the waves begin again. */
+/** Somebody has levelled the ground of the village and of the car. So far around it the waves begin again. */
 const LEVEL: readonly Circle[] = [
   { ...SQUARE, radius: 14 },
   { x: 22, z: 23.4, radius: 6 },

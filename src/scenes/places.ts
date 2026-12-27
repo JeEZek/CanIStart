@@ -15,7 +15,7 @@ import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
 /**
  * Where every broken thing stands, in the order of the list on the yellow note. The first one stands beside the road
- * to the square, two of them at the square, and to every other one leads a road of its own.
+ * to the village, two of them at its square, and to every other one leads a road of its own.
  */
 export const PLACES = {
   hand: { create: createHand, x: -6.8, z: 27.8, turn: 0.1, radius: 5 },
