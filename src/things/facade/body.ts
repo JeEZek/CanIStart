@@ -6,6 +6,7 @@ import type { Moment } from './parts.ts';
 
 /** They jump out of the walls when the house is whole, one after the other. */
 const JUMPERS = [
+  { name: 'corner', waits: 0.25 },
   { name: 'window0', waits: 0.35 },
   { name: 'window1', waits: 0.5 },
   { name: 'chimney', waits: 0.7 },
