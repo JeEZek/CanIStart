@@ -1,6 +1,6 @@
 import { type Object3D, Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
-import type { Alarm } from './logic.ts';
+import { type Chain, endOf } from './chain.ts';
 
 const DOWN = new Vector3(0, -1, 0);
 /** So long the rope is in the file. */
@@ -17,9 +17,10 @@ export function createRope(model: Model) {
   const lean = (part: Object3D) => part.quaternion.setFromUnitVectors(DOWN, way);
   return {
     /** `size` is how large its handle is. */
-    draw({ end }: Alarm, size: number) {
+    draw(chain: Chain, size: number) {
+      const { x, y, z } = endOf(chain);
       rope.position.copy(tied).applyQuaternion(bell.quaternion).add(bell.position);
-      way.set(end.x, end.y, end.z).sub(rope.position);
+      way.set(x, y, z).sub(rope.position);
       const long = way.length() - HOLDS;
       way.normalize();
       lean(rope);

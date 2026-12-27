@@ -10,7 +10,6 @@ export function createAlarm(models: Models): Thing {
   const { view, draw } = createAlarmView(models);
   let alarm = start;
   let dog = dogAtHome;
-  let steps = 0;
   return {
     view,
     obstacles: OBSTACLES,
@@ -21,7 +20,6 @@ export function createAlarm(models: Models): Thing {
       return gripOf(alarm);
     },
     step(visitor, isHeld) {
-      steps++;
       alarm = step(alarm, visitor, isHeld);
       dog = moveDog(dog, isRepaired(alarm));
     },
@@ -29,7 +27,7 @@ export function createAlarm(models: Models): Thing {
       alarm = finish(alarm);
     },
     draw(share) {
-      draw(alarm, dog, steps, share);
+      draw(alarm, dog, share);
     },
   };
 }
