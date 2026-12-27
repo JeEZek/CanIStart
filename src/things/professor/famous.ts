@@ -2,14 +2,14 @@ import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Model } from '../../shared/model.ts';
 import { createBroom } from './broom.ts';
+import { FALL_STEPS, leanAt } from './fall.ts';
 import { createFlap } from './flap.ts';
-import { type Cardboard, FALL_STEPS, holding } from './logic.ts';
+import { type Cardboard, holding } from './logic.ts';
 import { TAPES } from './spots.ts';
 import { createTape } from './tape.ts';
 
-const LYING = Math.PI / 2;
-/** Where he lies behind the pedestal in the end. */
-const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12 };
+/** Where he lies behind the pedestal in the end. He leaves it only after this part of his fall. */
+const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12, after: 0.5 };
 /** The raised hand gives up after the first strip, the head after the second one. */
 const BENT = { arm: 2.3, most: 2.9, head: 0.62, tilt: 0.16 };
 /** How much a loose part swings when the cardboard is pulled. */
@@ -46,9 +46,9 @@ export function createFamous(model: Model) {
     const effort = Math.max(0, pull - TREMBLES.after) * TREMBLES.far;
     const moves = Math.sin(now * SWAYS.pace) * SWAYS.far + Math.sin(now * TREMBLES.pace) * effort;
     const bounce = 0.12 * arc(Math.min(1, Math.max(0, (fallen - FALL_STEPS) / 16)));
-    const falls = lean.at + (LYING - lean.at) * part ** 2 - bounce;
-    const back = fallen > 0 ? falls : lean.at + lean.speed * ahead + moves;
-    const slide = smooth(part);
+    const back =
+      fallen > 0 ? leanAt(lean.at, fallen) - bounce : lean.at + lean.speed * ahead + moves;
+    const slide = smooth((part - LIES.after) / (1 - LIES.after));
     const stays = 1 - smooth(part * 2);
     const aside = (tilt.at + tilt.speed * ahead) * stays;
     const turned = (turn.at + turn.speed * ahead) * stays;

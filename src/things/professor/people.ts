@@ -1,7 +1,8 @@
 import type { Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { type Cardboard, holding, LEAP } from './logic.ts';
+import { LEAP } from './fall.ts';
+import { type Cardboard, holding } from './logic.ts';
 import { BOOKS, FANS, PEDESTAL_HIGH, PILE_HIGH, TAPES } from './spots.ts';
 
 const LEAP_HIGH = 1.5;

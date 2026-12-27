@@ -9,6 +9,8 @@ const HELD = { x: 0.55, high: 1.95, behind: 0.19 };
 const LANDS = new Vector3(-1.15, 0.38, -2.75);
 const FLIGHT = { seconds: 1.02, high: 2, spins: Math.PI * 1.5, rolls: Math.PI / 2 };
 const HOP = { seconds: 0.24, high: 0.14 };
+/** So many steps after the last strip has come off he swings back against it and kicks it away. */
+const KICKED = 20;
 const UP = new Vector3(0, 1, 0);
 const UPRIGHT = new Quaternion();
 
@@ -22,16 +24,16 @@ export function createBroom(model: Model) {
   const rest = new Quaternion();
   const turn = new Euler(0, 0, 0, 'ZYX');
   return {
-    /** It leans against his back until he falls. `back`: how far he leans back himself. */
+    /** It leans against his back until he falls on it. `back`: how far he leans back himself. */
     draw(back: number, fallen: number) {
-      if (fallen === 0) {
+      if (fallen < KICKED) {
         const high = stands.y + HELD.high * Math.cos(back);
         const behind = stands.z - HELD.behind - HELD.high * Math.sin(back);
         stick.set(HELD.x, high, behind).sub(foot).normalize();
         broom.quaternion.copy(leans.setFromUnitVectors(UP, stick));
         return;
       }
-      const time = fallen * STEP_SECONDS;
+      const time = (fallen - KICKED) * STEP_SECONDS;
       const part = Math.min(1, time / FLIGHT.seconds);
       const hop = Math.min(1, Math.max(0, (time - FLIGHT.seconds) / HOP.seconds));
       broom.position.lerpVectors(foot, LANDS, part);

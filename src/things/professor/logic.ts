@@ -1,5 +1,6 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
+import { DONE } from './fall.ts';
 import { ENDS, isHidden, PEDESTAL, seenFromHim } from './spots.ts';
 import { hang, isOff, leashOf, PARTS, STRIPS, type Strip, stretch } from './strip.ts';
 import { STILL, type Swing, swing } from './swing.ts';
@@ -18,11 +19,6 @@ export interface Cardboard {
   readonly fallen: number;
   readonly steps: number;
 }
-
-/** He falls, the real professor leaps onto the pedestal, and when he has landed all is well. */
-export const FALL_STEPS = 42;
-export const LEAP = { from: 32, steps: 44 };
-const DONE = LEAP.from + LEAP.steps;
 
 /** Another strip must be so much nearer before he takes that one instead. */
 const PREFERS = 0.2;

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { EMPTY_HANDS, handle, isNear } from '../../core/grab.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { FALL_STEPS, leanAt } from './fall.ts';
 import { type Cardboard, finish, gripOf, holding, isRepaired, start, step } from './logic.ts';
 import { ENDS, OBSTACLES } from './spots.ts';
 import { PARTS } from './strip.ts';
@@ -158,6 +159,18 @@ test('repaired: also by somebody who runs somewhere else every second', () => {
     });
     expect(seconds, `from ${x}, ${z}`).toBeLessThan(45);
   }
+});
+
+test('repaired: he swings back, falls on his back, and when the real one stands there all is well', () => {
+  const pulled: Cardboard = { ...finish(start), lean: { at: -0.4, speed: 0 } };
+  const way = Array.from({ length: FALL_STEPS + 1 }, (_, i) => leanAt(-0.4, i));
+  expect(way[0]).toBeCloseTo(-0.4);
+  expect(way.at(-1)).toBeCloseTo(Math.PI / 2);
+  way.slice(1).forEach((lean, i) => {
+    expect(lean).toBeGreaterThan(way[i] ?? 0);
+  });
+  expect(isRepaired(wait(pulled, far, FALL_STEPS))).toBe(false);
+  expect(isRepaired(wait(pulled, far, 2 * SECOND))).toBe(true);
 });
 
 test('finished: from every state he falls, and soon all is well, twice is like once', () => {
