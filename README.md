@@ -4,7 +4,7 @@ A small 3D world in your browser. A robot built it in ten seconds and is very pr
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. The game works from the first question to the end, with eight broken things. The full CV, the final models and the sound are still missing.
+> Work in progress. The game works from the first question to the end, with eight broken things. The full CV and the sound are still missing.
 
 ## Play
 
@@ -29,7 +29,7 @@ npm run dev
 
 Add `?speed` to the address to see how fast the site runs on your device.
 
-Add `?tour` and the game plays by itself for a bit more than a minute. Then a sheet says how smooth it was on this device. `?tour=send` also sends the numbers to `/speed` on the same server. Escape stops the tour.
+Add `?tour` and the game plays by itself for about a minute and a half. Then a sheet says how smooth it was on this device. Escape stops the tour.
 
 ## How it is made
 
