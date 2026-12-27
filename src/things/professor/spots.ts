@@ -9,7 +9,7 @@ interface Spot {
 export const TURN = 0.5;
 
 /** A place in front of the turned pedestal: `across` along it, `before` in front of it. */
-const beside = (across: number, before: number): Spot => ({
+export const beside = (across: number, before: number): Spot => ({
   x: across * Math.cos(TURN) + before * Math.sin(TURN),
   z: before * Math.cos(TURN) - across * Math.sin(TURN),
 });
@@ -22,9 +22,17 @@ export const PEDESTAL: readonly Circle[] = [-1.35, -0.45, 0.45, 1.35].map((acros
 /** Where the broom stands on the ground. Nobody is stopped by a broom, but he kicks it. */
 export const BROOM: Circle = { ...beside(-1, -2), radius: 0.3 };
 
+export const BOOKS: Circle = { x: -3.2, z: -1.1, radius: 0.5 };
+export const FANS: readonly Spot[] = [
+  { x: 2.5, z: 0.7 },
+  { x: 2, z: 2.3 },
+  { x: -1.9, z: 2 },
+];
 export const SIGN_AT = { x: 4.3, z: 1.9, turn: -0.25 };
 
 export const OBSTACLES: readonly Circle[] = [
   ...PEDESTAL,
+  BOOKS,
+  ...FANS.map((fan) => ({ ...fan, radius: 0.25 })),
   ...[-0.95, 0, 0.95].map((side) => ({ x: SIGN_AT.x + side, z: SIGN_AT.z, radius: 0.25 })),
 ];
