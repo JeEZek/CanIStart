@@ -31,12 +31,17 @@ const others = [
   ...plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS).obstacles,
   ...placeExtras(await readModels()).obstacles,
 ];
-// A thing takes its model apart, so everything that is put down twice needs new ones.
-const pulled = placeThings(await readModels());
-const bumped = placeThings(await readModels());
 
 const names = Object.keys(PLACES);
-const named = ({ all }: Things) => all.map((one, i) => [names[i], one] as const);
+
+/** A new village for every test: as at the beginning everything is broken, so his hands have to choose the right part. */
+async function build(name: string) {
+  // A thing takes its model apart, so every village needs new ones.
+  const things = placeThings(await readModels());
+  const one = things.all[names.indexOf(name)];
+  if (!one) throw new Error(`there is no ${name}`);
+  return { ...one, things };
+}
 
 /** Somebody with empty hands on one side of a thing, 0 is towards the camera. He plays by the rules of the game. */
 function enter(things: Things, { x, z }: Spot, side: number) {
@@ -66,10 +71,11 @@ function pull(hands: Grabbing, walker: Walker, { x, z }: Spot): Wish {
   return { ...shorten(x - walker.x, walker.z - z), jump: false };
 }
 
-test.each(named(pulled))(
+test.each(names)(
   '%s: whoever takes the orange part and runs away with it repairs it',
-  (_, { thing, spot }) => {
-    const game = enter(pulled, spot, 0);
+  async (name) => {
+    const { thing, spot, things } = await build(name);
+    const game = enter(things, spot, 0);
     let aside = Number.POSITIVE_INFINITY;
     for (let i = 0; i < LONGEST && !thing.isRepaired; i++) {
       game.step(pull(game.hands, game.walker, spot));
@@ -82,13 +88,14 @@ test.each(named(pulled))(
   },
 );
 
-test.each(named(bumped))(
+test.each(names)(
   '%s: whoever only runs and jumps against it repairs nothing and never gets into its obstacles',
-  (_, { thing, spot }) => {
+  async (name) => {
+    const { thing, spot, things } = await build(name);
     let nearest = Number.POSITIVE_INFINITY;
     for (let part = 0; part < SIDES; part++) {
       const side = (part / SIDES) * Math.PI * 2;
-      const game = enter(bumped, spot, side);
+      const game = enter(things, spot, side);
       for (let i = 0; i < RUNS / SIDES; i++) {
         game.step({
           right: -Math.sin(side),
