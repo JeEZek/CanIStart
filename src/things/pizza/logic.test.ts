@@ -3,7 +3,7 @@ import { EMPTY_HANDS, type Grasp, handle, isNear } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
-import { CRUST, OBSTACLES } from './layout.ts';
+import { CRUST, OBSTACLES, OUT } from './layout.ts';
 import {
   finish,
   gripOf,
@@ -119,9 +119,15 @@ test('repaired: in every direction that leads away it takes some seconds, and th
   }
 });
 
-test('when he lets go, what has torn stays torn', () => {
-  const game = play(middle, NOTHING, 180);
-  expect(game.pizza.isHeld).toBe(false);
+test('when he lets go it snaps back and does not hit the bottle, but what has torn stays torn', () => {
+  let game = middle;
+  let deepest = CRUST.z;
+  for (let i = 0; i < 180; i++) {
+    game = play(game, NOTHING, 1);
+    deepest = Math.min(deepest, game.pizza.crust.at.z);
+  }
+  expect(deepest).toBeGreaterThan(CRUST.z - 0.3);
+  expect(game.pizza.crust.at.z).toBeCloseTo(CRUST.z, 1);
   expect(game.pizza.worn).toBe(middle.pizza.worn);
   const again = play(play(game, HOLD, 200), DOWN, 1200, isDone);
   expect(isRepaired(again.pizza)).toBe(true);
@@ -150,7 +156,12 @@ test('finished: from every state all threads tear, twice is like once', () => {
     const done = finish(pizza);
     expect(isRepaired(done)).toBe(true);
     expect(threadsLeft(done)).toBe(0);
-    expect(done.isHeld).toBe(pizza.isHeld);
     expect(finish(done)).toBe(done);
   }
+});
+
+test('finished: a slice that nobody holds slips back into the pizza', () => {
+  const { pizza } = play({ ...comeTo(0, 9), pizza: finish(start) }, NOTHING, 200);
+  expect(pizza.isHeld).toBe(false);
+  expect(pizza.crust.at.z).toBeCloseTo(CRUST.z - OUT, 2);
 });

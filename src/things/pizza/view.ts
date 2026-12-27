@@ -1,4 +1,5 @@
 import { Group, Vector3 } from 'three/webgpu';
+import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Model } from '../../shared/model.ts';
@@ -15,9 +16,13 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 const NOTE_SIZE = 1.5;
 const NOTE_WAITS = 0.55;
 
+/** The place of something between two steps. */
+const between = (out: Vector3, old: Point, now: Point, share: number) =>
+  out.copy(old).lerp(now, share);
+
 interface PizzaView {
   readonly view: Group;
-  draw(before: Pizza, pizza: Pizza, steps: number, share: number): void;
+  draw(before: Pizza, pizza: Pizza, share: number): void;
 }
 
 /** A pizza as large as a table, full of glue, with its guests, its sign and its note. */
@@ -33,15 +38,21 @@ export function createPizzaView(model: Model): PizzaView {
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(0, 1.85, -0.2);
   const at = new Vector3();
+  const crust = new Vector3();
 
   return {
     view: new Group().add(model.view, glue.view, sign, note.view),
-    draw(before, pizza, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
+    draw(before, pizza, share) {
+      const now = (pizza.steps + share) * STEP_SECONDS;
       note.draw(isRepaired(pizza), now);
-      at.copy(before.at).lerp(pizza.at, share);
-      const since = isRepaired(pizza) ? (pizza.stepsFree + share) * STEP_SECONDS + 0.001 : 0;
-      const moment: Moment = { pizza, at, now, since };
+      const moment: Moment = {
+        pizza,
+        at: between(at, before.at, pizza.at, share),
+        crust: between(crust, before.crust.at, pizza.crust.at, share),
+        tight: pizza.stretch,
+        now,
+        since: isRepaired(pizza) ? (pizza.stepsFree + share) * STEP_SECONDS + 0.001 : 0,
+      };
       furniture.draw(moment);
       guests.draw(moment, furniture.table);
       slices.draw(moment);

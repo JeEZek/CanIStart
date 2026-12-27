@@ -2,7 +2,7 @@ import { Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Guest, heave } from './guests.ts';
-import { angleOf, FRONT, GUESTS, LONG, OUT, SLICES, TOP } from './layout.ts';
+import { angleOf, FRONT, GUESTS, LONG, SLICES, TOP } from './layout.ts';
 import { isRepaired } from './logic.ts';
 import type { Moment } from './moment.ts';
 
@@ -36,10 +36,9 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
   place.rotation.order = 'YXZ';
   const end = new Vector3();
 
-  function layOnTable(slice: number, out: number, up: number) {
-    const angle = angleOf(slice);
-    place.position.set(Math.sin(angle) * out, TOP, Math.cos(angle) * out);
-    place.rotation.set(-up, angle, 0);
+  function layOnTable(slice: number) {
+    place.position.set(0, TOP, 0);
+    place.rotation.set(0, angleOf(slice), 0);
     place.scale.setScalar(1);
     place.updateMatrix();
     place.matrix.premultiply(table.matrix);
@@ -76,16 +75,15 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
     place.matrix.premultiply(body.matrix);
   }
 
-  function giveToVisitor({ pizza, at, now, since }: Moment) {
-    if (since === 0) {
-      const away = Math.hypot(at.x, at.z) || 1;
-      const inside = (away - 0.2) / away;
-      const shiver = Math.sin(now * 50) * 0.025 * pizza.stretch;
-      end.set(at.x * inside, at.y + 0.6 + shiver, at.z * inside);
-      pullOut(0.1);
+  /** Its crust is in his hands or at the edge of the table, until he eats it. */
+  function giveToVisitor({ pizza, at, crust, tight, now, since }: Moment) {
+    const up = smooth(since / SHRINKS);
+    if (since === 0 || !pizza.isHeld) {
+      const shiver = Math.sin(now * 50) * 0.025 * tight;
+      end.copy(crust).setY(crust.y - GRIP.high + shiver);
+      pullOut(0.1 * (1 - up));
       return;
     }
-    const up = smooth(since / SHRINKS);
     const bites = BITES.filter((second) => since > second).length;
     place.position.set(at.x, at.y + 0.6 + 0.45 * up, at.z + 0.1);
     // It hangs upright above his mouth and shows its cheese to the camera.
@@ -96,7 +94,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
 
   /** Puts a slice to its place and says how far its tip hangs down. */
   function put(slice: number, moment: Moment): number {
-    const { pizza, now, since } = moment;
+    const { now, since } = moment;
     const number = GUESTS.indexOf(slice);
     const guest = guests[number];
     // Without the glue even a slice that nobody has touched slips back to its place.
@@ -106,16 +104,11 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
       return (PULLED.bends + heave(number, now) * PULLED.more) * loose;
     }
     if (slice !== FRONT) {
-      layOnTable(slice, 0, 0);
+      layOnTable(slice);
       return 0;
     }
-    if (pizza.isHeld) {
-      giveToVisitor(moment);
-      return 0.15 * loose;
-    }
-    const wags = (0.09 + Math.sin(now * 5) * 0.06) * loose;
-    layOnTable(slice, OUT * loose, wags);
-    return wags;
+    giveToVisitor(moment);
+    return 0.15 * loose;
   }
 
   return {
