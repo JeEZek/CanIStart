@@ -1,5 +1,5 @@
 import { type Object3D, Vector3 } from 'three/webgpu';
-import { angleOf, GUESTS, SLICES, TOP } from './layout.ts';
+import { angleOf, FRONT, GUESTS, SLICES, TOP } from './layout.ts';
 import { THREADS, threadsLeft } from './logic.ts';
 import type { Moment } from './moment.ts';
 import type { createSlices } from './slices.ts';
@@ -75,7 +75,7 @@ export function createGlue(table: Object3D, { find }: ReturnType<typeof createSl
       for (let i = 0; i < THREADS; i++) {
         // The one that has just torn whips back to the table.
         const part = i < left ? 1 : i === left ? pizza.jolt ** 3 : 0;
-        putThread(pizza.mine, i, part, 1.1 - 0.5 * pizza.worn);
+        putThread(FRONT, i, part, 1.1 - 0.5 * pizza.worn);
         for (const slice of GUESTS) putThread(slice, i, 1, 1);
       }
     },
