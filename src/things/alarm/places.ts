@@ -12,7 +12,7 @@ export const SIGN_AT = { x: -4.75, z: 1.4, turn: 0.2 };
 /** The pillow lies on this side of the bed. */
 export const BEDS = [
   { x: -3, z: -2.9, side: -1 },
-  { x: 4.3, z: 0.7, side: 1 },
+  { x: 4.6, z: -0.95, side: 1 },
 ] as const;
 
 const row = (x: number, z: number, sides: readonly number[], radius: number): readonly Circle[] =>
