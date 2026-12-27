@@ -14,6 +14,11 @@ const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12 };
 const BENT = { arm: 2.3, most: 2.9, head: 0.62, tilt: 0.16 };
 /** How much a loose part swings when the cardboard is pulled. */
 const SHAKES = { arm: 1.2, head: 0.8 };
+/** He is light, so the wind moves him, and he trembles when somebody pulls with all his strength. */
+const SWAYS = { pace: 1.6, far: 0.02 };
+const TREMBLES = { pace: 45, far: 0.02, after: 0.5 };
+/** Half as wide as he is. He tips over his corner. */
+const HALF = 1.1;
 
 /** The cardboard with everything that hangs on it, and the broom behind it. */
 export function createFamous(model: Model) {
@@ -35,26 +40,32 @@ export function createFamous(model: Model) {
 
   /** Says how far he leans back. */
   function drawCard(state: Cardboard, fallen: number, now: number, share: number): number {
+    const { lean, tilt, turn, pull } = state;
     const part = Math.min(1, fallen / FALL_STEPS);
-    const tremble = state.pull > 0.5 ? Math.sin(now * 45) * 0.02 : Math.sin(now * 1.6) * 0.025;
-    const lean = state.lean + state.speed * share * STEP_SECONDS + tremble;
+    const ahead = fallen > 0 ? 0 : share * STEP_SECONDS;
+    const effort = Math.max(0, pull - TREMBLES.after) * TREMBLES.far;
+    const moves = Math.sin(now * SWAYS.pace) * SWAYS.far + Math.sin(now * TREMBLES.pace) * effort;
     const bounce = 0.12 * arc(Math.min(1, Math.max(0, (fallen - FALL_STEPS) / 16)));
-    const back = fallen > 0 ? state.lean + (LYING - state.lean) * part ** 2 - bounce : lean;
+    const falls = lean.at + (LYING - lean.at) * part ** 2 - bounce;
+    const back = fallen > 0 ? falls : lean.at + lean.speed * ahead + moves;
     const slide = smooth(part);
+    const stays = 1 - smooth(part * 2);
+    const aside = (tilt.at + tilt.speed * ahead) * stays;
+    const turned = (turn.at + turn.speed * ahead) * stays;
     card.position.set(
       stands.x + (LIES.x - stands.x) * slide,
-      stands.y + (LIES.y - stands.y) * slide ** 2,
+      stands.y + (LIES.y - stands.y) * slide ** 2 + Math.abs(aside) * HALF,
       stands.z + (LIES.z - stands.z) * slide,
     );
-    card.rotation.set(-back, LIES.turn * slide, 0, 'YXZ');
+    card.rotation.set(-back, turned + LIES.turn * slide, -aside, 'YXZ');
     card.updateMatrix();
     return back;
   }
 
   return {
     step(state: Cardboard) {
-      const shake = state.speed - speed;
-      speed = state.speed;
+      const shake = state.lean.speed - speed;
+      speed = state.lean.speed;
       const gone = TAPES.length - holding(state);
       hand.step(gone >= 1 ? BENT.arm : 0, shake * SHAKES.arm);
       neck.step(gone >= 2 ? BENT.head : 0, shake * SHAKES.head);

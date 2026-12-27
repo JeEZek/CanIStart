@@ -83,7 +83,7 @@ test('running against him and jumping before him changes nothing', () => {
 test('being repaired: he leans to whoever pulls, and one part after the other comes off', () => {
   const player = createPlayer(0.4, 3);
   player.run(DOWN, 1, true);
-  expect(player.card.lean).toBeLessThan(-0.1);
+  expect(player.card.lean.at).toBeLessThan(-0.1);
   let before = 0;
   for (let i = 0; i < 4 * SECOND && holding(player.card) === 3; i++) {
     player.run(DOWN, 1 / SECOND, true);

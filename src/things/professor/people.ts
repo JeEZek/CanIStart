@@ -67,7 +67,7 @@ export function createPeople(model: Model) {
     const { x, z } = FANS[i] ?? BOOKS;
     const hop = Math.abs(Math.sin(now * 8 + i));
     const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
-    const high = cheer > 0 ? hop * joy : Math.min(0.4, Math.abs(card.lean) * 1.6);
+    const high = cheer > 0 ? hop * joy : Math.min(0.4, Math.abs(card.lean.at) * 1.6);
     const goal = prof.position;
     const turn = card.fallen > 0 ? Math.atan2(goal.x - x, goal.z - z) : Math.atan2(-x, -z);
     fan.body.position.set(x, high, z);
