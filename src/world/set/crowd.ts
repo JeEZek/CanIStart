@@ -30,7 +30,7 @@ export interface Crowd {
   show(part: number): void;
 }
 
-/** The same world again and again. All of them cost only one draw call. */
+/** The same world again and again, in the order in which they jump up. All of them cost only one draw call. */
 export function createCrowd(one: Mesh, places: readonly Crooked[]): Crowd {
   const view = repeat(one, places.length);
   // The shadows of the sun do not reach so far.
@@ -45,9 +45,10 @@ export function createCrowd(one: Mesh, places: readonly Crooked[]): Crowd {
   return {
     view,
     show(part) {
-      view.visible = part > 0;
       if (part === before) return;
       before = part;
+      view.count = places.filter(({ start }) => start < part).length;
+      view.visible = view.count > 0;
       places.forEach(({ at, turn, size, start }, i) => {
         scale.copy(size).multiplyScalar(pop((part - start) / JUMPS));
         view.setMatrixAt(i, place.compose(at, turn, scale));
