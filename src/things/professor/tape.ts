@@ -139,7 +139,10 @@ interface TapeView {
 
 /** The strips that hold him, seen from the middle of the pedestal. */
 export function createTape(card: Object3D): TapeView {
-  const ribbons = createRibbons(TAPES.length, POINTS);
+  const ribbons = createRibbons(TAPES.length, POINTS, (number, i) => {
+    const tape = TAPES[number];
+    return tape !== undefined && downAt(tape, i) < 0;
+  });
   const strips = TAPES.map((tape, number) => createStrip(number, tape, card, ribbons));
   function step(state: Cardboard): void {
     strips.forEach((strip, i) => {

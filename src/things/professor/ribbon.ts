@@ -1,15 +1,21 @@
+import { attribute, frontFacing, mix, select, step, vec3 } from 'three/tsl';
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   DoubleSide,
   DynamicDrawUsage,
   Mesh,
   MeshStandardNodeMaterial,
+  type Node,
   Vector3,
 } from 'three/webgpu';
 
-/** Stronger than the other orange things, because the evening sun makes it pale. */
+/** Stronger than the other orange things, because the evening sun makes it pale. The side that sticks is lighter. */
 const ORANGE = 0xff7300;
+const STICKY = 0xffa95c;
+/** The colour of his gown. It sticks on the back of the tape that has torn it off. */
+const GOWN = 0xa81f27;
 const ROUGH = 0.9;
 /** A row has so many corners, and each end so many teeth, because it was cut off with a saw. */
 const ACROSS = 9;
@@ -28,6 +34,11 @@ export interface Ribbons {
   readonly view: Mesh;
   lay(ribbon: number, number: number, row: Row): void;
 }
+
+/** Says which rows of which ribbon stick on his gown. */
+type OnGown = (ribbon: number, number: number) => boolean;
+
+const paint = (colour: number): Node<'vec3'> => vec3(...new Color(colour).toArray());
 
 /** So many corners has a ribbon: the teeth of its first end, then all rows, then the teeth of its other end. */
 const countCorners = (rows: number): number => rows * ACROSS + 2 * TEETH;
@@ -48,17 +59,32 @@ function listFaces(count: number, rows: number): number[] {
   return faces;
 }
 
+/** Where some of the print has come off with the tape: more than a half are ragged islands that do not reach its edges. */
+function listTorn(count: number, rows: number, isOnGown: OnGown): Float32Array {
+  const corners = countCorners(rows);
+  return Float32Array.from({ length: count * corners }, (_, i) => {
+    const inside = (i % corners) - TEETH;
+    const column = inside % ACROSS;
+    if (inside < 0 || column === 0 || column === TEETH) return 0;
+    const isTorn = isOnGown(Math.floor(i / corners), Math.floor(inside / ACROSS));
+    return isTorn ? 0.3 + ((i * 0.618) % 1) : 0;
+  });
+}
+
 /** Strips of tape in one mesh. They are bent anew for every picture, always in the same memory. */
-export function createRibbons(count: number, rows: number): Ribbons {
+export function createRibbons(count: number, rows: number, isOnGown: OnGown): Ribbons {
   const corners = countCorners(rows);
   const places = new BufferAttribute(new Float32Array(count * corners * 3), 3);
   const normals = new BufferAttribute(new Float32Array(count * corners * 3), 3);
   const shape = new BufferGeometry()
     .setAttribute('position', places.setUsage(DynamicDrawUsage))
     .setAttribute('normal', normals.setUsage(DynamicDrawUsage))
+    .setAttribute('torn', new BufferAttribute(listTorn(count, rows, isOnGown), 1))
     .setIndex(listFaces(count, rows));
-  const material = { color: ORANGE, roughness: ROUGH, side: DoubleSide };
-  const view = new Mesh(shape, new MeshStandardNodeMaterial(material));
+  const material = new MeshStandardNodeMaterial({ roughness: ROUGH, side: DoubleSide });
+  const back = mix(paint(STICKY), paint(GOWN), step(0.5, attribute<'float'>('torn', 'float')));
+  material.colorNode = select(frontFacing, paint(ORANGE), back);
+  const view = new Mesh(shape, material);
   view.castShadow = view.receiveShadow = true;
   // It is somewhere else in every picture.
   view.frustumCulled = false;
