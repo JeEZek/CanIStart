@@ -1,7 +1,7 @@
 import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { ROUND } from './logic.ts';
+import { ROUND } from './rolling.ts';
 import { takeOut } from './takeOut.ts';
 import { AXLES, SIDES } from './wheels.ts';
 
