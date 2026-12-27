@@ -72,8 +72,8 @@ export interface Placed<T> {
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;
-  /** Shows what the wave of the building has reached. `eye` is the camera. */
-  grow(grown: number, eye: Vector3): void;
+  /** Shows what the wave of the building has reached. `eye` is the camera, `isHis` says that it goes along with the visitor. */
+  grow(grown: number, eye: Vector3, isHis: boolean): void;
   /** `held` is the one that he has in his hands. */
   step(visitor: Walker, held?: T | null): void;
   draw(share: number): void;
@@ -116,12 +116,12 @@ export function putDown<T extends Standing>(
       }
       return highest;
     },
-    grow(grown, eye) {
+    grow(grown, eye, isHis) {
       for (const { holder, spot, save } of all) {
         const size = sizeAt(grown, fromRobot(spot.x, spot.z));
         holder.visible = size > 0;
         holder.scale.setScalar(size);
-        save(holder.position.distanceTo(eye));
+        save(holder.position.distanceTo(eye), isHis);
       }
     },
     step(visitor, held) {

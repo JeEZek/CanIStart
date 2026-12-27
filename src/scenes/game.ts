@@ -147,8 +147,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.grow(built, grown, eye);
     set.draw(share);
     scenery.grow(grown);
-    things.grow(grown, eye);
-    extras.grow(grown, eye);
+    things.grow(grown, eye, tale.isAboutHim(story));
+    extras.grow(grown, eye, tale.isAboutHim(story));
     things.draw(built === 1 ? share : 0);
     extras.draw(built === 1 ? share : 0);
     host.draw(story, now, share, grown, eye);
