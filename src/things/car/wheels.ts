@@ -2,7 +2,7 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
 import { AXLES } from './road.ts';
 import { ROUND, WHEEL } from './rolling.ts';
-import { takeOut } from './takeOut.ts';
+import { AROUND_THE_CAR, takeOut } from './takeOut.ts';
 
 /** So far to both sides of the middle of the car they are. */
 export const SIDES = [0.68, -0.68] as const;
@@ -18,7 +18,7 @@ interface Wheels {
 export function createWheels(model: Model): Wheels {
   const { frontOut, frontIn, rear } = model.parts(['frontOut', 'frontIn', 'rear']);
   const tyres = Array.from({ length: ROUND + 1 }, (_, i) =>
-    takeOut(model, `tyre${i}`, AXLES.length * SIDES.length),
+    takeOut(model, `tyre${i}`, AXLES.length * SIDES.length, AROUND_THE_CAR),
   );
   // First it turns around its axle, then it is steered.
   const wheel = new Object3D();
