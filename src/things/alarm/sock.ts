@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { arc } from '../../core/curves.ts';
+import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import type { Alarm } from './logic.ts';
 import { PIVOT } from './places.ts';
@@ -12,8 +12,10 @@ const NEAR = 2.5;
 const STRETCH = 0.12;
 /** From its zero point down to its sole. */
 const LONG = 1.6;
-const LANDS = new Vector3(2.1, 0.46, 2.5);
+const LANDS = new Vector3(2.5, 0.46, 1.8);
 const AHEAD = new Vector3(0, 0, 1);
+/** So high its leg is when it lies there, and between these places something can stand on it. */
+const LEG = { high: 0.86, from: 2.1, to: 3.7 };
 /** It lies on its heel in the grass, the toes up. */
 const LIES = new Quaternion().setFromRotationMatrix(
   new Matrix4().makeBasis(new Vector3(0, 1, 0), new Vector3(-1, 0, 0), new Vector3(0, 0, 1)),
@@ -55,6 +57,12 @@ export function createSock(model: Model) {
   }
 
   return {
+    /** How high one stands on it at this place, `since` the repair. */
+    liftAt(x: number, since: number): number {
+      const { high, from, to } = LEG;
+      const isThere = smooth((since - FLIGHT_SECONDS + 0.2) / 0.3);
+      return high * isThere * smooth((x - from) / 0.4) * smooth((to - x) / 0.4);
+    },
     /**
      * `angle` is how the bell hangs, `since` counts the seconds after the repair, `jerk` goes from 1
      * to 0 and trembles after every pull.
