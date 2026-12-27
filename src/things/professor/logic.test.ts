@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EMPTY_HANDS, handle } from '../../core/grab.ts';
+import { EMPTY_HANDS, handle, isNear } from '../../core/grab.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { type Cardboard, finish, gripOf, holding, isRepaired, start, step } from './logic.ts';
 import { ENDS, OBSTACLES } from './spots.ts';
@@ -11,11 +11,19 @@ const SECOND = 60;
 const land: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const far: Walker = { ...STILL, z: 9 };
 const DOWN: Way = [0, -1];
+const SLANTED = Math.SQRT1_2;
 
 function wait(card: Cardboard, visitor = far, steps = SECOND): Cardboard {
   let now = card;
   for (let i = 0; i < steps; i++) now = step(now, visitor, false);
   return now;
+}
+
+/** The way to the free place before him, around the pedestal. */
+function toTheFront({ x, z }: Walker): Way {
+  if (z < 1 && Math.abs(x) < 3) return [x < 0 ? -1 : 1, 0];
+  const away = Math.hypot(x, 3.2 - z) || 1;
+  return [-x / away, (z - 3.2) / away];
 }
 
 /** Somebody who plays with the real rules of his hands and his feet. */
@@ -38,6 +46,16 @@ function createPlayer(x: number, z: number) {
     },
     run(way: Way, seconds: number, holds = false): void {
       for (let i = 0; i < seconds * SECOND; i++) play(way, holds, i % 24 === 0);
+    },
+    /** Holds what is orange and pulls it this way. If there is nothing he goes to the front. Says how many seconds he needs. */
+    repair(wayAt: (seconds: number) => Way): number {
+      for (let i = 0; i < 90 * SECOND; i++) {
+        if (isRepaired(card)) return i / SECOND;
+        const grip = gripOf(card);
+        const pulls = grasp.isHolding || (grip !== null && isNear(grip, walker));
+        play(pulls ? wayAt(i / SECOND) : toTheFront(walker), pulls);
+      }
+      return Number.POSITIVE_INFINITY;
     },
   };
 }
@@ -87,9 +105,7 @@ test('whoever lets go in the middle loses nothing, and can take it again later',
   wait(player.card).strips.forEach(({ end }, i) => {
     expect(end.x).toBeCloseTo(ENDS[i]?.x ?? 0);
   });
-  player.run([0, 1], 1.8);
-  player.run(DOWN, 8, true);
-  expect(isRepaired(player.card)).toBe(true);
+  expect(player.repair(() => DOWN)).toBeLessThan(12);
 });
 
 test('only the last strip throws the visitor over', () => {
@@ -107,6 +123,35 @@ test('nobody reaches the tape through the pedestal', () => {
   expect(at(-0.6, 1.5)).not.toBeNull();
   expect(at(-3, -1)).not.toBeNull();
   expect(at(3, 0)).not.toBeNull();
+});
+
+test('repaired: it takes some seconds to pull everything off, in any direction and from any side', () => {
+  const ways: Way[] = [DOWN, [-1, 0], [1, 0], [-SLANTED, -SLANTED], [SLANTED, -SLANTED]];
+  for (const way of ways)
+    for (const [x, z] of [
+      [0, 6],
+      [-5, 1],
+      [5, 2],
+      [-3.5, -3],
+    ] as const) {
+      const seconds = createPlayer(x, z).repair(() => way);
+      expect(seconds, `${way} from ${x}, ${z}`).toBeGreaterThan(7);
+      expect(seconds, `${way} from ${x}, ${z}`).toBeLessThan(20);
+    }
+});
+
+test('repaired: also by somebody who runs somewhere else every second', () => {
+  for (const [x, z] of [
+    [0, 6],
+    [-5, 1],
+    [5, 2],
+  ] as const) {
+    const seconds = createPlayer(x, z).repair((now) => {
+      const turn = Math.round(Math.sin(Math.floor(now) * 78.2 + x) * 100) * (Math.PI / 4);
+      return [Math.sin(turn), Math.cos(turn)];
+    });
+    expect(seconds, `from ${x}, ${z}`).toBeLessThan(45);
+  }
 });
 
 test('finished: from every state he falls, and soon all is well, twice is like once', () => {
