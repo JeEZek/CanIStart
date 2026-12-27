@@ -38,7 +38,7 @@ interface Scene {
 
 interface StairsView {
   readonly view: Group;
-  draw(scene: Scene, steps: number, share: number): void;
+  draw(scene: Scene, share: number): void;
 }
 
 /** A house with a door that nobody reaches, the stairs, the man on the roof, the lady below, the sign and the note. */
@@ -69,8 +69,8 @@ export function createStairsView({ stairs: model }: Models): StairsView {
 
   return {
     view,
-    draw({ stairs, friend, isOnRoof }, steps, share) {
-      const now = (steps + share) * STEP_SECONDS;
+    draw({ stairs, friend, isOnRoof }, share) {
+      const now = (stairs.steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
       cart.draw(stairs, now, share);
       man.draw(friend, since, now, isOnRoof);
