@@ -1,12 +1,15 @@
 import { type BufferGeometry, Group, Mesh, type WebGPURenderer } from 'three/webgpu';
-import type { Circle } from '../core/walk.ts';
+import { buildBench } from './buildings/bench.ts';
 import { buildFarHouse, buildHouse } from './buildings/house.ts';
+import { buildLamp } from './buildings/lamp.ts';
 import { buildLighthouse } from './buildings/lighthouse.ts';
 import { type Coat, painted } from './buildings/paint.ts';
 import { createRow } from './buildings/row.ts';
+import type { PlantedTree } from './forest.ts';
 import { HILL, HOUSES } from './map.ts';
 import { createTrees, type Trees } from './trees/index.ts';
 import { createSight } from './trees/sight.ts';
+import { BENCHES, LAMPS } from './village.ts';
 
 /** Only their roofs, walls and doors are different. */
 const COATS: readonly Coat[] = [
@@ -19,8 +22,11 @@ const COATS: readonly Coat[] = [
 
 const IN_THE_TOWER = 3.2;
 
-/** Everything on the land that only stands there: houses, the tower and the forest. */
-export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPURenderer): Trees {
+/** Everything on the land that only stands there: the village, the tower and the forest. */
+export function createScenery(
+  plantedTrees: readonly PlantedTree[],
+  renderer: WebGPURenderer,
+): Trees {
   // In a test there is no window that could be asked.
   const wantsLessMotion =
     'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +35,12 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
   const tower = { near: paintedMesh(buildLighthouse()) };
   const lighthouse = createRow(tower, [{ ...HILL, turn: 0.3 }], COATS);
   const house = { near: paintedMesh(buildHouse()), far: paintedMesh(buildFarHouse()) };
-  const rows = [createRow(house, HOUSES, COATS), lighthouse];
+  const rows = [
+    createRow(house, HOUSES, COATS),
+    createRow({ near: paintedMesh(buildLamp()) }, LAMPS, COATS),
+    createRow({ near: buildBench() }, BENCHES),
+    lighthouse,
+  ];
   const view = new Group();
   view.add(trees.view, ...rows.flatMap(({ views }) => views));
   const sight = createSight();

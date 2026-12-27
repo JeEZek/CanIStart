@@ -1,3 +1,4 @@
+import { smooth } from '../core/curves.ts';
 import type { Circle } from '../core/walk.ts';
 import { type Point, SQUARE } from './map.ts';
 
@@ -26,3 +27,10 @@ export const SQUARE_EDGE: readonly Point[] = Array.from({ length: CORNERS }, (_,
     at = { x: SQUARE.x + Math.sin(angle) * out, z: SQUARE.z + Math.cos(angle) * out };
   return at;
 });
+
+/** The square is paved, and so are the roads where they leave it. Farther away more and more stones are missing. */
+const PAVED = { all: -3.5, none: 7 };
+
+/** Which part of the cobblestones is still in the ground, so far outside of the square. From 0 to 1. */
+export const pavedAt = (away: number): number =>
+  1 - smooth((away - PAVED.all) / (PAVED.none - PAVED.all));

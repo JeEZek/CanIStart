@@ -1,6 +1,7 @@
 import { attribute, mix, vec3, vertexColor } from 'three/tsl';
 import {
   type BufferGeometry,
+  Color,
   Float32BufferAttribute,
   MeshStandardNodeMaterial,
 } from 'three/webgpu';
@@ -50,3 +51,11 @@ function createMaterial(): MeshStandardNodeMaterial {
 
 /** All painted buildings share it. */
 export const painted = clearUp(createMaterial());
+
+/** Gives every corner of a shape the same colour. */
+export function coloured(shape: BufferGeometry, colour: number): BufferGeometry {
+  const { r, g, b } = new Color(colour);
+  const { count } = shape.getAttribute('position');
+  const colours = Array.from({ length: count }, () => [r, g, b]).flat();
+  return shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
+}

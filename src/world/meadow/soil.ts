@@ -2,7 +2,7 @@ import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 
 import { smooth } from '../../core/curves.ts';
 import { groundAt, HALF, HOUSES, type Spot, SQUARE } from '../map.ts';
 import { PATHS, ROADS } from '../roads.ts';
-import { fromSquare } from '../square.ts';
+import { fromSquare, pavedAt } from '../square.ts';
 import { createNoise } from './noise.ts';
 
 /** So many points of the land has one side of the picture, about 19 centimeters each. */
@@ -34,6 +34,8 @@ export interface Floor extends Spot {
 export interface Soil {
   readonly high: Float32Array;
   readonly road: Float32Array;
+  /** Which part of the cobblestones is there. */
+  readonly paved: Float32Array;
   readonly grass: Float32Array;
   /** 1 where something has a floor of its own. */
   readonly bare: Uint8Array;
@@ -72,11 +74,12 @@ function join(one: number, other: number, bow: number): number {
 }
 
 /** How far every point is from the edge of the roads and of the square. */
-function measureRoads(): Float32Array {
+function measureRoads(paved: Float32Array): Float32Array {
   const away = new Float32Array(SIDE * SIDE).fill(FAR);
   around(SQUARE.x, SQUARE.z, AROUND_SQUARE, (at) => {
     const toSquare = fromSquare(placeOf(at % SIDE), placeOf(Math.floor(at / SIDE)));
     away[at] = Math.min(FAR, toSquare);
+    paved[at] = pavedAt(toSquare);
   });
   const own = new Float32Array(away.length).fill(FAR);
   for (const { wide, points } of [...Object.values(ROADS), ...PATHS]) {
@@ -101,10 +104,11 @@ export function digSoil(floors: readonly Floor[] = []): Soil {
   const soil = {
     high: new Float32Array(all),
     road: new Float32Array(all),
+    paved: new Float32Array(all),
     grass: new Float32Array(all),
     bare: new Uint8Array(all),
   };
-  const away = measureRoads();
+  const away = measureRoads(soil.paved);
   for (let at = 0; at < all; at++) {
     const x = placeOf(at % SIDE);
     const z = placeOf(Math.floor(at / SIDE));
@@ -135,14 +139,17 @@ export function digSoil(floors: readonly Floor[] = []): Soil {
   return soil;
 }
 
-/** The same for the graphics card: red is the height, green the road, blue the grass, and alpha are the spots. */
-export function createSoilMap({ high, road, grass }: Soil): DataTexture {
+/**
+ * The same for the graphics card: red is the height, blue the grass, and alpha are the spots.
+ * Green is the road, from 1 to 2 with more and more cobblestones on it.
+ */
+export function createSoilMap({ high, road, paved, grass }: Soil): DataTexture {
   const data = new Uint16Array(SIDE * SIDE * 4);
   const noise = createNoise(9, SPOTS);
   const spotAt = (i: number) => (i / SIDE) * SPOTS;
   for (let at = 0; at < SIDE * SIDE; at++) {
     data[at * 4] = DataUtils.toHalfFloat(high[at] ?? 0);
-    data[at * 4 + 1] = DataUtils.toHalfFloat(road[at] ?? 0);
+    data[at * 4 + 1] = DataUtils.toHalfFloat((road[at] ?? 0) * (1 + (paved[at] ?? 0)));
     data[at * 4 + 2] = DataUtils.toHalfFloat(grass[at] ?? 0);
     const spot = noise(spotAt(at % SIDE), spotAt(Math.floor(at / SIDE)));
     data[at * 4 + 3] = DataUtils.toHalfFloat(spot * 0.5 + 0.5);

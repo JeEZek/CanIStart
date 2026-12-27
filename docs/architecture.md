@@ -55,7 +55,7 @@ src/
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
   world/           village, roads, forest, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
-    roads.ts       all roads and how far a point is from them, with square.ts
+    roads.ts       all roads and how far a point is from them, with square.ts and village.ts
     views.ts       what the camera shows to somebody on a road
     forest.ts      plants the trees, with wood.ts, which says where the forest is thick
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes

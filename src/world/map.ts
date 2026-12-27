@@ -31,7 +31,7 @@ export const BAY: Point = { x: 35.4, z: -7.4 };
 export const LAKE_REACH = 10;
 
 /** A place for something that looks at somebody who stands there. */
-const facing = (x: number, z: number, to: Point = SQUARE): Spot => ({
+export const facing = (x: number, z: number, to: Point = SQUARE): Spot => ({
   x,
   z,
   turn: Math.atan2(to.x - x, to.z - z),
