@@ -16,8 +16,6 @@ const treeAt = (x: number, z: number): Tree => ({
   lean: 0,
   axis: new Vector3(0, 0, 1),
   duck: 0,
-  sideX: 0,
-  sideZ: 0,
 });
 
 function duckFor(tree: Tree, steps: number): Tree {
@@ -27,14 +25,11 @@ function duckFor(tree: Tree, steps: number): Tree {
 const heightOf = (tree: Tree) =>
   new Vector3().setFromMatrixScale(pose(tree, 0, 0, createPose()).place).y;
 
-test.each([-1, 1])(
-  'a tree in the way gets small and bows away from the visitor, side %s',
-  (side) => {
-    const tree = duckFor(treeAt(side, 4), 60);
-    expect(heightOf(tree)).toBeLessThan(0.3);
-    expect(Math.sign(pose(tree, 0, 0, createPose()).bowX)).toBe(side);
-  },
-);
+test.each([-1, 1])('a tree in the way gets small and stays straight, side %s', (side) => {
+  const tree = duckFor(treeAt(side, 4), 60);
+  expect(heightOf(tree)).toBeLessThan(0.3);
+  expect(pose(tree, 0, 0, createPose())).toMatchObject({ bowX: 0, bowZ: 0 });
+});
 
 test.each([
   ['beside him', 3, 1],

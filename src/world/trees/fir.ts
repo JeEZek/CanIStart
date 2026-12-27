@@ -51,5 +51,5 @@ export function buildFir({ cards: count, core }: Detail): BufferGeometry {
   const high = TALL - FOOT - CORE_FOOT;
   const inside = new ConeGeometry(WIDE * core.size, high, 7, 1, true);
   inside.translate(0, TALL - high / 2, 0);
-  return join([buildCards(cards), buildCore(inside, NEEDLES, core.light), trunk]);
+  return join([buildCore(inside, NEEDLES, core.light), buildCards(cards), trunk]);
 }

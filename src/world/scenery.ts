@@ -14,10 +14,8 @@ const COATS: readonly Coat[] = [
   { wall: 0xefe6d4, roof: 0xc9852e, door: 0x3d5f92 },
 ];
 
-type Scenery = Omit<Trees, 'view'> & { readonly view: Group };
-
 /** Everything on the land that only stands there: houses, the tower and the forest. */
-export function createScenery(plantedTrees: readonly Circle[]): Scenery {
+export function createScenery(plantedTrees: readonly Circle[]): Trees {
   // In a test there is no window that could be asked.
   const wantsLessMotion =
     'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,6 +37,7 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
   const place = new Object3D();
   let before = -1;
   return {
+    ...trees,
     view,
     grow(grown) {
       if (grown === before) return;
@@ -55,7 +54,5 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
         mesh.instanceMatrix.needsUpdate = true;
       }
     },
-    clear: trees.clear,
-    fall: trees.fall,
   };
 }

@@ -5,10 +5,8 @@ import type { Walker } from '../../core/walk.ts';
 /** A fallen tree lies on its crown: its top touches the ground and its foot hangs a little above it. */
 const LYING = 1.62;
 const LIFT = 0.5;
-/** A tree in the way of the camera ducks: it gets smaller and bows. */
-const DUCKS = 0.76;
-const BOWS = 1;
-const TALL = 3.2;
+/** A tree in the way of the camera ducks: it gets as small as a seedling between the grass. */
+const DUCKS = 0.88;
 
 /** One tree of the forest and what happens to it. */
 export interface Tree {
@@ -25,16 +23,15 @@ export interface Tree {
   /** From 0, it stands, to 1, it lies. It turns around this axis at its foot. */
   lean: number;
   readonly axis: Vector3;
-  /** From 0 to 1, how much it ducks, and to which side. */
+  /** From 0 to 1, how much it ducks. */
   duck: number;
-  sideX: number;
-  sideZ: number;
 }
 
 /** Where a tree is in this moment. The same one is used again and again. */
 export interface Pose {
   readonly place: Matrix4;
   readonly foot: Vector3;
+  /** How much the wind bends it. */
   bowX: number;
   bowZ: number;
 }
@@ -65,12 +62,6 @@ export function duck(
   const part = (x * toEyeX + z * toEyeZ) / long ** 2;
   const aside = (x * toEyeZ - z * toEyeX) / long;
   const isInTheWay = part > HIDES.from && part < HIDES.to && Math.abs(aside) < ASIDE;
-  if (isInTheWay) {
-    // It bows away from the visitor, also when he goes over to its other side.
-    const side = aside < 0 ? -1 : 1;
-    tree.sideX = closer(tree.sideX, (side * toEyeZ) / long);
-    tree.sideZ = closer(tree.sideZ, (-side * toEyeX) / long);
-  }
   tree.duck = closer(tree.duck, isInTheWay ? 1 : 0);
 }
 
@@ -80,15 +71,13 @@ const turned = new Quaternion();
 /** `windX` and `windZ` say how far the wind bends a tree. */
 export function pose(tree: Tree, windX: number, windZ: number, out: Pose): Pose {
   // Who lies hides nobody, so a tree that ducks gets its full size while it falls.
-  const low = tree.duck * (1 - tree.lean);
-  const now = tree.size * tree.share * (1 - DUCKS * low);
+  const now = tree.size * tree.share * (1 - DUCKS * tree.duck * (1 - tree.lean));
   out.foot.copy(tree.at).y += tree.lean * LIFT * now;
   turned.setFromAxisAngle(tree.axis, tree.lean * LYING).multiply(tree.turn);
   scale.set(now * tree.wide, now, now * tree.wide);
   out.place.compose(out.foot, turned, scale);
-  const bow = (BOWS * low) / (TALL * now || 1);
-  const stands = 1 - tree.lean;
-  out.bowX = tree.sideX * bow + windX * stands;
-  out.bowZ = tree.sideZ * bow + windZ * stands;
+  const stands = now * (1 - tree.lean);
+  out.bowX = windX * stands;
+  out.bowZ = windZ * stands;
   return out;
 }

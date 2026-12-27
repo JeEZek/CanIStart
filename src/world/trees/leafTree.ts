@@ -66,5 +66,5 @@ export function buildLeafTree({ cards: count, branches, core }: Detail): BufferG
   const inside = new IcosahedronGeometry();
   inside.setAttribute('normal', inside.getAttribute('position').clone());
   inside.scale(core.size, core.size * 0.85, core.size).translate(...MIDDLE.toArray());
-  return join([buildCards(cards), buildCore(inside, LEAVES, core.light), ...wood]);
+  return join([buildCore(inside, LEAVES, core.light), buildCards(cards), ...wood]);
 }

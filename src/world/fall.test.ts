@@ -1,4 +1,4 @@
-import { InstancedMesh, LOD, Matrix4, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Wish } from '../core/input.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
@@ -100,10 +100,9 @@ test('all trees fall away from the push and then stand exactly as before', () =>
   const camera = new PerspectiveCamera(60);
   camera.position.set(0, 12, 34);
   camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-  const forest = scenery.view.children.find((one) => one instanceof LOD);
+  const [forest] = scenery.view.children;
   const matrices = () => {
-    forest?.update(camera);
+    scenery.draw(camera);
     return (forest?.children ?? []).flatMap((mesh) =>
       mesh instanceof InstancedMesh
         ? Array.from({ length: mesh.count }, (_, i) => {
