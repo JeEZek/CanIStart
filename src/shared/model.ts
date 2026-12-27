@@ -1,4 +1,4 @@
-import { attribute } from 'three/tsl';
+import { attribute, step } from 'three/tsl';
 import {
   BufferAttribute,
   type BufferGeometry,
@@ -13,7 +13,9 @@ import { clearUp } from './seeThrough.ts';
 
 /** Every name is a file in `world/models`. */
 export const MODELS = [
+  'beach',
   'brick',
+  'broom',
   'monument',
   'norths',
   'quarrel',
@@ -53,12 +55,19 @@ export function findParts<Name extends string>(
   return Object.fromEntries(found) as Record<Name, Object3D>;
 }
 
-/** Every point brings its own colour with baked soft shadows, as a square root, and how rough it is. */
+/** How much brighter than paper something is that shines by itself. */
+const GLOW = 2.6;
+
+/**
+ * Every point brings its own colour with baked soft shadows, as a square root, and how rough it is.
+ * Nothing is quite smooth, so 0 says that it shines by itself, for example a flame.
+ */
 function createPaint(): MeshStandardNodeMaterial {
   const paint = new MeshStandardNodeMaterial();
   const colour = attribute<'vec4'>('color', 'vec4');
   paint.colorNode = colour.rgb.mul(colour.rgb);
   paint.roughnessNode = colour.a;
+  paint.emissiveNode = colour.rgb.mul(colour.rgb).mul(step(colour.a, 0.01)).mul(GLOW);
   return clearUp(paint);
 }
 
