@@ -26,8 +26,8 @@ export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
 /** So much the camera looks down on the visitor, and this high is his own middle. */
 const LOOKS_DOWN = 28 * MathUtils.DEG2RAD;
 const MIDDLE = 0.5;
-/** So far away from him it stands. */
-export const AWAY = 18;
+/** How far away from him it may stand. */
+export const AWAY = { near: 11, usual: 18, far: 26 };
 
 /**
  * High behind somebody and always from the same side. So he sees the road behind him as well as the one ahead,

@@ -10,6 +10,10 @@ import { digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
 import { SIGHT } from './tiles.ts';
 
+/** A phone, a computer and a very wide screen, and the camera from near and far. */
+const VIEWS = [0.46, 16 / 9, 2560 / 1080].flatMap((aspect) =>
+  [AWAY.near, AWAY.usual, AWAY.far].map((away) => [aspect, away] as const),
+);
 const POINTS = Object.values(ROADS).flatMap(({ points }) => points.filter((_, i) => i % 9 === 0));
 
 test('nothing vanishes in the middle of the picture: there is always room for everything in sight', () => {
@@ -17,10 +21,10 @@ test('nothing vanishes in the middle of the picture: there is always room for ev
   const heaps = view.children.filter((one) => one instanceof InstancedMesh);
   const most = heaps.map(() => 0);
   const here = shot([0, 0, 0], [0, 0, 0]);
-  for (const aspect of [0.46, 16 / 9, 2560 / 1080]) {
+  for (const [aspect, away] of VIEWS) {
     const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
     for (const { x, z } of POINTS) {
-      const { eye, target } = lookDownOn(x, groundAt(x, z), z, AWAY, here);
+      const { eye, target } = lookDownOn(x, groundAt(x, z), z, away, here);
       camera.position.copy(eye);
       camera.lookAt(target);
       camera.updateMatrixWorld();

@@ -1,16 +1,21 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
+import { AWAY } from '../world/camera.ts';
 import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import { createAlong } from './along.ts';
 
 const LONG = 200;
 
-/** The camera after some steps with somebody who does not move. */
-function standWith(visitor: Partial<Walker>) {
-  const along = createAlong(new PerspectiveCamera(35, 1.6));
+/** The camera after some steps with somebody who does not move, and the canvas on which the wheel turns. */
+function standWith(visitor: Partial<Walker>, wheel = 0) {
+  const canvas = new EventTarget() as HTMLElement;
+  const along = createAlong(new PerspectiveCamera(35, 1.6), canvas);
+  if (wheel !== 0)
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: wheel, deltaMode: 0 }));
   for (let i = 0; i < LONG; i++) along.look({ ...STILL, ...visitor });
-  return { ...along.shot(), aside: along.aside };
+  const { eye, target } = along.shot();
+  return { eye, target, aside: along.aside, away: eye.distanceTo(target) };
 }
 
 test('the camera stands on the same side of him wherever he runs', () => {
@@ -21,8 +26,16 @@ test('the camera stands on the same side of him wherever he runs', () => {
   expect(still.eye.z).toBeGreaterThan(5);
 });
 
+test('the wheel brings it nearer and farther, but not without end', () => {
+  expect(standWith({}).away).toBeCloseTo(AWAY.usual);
+  expect(standWith({}, -200).away).toBeLessThan(AWAY.usual);
+  expect(standWith({}, 200).away).toBeGreaterThan(AWAY.usual);
+  expect(standWith({}, -9000).away).toBeCloseTo(AWAY.near);
+  expect(standWith({}, 9000).away).toBeCloseTo(AWAY.far);
+});
+
 test('it hardly moves when he jumps, and climbs with him when he stays up', () => {
-  const along = createAlong(new PerspectiveCamera(35, 1.6));
+  const along = createAlong(new PerspectiveCamera(35, 1.6), new EventTarget() as HTMLElement);
   along.look(STILL);
   const low = along.shot().eye.y;
   for (let i = 0; i < 20; i++) along.look({ ...STILL, y: 0.9 * Math.sin((i / 20) * Math.PI) });
