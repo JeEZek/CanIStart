@@ -19,7 +19,7 @@ export interface Draws {
 type Moving = { -readonly [Axis in keyof Point]: Point[Axis] };
 
 export const LINKS = 10;
-/** So many of them at the end are the loop. */
+/** So many of them at the end are the loop. It is stiff, so that it stays round. */
 export const LOOP_LINKS = 3;
 /** So long is one link when nobody pulls, and so much shorter it can get in one step. */
 export const LINK = 0.13;
@@ -91,15 +91,17 @@ export function moveRope(
     };
   const far = tied && end ? Math.hypot(end.x - tied.x, end.y - tied.y, end.z - tied.z) : 0;
   const link = Math.max(LINK, old - SHRINKS, (far * HANGS) / LINKS);
+  const [neck, tip] = [points[LINKS - LOOP_LINKS], points[LINKS]];
   for (let round = 0; round < ROUNDS; round++) {
+    if (neck && tip) fit(neck, tip, LOOP_LINKS * link, true);
     points.forEach((one, i) => {
       const [next, afterNext] = [points[i + 1], points[i + 2]];
       if (afterNext) fit(one, afterNext, BENDS * link, true);
       if (next) fit(one, next, link, false);
     });
     for (const point of points) keepOut(point, carX);
-    if (tied) points[0] = { ...tied };
-    if (end) points[LINKS] = { ...end };
+    if (tied) Object.assign(points[0] ?? {}, tied);
+    if (end) Object.assign(tip ?? {}, end);
   }
   return { at: points, before: at, link };
 }

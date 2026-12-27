@@ -11,15 +11,15 @@ import {
 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { ORANGE } from '../../shared/colours.ts';
-import { LINK, LINKS, type Rope, THICK } from './rope.ts';
+import { LINK, LINKS, LOOP_LINKS, type Rope, THICK } from './rope.ts';
 
 /** How fine it is: rings along the rope, rings around its loop, corners of every ring. The last corner is the first one again. */
 const RINGS = { rope: 26, loop: 28 };
 const ALL = RINGS.rope + RINGS.loop;
 const SIDES = 8;
 const CORNERS = SIDES + 1;
-/** The loop takes this last part of the rope, and it is so wide on both sides. Pulled tight it gets narrower. */
-const LOOP = { from: 0.68, wide: 0.2, narrow: 0.07 };
+/** Here the loop begins, as a part of the rope, and so wide it is on both sides. Pulled tight it gets narrower. */
+const LOOP = { from: 1 - LOOP_LINKS / LINKS, wide: 0.21, narrow: 0.08, pointed: 0.4 };
 /** Three strands are wound around each other, and after so many meters each of them is on top again. */
 const WOUND = { strands: 3, pitch: 0.34 };
 /** At the bumper and where the loop begins it is wrapped in thin thread. */
@@ -41,12 +41,15 @@ const strand = smoothstep(
     .mul(Math.PI * 2)
     .cos(),
 );
-const pattern = mix(vec3(0.5, 0.34, 0.26), vec3(1.06), strand);
+const pattern = mix(vec3(0.55, 0.36, 0.26), vec3(1.12), strand);
+/** It calls him, so it is never quite dark. */
+const GLOWS = 0.16;
 
 /** Nobody sees through it, not even when it hides the visitor, because he has to find it. */
 function createYarn(): MeshStandardNodeMaterial {
   const yarn = new MeshStandardNodeMaterial({ roughness: ROUGH });
   yarn.colorNode = attribute<'vec3'>('color', 'vec3').mul(pattern);
+  yarn.emissiveNode = yarn.colorNode.mul(GLOWS);
   return yarn;
 }
 
@@ -125,7 +128,9 @@ export function createCord(): Cord {
       const turn = ((ring - RINGS.rope) / (RINGS.loop - 1)) * Math.PI * 2;
       const far = (1 - Math.cos(turn)) / 2;
       curve.getPoint(LOOP.from + (1 - LOOP.from) * far, middle);
-      middle.addScaledVector(across, wide * 1.54 * Math.sin(turn) * far);
+      // Round at its end and pointed where it is tied together.
+      const open = LOOP.pointed + (1 - LOOP.pointed) * Math.sin((far * Math.PI) / 2);
+      middle.addScaledVector(across, wide * open * Math.sin(turn));
     });
   }
 
