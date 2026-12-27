@@ -1,6 +1,6 @@
 import { type BufferGeometry, Group, Mesh, type WebGPURenderer } from 'three/webgpu';
 import type { Circle } from '../core/walk.ts';
-import { buildHouse } from './buildings/house.ts';
+import { buildFarHouse, buildHouse } from './buildings/house.ts';
 import { buildLighthouse } from './buildings/lighthouse.ts';
 import { type Coat, painted } from './buildings/paint.ts';
 import { createRow } from './buildings/row.ts';
@@ -24,10 +24,12 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
     'matchMedia' in globalThis && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const trees = createTrees(plantedTrees, !wantsLessMotion, renderer);
   const paintedMesh = (shape: BufferGeometry) => new Mesh(shape, painted);
-  const lighthouse = createRow(paintedMesh(buildLighthouse()), [{ ...HILL, turn: 0.3 }], COATS);
-  const rows = [createRow(paintedMesh(buildHouse()), HOUSES, COATS), lighthouse];
+  const tower = { near: paintedMesh(buildLighthouse()) };
+  const lighthouse = createRow(tower, [{ ...HILL, turn: 0.3 }], COATS);
+  const house = { near: paintedMesh(buildHouse()), far: paintedMesh(buildFarHouse()) };
+  const rows = [createRow(house, HOUSES, COATS), lighthouse];
   const view = new Group();
-  view.add(trees.view, ...rows.map((row) => row.view));
+  view.add(trees.view, ...rows.flatMap(({ views }) => views));
   const sight = createSight();
   return {
     ...trees,
@@ -35,10 +37,11 @@ export function createScenery(plantedTrees: readonly Circle[], renderer: WebGPUR
     draw(camera) {
       trees.draw(camera);
       sight.look(camera);
-      for (const row of rows) row.draw(sight);
+      for (const row of rows) row.draw(sight, camera.position);
       const { x, z } = camera.position;
       // Behind the hill the camera would stand in the tower, and one would see nothing but its walls.
-      if (Math.hypot(x - HILL.x, z - HILL.z) < IN_THE_TOWER) lighthouse.view.visible = false;
+      if (Math.hypot(x - HILL.x, z - HILL.z) < IN_THE_TOWER)
+        for (const one of lighthouse.views) one.visible = false;
     },
     grow(grown) {
       trees.grow(grown);

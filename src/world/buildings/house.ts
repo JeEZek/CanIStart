@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three/webgpu';
 import { type Block, buildBlocks } from '../../shared/blocks.ts';
 import { paint } from './paint.ts';
 import { BEAM, DEEP, HIGH, type Part, SUNK, WIDE, WOOD } from './plan.ts';
-import { roof } from './roof.ts';
+import { farRoof, roof } from './roof.ts';
 import { shadeWalls, WALL_LINES } from './shade.ts';
 
 const STONE = 0xb9a88c;
@@ -91,22 +91,37 @@ const attic: readonly Part[] = [
   { size: [0.03, 0.3, 0.06], at: [0, 1.9, Z + 0.02], colour: WOOD },
 ];
 
+const slanted = WIDE * Math.SQRT1_2;
+/** The walls with the triangle below the roof, the stone they stand on, and the chimney. */
+const body: readonly Part[] = [
+  ...WALL_LINES.slice(1).map((top, i): Part => {
+    const from = WALL_LINES[i] ?? 0;
+    return { size: [WIDE, top - from, DEEP], at: [0, from, 0], colour: PLAIN, paint: 'wall' };
+  }),
+  {
+    size: [slanted, slanted, DEEP - 0.01],
+    at: [0, HIGH - slanted / 2, 0],
+    colour: PLAIN,
+    paint: 'wall',
+    turn: [0, 0, EIGHTH],
+  },
+  { size: [WIDE + 0.16, 0.12 + SUNK, DEEP + 0.16], at: [0, -SUNK, 0], colour: STONE },
+  { size: [0.34, 1.1, 0.34], at: [0.6, 2.1, -0.35], colour: STONE },
+  { size: [0.42, 0.09, 0.42], at: [0.6, 3.18, -0.35], colour: BEAM },
+];
+
+function build(parts: readonly Part[]): BufferGeometry {
+  const { geometry } = buildBlocks(parts);
+  return paint(
+    shadeWalls(geometry),
+    parts.map((part) => [part.paint, CORNERS_OF_BOX] as const),
+  );
+}
+
 /** A small house with plaster, beams, a coloured roof and light in its windows. It looks along Z. */
-export function buildHouse(): BufferGeometry {
-  const slanted = WIDE * Math.SQRT1_2;
-  const parts: Part[] = [
-    ...WALL_LINES.slice(1).map((top, i): Part => {
-      const from = WALL_LINES[i] ?? 0;
-      return { size: [WIDE, top - from, DEEP], at: [0, from, 0], colour: PLAIN, paint: 'wall' };
-    }),
-    {
-      size: [slanted, slanted, DEEP - 0.01],
-      at: [0, HIGH - slanted / 2, 0],
-      colour: PLAIN,
-      paint: 'wall',
-      turn: [0, 0, EIGHTH],
-    },
-    { size: [WIDE + 0.16, 0.12 + SUNK, DEEP + 0.16], at: [0, -SUNK, 0], colour: STONE },
+export const buildHouse = (): BufferGeometry =>
+  build([
+    ...body,
     ...frame(Z),
     ...frame(-Z),
     ...pane(0.5, 0.62, Z, false),
@@ -116,12 +131,17 @@ export function buildHouse(): BufferGeometry {
     ...flowers,
     ...attic,
     ...roof(),
-    { size: [0.34, 1.1, 0.34], at: [0.6, 2.1, -0.35], colour: STONE },
-    { size: [0.42, 0.09, 0.42], at: [0.6, 3.18, -0.35], colour: BEAM },
-  ];
-  const { geometry } = buildBlocks(parts);
-  return paint(
-    shadeWalls(geometry),
-    parts.map((part) => [part.paint, CORNERS_OF_BOX] as const),
-  );
-}
+  ]);
+
+/** The same house without everything that nobody can see from far away. */
+export const buildFarHouse = (): BufferGeometry =>
+  build([
+    ...body,
+    ...frame(Z),
+    ...[pane(0.5, 0.62, Z, false), pane(X, 0.62, 0, true), pane(-X, 0.62, 0, true)].flatMap(
+      (parts) => parts.filter(({ paint: name }) => name),
+    ),
+    ...door.slice(0, 1),
+    ...attic.slice(0, 2),
+    ...farRoof(),
+  ]);

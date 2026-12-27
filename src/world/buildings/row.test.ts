@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { createSight } from '../trees/sight.ts';
+import { buildFarHouse, buildHouse } from './house.ts';
 import { createRow } from './row.ts';
 
 const COATS = [
@@ -23,32 +24,46 @@ function lookAt(row: ReturnType<typeof createRow>) {
   camera.updateMatrixWorld();
   const sight = createSight();
   sight.look(camera);
-  row.draw(sight);
-  return row.view;
+  row.draw(sight, camera.position);
+  const [near, far] = row.views;
+  if (!near || !far) throw new Error('there are no views');
+  return { near, far };
 }
 
-test('only what one sees is drawn', () => {
-  const row = createRow(new Mesh(new BoxGeometry()), SPOTS, COATS);
+test('only what one sees is drawn, and what is far away has no shadow', () => {
+  const row = createRow({ near: new Mesh(new BoxGeometry()) }, SPOTS, COATS);
   row.grow(1000);
-  const view = lookAt(row);
-  expect(view.count).toBe(2);
+  const { near, far } = lookAt(row);
+  expect(near.count).toBe(1);
+  expect(far.count).toBe(1);
+  expect(near.castShadow).toBe(true);
+  expect(far.castShadow).toBe(false);
   const place = new Matrix4();
-  view.getMatrixAt(0, place);
+  near.getMatrixAt(0, place);
   const at = new Vector3().setFromMatrixPosition(place);
   expect(at.x).toBe(SPOTS[NEAR]?.x);
   expect(at.z).toBe(SPOTS[NEAR]?.z);
 });
 
 test('every building keeps its own coat, whoever else is in the picture', () => {
-  const row = createRow(new Mesh(new BoxGeometry()), SPOTS, COATS);
+  const row = createRow({ near: new Mesh(new BoxGeometry()) }, SPOTS, COATS);
   row.grow(1000);
-  const { geometry } = lookAt(row);
-  const wall = new Color().fromArray(geometry.getAttribute('wall').array, 0);
+  const { near } = lookAt(row);
+  const wall = new Color().fromArray(near.geometry.getAttribute('wall').array, 0);
   expect(wall.getHex()).toBe(COATS[NEAR % COATS.length]?.wall);
 });
 
 test('before the wave comes there is nothing', () => {
-  const row = createRow(new Mesh(new BoxGeometry()), SPOTS);
+  const row = createRow({ near: new Mesh(new BoxGeometry()) }, SPOTS);
   row.grow(0);
-  expect(lookAt(row).visible).toBe(false);
+  const { near, far } = lookAt(row);
+  expect(near.visible || far.visible).toBe(false);
+});
+
+test('a house that is far away costs a quarter of a near one, and it is as large', () => {
+  const [near, far] = [buildHouse(), buildFarHouse()];
+  expect((far.index?.count ?? 0) * 3.5).toBeLessThan(near.index?.count ?? 0);
+  for (const one of [near, far]) one.computeBoundingBox();
+  const size = (one: typeof near) => one.boundingBox?.getSize(new Vector3()) ?? new Vector3();
+  expect(size(near).distanceTo(size(far))).toBeLessThan(0.2);
 });

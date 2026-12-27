@@ -14,21 +14,22 @@ import type { Sight } from '../trees/sight.ts';
 import type { Coat } from './paint.ts';
 
 const UP = new Vector3(0, 1, 0);
+/** So far from the camera there are no shadows any more, and nobody sees a small part. */
+const FAR = 34;
 const PARTS = ['wall', 'roof', 'door'] as const;
 
 /** Buildings of the same shape. Only the ones that the camera sees are drawn, all of them at once. */
 export interface Row {
-  readonly view: InstancedMesh;
+  readonly views: readonly InstancedMesh[];
   /** How far the wave has come that lets them jump out of the ground. */
   grow(grown: number): void;
-  draw(sight: Sight): void;
+  draw(sight: Sight, eye: Vector3): void;
 }
 
 /** Room for so many of them. In every frame it is filled again. */
 function createStand({ geometry, material }: Mesh, most: number, coats: readonly Coat[]) {
   const shape = new BufferGeometry().copy(geometry);
   const view = new InstancedMesh(shape, material, most);
-  view.castShadow = true;
   view.receiveShadow = true;
   // Somebody else has already chosen the ones that one can see.
   view.frustumCulled = false;
@@ -55,13 +56,18 @@ function createStand({ geometry, material }: Mesh, most: number, coats: readonly
   };
 }
 
-/** One building at every spot. The `coats` are given to them in turn, if they are painted. */
+/**
+ * One building at every spot. The `coats` are given to them in turn, if they are painted. `far` is how a building
+ * looks from far away, it may be much simpler.
+ */
 export function createRow(
-  building: Mesh,
+  { near, far = near }: { readonly near: Mesh; readonly far?: Mesh },
   spots: readonly Spot[],
   coats: readonly Coat[] = [],
 ): Row {
-  const stand = createStand(building, spots.length, coats);
+  const [here, there] = [near, far].map((one) => createStand(one, spots.length, coats));
+  if (!here || !there) throw new Error('A row has two stands.');
+  here.view.castShadow = true;
   const all = spots.map(({ x, z, turn }) => ({
     at: new Vector3(x, heightAt(x, z), z),
     turned: new Quaternion().setFromAxisAngle(UP, turn),
@@ -70,18 +76,19 @@ export function createRow(
   const place = new Matrix4();
   const scale = new Vector3();
   return {
-    view: stand.view,
+    views: [here.view, there.view],
     grow(grown) {
       for (const one of all) one.size = sizeAt(grown, fromRobot(one.at.x, one.at.z));
     },
-    draw(sight) {
-      stand.clear();
+    draw(sight, eye) {
+      for (const stand of [here, there]) stand.clear();
       all.forEach(({ at, turned, size }, i) => {
-        if (size === 0 || !(sight.sees(at, 0) || sight.seesShadow(at))) return;
+        const isFar = at.distanceTo(eye) > FAR;
+        if (size === 0 || !(sight.sees(at, 0) || (!isFar && sight.seesShadow(at)))) return;
         place.compose(at, turned, scale.setScalar(size));
-        stand.add(place, i);
+        (isFar ? there : here).add(place, i);
       });
-      stand.finish();
+      for (const stand of [here, there]) stand.finish();
     },
   };
 }
