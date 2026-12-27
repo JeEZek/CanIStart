@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { type Car, isRepaired, LIMIT, poseOf, ROUND, start, step } from './logic.ts';
+import { type Car, isRepaired, isRound, LIMIT, poseOf, ROUND, start, step } from './logic.ts';
 
 const at = (x: number, z = 0): Walker => ({ ...STILL, x, z });
 const away = at(0, 9);
@@ -35,6 +35,11 @@ test('square wheels always land on a flat side', () => {
   expect(Number.isInteger(shove(start, -1).rolled)).toBe(true);
 });
 
+test('it leaps back over the visitor at the end of the road', () => {
+  const car = wait(step({ ...start, x: LIMIT }, at(LIMIT - 1.6)), away, 60);
+  expect(car.x).toBeLessThan(LIMIT - 1.6);
+});
+
 test('it never leaves the road, whoever chases it', () => {
   let car = start;
   let x = -4;
@@ -43,12 +48,15 @@ test('it never leaves the road, whoever chases it', () => {
     car = step(car, at(x));
     expect(Math.abs(poseOf(car).x)).toBeLessThanOrEqual(LIMIT + 1e-9);
   }
-  expect(isRepaired(car)).toBe(true);
+  expect(isRound(car)).toBe(true);
 });
 
-test('repaired: the wheels stay round, whoever pushes it on', () => {
-  const repaired = shoves(ROUND);
+test('repaired: it drives happily, stops in the middle and stays round', () => {
+  const round = shoves(ROUND);
+  expect(isRound(round)).toBe(true);
+  const repaired = wait(round);
   expect(isRepaired(repaired)).toBe(true);
+  expect(repaired.x).toBe(0);
   expect(shove(repaired, 1).grinds).toBe(ROUND);
   expect(isRepaired(shove(repaired, 1))).toBe(true);
 });
