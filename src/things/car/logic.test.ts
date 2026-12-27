@@ -81,10 +81,13 @@ test.each([
   ['from behind', at(5, 0.2), LEFT],
   ['from the side', at(3, 3), UP],
   ['from the far side', at(3, -3), DOWN],
-])('running into it %s and jumping repairs nothing', (_, game, wish) => {
+])('running into it %s and jumping only makes it rock', (_, game, wish) => {
+  let farthest = 0;
   const after = play(game, { ...wish, jump: true }, 600, ({ car, walker }) => {
     expect(isInside(ROOM, car.x, walker)).toBe(false);
+    farthest = Math.max(farthest, Math.abs(car.cabin.leans.x) + Math.abs(car.cabin.leans.z));
   });
+  expect(farthest).toBeGreaterThan(0.02);
   const later = play({ ...after, walker: { ...STILL, x: 9, z: 9 } }, STANDS, 200);
   expect(later.car.grinds).toBe(0);
   expect(later.car.x).toBeCloseTo(start.x);

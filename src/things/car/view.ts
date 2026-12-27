@@ -19,11 +19,11 @@ const MIDDLE = 0.75;
 const ROAD_HIGH = 0.055;
 /** The mudguards need more room over a square wheel than over a round one, so the body comes down with every grind. */
 const STANDS_HIGHER = [0.1, 0.075, 0.055, 0.035, 0.02, 0.01, 0];
-const SHAKES = { seconds: 0.14, pace: 32, tilts: 0.13, squeezes: 0.16 };
 /** The steering wheel turns around its column, the faster the wheels turn the more. */
 const COLUMN = new Vector3(0.55, 0.62, 0).normalize();
 const STEERS = { pace: 13, perTurn: 7, most: 0.5 };
-/** The motor runs as soon as the wheels are round. */
+/** Pulled hard, the car trembles. And as soon as the wheels are round, the motor runs. */
+const TREMBLES = { from: 0.6, far: 0.012, pace: 71 };
 const MOTOR = { shivers: 0.005, pace: 55 };
 /** The end of the exhaust pipe seen from the middle of the car, and the bumper with the rope seen from its body. */
 const PIPE = new Vector3(1.5, 0.42, 0.3);
@@ -53,40 +53,26 @@ export function createCarView({ car: model }: Models): CarView {
   note.view.position.set(1.05, 2.2, -1.9);
   const low = body.position.y;
   const spot = new Vector3();
-
-  let landedAt = LONG_AGO;
-  let roundAt: number | null = null;
   let puffedAt = LONG_AGO;
   let grinds = 0;
-  let wasDriving = false;
 
-  /** Notices what has happened since the last picture. */
-  function notice(car: Car, seconds: number): void {
-    if (wasDriving && !car.ride) landedAt = seconds;
-    wasDriving = car.ride !== null;
-    if (car.grinds === grinds) return;
-    grinds = car.grinds;
-    landedAt = seconds;
-    rubber.burst(car.x, seconds);
-    if (isRound(car)) roundAt = seconds;
-  }
-
-  /** The body shakes after every crash, everything else follows the wheels. */
+  /** The body leans on its springs, everything else follows the wheels. */
   function drawBody(before: Car, now: Car, seconds: number, share: number): void {
     const mix = (from: number, to: number) => from + (to - from) * share;
-    const since = (seconds - landedAt) / SHAKES.seconds;
-    const shake = Math.exp(-since) * Math.sin(since * SHAKES.seconds * SHAKES.pace);
+    const [from, to] = [before.cabin.leans, now.cabin.leans];
     // After a somersault it stands as before, so it takes the short way.
     const turned = now.tilt - before.tilt;
-    const short = Math.atan2(Math.sin(turned), Math.cos(turned));
-    const tilt = before.tilt + short * share + shake * SHAKES.tilts;
+    const tilt = before.tilt + Math.atan2(Math.sin(turned), Math.cos(turned)) * share;
     whole.rotation.z = tilt;
     // The zero point of the model is on the ground, but it turns around its middle.
     whole.position.x = mix(before.x, now.x) + Math.sin(tilt) * MIDDLE;
     whole.position.y = mix(before.y, now.y) + ROAD_HIGH + (1 - Math.cos(tilt)) * MIDDLE;
-    const motor = roundAt === null ? 0 : Math.sin(seconds * MOTOR.pace) * MOTOR.shivers;
+    const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
+    const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
-    body.scale.y = 1 - shake * SHAKES.squeezes;
+    body.rotation.z = Math.sin(seconds * TREMBLES.pace) * strain * TREMBLES.far - mix(from.x, to.x);
+    body.rotation.x = mix(from.z, to.z);
+    body.scale.y = 1 + mix(from.y, to.y);
     whole.updateMatrix();
     body.updateMatrix();
   }
@@ -95,8 +81,11 @@ export function createCarView({ car: model }: Models): CarView {
     view: new Group().add(model.view, cord.view, rubber.view, smoke.view, sign, note.view),
     draw(before, now, share) {
       const seconds = (before.steps + share) * STEP_SECONDS;
-      notice(now, seconds);
-      const gladFor = roundAt === null ? -1 : seconds - roundAt;
+      const looseFor = now.sinceRound * STEP_SECONDS;
+      if (now.grinds !== grinds) {
+        grinds = now.grinds;
+        rubber.burst(now.x, seconds);
+      }
       drawBody(before, now, seconds, share);
 
       const turned = now.rolled - before.rolled;
@@ -104,8 +93,7 @@ export function createCarView({ car: model }: Models): CarView {
       steering.quaternion.setFromAxisAngle(COLUMN, Math.sin(seconds * STEERS.pace) * steers);
       lights.scale.setScalar(isRound(now) ? 1 : 0);
       wheels.show(now.grinds, before.rolled + turned * share);
-      driver.draw(seconds, gladFor);
-      const looseFor = now.sinceRound * STEP_SECONDS;
+      driver.draw(seconds, isRound(now) ? looseFor : -1);
       spot.copy(BUMPER).applyMatrix4(body.matrix).applyMatrix4(whole.matrix);
       const size = 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks);
       cord.draw(now.rope, isRound(now) ? null : spot, size, share);
