@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { HALF, HOUSES, heightAt, isInside, type Point, START } from './map.ts';
-import { fromRoads, ROADS } from './roads.ts';
+import { fromRoads, PATHS, ROADS } from './roads.ts';
 import { fromSquare } from './square.ts';
 
 const ALL = Object.entries(ROADS);
@@ -58,12 +58,18 @@ test.each(ALL)('nobody has to jump or to swim on %s', (_, { points }) => {
     }
 });
 
-test('no house stands on a road', () => {
+test('no house stands on a road, but from its door in the village a path leads to one', () => {
   for (const { x, z } of HOUSES) {
     const roads = ALL.flatMap(([, { wide, points }]) =>
       points.map((point) => between(point, { x, z }) - wide),
     );
     expect(Math.min(...roads), `${x}, ${z}`).toBeGreaterThan(1.7);
+  }
+  expect(PATHS.length).toBeGreaterThan(HOUSES.length / 2);
+  for (const { points } of PATHS) {
+    const { x, z } = points.at(-1) ?? START;
+    const roads = ALL.flatMap(([, road]) => road.points.map((point) => between(point, { x, z })));
+    expect(Math.min(...roads, Math.abs(fromSquare(x, z)))).toBeLessThan(0.3);
   }
 });
 

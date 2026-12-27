@@ -1,7 +1,7 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { groundAt, HALF, HOUSES, type Spot, SQUARE } from '../map.ts';
-import { ROADS } from '../roads.ts';
+import { PATHS, ROADS } from '../roads.ts';
 import { fromSquare } from '../square.ts';
 import { createNoise } from './noise.ts';
 
@@ -79,7 +79,7 @@ function measureRoads(): Float32Array {
     away[at] = Math.min(FAR, toSquare);
   });
   const own = new Float32Array(away.length).fill(FAR);
-  for (const { wide, points } of Object.values(ROADS)) {
+  for (const { wide, points } of [...Object.values(ROADS), ...PATHS]) {
     const beside: number[] = [];
     const bow = wide * BOW;
     for (const { x, z } of points)

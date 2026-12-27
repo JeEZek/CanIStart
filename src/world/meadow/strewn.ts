@@ -1,7 +1,7 @@
 import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { groundAt, HALF, type Point } from '../map.ts';
-import { ROADS } from '../roads.ts';
+import { PATHS, ROADS } from '../roads.ts';
 import { SQUARE_EDGE } from '../square.ts';
 import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
@@ -45,7 +45,7 @@ const cut = (points: readonly Point[], wide: number) =>
   points.slice(1).map((to, i) => ({ from: points[i] ?? to, to, wide }));
 /** Every piece of a road and of the edge of the square, which has no other side. */
 const PIECES = [
-  ...Object.values(ROADS).flatMap(({ wide, points }) => cut(points, wide)),
+  ...[...Object.values(ROADS), ...PATHS].flatMap(({ wide, points }) => cut(points, wide)),
   ...cut([...SQUARE_EDGE, ...SQUARE_EDGE.slice(0, 1)], 0),
 ];
 

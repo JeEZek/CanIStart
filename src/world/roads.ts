@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
-import { START } from './map.ts';
-import { fromSquare } from './square.ts';
+import { HOUSES, type Point, START } from './map.ts';
+import { fromSquare, SQUARE_EDGE } from './square.ts';
 
 export interface Road {
   /** From its middle to its edge. The wider it is, the more people take it. */
@@ -105,7 +105,32 @@ export const ROADS = {
   ]),
 } satisfies Record<string, Road>;
 
-const ALL: readonly Road[] = Object.values(ROADS);
+/** The door of a house, seen from its middle, and how narrow the path is that begins there. */
+const DOOR = { right: -0.48, before: 1.35, wide: 0.3 };
+/** Whoever lives farther away from everybody else goes through the grass. */
+const LONGEST = 8;
+
+/** From every door in the village a narrow path goes to the nearest road, or to the square. */
+export const PATHS: readonly Road[] = HOUSES.flatMap(({ x, z, turn }) => {
+  const at = (right: number, near: number) => ({
+    x: x + right * Math.cos(turn) + near * Math.sin(turn),
+    z: z - right * Math.sin(turn) + near * Math.cos(turn),
+  });
+  const door = at(DOOR.right, DOOR.before);
+  const away = (point: Point) => Math.hypot(point.x - door.x, point.z - door.z);
+  const roads = [...Object.values(ROADS).flatMap(({ points }) => points), ...SQUARE_EDGE];
+  const goal = roads.reduce((best, point) => (away(point) < away(best) ? point : best));
+  if (away(goal) > LONGEST) return [];
+  const bend = at(DOOR.right, DOOR.before + away(goal) * 0.4);
+  return [
+    build(
+      DOOR.wide,
+      [at(DOOR.right, 0.9), bend, goal].map((one) => [one.x, one.z]),
+    ),
+  ];
+});
+
+const ALL: readonly Road[] = [...Object.values(ROADS), ...PATHS];
 
 /** How far a point is outside of the nearest road and of the square. On them it is below 0. */
 export function fromRoads(x: number, z: number): number {
