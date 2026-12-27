@@ -13,6 +13,7 @@ import {
 } from './map.ts';
 import { fromRoads } from './roads.ts';
 import { findViews } from './views.ts';
+import { IN_THE_VILLAGE } from './village.ts';
 import { woodAt } from './wood.ts';
 
 /** So many seeds fall. Where the wood is thick, most of them find no room. */
@@ -126,6 +127,12 @@ export function plantForest(clearings: readonly Circle[], looks: readonly Sightl
   }
   return {
     trees,
-    obstacles: [...houses, { ...HILL, radius: 1.3 }, ...AT_THE_BORDERS, ...trees],
+    obstacles: [
+      ...houses,
+      { ...HILL, radius: 1.3 },
+      ...IN_THE_VILLAGE,
+      ...AT_THE_BORDERS,
+      ...trees,
+    ],
   };
 }
