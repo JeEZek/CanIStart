@@ -16,13 +16,11 @@ import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 /** Where every broken thing stands, in the order in which the trail passes them. */
 export const PLACES = {
   hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
-  // The long road lies on the ground like the ground itself, a little higher on its right.
   car: {
     create: createCar,
     x: 17.5,
     z: 18,
     radius: 7,
-    slope: 0.043,
     floors: [{ x: 0, z: 0, turn: 0, wide: 10.2, deep: 2.3 }],
   },
   pizza: { create: createPizza, x: -5, z: 8, radius: 6.3 },

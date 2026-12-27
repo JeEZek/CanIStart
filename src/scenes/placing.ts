@@ -66,8 +66,6 @@ export interface Place<T extends Standing> extends Circle {
   readonly turn?: number;
   /** So far to its right it stands from the middle of the clearing. */
   readonly aside?: number;
-  /** Leans with the ground, in radians. Plus lifts its right end. */
-  readonly slope?: number;
   /** What it brings instead of grass, seen from its middle. */
   readonly floors?: readonly Floor[];
 }
@@ -102,13 +100,13 @@ export function putDown<T extends Standing>(
   const view = new Group();
   const all = places.map((place) => {
     const thing = place.create(models);
-    const { turn = 0, slope = 0, aside = 0 } = place;
+    const { turn = 0, aside = 0 } = place;
     const spot = { ...toWorld({ ...place, turn }, { x: aside, z: 0 }), turn };
     // In the lake it stands on the water, not on the bottom.
     const height = Math.max(0, heightAt(place.x, place.z));
     const holder = new Group();
     holder.position.set(spot.x, height, spot.z);
-    holder.rotation.set(0, turn, slope);
+    holder.rotation.y = turn;
     holder.add(thing.view);
     view.add(holder);
     return { thing, holder, spot, height, save: createThrift(thing.view, shadows) };

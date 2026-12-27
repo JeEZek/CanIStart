@@ -87,11 +87,16 @@ function fromLake(x: number, z: number): number {
 export const PLAIN = 0.7;
 /** At its edge the land is flat, so that the cut is straight. */
 const FLAT = 6;
+/** Somebody has levelled the ground of the car. So far around it the waves begin again. */
+const LEVEL: readonly Circle[] = [{ x: 17.5, z: 18, radius: 6 }];
+const SOFTLY = 9;
 
 /** The height of the land that one sees, without the walls. */
 export function groundAt(x: number, z: number): number {
-  const waves = 0.35 * Math.sin(x * 0.17) * Math.cos(z * 0.14);
-  const plain = PLAIN + waves * smooth(fromEdge(x, z) / FLAT);
+  let waves = 0.35 * Math.sin(x * 0.17) * Math.cos(z * 0.14) * smooth(fromEdge(x, z) / FLAT);
+  for (const level of LEVEL)
+    waves *= smooth((Math.hypot(x - level.x, z - level.z) - level.radius) / SOFTLY);
+  const plain = PLAIN + waves;
   const hill = 6 * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / 80);
   const lake = smooth((LAKE_REACH - fromLake(x, z)) / 4);
   const bottom = Math.min(plain, -0.26);
