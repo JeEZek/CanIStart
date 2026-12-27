@@ -7,7 +7,7 @@ import {
   type Scene,
 } from 'three/webgpu';
 import { SUNLIGHT } from '../shared/colours.ts';
-import { lightFrom } from './evening.ts';
+import { lightFrom, SUN } from './evening.ts';
 
 const SHADOW_SIZE = 2048;
 /** So far the shadows reach for somebody who stands on the ground, and how much farther for every meter above. */
@@ -16,10 +16,9 @@ const REACH_PER_METER = 0.7;
 const EYES = 5;
 /** The camera looks ahead, so nobody sees the shadows behind it. */
 const AHEAD = 8;
-/** The sun stands low behind the left shoulder of the camera, so the shadows are long. */
-export const SUN = { x: -25, y: 11.6, z: 12.6, far: 80 };
+/** So far away the light stands, and so far it reaches. */
+const FAR = { stands: 30.3, reaches: 80 };
 const SUN_STRENGTH = 5.4;
-/** Also for what calculates the light of the sky itself. */
 export const SKY_STRENGTH = 0.85;
 const SKY = { wide: 64, high: 32 };
 
@@ -73,12 +72,15 @@ export function createDaylight(scene: Scene): Daylight {
       const reach = REACH + Math.max(0, high - EYES) * REACH_PER_METER;
       const wide = reach / REACH;
       sun.target.position.set(x, 0, z - AHEAD);
-      sun.position.set(SUN.x, SUN.y, SUN.z).multiplyScalar(wide).add(sun.target.position);
+      sun.position
+        .set(SUN.x, SUN.y, SUN.z)
+        .multiplyScalar(FAR.stands * wide)
+        .add(sun.target.position);
       if (reach === before) return;
       before = reach;
       camera.left = camera.bottom = -reach;
       camera.right = camera.top = reach;
-      camera.far = SUN.far * wide;
+      camera.far = FAR.reaches * wide;
       camera.updateProjectionMatrix();
     },
   };

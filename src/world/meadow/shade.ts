@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, RedFormat } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Circle } from '../../core/walk.ts';
-import { SUN } from '../daylight.ts';
+import { SUN } from '../evening.ts';
 import { groundAt } from '../map.ts';
 import { pointAt, SIDE, type Soil, STEP } from './soil.ts';
 
