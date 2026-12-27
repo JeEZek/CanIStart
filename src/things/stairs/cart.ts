@@ -22,7 +22,7 @@ export function createCart(model: Model) {
   const upright = new Quaternion();
   return {
     draw(before: Stairs, now: Stairs, share: number, seconds: number) {
-      const way = now.way - now.moved * (1 - share);
+      const way = before.way + (now.way - before.way) * share;
       const spot = spotAt(way);
       place.position.set(spot.x, heightOf(now, share - 1), spot.z);
       place.rotation.y = spot.turn;

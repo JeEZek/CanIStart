@@ -1,8 +1,7 @@
 import { closer, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { LONG } from './touch.ts';
-import { DOOR_WALL, HALF, HOUSE, type Point, pointFrom } from './track.ts';
+import { DOOR_WALL, HALF, HOUSE, LONG, type Point, pointFrom } from './track.ts';
 
 /** The man who could not leave the house. The times are seconds since the repair. */
 export const DIVE = { from: 0.05, to: 0.6 };
@@ -16,7 +15,7 @@ const DOWN = LONG + 0.5;
 
 export const PLATFORM = 0.6;
 export const TOP = 1.5;
-export const STEPS = 4;
+const STEPS = 4;
 /** The lowest one has to be low enough for the foot of the visitor, also where the ground leans. */
 export const STEP = { long: (LONG - PLATFORM) / STEPS, high: 0.29 };
 
