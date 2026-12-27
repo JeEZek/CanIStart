@@ -1,4 +1,4 @@
-import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 
@@ -23,11 +23,26 @@ export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
   return out;
 }
 
+/** So much the camera looks down on the visitor, and this high is his own middle. */
+const LOOKS_DOWN = 28 * MathUtils.DEG2RAD;
+const MIDDLE = 0.5;
+/** So far away from him it stands. */
+export const AWAY = 18;
+
+/**
+ * High behind somebody and always from the same side. So he sees the road behind him as well as the one ahead,
+ * and left stays left wherever he runs.
+ */
+export function lookDownOn(x: number, y: number, z: number, away: number, out: Shot): Shot {
+  out.target.set(x, y + MIDDLE, z);
+  out.eye.set(x, y + MIDDLE + away * Math.sin(LOOKS_DOWN), z + away * Math.cos(LOOKS_DOWN));
+  return out;
+}
+
 /** The same shot from the place of this person. The camera never turns, it only goes along with him. */
 export function follow({ eye, target }: Shot, { x, y, z }: Walker, out: Shot): Shot {
-  const high = y * 0.6;
-  out.eye.set(eye.x + x, eye.y + high, eye.z + z);
-  out.target.set(target.x + x, target.y + high, target.z + z);
+  out.eye.set(eye.x + x, eye.y + y, eye.z + z);
+  out.target.set(target.x + x, target.y + y, target.z + z);
   return out;
 }
 

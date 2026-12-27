@@ -28,7 +28,7 @@ const LAST = at(
   [2.2, 0.5, 0],
 );
 const RISES_SECONDS = 5;
-const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07, rises: 0.022 };
+const HASTE = { nears: 0.06, grows: 0.2, follows: 0.15, rises: 0.022 };
 
 /** So many steps it takes until one sees him through everything, a third of a second. */
 const CLEARS_STEPS = 20;
@@ -49,10 +49,13 @@ interface Director {
  * When it goes along with the visitor, one sees him through everything that hides him.
  * If it is calm it never flies, it cuts from one shot to the next.
  */
-export function createDirector(camera: PerspectiveCamera, isCalm: boolean, shots: Shots): Director {
-  const { far, veryFar } = shots;
+export function createDirector(
+  camera: PerspectiveCamera,
+  isCalm: boolean,
+  { far, veryFar }: Shots,
+): Director {
   const cameraMan = createCameraMan(camera, NEAR);
-  const along = createAlong(camera, isCalm, shots);
+  const along = createAlong(camera);
   const here = shot([0, 0, 0], [0, 0, 0]);
   /** Whom one looks at: the robot, and as soon as he is there the visitor. */
   const person = new Vector3(...HOST);

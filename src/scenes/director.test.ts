@@ -3,15 +3,11 @@ import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
 import { him } from '../shared/seeThrough.ts';
 import { shot } from '../world/camera.ts';
-import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
-import { liftOverHill } from './along.ts';
 import { createDirector } from './director.ts';
 import { type Chapter, isAboutHim } from './story.ts';
 
 const SHOTS: Shots = {
-  behind: shot([0, 4.6, 9], [0, 1, -2]),
-  above: shot([0, 7.4, 11.5], [0, 0.6, 1.5]),
   far: () => shot([0, 60, 90], [0, 0, 0]),
   veryFar: shot([0, 120, 210], [0, 0, 0]),
 };
@@ -64,38 +60,6 @@ test('the end begins close to both of them, and then the camera rises more and m
   expect(highAfter('returns', 60)).toBeCloseTo(near);
   expect(highAfter('boasts', 30)).toBeLessThan(near + 5);
   expect(highAfter('boasts', 400)).toBeGreaterThan(110);
-});
-
-test('the camera stays away from the painted walls, and the visitor stays in the picture', () => {
-  const at = (x: number) => {
-    const director = createDirector(new PerspectiveCamera(35, 1.6), true, SHOTS);
-    for (let steps = 0; steps < 200; steps++)
-      director.step({ chapter: 'runs', steps }, { ...STILL, x });
-    return director;
-  };
-  expect(at(20).eye.x).toBeCloseTo(20);
-  expect(at(20).aside).toBe(0);
-  for (const side of [-1, 1]) {
-    const { eye, aside } = at(side * 47);
-    expect(Math.abs(eye.x)).toBeLessThan(45);
-    expect(aside * side).toBeGreaterThan(0.3);
-    expect(aside * side).toBeLessThan(0.7);
-  }
-  expect(at(60).eye.x).toBeCloseTo(60);
-});
-
-test('no hill stands between the camera and the visitor, wherever he is', () => {
-  for (let x = -HALF + 1; x < HALF; x += 3)
-    for (let z = -HALF + 1; z < HALF; z += 3) {
-      const visitor = { ...STILL, x, z, y: heightAt(x, z) };
-      const eye = new Vector3(x, visitor.y * 0.6 + 4.6, z + 9);
-      eye.y += liftOverHill(eye, visitor);
-      for (let part = 0.1; part <= 1; part += 0.1) {
-        const at = new Vector3(x, visitor.y, z).lerp(eye, part);
-        if (!isInside(at.x, at.z)) continue;
-        expect(at.y, `${x}, ${z}`).toBeGreaterThan(groundAt(at.x, at.z));
-      }
-    }
 });
 
 /** How clear everything before him is after so many steps of this chapter. */

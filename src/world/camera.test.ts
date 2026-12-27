@@ -1,6 +1,7 @@
+import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
-import { between, follow, shot } from './camera.ts';
+import { AWAY, between, follow, lookDownOn, shot } from './camera.ts';
 
 const near = shot([0, 4, 9], [0, 1, -2]);
 const empty = () => shot([0, 0, 0], [0, 0, 0]);
@@ -16,4 +17,23 @@ test('a shot between two others starts and ends at them', () => {
   const far = shot([0, 60, 90], [0, 0, 0]);
   expect(between(near, far, 0, empty()).eye.toArray()).toEqual([0, 4, 9]);
   expect(between(near, far, 1, empty()).eye.toArray()).toEqual([0, 60, 90]);
+});
+
+/** What the camera shows of a place: the edges of the picture are at -1 and 1. */
+function see(x: number, z: number, y = 0): Vector3 {
+  const camera = new PerspectiveCamera(35, 16 / 9);
+  const { eye, target } = lookDownOn(0, 0, 0, AWAY, empty());
+  camera.position.copy(eye);
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+  return new Vector3(x, y, z).project(camera);
+}
+
+test('the visitor stands in the middle, and one sees the road behind him as well as the one ahead', () => {
+  const him = see(0, 0, 0.5);
+  expect(him.x).toBeCloseTo(0);
+  expect(him.y).toBeCloseTo(0);
+  expect(see(0, 7).y).toBeGreaterThan(-1);
+  expect(see(0, -25).y).toBeLessThan(1);
+  for (const side of [-1, 1]) expect(Math.abs(see(side * 9, 0).x)).toBeLessThan(1);
 });

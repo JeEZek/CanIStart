@@ -1,61 +1,56 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { STEP_SECONDS } from '../core/steps.ts';
-import { RUN_SPEED, STILL, type Walker } from '../core/walk.ts';
-import { shot } from '../world/camera.ts';
+import { STILL, type Walker } from '../core/walk.ts';
+import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import { createAlong } from './along.ts';
 
-const behind = shot([0, 4.6, 9], [0, 1.6, -2]);
-const above = shot([0, 7.4, 11.5], [0, 0.6, 1.5]);
-/** Far out on the white floor, where no hill and no wall lifts the camera. */
-const START: Walker = { ...STILL, z: 90 };
+const LONG = 200;
 
-/** He runs with these parts of his full speed, for so many seconds each. How high does the camera stand then? */
-function highAfter(
-  runs: readonly (readonly [x: number, z: number, seconds: number])[],
-  calm = false,
-) {
-  const along = createAlong(new PerspectiveCamera(35, 1.6), calm, { behind, above });
-  let walker = START;
-  along.look(walker);
-  for (const [x, z, seconds] of runs)
-    for (let steps = 0; steps < seconds / STEP_SECONDS; steps++) {
-      const [speedX, speedZ] = [x * RUN_SPEED, z * RUN_SPEED];
-      const at = { x: walker.x + speedX * STEP_SECONDS, z: walker.z + speedZ * STEP_SECONDS };
-      walker = { ...walker, ...at, speedX, speedZ };
-      along.look(walker);
-    }
-  return along.shot().eye.y;
+/** The camera after some steps with somebody who does not move. */
+function standWith(visitor: Partial<Walker>) {
+  const along = createAlong(new PerspectiveCamera(35, 1.6));
+  for (let i = 0; i < LONG; i++) along.look({ ...STILL, ...visitor });
+  return { ...along.shot(), aside: along.aside };
 }
 
-test('the camera rises for somebody who runs towards it, but not for a single step', () => {
-  expect(highAfter([[0, -1, 2]])).toBeCloseTo(behind.eye.y);
-  expect(highAfter([[0, 1, 0.1]])).toBeCloseTo(behind.eye.y);
-  expect(highAfter([[0, 1, 2]])).toBeCloseTo(above.eye.y);
-  expect(highAfter([[0.7, 0.7, 2]])).toBeCloseTo(above.eye.y);
+test('the camera stands on the same side of him wherever he runs', () => {
+  const still = standWith({ x: 3, z: 5 });
+  const running = standWith({ x: 3, z: 5, turn: 2, speedX: -5, speedZ: 5 });
+  expect(running.eye.toArray()).toEqual(still.eye.toArray());
+  expect(still.eye.x).toBeCloseTo(3);
+  expect(still.eye.z).toBeGreaterThan(5);
 });
 
-test('it stays up while he runs aside, and sinks when he turns around or stands', () => {
-  expect(
-    highAfter([
-      [0, 1, 2],
-      [1, 0, 2],
-    ]),
-  ).toBeCloseTo(above.eye.y);
-  expect(
-    highAfter([
-      [0, 1, 2],
-      [0, -1, 2],
-    ]),
-  ).toBeCloseTo(behind.eye.y);
-  expect(
-    highAfter([
-      [0, 1, 2],
-      [0, 0, 2],
-    ]),
-  ).toBeCloseTo(behind.eye.y);
+test('it hardly moves when he jumps, and climbs with him when he stays up', () => {
+  const along = createAlong(new PerspectiveCamera(35, 1.6));
+  along.look(STILL);
+  const low = along.shot().eye.y;
+  for (let i = 0; i < 20; i++) along.look({ ...STILL, y: 0.9 * Math.sin((i / 20) * Math.PI) });
+  expect(along.shot().eye.y - low).toBeLessThan(0.5);
+  for (let i = 0; i < LONG; i++) along.look({ ...STILL, y: 2.75 });
+  expect(along.shot().eye.y - low).toBeCloseTo(2.75);
 });
 
-test('a calm camera never rises', () => {
-  expect(highAfter([[0, 1, 2]], true)).toBeCloseTo(behind.eye.y);
+test('it stays away from the painted walls, and the visitor stays in the picture', () => {
+  expect(standWith({ x: 20 }).eye.x).toBeCloseTo(20);
+  expect(standWith({ x: 20 }).aside).toBe(0);
+  for (const side of [-1, 1]) {
+    const { eye, aside } = standWith({ x: side * 47 });
+    expect(Math.abs(eye.x)).toBeLessThan(45);
+    expect(aside * side).toBeGreaterThan(0.3);
+    expect(aside * side).toBeLessThan(0.7);
+  }
+  expect(standWith({ x: 60 }).eye.x).toBeCloseTo(60);
+});
+
+test('no hill stands between the camera and the visitor, wherever he is', () => {
+  for (let x = -HALF + 1; x < HALF; x += 3)
+    for (let z = -HALF + 1; z < HALF; z += 3) {
+      const y = heightAt(x, z);
+      const { eye, target } = standWith({ x, y, z });
+      for (let part = 0.1; part <= 1; part += 0.1) {
+        const at = target.clone().lerp(eye, part);
+        if (isInside(at.x, at.z)) expect(at.y, `${x}, ${z}`).toBeGreaterThan(groundAt(at.x, at.z));
+      }
+    }
 });
