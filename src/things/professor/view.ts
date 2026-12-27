@@ -55,7 +55,10 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
 
   return {
     view: new Group().add(model.view, beam.view, sign, note.view),
-    step: famous.step,
+    step(card) {
+      famous.step(card);
+      people.step(card);
+    },
     draw(card, share) {
       const now = (card.steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);

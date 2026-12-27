@@ -15,6 +15,8 @@ export interface Cardboard {
   readonly lean: Swing;
   readonly tilt: Swing;
   readonly turn: Swing;
+  /** How excited the people around him are, from 0 to 1. */
+  readonly thrill: number;
   /** For so many steps he has been falling. 0 while he stands. */
   readonly fallen: number;
   readonly steps: number;
@@ -32,6 +34,7 @@ const TURNS = 0.24;
 const ROCKS = { pull: 42, brake: 2.6 };
 /** Whoever touches the pedestal makes him lean away so far. */
 const TOUCH = { near: 0.42, leans: 0.07 };
+const THRILLS = { grows: 0.1, fades: 0.025 };
 const UPRIGHT = { lean: 0, tilt: 0, turn: 0 };
 
 export const start: Cardboard = {
@@ -41,6 +44,7 @@ export const start: Cardboard = {
   lean: STILL,
   tilt: STILL,
   turn: STILL,
+  thrill: 0,
   fallen: 0,
   steps: 0,
 };
@@ -95,11 +99,16 @@ export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboa
       ? stretch(strip, visitor, pull)
       : hang(strip, i, visitor, isNear && i === chosen ? steps : 0),
   );
-  const now = { ...card, strips, chosen, pull, steps };
+
+  const isTouched = isTouching(visitor);
+  const isExciting = grip !== null || isTouched;
+  const thrill =
+    card.thrill + (Number(isExciting) - card.thrill) * (isExciting ? THRILLS.grows : THRILLS.fades);
+  const now = { ...card, strips, chosen, pull, thrill, steps };
   if (strips.every(isOff)) return { ...now, fallen: Math.min(DONE, card.fallen + 1) };
 
   const goal = grip ? poseFor(visitor, grip, pull, holding(card)) : UPRIGHT;
-  const away = isTouching(visitor) ? Math.sign(seenFromHim(visitor).before) * TOUCH.leans : 0;
+  const away = isTouched ? Math.sign(seenFromHim(visitor).before) * TOUCH.leans : 0;
   return {
     ...now,
     lean: swing(card.lean, goal.lean + away, ROCKS),
