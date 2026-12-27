@@ -6,7 +6,7 @@ import { createProfessorView } from './view.ts';
 
 /** A famous professor made of cardboard. The visitor runs into him until he falls, then the real one is seen. */
 export function createProfessor(models: Models): Thing {
-  const { view, draw } = createProfessorView(models);
+  const { view, step: stepView, draw } = createProfessorView(models);
   let card = start;
   let steps = 0;
   return {
@@ -18,6 +18,7 @@ export function createProfessor(models: Models): Thing {
     step(visitor) {
       steps++;
       card = step(card, visitor);
+      stepView(card);
     },
     finish() {
       card = finish(card);

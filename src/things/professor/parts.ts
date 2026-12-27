@@ -3,16 +3,6 @@ import { buildBlocks } from '../../shared/blocks.ts';
 import { BLUE, DARK_GREY, FIR, GREY, INK, RED, SKIN, WHITE, YELLOW } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
 
-export const BROOM_LONG = 3;
-
-/** It stands on its brush at the zero point. */
-export const buildBroom = (): Mesh =>
-  buildBlocks([
-    { size: [0.1, BROOM_LONG, 0.1], at: [0, 0, 0], colour: DARK_GREY },
-    { size: [0.75, 0.16, 0.2], at: [0, 0.3, 0], colour: INK },
-    { size: [0.85, 0.34, 0.26], at: [0, 0, 0], colour: YELLOW },
-  ]);
-
 /** Small, but round and real. He looks along Z. */
 export const buildRealProfessor = (): Mesh =>
   buildBlocks([
