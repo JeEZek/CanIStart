@@ -1,4 +1,5 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import type { InPicture } from '../core/input.ts';
 import type { Walker } from '../core/walk.ts';
 import { seeHim } from '../shared/seeThrough.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
@@ -36,8 +37,8 @@ const CLEARS_STEPS = 20;
 interface Director {
   /** Where the camera is now. */
   readonly eye: Vector3;
-  /** How far a painted wall pushes the visitor out of the middle of the picture: 1 is its right edge, -1 its left one. */
-  readonly aside: number;
+  /** Where the visitor stands in the picture while the camera goes along with him. */
+  readonly him: InPicture;
   /** `isAtOnce` does not fly there, it stands there right away. */
   step(story: Story, walker: Walker, isAtOnce?: boolean): void;
   /** `visitor` is where one sees him in this picture. */
@@ -64,8 +65,8 @@ export function createDirector(
   let clear = 0;
   return {
     eye: cameraMan.eye,
-    get aside() {
-      return along.aside;
+    get him() {
+      return along.him;
     },
     step(story, visitor, isAtOnce = false) {
       along.look(visitor);

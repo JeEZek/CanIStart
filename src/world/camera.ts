@@ -51,6 +51,10 @@ const LOWER =
 /** So far in front of the camera he is, along its look. */
 const DEEP = Math.hypot(STANDS.high, STANDS.behind) * Math.cos(LOWER);
 
+/** How high up in the picture he is: 0 is its middle and -1 its lower edge. */
+export const seesHimAt = ({ fov }: PerspectiveCamera): number =>
+  -Math.tan(LOWER) / Math.tan((fov / 2) * MathUtils.DEG2RAD);
+
 /** How far this camera sees to each side of him, in meters. */
 export const seesBeside = ({ fov, aspect }: PerspectiveCamera, away: number): number =>
   Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * DEEP * away;

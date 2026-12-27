@@ -1,13 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { listen, type Wish } from './input.ts';
+import { type InPicture, listen, type Wish } from './input.ts';
 
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
+const MIDDLE: InPicture = { right: 0, up: 0 };
 
 let page: EventTarget;
 let canvas: HTMLElement;
 let isPaused: boolean;
 let isOrange: boolean;
-let ask: (aside?: number) => Wish;
+let ask: (him?: InPicture) => Wish;
 
 beforeEach(() => {
   page = new EventTarget();
@@ -21,7 +22,7 @@ beforeEach(() => {
     () => isPaused,
     () => isOrange,
   );
-  ask = (aside = 0) => askWish(aside);
+  ask = (him = MIDDLE) => askWish(him);
 });
 
 const key = (type: string, code: string, more = {}) =>
@@ -112,9 +113,12 @@ test('the mouse: only the left button counts, and only while it is held', () => 
 
 test('he runs towards the mouse, also when he is not in the middle of the picture', () => {
   touch('pointerdown', 1, 300, 300, { pointerType: 'mouse' });
-  expect(ask(0).right).toBeLessThan(0);
-  expect(ask(-0.5).right).toBeGreaterThan(0);
-  expect(ask(-0.25).right).toBeCloseTo(0);
+  expect(ask({ right: 0, up: 0 }).right).toBeLessThan(0);
+  expect(ask({ right: -0.5, up: 0 }).right).toBeGreaterThan(0);
+  expect(ask({ right: -0.25, up: 0 }).right).toBeCloseTo(0);
+  // The mouse is half way up. For somebody who stands lower that is ahead, for somebody higher it is behind him.
+  expect(ask({ right: 0, up: -0.4 }).ahead).toBeGreaterThan(0);
+  expect(ask({ right: 0, up: 0.4 }).ahead).toBeLessThan(0);
 });
 
 test('he stops when the window loses the focus or something lies over the game', () => {

@@ -9,6 +9,12 @@ export interface Wish {
 
 export const NO_WISH: Wish = { right: 0, ahead: 0, jump: false };
 
+/** A place in the picture: 0 is its middle, 1 its right or upper edge and -1 the opposite one. */
+export interface InPicture {
+  readonly right: number;
+  readonly up: number;
+}
+
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -53,7 +59,7 @@ export function shorten(right: number, ahead: number): { right: number; ahead: n
 
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
- * He runs towards the mouse, so say `aside` when he is not in the middle of the picture: 1 is its right edge, -1 its left one.
+ * He runs towards the mouse, so say where in the picture he is.
  * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
  * `isOrange` knows whether something that he can grab is at this place of the picture. Space grabs what is near.
  */
@@ -61,7 +67,7 @@ export function listen(
   canvas: HTMLElement,
   isPaused: () => boolean,
   isOrange: (x: number, y: number) => boolean,
-): (aside: number) => Wish {
+): (him: InPicture) => Wish {
   const held = new Set<string>();
   const presses = new Map<number, Point & { readonly at: number }>();
   let drag: Drag | null = null;
@@ -111,7 +117,7 @@ export function listen(
     if (drag?.id === pointerId) drag = null;
   });
 
-  return (aside) => {
+  return (him) => {
     if (isPaused()) letGo();
     let right = 0;
     let ahead = 0;
@@ -122,8 +128,10 @@ export function listen(
     }
     if (drag && right === 0 && ahead === 0) {
       const { clientWidth, clientHeight } = canvas;
-      const him = { x: ((1 + aside) * clientWidth) / 2, y: clientHeight / 2 };
-      const from = drag.start ?? him;
+      const from = drag.start ?? {
+        x: ((1 + him.right) * clientWidth) / 2,
+        y: ((1 - him.up) * clientHeight) / 2,
+      };
       const fullSpeed = drag.start ? FULL_SPEED_FINGER : FULL_SPEED_MOUSE;
       right = (drag.now.x - from.x) / fullSpeed;
       ahead = (from.y - drag.now.y) / fullSpeed;
