@@ -21,6 +21,7 @@ export interface Cardboard {
   readonly rest: number;
   /** For so many steps he has been falling. 0 while he stands. */
   readonly fallen: number;
+  readonly steps: number;
 }
 
 export const LAST_CRACK = 3;
@@ -43,6 +44,8 @@ const PRESSURE = 5;
 const CALM = 0.002;
 /** Another strip must be so much nearer before he takes that one instead. */
 const PREFERS = 0.2;
+/** From here on a loose end beckons to him. */
+const NOTICES = 5.5;
 /** So hard he drags the cardboard to himself when he has stretched a strip as far as it goes. */
 const DRAGS = 15;
 
@@ -56,6 +59,7 @@ export const start: Cardboard = {
   pushed: 0,
   rest: 0,
   fallen: 0,
+  steps: 0,
 };
 
 export const isRepaired = ({ fallen }: Cardboard): boolean => fallen >= DONE;
@@ -133,13 +137,17 @@ function push(card: Cardboard, visitor: Walker): Cardboard {
 
 /** One step. If he holds a strip, it is always the chosen one. */
 export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboard {
+  const steps = card.steps + 1;
   const chosen = isHeld ? card.chosen : choose(card, visitor);
   const grip = isHeld ? gripOf(card) : null;
   const pull = grip ? stretchOf(grip, visitor) : 0;
+  const isNear = Math.hypot(visitor.x, visitor.z) < NOTICES;
   const strips = card.strips.map((strip, i) =>
-    grip && i === chosen ? stretch(strip, visitor, pull) : hang(strip, i),
+    grip && i === chosen
+      ? stretch(strip, visitor, pull)
+      : hang(strip, i, isNear && i === chosen ? steps : 0),
   );
-  const now = { ...card, strips, chosen, pull };
+  const now = { ...card, strips, chosen, pull, steps };
   if (card.fallen > 0) return { ...now, fallen: Math.min(DONE, card.fallen + 1) };
   if (!grip) return push(now, visitor);
   const side = sideOf(visitor);

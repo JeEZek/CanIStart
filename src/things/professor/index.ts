@@ -8,7 +8,6 @@ import { createProfessorView } from './view.ts';
 export function createProfessor(models: Models): Thing {
   const { view, step: stepView, draw } = createProfessorView(models);
   let card = start;
-  let steps = 0;
   return {
     view,
     obstacles: OBSTACLES,
@@ -19,7 +18,6 @@ export function createProfessor(models: Models): Thing {
       return gripOf(card);
     },
     step(visitor, isHeld) {
-      steps++;
       card = step(card, visitor, isHeld);
       stepView(card);
     },
@@ -27,7 +25,7 @@ export function createProfessor(models: Models): Thing {
       card = finish(card);
     },
     draw(share) {
-      draw(card, steps, share);
+      draw(card, share);
     },
   };
 }

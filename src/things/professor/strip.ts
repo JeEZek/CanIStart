@@ -17,6 +17,7 @@ const LEASH = { free: 1.2, most: 2.5, part: 0.35 };
 /** How quickly the loose end is in his hands, and how quickly it is back at its place. */
 const CATCHES = 0.35;
 const RETURNS = 0.14;
+const BECKONS = { high: 0.36, aside: 0.27, haste: 0.09 };
 
 export const STRIPS: readonly Strip[] = ENDS.map((end) => ({ end, torn: 0 }));
 
@@ -40,8 +41,14 @@ export const stretch = ({ end, torn }: Strip, visitor: Walker, pull: number): St
   torn: pull < 1 ? torn : torn + 1,
 });
 
-/** Nobody pulls at it, so it goes back to its place. */
-export const hang = (strip: Strip, i: number): Strip => ({
+/** It waves with its end, to both sides and up. After 0 steps it still lies at its place. */
+function beckon({ x, y, z }: Point, steps: number): Point {
+  const wave = Math.sin(steps * BECKONS.haste);
+  return { x: x + wave * BECKONS.aside, y: y + wave ** 2 * BECKONS.high, z };
+}
+
+/** Nobody pulls at it. It goes back to its place and beckons. */
+export const hang = (strip: Strip, i: number, beckons: number): Strip => ({
   ...strip,
-  end: towards(strip.end, ENDS[i] ?? strip.end, RETURNS),
+  end: towards(strip.end, beckon(ENDS[i] ?? strip.end, beckons), RETURNS),
 });
