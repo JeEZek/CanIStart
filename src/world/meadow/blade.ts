@@ -3,7 +3,6 @@ import {
   cos,
   float,
   mix,
-  mx_noise_float,
   positionLocal,
   sin,
   smoothstep,
@@ -60,7 +59,7 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const toEye = root.xz.distance(eye.xz);
   const isHere = smoothstep(chance.y, chance.y.add(0.12), soil.b.mul(1.12));
   const isNear = smoothstep(FADES.from, FADES.to, toEye).oneMinus();
-  const patch = mx_noise_float(root.xz.mul(0.45)).mul(0.5).add(0.5);
+  const patch = soil.a;
   const away = root.xz.sub(feet.xz);
   const isTrodden = smoothstep(FEET.near, FEET.far, away.length()).oneMinus();
   const tall = mix(BLADE.short, BLADE.tall, chance.x.mul(0.65).add(patch.mul(0.35)))

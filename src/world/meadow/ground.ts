@@ -1,16 +1,9 @@
-import {
-  cameraPosition,
-  mix,
-  mx_noise_float,
-  positionLocal,
-  smoothstep,
-  texture,
-  vec3,
-} from 'three/tsl';
+import { cameraPosition, mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
 import { type DataTexture, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
 import { colourNode, type Wave } from '../wave.ts';
+import { NOISE_WIDE } from './noise.ts';
 
 const PIECE = 1.2;
 /** Before the wave comes the land hides right under the white floor. */
@@ -35,13 +28,17 @@ function createShape(): PlaneGeometry {
   return shape;
 }
 
+interface Pictures {
+  readonly soil: DataTexture;
+  readonly noise: DataTexture;
+}
+
 /** The earth under the grass, with the trail and the sand around the lake. */
-export function createGround(soilMap: DataTexture, wave: Wave): Mesh {
+export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const { x, y, z } = positionLocal;
-  const soil = texture(soilMap, positionLocal.xz.div(HALF * 2).add(0.5));
-  const spots = mx_noise_float(positionLocal.xz.mul(0.45)).mul(0.5).add(0.5);
-  const grain = mx_noise_float(positionLocal.xz.mul(7)).mul(0.5).add(0.5);
-  const dust = mx_noise_float(positionLocal.xz.mul(23)).mul(0.5).add(0.5);
+  const soil = texture(pictures.soil, positionLocal.xz.div(HALF * 2).add(0.5));
+  const { r: grain, g: dust } = texture(pictures.noise, positionLocal.xz.div(NOISE_WIDE));
+  const spots = soil.a;
 
   const isFar = smoothstep(SHADE.from, SHADE.to, positionLocal.distance(cameraPosition));
   const grass = mix(colourNode(GRASS), colourNode(TIPS), isFar);

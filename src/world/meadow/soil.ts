@@ -2,6 +2,7 @@ import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 
 import { smooth } from '../../core/curves.ts';
 import { groundAt, HALF, HOUSES } from '../map.ts';
 import { TRAIL_POINTS } from '../trail.ts';
+import { createNoise } from './noise.ts';
 
 /** So many points of the land has one side of the picture, about 19 centimeters each. */
 export const SIDE = 512;
@@ -10,6 +11,8 @@ const TRAIL = { wide: 0.78, soft: 0.3 };
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
+/** Dark and light patches of grass, so many of them from one side of the land to the other. */
+const SPOTS = 43;
 
 /** For every point of the land: how high it is, how much trail there is and how thick the grass grows. */
 export interface Soil {
@@ -61,13 +64,17 @@ export function digSoil(): Soil {
   return soil;
 }
 
-/** The same for the graphics card: red is the height, green the trail, blue the grass. */
+/** The same for the graphics card: red is the height, green the trail, blue the grass, and alpha are the spots. */
 export function createSoilMap({ high, trail, grass }: Soil): DataTexture {
   const data = new Uint16Array(SIDE * SIDE * 4);
+  const noise = createNoise(9, SPOTS);
+  const spotAt = (i: number) => (i / SIDE) * SPOTS;
   for (let at = 0; at < SIDE * SIDE; at++) {
     data[at * 4] = DataUtils.toHalfFloat(high[at] ?? 0);
     data[at * 4 + 1] = DataUtils.toHalfFloat(trail[at] ?? 0);
     data[at * 4 + 2] = DataUtils.toHalfFloat(grass[at] ?? 0);
+    const spot = noise(spotAt(at % SIDE), spotAt(Math.floor(at / SIDE)));
+    data[at * 4 + 3] = DataUtils.toHalfFloat(spot * 0.5 + 0.5);
   }
   const map = new DataTexture(data, SIDE, SIDE, RGBAFormat, HalfFloatType);
   map.magFilter = map.minFilter = LinearFilter;
