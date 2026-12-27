@@ -15,7 +15,7 @@ interface Tied {
 }
 
 /** Where the rope is tied to the bumper, seen from the middle of the car on the ground. */
-const TIED: Point = { x: -1.52, y: 0.62, z: 0.3 };
+export const TIED: Point = { x: -1.52, y: 0.62, z: 0.3 };
 /** So far away from the bumper he can stand before the rope is tight, and here he stretches it most. */
 const HELD = { free: 1.3, most: 2.4 };
 /** When nobody holds it, all this is measured from the loop itself. The page soon says how to take it, but for that he has to come close. */

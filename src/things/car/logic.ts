@@ -2,6 +2,7 @@ import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Cabin, QUIET, shake } from './cabin.ts';
 import { drawLoop, findGrip, isCloseTo, isTooFar, knotOf } from './loop.ts';
+import { isHeldBack, pullOf } from './pull.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { groundAt, isInItsRoom, pushOf, type Spot, seenFrom, standAt, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
@@ -18,7 +19,7 @@ export interface Car extends Rolling {
   readonly isClose: boolean;
   /** How hard the rope pulls, from -1 to 1. It grows softly, and after every crash from the beginning. */
   readonly tension: number;
-  /** It is pulled to the right, where it came from. */
+  /** It is pulled back, to where it came from. */
   readonly isBack: boolean;
   /** Somebody runs into it. */
   readonly isPushed: boolean;
@@ -38,8 +39,6 @@ export interface Car extends Rolling {
 const PARKED = { way: 3, y: 0 };
 /** So softly the rope gets tight. */
 const BUILDS = 0.05;
-/** The car would rather roll ahead. It only rolls back for somebody who is so much farther to the right than the bumper. */
-const BACKWARDS = { from: 1.2, until: 0.4 };
 /** When somebody runs into the car so fast, its wheels rock, and its body leans away from him. */
 const PUSHED = { from: 1.5, rocks: 1, along: 1.4, aside: 1.8 };
 const RIDES = 3;
@@ -97,11 +96,11 @@ const letGo = (car: Car): Car => ({
 function clatter(car: Car, visitor: Walker): Car {
   const grip = car.isHeld ? gripOf(car) : null;
   const stretch = grip ? stretchOf(grip, visitor) : 0;
-  const isBack = visitor.x - knotOf(car).at.x > (car.isBack ? BACKWARDS.until : BACKWARDS.from);
-  const side = isBack ? 1 : -1;
+  const { hard, isBack } = pullOf(car, visitor, stretch);
   const rest = car.isHeld ? car.tension * Math.max(0, 1 - Math.abs(car.hit)) : 0;
-  const tension = rest + (stretch * side - rest) * BUILDS;
-  const rolling = roll(car, tension, visitor);
+  const tension = rest + ((isBack ? hard : -hard) - rest) * BUILDS;
+  const rolled = roll(car, tension, visitor);
+  const rolling = isHeldBack(car, visitor, rolled.way) ? { ...car, speed: 0, hit: 0 } : rolled;
   const moved = { ...car, ...rolling, tension, isBack, y: highOf(rolling) };
   if (isRound(moved)) return letGo(moved);
   const rope = moveRope(car.rope, knotOf(moved), drawLoop(car, visitor, stretch));

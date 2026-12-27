@@ -96,9 +96,11 @@ test.each([
   }
 });
 
-test('only holding the loop changes nothing', () => {
+test('only holding the loop changes nothing, also when he is pressed against the car', () => {
   expect(taken.grasp.isHolding).toBe(true);
   expect(play(taken, holding(STANDS), 300).car.grinds).toBe(0);
+  const pressed = play(taken, holding(slanted(0.7, 0.7)), 60);
+  expect(play(pressed, holding(STANDS), 300).car.grinds).toBe(0);
 });
 
 test('being repaired: a hard pull brings it over one corner, and the corners are ground off', () => {
@@ -132,6 +134,7 @@ test.each([
   ['away from it', UP],
   ['left and down', slanted(-0.7, -0.7)],
   ['right and down', slanted(0.7, -0.7)],
+  ['against the car', slanted(0.7, 0.7)],
 ])('pulled %s it gets round, and the rope is never too long', (_, wish) => {
   let now = taken;
   for (let i = 0; i < 600 && !isRound(now.car); i++) {
