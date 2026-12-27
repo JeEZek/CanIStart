@@ -36,8 +36,8 @@ const KEEPS = { air: 0.97, ground: 0.6 };
 const ROUNDS = 12;
 /** After so many steps it lies still. */
 const SETTLES = 200;
-/** So fast it flies when it comes off, in every step. */
-const TOSSED = { away: 0.075, up: 0.105 };
+/** So fast its loop flies when it comes off, in every step, and so much faster its other end. */
+const TOSSED = { away: 0.035, up: 0.07, whips: 1.3 };
 
 const heightAt = (spot: Point): number => Math.max(0, groundAt(spot)) + THICK;
 
@@ -106,11 +106,14 @@ export function moveRope(
   return { at: points, before: at, link };
 }
 
-/** It has come off: it flies to one side and up. */
+/** It has come off: it flies to one side and up, and its loose end whips over the loop. */
 export const tossRope = ({ at, link }: Rope, side: number): Rope => ({
   at,
   link,
-  before: at.map(({ x, y, z }) => ({ x: x - side * TOSSED.away, y: y - TOSSED.up, z })),
+  before: at.map(({ x, y, z }, i) => {
+    const fast = 1 + TOSSED.whips * (1 - i / LINKS);
+    return { x: x - side * TOSSED.away * fast, y: y - TOSSED.up * fast, z };
+  }),
 });
 
 /** It hangs down from the car and lies in a loose curve on the road, its loop on the side of the camera. */
