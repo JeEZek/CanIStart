@@ -44,7 +44,7 @@ export function createCarView({ car: model }: Models): CarView {
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(-2, 0, -2);
   const note = createNote(NOTE, NOTE_SIZE);
-  note.view.position.set(1.5, 2.2, -1.9);
+  note.view.position.set(1.05, 2.2, -1.9);
   const low = body.position.y;
   const pipe = new Vector3();
 
@@ -56,8 +56,8 @@ export function createCarView({ car: model }: Models): CarView {
 
   /** Notices what has happened since the last picture. */
   function notice(car: Car, seconds: number): void {
-    if (wasDriving && !car.move) landedAt = seconds;
-    wasDriving = car.move !== null;
+    if (wasDriving && !car.ride) landedAt = seconds;
+    wasDriving = car.ride !== null;
     if (car.grinds === grinds) return;
     grinds = car.grinds;
     landedAt = seconds;
@@ -99,7 +99,7 @@ export function createCarView({ car: model }: Models): CarView {
       wheels.show(now.grinds, before.rolled + turned * share);
       driver.draw(seconds, gladFor);
 
-      if (isRound(now) && seconds - puffedAt > (now.move ? SMOKES.driving : SMOKES.waiting)) {
+      if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
         smoke.puff(pipe.copy(PIPE).applyMatrix4(whole.matrix), seconds);
         puffedAt = seconds;
       }

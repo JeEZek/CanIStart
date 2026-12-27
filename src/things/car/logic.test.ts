@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
-import { type Car, finish, floorAt, isRepaired, isRound, start, step } from './logic.ts';
+import { type Car, finish, floorAt, isDriving, isRepaired, isRound, start, step } from './logic.ts';
 import { isInside, LIMIT, ROOM } from './road.ts';
 
 interface Game {
@@ -24,7 +24,7 @@ function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): G
   for (let i = 0; i < steps; i++) {
     const { car, walker } = now;
     const land: Land = {
-      heightAt: (x, z) => Math.max(0, floorAt(car, walker, { x, z })),
+      heightAt: (x, z) => Math.max(0, floorAt(car, { x, z })),
       obstacles: [],
     };
     const next = walk(walker, wish, land);
@@ -87,11 +87,24 @@ test.each([
   expect(isRound(now.car)).toBe(true);
 });
 
-test('repaired: it drives happily by itself, stops in the middle and stays round', () => {
+test('repaired: it drives happily by itself and stays round', () => {
   expect(isRepaired(round.car)).toBe(false);
   const { car } = play(round, STANDS, 240);
   expect(isRepaired(car)).toBe(true);
-  expect(car).toMatchObject({ x: 0, y: 0, tilt: 0 });
+  expect(car).toMatchObject({ y: 0, ride: null });
+  expect(car.tilt % (Math.PI * 2)).toBeCloseTo(0);
+});
+
+test('on its happy drives it jumps over him and never comes down on him', () => {
+  for (let x = -5; x <= 5; x += 0.5) {
+    if (isInside(ROOM, round.car.x, { x, z: 0 })) continue;
+    const { car, walker } = play(at(x, 0.4, round.car), STANDS, 600, (now) => {
+      const isUnderIt = isInside({ long: 1.5, wide: 0.9 }, now.car.x, now.walker);
+      if (isUnderIt) expect(now.car.y).toBeGreaterThan(1);
+    });
+    expect(isDriving(car)).toBe(false);
+    expect(isInside(ROOM, car.x, walker)).toBe(false);
+  }
 });
 
 test('finished: from every state it is round at once and drives happily, twice is like once', () => {
@@ -103,7 +116,7 @@ test('finished: from every state it is round at once and drives happily, twice i
     expect(done.x).toBe(car.x);
     expect(finish(done)).toBe(done);
     const later = play({ ...BEFORE_IT, car: done }, STANDS, 400);
-    expect(later.car.x).toBe(0);
+    expect(isDriving(later.car)).toBe(false);
     expect(finish(later.car)).toBe(later.car);
   }
 });
