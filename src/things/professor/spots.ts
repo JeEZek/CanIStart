@@ -1,3 +1,4 @@
+import type { Point } from '../../core/grab.ts';
 import type { Circle } from '../../core/walk.ts';
 
 interface Spot {
@@ -7,6 +8,8 @@ interface Spot {
 
 /** The pedestal and the cardboard are turned, so that everybody sees how thin he is, and the evening sun shines on him. */
 export const TURN = -0.5;
+const cos = Math.cos(TURN);
+const sin = Math.sin(TURN);
 
 /** So high the famous one stands, and so high the real one. */
 export const PEDESTAL_HIGH = 0.62;
@@ -15,10 +18,16 @@ export const PILE_HIGH = 1;
 export const FRONT = 0.2;
 export const RIM = 0.57;
 
-/** A place in front of the turned pedestal: `across` along it, `before` in front of it. */
+/** A place seen from the turned pedestal: `across` along it, `before` in front of it. */
 export const beside = (across: number, before: number): Spot => ({
-  x: across * Math.cos(TURN) + before * Math.sin(TURN),
-  z: before * Math.cos(TURN) - across * Math.sin(TURN),
+  x: across * cos + before * sin,
+  z: before * cos - across * sin,
+});
+
+/** The other way round. */
+export const seenFromHim = ({ x, z }: Spot) => ({
+  across: x * cos - z * sin,
+  before: x * sin + z * cos,
 });
 
 /** The distances leave small hollows between the circles. There he stops and pushes instead of sliding off. */
@@ -44,9 +53,28 @@ export const TAPES: readonly Tape[] = [
   { low: 0.13, slope: 0.05, high: 0.56 },
   { low: 1, slope: 0.42, high: 0.92 },
 ];
+/** The loose end reaches so far before him, and one takes it so high above the ground. */
+const LOOSE = { before: 1.25, high: 0.06 };
 
 /** How far to the side a strip is, so far below his lower edge, or before it on the pedestal. */
 export const acrossAt = ({ low, slope }: Tape, down: number): number => low + slope * down;
+
+const put = (across: number, before: number, y: number): Point => ({
+  ...beside(across, before),
+  y,
+});
+
+/** Where the strips are taken when nobody has touched them. */
+export const ENDS = TAPES.map((tape) =>
+  put(acrossAt(tape, LOOSE.before - FRONT), LOOSE.before, LOOSE.high),
+);
+
+/** Where a strip is still fastened when so much of it has come off, from 0 to 1. */
+export function rootOf(i: number, part: number): Point {
+  const tape = TAPES[i] ?? { low: 0, slope: 0, high: 0 };
+  const up = tape.high * part;
+  return put(acrossAt(tape, -up), FRONT, PEDESTAL_HIGH + up);
+}
 
 export const BOOKS: Circle = { x: -3.2, z: -1.1, radius: 0.5 };
 /** They leave room for somebody who pulls, and stand so far before him that the camera looks over them. */

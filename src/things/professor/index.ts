@@ -1,10 +1,10 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { finish, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './spots.ts';
 import { createProfessorView } from './view.ts';
 
-/** A famous professor made of cardboard. The visitor runs into him until he falls, then the real one is seen. */
+/** A famous professor made of cardboard. The visitor pulls off the tape that holds him, then the real one is seen. */
 export function createProfessor(models: Models): Thing {
   const { view, step: stepView, draw } = createProfessorView(models);
   let card = start;
@@ -15,9 +15,12 @@ export function createProfessor(models: Models): Thing {
     get isRepaired() {
       return isRepaired(card);
     },
-    step(visitor) {
+    get grip() {
+      return gripOf(card);
+    },
+    step(visitor, isHeld) {
       steps++;
-      card = step(card, visitor);
+      card = step(card, visitor, isHeld);
       stepView(card);
     },
     finish() {
