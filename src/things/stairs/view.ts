@@ -1,12 +1,13 @@
 import { Group, Vector3 } from 'three/webgpu';
-import { closer } from '../../core/curves.ts';
+import { closer, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createPlate, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createCart } from './cart.ts';
 import { createCheer } from './cheer.ts';
 import { ROOF } from './floor.ts';
-import { doorAt, type Friend } from './friend.ts';
+import { doorAt, type Friend, hatchAt } from './friend.ts';
+import { createLady } from './lady.ts';
 import { isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
 import { NOTE, ROOF_SIGN, SIGN, SIGN_SMALL } from './texts.ts';
@@ -14,7 +15,7 @@ import { DOOR_WALL } from './track.ts';
 
 export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** It unrolls when he stands up there, so from below nobody can read it. */
-const ROOF_SIGN_AT = { x: 0.52, z: -2.05 };
+const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
 const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
 /** In front of the blank wall, where the stairs stood. */
 const NOTE_AT = { x: -1.75, y: 1.6, z: 0.15 };
@@ -23,6 +24,9 @@ const NOTE_WAITS = 0.35;
 const DOOR_OPEN = 2.1;
 /** The mat hangs in the air until there is something below it. */
 const MAT_LIES = 1.45;
+const HATCH_OPEN = 1.9;
+/** It has both arms up too. While the man calls for help it waves with him, later there is only the wind. */
+const CACTUS = { waves: 0.08, wind: 0.012, pace: 6.5 };
 /** Along the wall with the door. The mat and the hatch turn around lines that run like this. */
 const ALONG = new Vector3(Math.cos(DOOR_WALL), 0, -Math.sin(DOOR_WALL));
 
@@ -37,12 +41,19 @@ interface StairsView {
   draw(scene: Scene, steps: number, share: number): void;
 }
 
-/** A house with a door that nobody reaches, the stairs, the man on the roof, the sign and the note. */
+/** A house with a door that nobody reaches, the stairs, the man on the roof, the lady below, the sign and the note. */
 export function createStairsView({ stairs: model }: Models): StairsView {
-  const { house, door, mat } = model.parts(['house', 'door', 'mat']);
+  const { house, door, mat, hatch, cactus } = model.parts([
+    'house',
+    'door',
+    'mat',
+    'hatch',
+    'cactus',
+  ]);
   const cart = createCart(model);
-  const man = createMan();
-  const cheer = createCheer();
+  const man = createMan(model);
+  const lady = createLady(model);
+  const cheer = createCheer(model);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -54,7 +65,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
   roofSign.visible = false;
   let unrolled = 0;
   const view = new Group();
-  view.add(model.view, man.view, cheer.view, sign, roofSign, note.view);
+  view.add(model.view, cheer.view, sign, roofSign, note.view);
 
   return {
     view,
@@ -63,9 +74,13 @@ export function createStairsView({ stairs: model }: Models): StairsView {
       const since = note.draw(isRepaired(stairs), now);
       cart.draw(stairs, now, share);
       man.draw(friend, since, now, isOnRoof);
+      lady.draw(man.at, since, now);
       cheer.draw(since);
       door.rotation.y = DOOR_OPEN * doorAt(since);
-      mat.quaternion.setFromAxisAngle(ALONG, -doorAt(since) * MAT_LIES);
+      mat.quaternion.setFromAxisAngle(ALONG, -MAT_LIES * doorAt(since));
+      hatch.quaternion.setFromAxisAngle(ALONG, -HATCH_OPEN * hatchAt(since));
+      const { waves, wind, pace } = CACTUS;
+      cactus.rotation.z = Math.sin(now * pace) * (wind + (waves - wind) * (1 - smooth(since)));
       unrolled = closer(unrolled, isOnRoof ? 1 : 0);
       roofSign.visible = unrolled > 0.01;
       roofSign.scale.x = unrolled;

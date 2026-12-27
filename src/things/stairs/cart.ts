@@ -3,7 +3,7 @@ import { heightOf, type Stairs } from './logic.ts';
 import { spotAt } from './track.ts';
 
 /** The radius of a wheel, as in the model. */
-const WHEEL = 0.19;
+const WHEEL = 0.235;
 const WHEELS = ['wheel0', 'wheel1', 'wheel2', 'wheel3'] as const;
 
 /** They shiver from time to time while nobody has touched them, and shake when he is wedged. */

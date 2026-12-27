@@ -1,8 +1,8 @@
 import { Color, type InstancedMesh, Object3D } from 'three/webgpu';
 import { BLUE, MINT, RED, WHITE } from '../../shared/colours.ts';
 import { repeat } from '../../shared/many.ts';
+import type { Model } from '../../shared/model.ts';
 import { ROOF } from './floor.ts';
-import { buildPaper } from './parts.ts';
 import { DOOR_WALL, HALF, HOUSE, pointFrom } from './track.ts';
 
 const PIECES = 26;
@@ -17,8 +17,10 @@ interface Cheer {
 }
 
 /** Paper that flies out above the door when it opens. */
-export function createCheer(): Cheer {
-  const view = repeat(buildPaper(), PIECES);
+export function createCheer(model: Model): Cheer {
+  const view = repeat(model.mesh('paper'), PIECES);
+  // Only its copies fly. The piece in the file would lie in the grass.
+  model.parts(['paper']).paper.removeFromParent();
   view.castShadow = false;
   view.visible = false;
   for (let i = 0; i < PIECES; i++) {
