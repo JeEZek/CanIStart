@@ -1,4 +1,15 @@
-import { atan, attribute, fract, mix, positionGeometry, select, smoothstep, vec3 } from 'three/tsl';
+import {
+  atan,
+  attribute,
+  Fn,
+  fract,
+  If,
+  mix,
+  positionGeometry,
+  select,
+  smoothstep,
+  vec3,
+} from 'three/tsl';
 import { Mesh, type Node, type Object3D, SkinnedMesh, Vector3 } from 'three/webgpu';
 import { createPaint } from '../../shared/model.ts';
 import { woodTone } from '../../shared/wood.ts';
@@ -57,16 +68,21 @@ function createPattern(place: Place): Node<'vec3'> {
       place.x.mul(0.6).add(place.y.mul(0.8)),
     ),
   );
-  const wood = mix(vec3(1), woodTone(across, along), FIBRES);
-  const wool = select(
-    is(KINDS.knitted),
-    knit(place),
-    stitch(place.x.div(WOOL.wide), place.z.sub(place.y).div(WOOL.high)),
-  );
-  const isNear = smoothstep(DEPTH.near, DEPTH.far, place.fwidth().length()).oneMinus();
-  const stitches = mix(DEPTH.calm, mix(DEPTH.valley, DEPTH.top, wool), isNear);
-  const isWood = kind.greaterThan(KINDS.woodX - 1).and(kind.lessThan(KINDS.woodZ + 1));
-  return select(isWood, wood, select(kind.greaterThan(KINDS.knitted - 1), vec3(stitches), vec3(1)));
+  const { valley, top, calm, near, far } = DEPTH;
+  return Fn(() => {
+    // The graphics card wants to know these two everywhere, also where there is neither wood nor wool.
+    const wood = mix(vec3(1), woodTone(across, along), FIBRES).toVar();
+    const isNear = smoothstep(near, far, place.fwidth().length()).oneMinus().toVar();
+    const pattern = vec3(1).toVar();
+    If(kind.greaterThan(KINDS.knitted - 1), () => {
+      const blanket = stitch(place.x.div(WOOL.wide), place.z.sub(place.y).div(WOOL.high));
+      const wool = select(is(KINDS.knitted), knit(place), blanket);
+      pattern.assign(vec3(mix(calm, mix(valley, top, wool), isNear)));
+    }).ElseIf(kind.greaterThan(KINDS.woodX - 1).and(kind.lessThan(KINDS.woodZ + 1)), () => {
+      pattern.assign(wood);
+    });
+    return pattern;
+  })();
 }
 
 /** Gives a mesh fibres and stitches. They stay where they are on every part, however it moves. */
