@@ -26,7 +26,7 @@ export function createPizzaView(model: Model): PizzaView {
   const bottle = createBottle(model, furniture.table);
   const guests = createGuests(model);
   const slices = createSlices(model, furniture.table, guests.guests);
-  const glue = createGlue(furniture.table);
+  const glue = createGlue(furniture.table, slices);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -45,7 +45,7 @@ export function createPizzaView(model: Model): PizzaView {
       furniture.draw(moment);
       guests.draw(moment, furniture.table);
       slices.draw(moment);
-      glue.draw(moment, slices.places);
+      glue.draw(moment);
       const z = before.bottle.z + (pizza.bottle.z - before.bottle.z) * share;
       bottle.draw(z, moment);
     },

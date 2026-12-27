@@ -162,6 +162,8 @@ A few surfaces need a trick. A roughness of 0 says that something shines by itse
 
 Wood, paper and cloth with words on them do not need a file. `shared/cut.ts` cuts them out in code, so they get the same fibres and letters as every sign. A joke has three draw calls: one for what carries the words, one for its model, and one for the shadow of the larger of the two. If the model throws the shadow, it hides a thin board inside of the sign. `world/extras/foliage.ts` makes leaves, stars and glitter out of one folded leaf.
 
+The pizza is one file with its table, its bottle, three chairs and everybody who pulls at it: 50 bones, one draw call. In the file its parts lie inside each other, because parts that are close together need fewer digits. The game puts each of them to its place in every picture. Only the glue is bent in code: `things/pizza/strands.ts` keeps all threads in one mesh and writes them anew for every picture, always into the same memory.
+
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.
 
 ## Speed
