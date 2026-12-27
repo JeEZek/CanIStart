@@ -2,13 +2,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   BoxGeometry,
   type BufferGeometry,
-  Color,
   CylinderGeometry,
-  Float32BufferAttribute,
   LatheGeometry,
   Vector2,
 } from 'three/webgpu';
-import { type Paint, paint } from './paint.ts';
+import { coloured, type Paint, paint } from './paint.ts';
 
 const SIDES = 18;
 const WHITE_THREAD = 0xf3ead8;
@@ -63,13 +61,6 @@ const disc = (radius: number, from: number, high: number, colour: number, upper 
     new CylinderGeometry(upper, radius, high, SIDES).translate(0, from + high / 2, 0),
     colour,
   );
-
-function coloured(shape: BufferGeometry, colour: number): BufferGeometry {
-  const { r, g, b } = new Color(colour);
-  const count = shape.getAttribute('position').count;
-  const colours = Array.from({ length: count }, () => [r, g, b]).flat();
-  return shape.setAttribute('color', new Float32BufferAttribute(colours, 3));
-}
 
 const board = (wide: number, high: number, x: number, y: number, out: number, colour: number) =>
   coloured(
