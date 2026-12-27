@@ -4,7 +4,8 @@ import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts
 import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
 import { OBSTACLES } from './index.ts';
-import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
+import { giveWay, heightOf } from './roll.ts';
 import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
 const landAt = (way: number): Land => ({
@@ -98,22 +99,22 @@ test('below the door there are only flowers until the stairs stand there, and no
 });
 
 describe('Kirill does it himself', () => {
-  const at = (way: number): Stairs => ({ ...start, way });
+  const at = (way: number): Stairs => ({ ...start, roll: { ...start.roll, way } });
   const states: readonly Stairs[] = [
     start,
     at(FIRST),
     at(DOOR / 2),
-    { ...start, strain: 0.5, speed: 2 },
+    { ...start, strain: 0.5, roll: giveWay(start.roll, 1) },
   ];
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);
     expect(finish(done)).toBe(done);
     for (let i = 0; i < 25; i++) done = step(done, STILL, false);
     expect(isRepaired(done)).toBe(true);
-    const { x, z } = spotAt(done.way);
+    const { x, z } = spotAt(done.roll.way);
     expect(x).toBeCloseTo(DOOR_SPOT.x);
     expect(z).toBeCloseTo(DOOR_SPOT.z);
-    expect(heightOf(done)).toBeCloseTo(0);
+    expect(heightOf(done.roll)).toBeCloseTo(0);
     expect(finish(done)).toBe(done);
   });
 });

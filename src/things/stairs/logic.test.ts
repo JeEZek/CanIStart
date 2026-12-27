@@ -5,7 +5,8 @@ import { STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
-import { gripOf, isRepaired, type Stairs, standsAt, start, step } from './logic.ts';
+import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { standsAt } from './roll.ts';
 import { DOOR, FIRST, RAIL } from './track.ts';
 
 type Keys = readonly [right: number, ahead: number, space?: boolean];
@@ -16,8 +17,8 @@ interface Moment {
   readonly grasp: Grasp;
 }
 
-const landOf = (stairs: Stairs) => ({
-  heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(stairs), { x, z })),
+const landOf = ({ roll }: Stairs) => ({
+  heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(roll), { x, z })),
   obstacles: OBSTACLES,
 });
 
@@ -49,7 +50,7 @@ const pull =
   ({ grasp }: Moment): Keys =>
     grasp.isHolding ? [right, ahead, true] : [0, 0, true];
 const last = (all: readonly [Moment, ...Moment[]]): Moment => all.at(-1) ?? all[0];
-const wayOf = ({ stairs }: Moment) => stairs.way;
+const wayOf = ({ stairs }: Moment) => stairs.roll.way;
 /** After so many steps it is repaired, -1 never. */
 const repairedAfter = (all: readonly Moment[]) => all.findIndex(({ stairs }) => isRepaired(stairs));
 
@@ -59,12 +60,13 @@ test('broken: they stand at the blank wall and stay there while nobody touches t
   expect(wayOf(now)).toBe(0);
 });
 
-test('running into them, climbing up and jumping around change nothing', () => {
+test('running into them, climbing up and jumping around change nothing, they only wobble', () => {
   const all = play(arrive(-2, 3), ({ visitor: { x, z } }, i) => {
     const [toX, toZ] = [Math.sin(i / 50) * 2 - 2, Math.cos(i / 31) * 2];
     return [Math.sign(toX - x), Math.sign(z - toZ)];
   });
   expect(all.every((now) => wayOf(now) === 0)).toBe(true);
+  expect(Math.max(...all.map(({ stairs }) => Math.abs(stairs.lean.at.x)))).toBeGreaterThan(0.02);
 });
 
 test('whoever only holds a rail does not move them', () => {
@@ -102,6 +104,14 @@ describe('being repaired: he takes a rail and runs to the right or towards the c
   );
 });
 
+test('they come with one jerk after the other and never roll back', () => {
+  const all = play(arrive(0, 3), pull(1, 0));
+  const moves = all.slice(0, repairedAfter(all)).map(({ stairs }) => stairs.roll.moved);
+  expect(Math.min(...moves)).toBe(0);
+  const jerks = moves.filter((moved, i) => moved > 0 && moves[i - 1] === 0);
+  expect(jerks.length).toBeGreaterThan(3);
+});
+
 test('let go in the middle they stay there, the rail swings back, and later he goes on', () => {
   const middle = last(play(arrive(0, 3), pull(1, 0), 2.5));
   const gone = last(play(middle, () => [1, -1], 3));
@@ -120,6 +130,31 @@ test('pulled to the left they roll to the end of the wall, and there the rail sl
   expect(all.every(({ grasp }) => grasp.fallen === 0)).toBe(true);
   expect(repairedAfter(play(last(all), pull(1, 0)))).toBeGreaterThan(0);
 });
+
+test.each([1, 2, 3, 4, 5, 6, 7, 8])(
+  'whatever somebody has done before, he can walk away and repair it: %d',
+  (seed) => {
+    let dice = seed;
+    let keys: Keys = [0, 0];
+    const chaos = (_: Moment, i: number): Keys => {
+      if (i % 40 > 0) return keys;
+      dice = (dice * 48271) % 2147483647;
+      keys = [(dice % 3) - 1, ((dice >> 4) % 3) - 1, dice % 7 > 1];
+      return keys;
+    };
+    const now = last(play(arrive(0, 3), chaos, 30));
+    const { x, z } = now.visitor;
+    const ways: readonly Keys[] = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ];
+    const runs = ways.map((way) => last(play(now, () => way, 2)).visitor);
+    expect(Math.max(...runs.map((to) => Math.hypot(to.x - x, to.z - z)))).toBeGreaterThan(2);
+    expect(repairedAfter(play(arrive(0, 3, now.stairs), pull(1, 0)))).toBeGreaterThan(-1);
+  },
+);
 
 test('the man leaves the visitor his place', () => {
   const visitor = { ...STILL, x: 3.2, z: 0.4 };
