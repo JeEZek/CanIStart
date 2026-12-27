@@ -1,112 +1,145 @@
 import { expect, test } from 'vitest';
+import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
+import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { dogAtHome, heightOf, moveDog } from './dog.ts';
-import { type Alarm, finish, isRepaired, ROPE, start, step } from './logic.ts';
+import { type Alarm, finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
+import { PULLS } from './slip.ts';
 
 const meadow: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const seconds = (time: number) => Math.round(time / STEP_SECONDS);
 
-interface Keys {
-  readonly right?: number;
-  readonly ahead?: number;
-  readonly jump?: boolean;
+interface Game {
+  readonly alarm: Alarm;
+  readonly walker: Walker;
+  readonly grasp: Grasp;
+  /** How long he has been playing. */
+  readonly time: number;
 }
 
-/** Plays with the real rules of walking, and stops when the bell is repaired. */
-function play(from: Walker, time: number, keys: (now: number, visitor: Walker) => Keys) {
-  let visitor = from;
-  let alarm: Alarm = start;
+const enter = (x: number, z: number, alarm = start): Game => ({
+  alarm,
+  walker: standAt(x, z, meadow),
+  grasp: EMPTY_HANDS,
+  time: 0,
+});
+
+const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
+const HOLDS: Wish = { ...NOTHING, grabs: 'near' };
+/** Holds space and runs away, seen from above: 0 is to the camera, a quarter turn is to the right. */
+const pullTo = (angle: number): Wish => ({
+  ...HOLDS,
+  right: Math.sin(angle),
+  ahead: -Math.cos(angle),
+});
+const PULLS_TO_US = pullTo(0);
+
+/** Plays with the real rules of grabbing and walking, and stops when the bell is repaired. */
+function play(game: Game, time: number, wishAt: Wish | ((now: number, walker: Walker) => Wish)) {
+  let { alarm, walker, grasp } = game;
   let steps = 0;
   while (steps < seconds(time) && !isRepaired(alarm)) {
-    const wish = { right: 0, ahead: 0, jump: false, ...keys(steps * STEP_SECONDS, visitor) };
-    visitor = walk(visitor, wish, meadow);
-    alarm = step(alarm, visitor);
+    const wish = typeof wishAt === 'function' ? wishAt(steps * STEP_SECONDS, walker) : wishAt;
+    const handled = handle(grasp, walker, wish, gripOf(alarm));
+    grasp = handled.grasp;
+    walker = walk(handled.walker, handled.wish, meadow);
+    alarm = step(alarm, walker, grasp.isHolding);
     steps++;
   }
-  return { alarm, visitor, time: steps * STEP_SECONDS };
-}
-
-/** Runs to and fro, so far to both sides of the middle. If something pushes him aside, he goes back. */
-function runner(far: number, lane: number, jumpsEvery = Number.POSITIVE_INFINITY) {
-  let side = 1;
-  let turnedAt = 0;
-  return (now: number, { x, z }: Walker): Keys => {
-    if (x * side > far || now - turnedAt > 2) {
-      side = -side;
-      turnedAt = now;
-    }
-    const ahead = Math.abs(z - lane) < 0.25 ? 0 : Math.sign(z - lane) * 0.7;
-    return { right: side, ahead, jump: now % jumpsEvery > jumpsEvery - STEP_SECONDS * 1.5 };
-  };
-}
-
-function wait(alarm: Alarm, time: number, visitor: Walker): Alarm {
-  let next = alarm;
-  for (let i = 0; i < seconds(time); i++) next = step(next, visitor);
-  return next;
+  return { alarm, walker, grasp, time: steps * STEP_SECONDS };
 }
 
 const far = { ...STILL, x: 8, z: 8 };
+function wait(alarm: Alarm, time: number): Alarm {
+  let next = alarm;
+  for (let i = 0; i < seconds(time); i++) next = step(next, far, false);
+  return next;
+}
+
+/** Pulls until the sock has moved so many times. */
+function pullOften(times: number): Game {
+  let game = enter(0.3, 3);
+  while (game.alarm.pulls < times) game = play(game, STEP_SECONDS, PULLS_TO_US);
+  return game;
+}
 
 test('broken: the sock stays in the bell while nobody comes', () => {
-  const later = wait(start, 60, far);
+  const later = wait(start, 60);
   expect(later.slipped).toBe(0);
   expect(later.angle).toBe(0);
   expect(isRepaired(later)).toBe(false);
 });
 
-test('being repaired: the first pull moves the bell and the sock, but one is not enough', () => {
-  const { alarm } = play(standAt(-2.4, ROPE.z, meadow), 1.3, () => ({ right: 1 }));
-  const later = wait(alarm, 20, far);
-  expect(later.strokes).toBeGreaterThan(0);
-  expect(later.slipped).toBeGreaterThan(0.1);
-  expect(later.slipped).toBeLessThan(0.6);
-});
-
-test('whoever runs straight through the rope makes it swing too', () => {
-  const { alarm } = play(standAt(ROPE.x, 4, meadow), 1.6, () => ({ ahead: 1 }));
-  expect(Math.abs(alarm.speed) + Math.abs(alarm.angle)).toBeGreaterThan(0.2);
-});
-
-test('repaired: running to and fro with the rope takes 4 to 15 seconds', () => {
-  for (const wide of [1.5, 2, 3]) {
-    const { alarm, time } = play(standAt(-2.4, ROPE.z, meadow), 30, runner(wide, ROPE.z));
-    expect(isRepaired(alarm)).toBe(true);
-    expect(time).toBeGreaterThan(4);
-    expect(time).toBeLessThan(15);
+test('running against everything and jumping changes nothing', () => {
+  for (const lane of [-1.2, -0.5, 0.1, 0.8]) {
+    const { alarm } = play(enter(-3, lane), 40, (now, { z }) => {
+      const right = now % 4 < 2 ? 1 : -1;
+      return { right, ahead: Math.sign(z - lane) * 0.4, jump: now % 0.9 < STEP_SECONDS };
+    });
+    expect(alarm.pulls).toBe(0);
+    expect(alarm.slipped).toBe(0);
   }
 });
 
-test('repaired: only jumping next to the rope is enough as well', () => {
-  const { alarm } = play(standAt(ROPE.x, ROPE.z, meadow), 30, (now) => ({
-    jump: now % 1 < STEP_SECONDS,
-  }));
-  expect(isRepaired(alarm)).toBe(true);
+test('whoever only holds it and stands there changes nothing either', () => {
+  const { alarm, grasp } = play(enter(0.3, 3), 20, HOLDS);
+  expect(grasp.isHolding).toBe(true);
+  expect(alarm.pulls).toBe(0);
 });
 
-test('by chance: who runs across it and jumps from time to time repairs it within 40 seconds', () => {
-  for (const z of [-0.6, 0, 0.8, 1.6]) {
-    for (const wide of [2, 3, 5]) {
-      const { alarm } = play(standAt(-2.4, z, meadow), 40, runner(wide, z, 1.7));
-      expect(isRepaired(alarm)).toBe(true);
+test('being repaired: the bell leans over to him, and the sock is out by a clear step and stays there', () => {
+  const pulling = play(enter(3, 0.75), 1.6, pullTo(Math.PI / 2));
+  expect(pulling.alarm.isHeld).toBe(true);
+  expect(pulling.alarm.angle).toBeGreaterThan(0.15);
+  for (let times = 1; times < PULLS; times++) {
+    const { alarm, grasp } = pullOften(times);
+    expect(alarm.shown).toBeLessThan(wait(alarm, 1).shown - 0.1);
+    expect(wait(alarm, 1).slipped).toBe(wait(alarm, 9).slipped);
+    // The rope slides out of his hands, but he stays on his feet and can take it again soon.
+    expect(gripOf(alarm)).toBeNull();
+    expect(grasp.isSoft).toBe(true);
+    expect(gripOf(wait(alarm, 0.5))).not.toBeNull();
+  }
+});
+
+test('repaired: whoever holds it and runs away needs 7 to 10 seconds, in all directions of the keys', () => {
+  for (const [x, z] of [
+    [0.3, 3],
+    [-3, 1.5],
+    [2.5, 1],
+    [-0.6, -3],
+  ] as const) {
+    for (let i = 0; i < 8; i++) {
+      const { alarm, time } = play(enter(x, z), 30, pullTo((i / 4) * Math.PI));
+      expect(isRepaired(alarm), `from ${x}, ${z} to ${i}`).toBe(true);
+      expect(time).toBeGreaterThan(7);
+      expect(time).toBeLessThan(10);
     }
   }
 });
 
-test('he is never held: he stands still, and the rope slips out of his hands', () => {
-  const { alarm, visitor } = play(standAt(-2.4, ROPE.z, meadow), 0.6, () => ({ right: 1 }));
-  expect(alarm.isHeld).toBe(true);
-  expect(wait(alarm, 1, { ...visitor, speedX: 0 }).isHeld).toBe(false);
-  expect(step(alarm, far).isHeld).toBe(false);
+test('he lets go in the middle, walks away, comes back and goes on where he was', () => {
+  const once = pullOften(1);
+  const half = play(once, 2, PULLS_TO_US);
+  expect(half.alarm.isHeld).toBe(true);
+  const gone = play(half, 3, { ...NOTHING, right: 1 });
+  expect(gone.alarm.pulls).toBe(1);
+  expect(gone.alarm.slipped).toBe(once.alarm.slipped);
+  const back = play(enter(1.5, 3, gone.alarm), 20, PULLS_TO_US);
+  expect(isRepaired(back.alarm)).toBe(true);
 });
 
-test('repaired stays repaired, and the free bell can still be rung', () => {
-  const { alarm } = play(standAt(-2.4, ROPE.z, meadow), 30, runner(2, ROPE.z));
-  const rung = wait(alarm, 5, far);
-  expect(rung.strokes).toBeGreaterThan(alarm.strokes);
-  expect(isRepaired(wait(rung, 60, far))).toBe(true);
+test('repaired: the last pull throws him over, the free bell rings, and nobody can take the rope any more', () => {
+  const { alarm, grasp } = pullOften(PULLS);
+  expect(grasp.isHolding && !grasp.isSoft).toBe(true);
+  expect(gripOf(alarm)).toBeNull();
+  const free = wait(alarm, 3);
+  expect(isRepaired(free)).toBe(true);
+  const rung = wait(free, 6);
+  expect(rung.strokes).toBeGreaterThan(free.strokes + 3);
+  expect(gripOf(rung)).toBeNull();
 });
 
 test('the dog runs to and fro all the time, and in the end it jumps for joy at one place', () => {
@@ -125,14 +158,14 @@ test('the dog runs to and fro all the time, and in the end it jumps for joy at o
 });
 
 test('finished: from every state the sock shoots out and the bell rings, twice is like once', () => {
-  const { alarm: held } = play(standAt(-2.4, ROPE.z, meadow), 0.6, () => ({ right: 1 }));
-  for (const alarm of [start, held, wait(held, 3, far)]) {
+  const half = play(enter(0.3, 3), 1.6, PULLS_TO_US).alarm;
+  expect(half.isHeld).toBe(true);
+  for (const alarm of [start, half, pullOften(1).alarm, pullOften(2).alarm]) {
     const done = finish(alarm);
     expect(finish(done)).toBe(done);
-    const later = wait(done, 0.5, far);
+    const later = wait(done, 0.5);
     expect(isRepaired(later)).toBe(true);
     expect(later.isHeld).toBe(false);
-    expect(wait(later, 5, far).strokes).toBeGreaterThan(alarm.strokes + 2);
-    expect(finish(later)).toBe(later);
+    expect(wait(later, 5).strokes).toBeGreaterThan(alarm.strokes + 2);
   }
 });

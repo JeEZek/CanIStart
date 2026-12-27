@@ -2,6 +2,8 @@ import type { Circle } from '../../core/walk.ts';
 
 /** The bell hangs here, a little behind the zero point, so that it does not hide who pulls. */
 export const PIVOT = { y: 4.15, z: -0.5 };
+/** The rope is tied to its edge, in front and to the left. This is seen from the point where it hangs. */
+export const TIE = { x: -0.687, y: -1.36, z: 0.618 };
 
 /** Two posts carry its roof. They stand behind it, so the space around the rope stays free. */
 const POSTS = [-1.5, 1.5].map((x) => ({ x, z: -1.55, radius: 0.3 }));

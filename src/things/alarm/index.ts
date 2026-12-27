@@ -1,7 +1,7 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { dogAtHome, moveDog } from './dog.ts';
-import { finish, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 import { createAlarmView } from './view.ts';
 
@@ -17,9 +17,12 @@ export function createAlarm(models: Models): Thing {
     get isRepaired() {
       return isRepaired(alarm);
     },
-    step(visitor) {
+    get grip() {
+      return gripOf(alarm);
+    },
+    step(visitor, isHeld) {
       steps++;
-      alarm = step(alarm, visitor);
+      alarm = step(alarm, visitor, isHeld);
       dog = moveDog(dog, isRepaired(alarm));
     },
     finish() {
