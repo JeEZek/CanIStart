@@ -29,7 +29,15 @@ export const DINNER: readonly Circle[] = [
   })),
 ];
 
+/** Chairs that nobody sits on, and where they look. The first one has fallen over. */
+export const CHAIRS = [
+  { x: -2.35, z: 1.8, radius: 0.42, turn: 2.2 },
+  { x: -2.75, z: -0.3, radius: 0.3, turn: 1.3 },
+  { x: 4.2, z: -1, radius: 0.3, turn: -1.1 },
+];
+
 export const OBSTACLES: readonly Circle[] = [
   ...DINNER,
+  ...CHAIRS,
   ...[-0.95, 0, 0.95].map((side) => ({ x: SIGN_AT.x + side, z: SIGN_AT.z, radius: 0.3 })),
 ];

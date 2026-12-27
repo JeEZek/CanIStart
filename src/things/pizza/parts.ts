@@ -4,7 +4,6 @@ import { createPlate } from '../../shared/board.ts';
 import {
   BLUE,
   DARK_GREY,
-  GREY,
   INK,
   LEAVES,
   LIGHT_GREY,
@@ -14,7 +13,7 @@ import {
   WHITE,
   YELLOW,
 } from '../../shared/colours.ts';
-import { LONG, SLICES, TOP } from './layout.ts';
+import { LONG, SLICES } from './layout.ts';
 import { LABEL } from './texts.ts';
 
 const THICK = 0.1;
@@ -23,23 +22,6 @@ const STRIPS = 5;
 const WIDENS = Math.tan(Math.PI / SLICES) * 2 * 0.93;
 const CRUST = { deep: 0.28, high: 0.2 };
 const CHEESE = LONG - CRUST.deep;
-
-/** Four long boxes through one middle: round enough for a table. */
-function disc(radius: number, y: number, high: number, colour: number): Block[] {
-  const turn = Math.PI / SLICES;
-  const size = [2 * radius * Math.sin(turn), high, 2 * radius * Math.cos(turn)] as const;
-  return [0, 1, 2, 3].map((i) => ({ size, at: [0, y, 0], colour, turn: [0, i * turn * 2, 0] }));
-}
-
-export const buildTable = (): Mesh =>
-  buildBlocks([
-    ...disc(2, TOP - 0.12, 0.12, GREY),
-    ...[-1, 1].flatMap((x) =>
-      [-1, 1].map(
-        (z): Block => ({ size: [0.2, TOP - 0.1, 0.2], at: [x, 0, z], colour: DARK_GREY }),
-      ),
-    ),
-  ]);
 
 /** A slice that points along Z. Its tip is at the zero point. */
 export function buildSlice(): Mesh {

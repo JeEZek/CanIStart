@@ -2,8 +2,8 @@ import { type InstancedMesh, type Matrix4, Object3D, Vector3 } from 'three/webgp
 import { repeat } from '../../shared/many.ts';
 import { angleOf, GUESTS, TOP } from './layout.ts';
 import { THREADS, threadsLeft } from './logic.ts';
+import type { Moment } from './moment.ts';
 import { buildGlue } from './parts.ts';
-import type { Moment } from './slices.ts';
 
 /** Where a thread begins and where on the slice it ends: aside and along. */
 const HIS = [
@@ -13,19 +13,7 @@ const HIS = [
   { side: -0.25, on: 0.3 },
 ];
 const THEIRS = HIS.slice(0, 2);
-/** Flat pieces under the bottle: where they are, how wide and how deep. */
-const PUDDLES = [
-  { x: 0, z: -0.85, wide: 1.5, deep: 1.7 },
-  { x: 0, z: -0.6, wide: 1.9, deep: 1.1 },
-];
-/** Drops at the edge of the table: the direction and how long they are. */
-const DROPS = [
-  { angle: -0.45, long: 0.5 },
-  { angle: 0.4, long: 0.35 },
-  { angle: 0.95, long: 0.55 },
-  { angle: -1.05, long: 0.4 },
-];
-const COUNT = HIS.length + THEIRS.length * GUESTS.length + PUDDLES.length + DROPS.length;
+const COUNT = HIS.length + THEIRS.length * GUESTS.length;
 const BURST = { up: 4, out: 1.6, gravity: 11 };
 
 interface Glue {
@@ -33,7 +21,7 @@ interface Glue {
   draw(moment: Moment, slices: readonly Matrix4[]): void;
 }
 
-/** All the glue in one mesh: threads, puddles and drops. When it gives up, it bursts into small pieces. */
+/** All threads of glue in one mesh. When the glue gives up, they burst into small pieces. */
 export function createGlue(table: Object3D): Glue {
   const view = repeat(buildGlue(), COUNT);
   const place = new Object3D();
@@ -56,13 +44,6 @@ export function createGlue(table: Object3D): Glue {
     const wide = thin / Math.sqrt(Math.max(0.5, long));
     place.lookAt(end);
     place.scale.set(wide * part, wide * part, long * part);
-    put();
-  }
-
-  function putOnTable(x: number, y: number, z: number, size: readonly [number, number, number]) {
-    place.position.set(x, y, z).applyMatrix4(table.matrix);
-    place.quaternion.copy(table.quaternion);
-    place.scale.set(...size);
     put();
   }
 
@@ -99,13 +80,6 @@ export function createGlue(table: Object3D): Glue {
         THEIRS.forEach((_, i) => {
           if (theirs) putThread(slice, theirs, i, 1, 0.15);
         });
-      }
-      for (const { x, z, wide, deep } of PUDDLES) {
-        putOnTable(x, TOP + 0.13, z, [wide, 0.05, deep]);
-      }
-      for (const { angle, long } of DROPS) {
-        const x = Math.sin(angle) * 1.93;
-        putOnTable(x, TOP - long / 2, Math.cos(angle) * 1.93, [0.15, long, 0.15]);
       }
     },
   };
