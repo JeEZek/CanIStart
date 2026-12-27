@@ -17,6 +17,8 @@ import { createWheels } from './wheels.ts';
 export const SIGN_AT = { x: -1.2, y: -0.4, z: 1.2 };
 const NOTE_AT = { x: 1.2, y: 0.95, z: 1.3 };
 const NOTE_SIZE = 1.6;
+/** It turns around this height in the air, not around its wheels. */
+const MIDDLE = 0.75;
 /** The road is so much higher than the ground. */
 const ROAD_HIGH = 0.055;
 /** The mudguards need more room over a square wheel than over a round one, so the body comes down with every grind. */
@@ -68,6 +70,10 @@ export function createCarView({ car: model }: Models): CarView {
     const { x, z, turn } = standAt(mix(before.way, now.way));
     place.position.set(x, mix(before.y, now.y) + ROAD_HIGH, z);
     place.rotation.y = turn;
+    const tilt = mix(before.dips, now.dips);
+    whole.rotation.z = tilt;
+    // The zero point of the model is on the ground, but it turns around its middle.
+    whole.position.set(Math.sin(tilt) * MIDDLE, (1 - Math.cos(tilt)) * MIDDLE, 0);
     const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
     const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;

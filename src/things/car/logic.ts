@@ -19,8 +19,6 @@ import { highOf, ROUND, roll, wayOf } from './rolling.ts';
 import { layRope, moveRope, type Rope, tossRope } from './rope.ts';
 
 export interface Car extends Driving {
-  /** How high it is above the road. */
-  readonly y: number;
   readonly cabin: Cabin;
   readonly rope: Rope;
   /** He holds the loop, or he is so close that he can take it. */
@@ -45,6 +43,8 @@ const PARKED = { way: 1.6, y: 0 };
 const BUILDS = 0.05;
 /** When somebody runs into the car so fast, its wheels rock, and its body leans away from him. */
 const PUSHED = { from: 1.5, rocks: 1, along: 1.4, aside: 1.8 };
+/** So high up it is out of the way of his head. */
+const OVER_HIM = 1.1;
 /** After so many steps the rope that has come off lies still. */
 const ROPE_FLIES = 120;
 
@@ -55,6 +55,8 @@ export const start: Car = {
   grinds: 0,
   hit: 0,
   far: 0,
+  rise: 0,
+  dips: 0,
   cabin: QUIET,
   rope: layRope(knotOf(PARKED)),
   isHeld: false,
@@ -74,10 +76,13 @@ export const isRepaired = (car: Car): boolean => isRound(car) && (car.isFinished
 /** The loop that he can take. With round wheels nobody has to pull any more. */
 export const gripOf = (car: Car): Grip | null => (isRound(car) ? null : findGrip(car));
 
-/** How high one stands at this place. Nobody runs through the car, and at the end of the rope he runs on the spot. */
-export function floorAt(car: Car, him: Spot, spot: Spot): number {
+/**
+ * How high one stands at this place. Nobody runs through the car, only below it when it leaps over him,
+ * and at the end of the rope he runs on the spot.
+ */
+export function floorAt(car: Car, him: Walker, spot: Spot): number {
   const isInCar = (place: Spot) => isInItsRoom(unroll(car.way, place));
-  const isCar = isInCar(spot) && !isInCar(him);
+  const isCar = car.y - him.y < OVER_HIM && isInCar(spot) && !isInCar(him);
   return isCar || (!isRound(car) && isTooFar(car, him, spot)) ? WALL : groundAt(spot);
 }
 

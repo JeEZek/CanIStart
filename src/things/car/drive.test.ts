@@ -3,7 +3,7 @@ import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
 import { LAP } from './drive.ts';
 import { type Car, finish, floorAt, isRepaired, start, step } from './logic.ts';
-import { isInItsRoom, pointFrom, type Spot, standAt, unroll } from './road.ts';
+import { CAR, isInItsRoom, RADIUS, type Spot, seenFrom, standAt, unroll } from './road.ts';
 
 const SECOND = 60;
 const STANDS: Wish = { right: 0, ahead: 0, jump: false };
@@ -16,8 +16,8 @@ interface Game {
   readonly walker: Walker;
 }
 
-/** The car drives while he stands there. */
-function drive(from: Car, { x, z }: Spot, steps: number): Game {
+/** The car drives while he stands there. `check` looks at every step. */
+function drive(from: Car, { x, z }: Spot, steps: number, check = (_: Game) => {}): Game {
   let now: Game = { car: from, walker: { ...STILL, x, z } };
   for (let i = 0; i < steps; i++) {
     const { car, walker } = now;
@@ -25,8 +25,26 @@ function drive(from: Car, { x, z }: Spot, steps: number): Game {
       Math.max(0, floorAt(car, walker, { x: right, z: near }));
     const next = walk(walker, STANDS, { heightAt, obstacles: [] });
     now = { car: step(car, next, false), walker: next };
+    check(now);
   }
   return now;
+}
+
+/** Once it drives, nobody ever finds himself in it, and it neither stops nor stays in the air. */
+function createCheck() {
+  let inTheAir = 0;
+  let before = round.way;
+  return ({ car, walker }: Game) => {
+    const { x, z } = seenFrom(standAt(car.way), walker);
+    const isUnderIt = Math.abs(x) < CAR.long && Math.abs(z) < CAR.wide;
+    // Only its wheels reach down so far, and its body is higher.
+    if (isUnderIt) expect(car.y - walker.y).toBeGreaterThan(walker.y > 0.1 ? 0.5 : 1);
+    if (isInItsRoom(unroll(car.way, walker))) expect(car.y - walker.y).toBeGreaterThan(0.5);
+    inTheAir = car.y > 0 ? inTheAir + 1 : 0;
+    expect(inTheAir).toBeLessThan(3 * SECOND);
+    expect(car.way).toBeLessThan(before);
+    before = car.way;
+  };
 }
 
 test('it is repaired after its first happy lap', () => {
@@ -40,13 +58,23 @@ test('it is repaired after its first happy lap', () => {
 test('first it hurries, and then it drives slowly for ever', () => {
   const { car } = drive(round, FAR_AWAY, 10 * SECOND);
   const later = drive(car, FAR_AWAY, 60 * SECOND).car;
+  expect(later.y).toBe(0);
   expect(car.way - later.way).toBeCloseTo(60 * 2.3, -1);
 });
 
-test('it waits for whoever stands before it, and drives on as soon as he is gone', () => {
-  const him = pointFrom(standAt(round.way - LAP / 2), { x: 0, y: 0, z: 0 });
-  const { car } = drive(round, him, 10 * SECOND);
-  expect(isInItsRoom(unroll(car.way, him))).toBe(false);
-  expect(round.way - car.way).toBeLessThan(LAP / 2);
-  expect(isRepaired(drive(car, FAR_AWAY, 4 * SECOND).car)).toBe(true);
+test('it leaps over whoever stands on the road, wherever that is', () => {
+  for (let turn = -3; turn < 3; turn += 0.5)
+    for (const out of [-1, -0.4, 0, 0.6, 1.1]) {
+      const him = { x: Math.sin(turn) * (RADIUS + out), z: Math.cos(turn) * (RADIUS + out) };
+      if (isInItsRoom(unroll(round.way, him), 0.4)) continue;
+      let steps = 0;
+      const check = createCheck();
+      drive(round, him, 20 * SECOND, (now) => {
+        check(now);
+        if (Math.abs(unroll(now.car.way, him).x) > CAR.long) return;
+        steps++;
+        expect(now.car.y).toBeGreaterThan(1);
+      });
+      expect(steps).toBeGreaterThan(20);
+    }
 });
