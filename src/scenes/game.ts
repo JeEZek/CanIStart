@@ -20,7 +20,7 @@ import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import type { Guide } from './guide.ts';
 import { createHost, TINY } from './host.ts';
-import { placeThings, ROOM } from './places.ts';
+import { FLOORS, placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
@@ -50,7 +50,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
 
   const wave = createWave();
   const set = createStageSet(scene, assets.sky);
-  const meadow = createMeadow(wave, forest.trees);
+  const meadow = createMeadow(wave, forest.trees, FLOORS);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees, renderer);
   const host = createHost(assets.robot, assets.models);

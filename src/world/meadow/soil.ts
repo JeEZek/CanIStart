@@ -1,6 +1,6 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
-import { groundAt, HALF, HOUSES } from '../map.ts';
+import { groundAt, HALF, HOUSES, type Spot } from '../map.ts';
 import { TRAIL_POINTS } from '../trail.ts';
 import { createNoise } from './noise.ts';
 
@@ -11,17 +11,16 @@ const TRAIL = { wide: 0.78, soft: 0.3 };
 /** Grass begins so far above the water. */
 const DRY = { from: 0.24, to: 0.42 };
 const HOUSE = 1.7;
-/** These have a floor of their own: the car its road, the bell its square, and the house without a back its rooms. */
-const FLOORS = [
-  { x: 17.5, z: 18, turn: 0, wide: 10.2, deep: 2.3 },
-  { x: -9, z: -25.7, turn: 0, wide: 3.6, deep: 2.6 },
-  { x: 9.22, z: -32.3, turn: -0.96, wide: 3.6, deep: 4.2 },
-  { x: 6.5, z: -31.31, turn: -0.96, wide: 1, deep: 1.3 },
-];
 /** Blades are high and lean, so they keep a little away from a floor. */
 const BESIDE = 0.12;
 /** Dark and light patches of grass, so many of them from one side of the land to the other. */
 const SPOTS = 43;
+
+/** Something has a floor of its own, for example the car its road. No grass grows through it. */
+export interface Floor extends Spot {
+  readonly wide: number;
+  readonly deep: number;
+}
 
 /** For every point of the land: how high it is, how much trail there is and how thick the grass grows. */
 export interface Soil {
@@ -58,7 +57,7 @@ function around(x: number, z: number, reach: number, visit: (at: number, away: n
       visit(row * SIDE + column, Math.hypot(placeOf(column) - x, placeOf(row) - z));
 }
 
-export function digSoil(): Soil {
+export function digSoil(floors: readonly Floor[] = []): Soil {
   const all = SIDE * SIDE;
   const soil = {
     high: new Float32Array(all),
@@ -91,7 +90,7 @@ export function digSoil(): Soil {
     around(x, z, HOUSE, (at, away) => {
       if (away < HOUSE) clear(at);
     });
-  for (const { x, z, turn, wide, deep } of FLOORS)
+  for (const { x, z, turn, wide, deep } of floors)
     around(x, z, Math.hypot(wide, deep) / 2 + BESIDE, (at) => {
       const right = placeOf(at % SIDE) - x;
       const near = placeOf(Math.floor(at / SIDE)) - z;

@@ -10,19 +10,42 @@ import { createProfessor } from '../things/professor/index.ts';
 import { createSalmon } from '../things/salmon/index.ts';
 import { createStairs } from '../things/stairs/index.ts';
 import { LAKE } from '../world/map.ts';
-import { type Place, type Placed, putDown } from './placing.ts';
+import type { Floor } from '../world/meadow/soil.ts';
+import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
 /** Where every broken thing stands, in the order in which the trail passes them. */
 export const PLACES = {
   hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
   // The long road lies on the ground like the ground itself, a little higher on its right.
-  car: { create: createCar, x: 17.5, z: 18, radius: 7, slope: 0.043 },
+  car: {
+    create: createCar,
+    x: 17.5,
+    z: 18,
+    radius: 7,
+    slope: 0.043,
+    floors: [{ x: 0, z: 0, turn: 0, wide: 10.2, deep: 2.3 }],
+  },
   pizza: { create: createPizza, x: -5, z: 8, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
   professor: { create: createProfessor, x: -8, z: -9, radius: 6.2 },
   stairs: { create: createStairs, x: -27, z: -14, radius: 6.5 },
-  alarm: { create: createAlarm, x: -9, z: -26, radius: 6.5 },
-  facade: { create: createFacade, x: 9, z: -32, radius: 6.5 },
+  alarm: {
+    create: createAlarm,
+    x: -9,
+    z: -26,
+    radius: 6.5,
+    floors: [{ x: 0, z: 0.3, turn: 0, wide: 3.6, deep: 2.6 }],
+  },
+  facade: {
+    create: createFacade,
+    x: 9,
+    z: -32,
+    radius: 6.5,
+    floors: [
+      { x: 0.22, z: -0.3, turn: -0.96, wide: 3.6, deep: 4.2 },
+      { x: -2.5, z: 0.69, turn: -0.96, wide: 1, deep: 1.3 },
+    ],
+  },
 } satisfies Record<string, Place<Thing>>;
 
 const ALL: readonly Place<Thing>[] = Object.values(PLACES);
@@ -32,6 +55,15 @@ const SIGHT = { far: 18, perMeter: 4, shadows: 24 };
 
 /** The room that the broken things need. */
 export const ROOM: readonly Circle[] = ALL;
+
+/** Where no grass may grow through them. */
+export const FLOORS: readonly Floor[] = ALL.flatMap(({ x, z, turn = 0, floors = [] }) =>
+  floors.map((floor) => ({
+    ...floor,
+    ...toWorld({ x, z, turn }, floor),
+    turn: floor.turn + turn,
+  })),
+);
 
 interface Things extends Placed<Thing> {
   /** Which ones are repaired, in the order of the table. */
