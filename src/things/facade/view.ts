@@ -3,6 +3,7 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBody } from './body.ts';
+import { createCloud } from './cloud.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { HOUSE } from './frame.ts';
@@ -10,7 +11,7 @@ import { type Facade, isRepaired } from './logic.ts';
 import { createLoop } from './loop.ts';
 import { createProp } from './prop.ts';
 import { createRain } from './rain.ts';
-import { createSky } from './sky.ts';
+import { createSmoke } from './smoke.ts';
 import type { Spring } from './spring.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
@@ -34,7 +35,7 @@ interface FacadeView {
 
 /** The front with everything behind it, its sign, and the note that opens when the house is whole. */
 export function createFacadeView({ facade: model }: Models): FacadeView {
-  const sky = createSky(model);
+  const smoke = createSmoke(model);
   const rain = createRain(model);
   const parts = [
     createBody(model),
@@ -42,7 +43,8 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     createLoop(model),
     createProp(model),
     createFamily(model),
-    sky,
+    createCloud(model),
+    smoke,
     rain,
   ];
   // The file also holds one drop and one puff. Only their copies are shown.
@@ -50,7 +52,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
   const house = new Group();
   house.position.set(HOUSE.x, 0, HOUSE.z);
   house.rotation.y = HOUSE.turn;
-  house.add(model.view, rain.view, sky.smoke);
+  house.add(model.view, rain.view, smoke.view);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
