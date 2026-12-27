@@ -5,7 +5,8 @@ import { him } from '../shared/seeThrough.ts';
 import { shot } from '../world/camera.ts';
 import { groundAt, HALF, HILL, heightAt, isInside, SQUARE, START } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
-import { createDirector, liftOverHill } from './director.ts';
+import { liftOverHill } from './along.ts';
+import { createDirector } from './director.ts';
 import { type Chapter, isAboutHim } from './story.ts';
 
 const SHOTS: Shots = {
