@@ -2,7 +2,8 @@ import { type Group, Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import { angleOf, GUESTS, LONG, SLICES, TOP } from './layout.ts';
-import { isRepaired, type Pizza, stretch } from './logic.ts';
+import { isRepaired, stretch } from './logic.ts';
+import type { Moment } from './moment.ts';
 import { buildOrangeCrust, buildSlice } from './parts.ts';
 
 const HANDY = 0.45;
@@ -11,15 +12,6 @@ const SHRINKS = 0.4;
 const BITES = [1.1, 1.6, 2.1];
 /** How far the loose slice sticks out, so that one sees it. */
 const STICKS_OUT = 0.24;
-
-export interface Moment {
-  readonly pizza: Pizza;
-  /** Where the visitor is in this picture. */
-  readonly at: Vector3;
-  readonly now: number;
-  /** Seconds since the repair, 0 before. */
-  readonly since: number;
-}
 
 /** A slice whose crust is at `end`. The rest of it points to the middle of the table. */
 function pullOut(place: Object3D, end: Vector3): void {

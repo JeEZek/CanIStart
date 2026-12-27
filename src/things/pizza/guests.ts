@@ -2,8 +2,8 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import { angleOf, FEET, GUESTS } from './layout.ts';
+import type { Moment } from './moment.ts';
 import { buildGuest } from './parts.ts';
-import type { Moment } from './slices.ts';
 
 const SIZES = [1.15, 1, 1.25];
 const LEAN = 0.5;
