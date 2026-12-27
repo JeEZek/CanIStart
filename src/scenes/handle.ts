@@ -8,7 +8,7 @@ import * as texts from './texts.ts';
 interface Handle {
   /** One step of the game. Without hands there is nothing to say. */
   step(hands: Grabbing | null, visitor: Walker): void;
-  draw(grip: Grip | null): void;
+  draw(grip: Grip | null, visitor: Walker): void;
   /** It says something, so nothing else on the page should tell him what to do. */
   readonly isSpeaking: boolean;
   /** Is the orange part at this place of the picture? */
@@ -29,6 +29,7 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
     : { text: texts.HOLD, key: texts.SPACE };
   const at = new Vector3();
   const root = new Vector3();
+  const him = new Vector3();
   let isThere = false;
   let isSpeaking = false;
 
@@ -56,12 +57,13 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
     get isSpeaking() {
       return isSpeaking;
     },
-    draw(grip) {
+    draw(grip, visitor) {
       isThere = grip !== null;
       if (!grip) return;
       project(grip.at, at);
       project(grip.root, root);
-      hint.draw(at.x, at.y);
+      project(visitor, him);
+      hint.draw(at.x, at.y, him.x);
     },
     isAt(x, y) {
       if (!isThere || at.z > 1) return false;

@@ -158,7 +158,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
-    handle.draw(grabbing.grip);
+    handle.draw(grabbing.grip, walker);
     set.boast(tale.boasted(story));
     daylight.follow(walker.x, walker.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);

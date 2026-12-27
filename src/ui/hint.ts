@@ -8,13 +8,15 @@ interface Words {
 interface Hint {
   /** One step of the game: what it says, null closes it. */
   step(words: Words | null): void;
-  /** Where the thing is in the picture, in pixels. */
-  draw(x: number, y: number): void;
+  /** Where the thing is in the picture and how far to the right the visitor is, in pixels. It never covers him. */
+  draw(x: number, y: number, him: number): void;
 }
 
-/** It stands so far to the right of the thing, and never closer to the edge of the screen. */
+/** It stands so far beside the thing, and never closer to the edge of the screen. */
 const BESIDE = 40;
 const EDGE = 12;
+/** It only changes the side when he is so far on it. */
+const CLEARLY = 24;
 
 export function createHint(): Hint {
   const key = document.createElement('kbd');
@@ -25,6 +27,7 @@ export function createHint(): Hint {
   document.body.append(bubble);
   let said: string | null = null;
   let wide = 0;
+  let isLeft = false;
   return {
     step(words) {
       const now = words?.text ?? null;
@@ -38,10 +41,11 @@ export function createHint(): Hint {
       key.hidden = !words.key;
       wide = bubble.offsetWidth;
     },
-    draw(x, y) {
+    draw(x, y, him) {
       if (said === null) return;
-      const isTooFar = x + BESIDE + wide + EDGE > innerWidth;
-      const left = isTooFar ? Math.max(EDGE, x - BESIDE - wide) : x + BESIDE;
+      if (Math.abs(him - x) > CLEARLY) isLeft = him > x;
+      const beside = isLeft ? x - BESIDE - wide : x + BESIDE;
+      const left = Math.max(EDGE, Math.min(beside, innerWidth - wide - EDGE));
       bubble.style.translate = `${left}px ${Math.max(EDGE + 70, y)}px`;
     },
   };
