@@ -24,6 +24,7 @@ export const MODELS = [
   'penguin',
   'quarrel',
   'salmon',
+  'sheet',
   'shop',
   'stone',
   'uniqueHouse',
