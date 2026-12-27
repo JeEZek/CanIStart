@@ -5,8 +5,8 @@ import { createPose, mixPose, type Pose } from './pose.ts';
 import { createPulling } from './pulling.ts';
 import { towards } from './towards.ts';
 
-/** One step of his legs is so long. */
-const STEP_LENGTH = 0.7;
+/** One leap from foot to foot is so long. With this the foot on the ground stands still, and he makes four of them in a second. */
+export const STEP_LENGTH = 1.2;
 /** So fast he changes from one movement to another, per second. */
 const HASTE = { flies: 16, lands: 7, wonders: 6, leans: 8 };
 /** Who stands still for so long scratches his head for a while. */

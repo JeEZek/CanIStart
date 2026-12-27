@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { RUN_SPEED, STILL, type Walker } from '../../core/walk.ts';
-import { createMood } from './mood.ts';
+import { createMood, STEP_LENGTH } from './mood.ts';
 
 const RUNS: Walker = { ...STILL, speedZ: RUN_SPEED };
 const HAND_IS_UP = 2;
@@ -21,7 +21,7 @@ function play(seconds: number, at: (now: number) => Walker, wonders = false) {
 
 describe('the visitor', () => {
   test('puts one leg forward and the other one back when he runs', () => {
-    const { left, right } = play(1, (now) => ({ ...RUNS, way: now > 0.9 ? 0.35 : now }));
+    const { left, right } = play(1, (now) => ({ ...RUNS, way: now > 0.9 ? STEP_LENGTH / 2 : now }));
     expect(left.thigh).toBeGreaterThan(0.8);
     expect(right.thigh).toBeLessThan(-0.5);
     expect(left.arm).toBeLessThan(right.arm);

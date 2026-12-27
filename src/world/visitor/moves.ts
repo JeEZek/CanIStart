@@ -1,27 +1,35 @@
 import { JUMP_SPEED } from '../../core/walk.ts';
 import { bend, type Pose, type Side } from './pose.ts';
 
+/** On the ground a foot goes back so much faster than in the middle of its way. So he leaps from step to step. */
+const PUSHES = 0.8;
+/** So high he comes off the ground between two steps. */
+const LEAPS = 0.105;
+
 /** One leg and the arm on the same side. `phase` makes one full turn with every two steps. */
 function stride(side: Side, phase: number): void {
-  const ahead = Math.sin(phase);
+  // At half of the turn the foot is on the ground, at zero it comes forward in the air.
+  const leg = phase - PUSHES * Math.sin(phase);
+  const ahead = Math.sin(leg);
   // The knee is bent most when the foot comes forward under the body.
-  const lifts = Math.max(0, Math.cos(phase + 0.2)) ** 1.5;
-  side.thigh = 0.2 + 0.95 * ahead;
+  const lifts = Math.max(0, Math.cos(leg + 0.2)) ** 1.5;
+  side.thigh = 0.15 + ahead;
   side.knee = 0.3 + 1.5 * lifts;
   side.toe = ahead < 0 ? -0.75 * ahead : -0.3 * ahead;
-  side.arm = -0.95 * ahead;
+  const swing = Math.sin(phase);
+  side.arm = -0.95 * swing;
   side.out = 0.24;
   side.twist = -0.35;
-  side.elbow = 1.45 - 0.35 * ahead;
+  side.elbow = 1.45 - 0.35 * swing;
   side.palm = 0;
   side.fingers = 1.5;
 }
 
-/** Runs. With every step he comes off the ground a little, and his shoulders turn against his hips. */
+/** Runs. With every step he comes off the ground, and his shoulders turn against his hips. */
 export function run(pose: Pose, phase: number): void {
   const swing = Math.sin(phase);
   const roll = Math.cos(phase);
-  pose.body.high = 0.075 * swing * swing - 0.012;
+  pose.body.high = LEAPS * swing * swing - 0.012;
   pose.body.pack = 0.12 - 0.12 * Math.cos(2 * phase - 0.9);
   bend(pose.hips, 0.24, -0.18 * swing, 0.06 * roll);
   bend(pose.chest, 0.06, 0.46 * swing, -0.05 * roll);
