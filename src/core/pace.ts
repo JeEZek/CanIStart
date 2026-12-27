@@ -1,47 +1,86 @@
-/** So many pictures are watched before anything is decided. */
-const WATCHED = 45;
-/** One picture may take so many milliseconds. Slower does not feel smooth. */
-const SLOW = 21;
-/** A pause, for example in a hidden tab, says nothing about the speed. */
-const PAUSE = 250;
-/** If the simplest picture saves less than this, it is not the picture that is slow. */
-const SAVES = 0.15;
+/** How much of its beauty the picture keeps. */
+export interface Look {
+  /** What part of the pixels is drawn. The browser makes the picture large again. */
+  readonly pixels: number;
+  /** Far things are soft, as in a photo of a miniature. */
+  readonly hasLens: boolean;
+  /** So much time one picture needs, compared with full beauty. Measured on the graphics card. */
+  readonly work: number;
+}
 
-export const FULL_BEAUTY = { hasLens: true, pixels: 1 } as const;
-/** From full beauty to the simplest picture: through the lens or not, and what part of the pixels is drawn. */
-export const LOOKS = [
+export const FULL_BEAUTY: Look = { pixels: 1, hasLens: true, work: 1 };
+/** From the most beautiful one to the simplest one. */
+const LOOKS: readonly Look[] = [
   FULL_BEAUTY,
-  { hasLens: true, pixels: 0.6 },
-  { hasLens: false, pixels: 0.6 },
-  { hasLens: false, pixels: 0.35 },
-] as const;
-export type Look = (typeof LOOKS)[number];
+  { pixels: 0.7, hasLens: true, work: 0.77 },
+  { pixels: 0.7, hasLens: false, work: 0.6 },
+  { pixels: 0.5, hasLens: false, work: 0.4 },
+  { pixels: 0.33, hasLens: false, work: 0.3 },
+];
 
-/** Watches how long the pictures take. On a slow computer it makes them simpler, step by step. */
+/** So many pictures are watched before anything is decided. */
+const WATCHED = 10;
+/**
+ * A screen shows a new picture every 16.7 milliseconds, and the browser needs some of them for itself.
+ * More beauty is only allowed if there is time to spare, otherwise the look would change all the time.
+ */
+const LONGEST = { now: 13.5, forMore: 10 };
+/** After so many pictures with time to spare the next better look comes. */
+const PATIENCE = 600;
+/** In the rehearsal nothing was in the way. The world cannot be much easier to draw than it was there. */
+const TRUST = 0.8;
+
+const isQuickEnough = (atFullBeauty: number, longest: number) => (look: Look) =>
+  atFullBeauty * look.work <= longest;
+
+/**
+ * Gives every picture as much beauty as the graphics card has time for. It asks the card itself and does not
+ * look at the pictures per second: some browsers show only 30 of them to save the battery, and then a simpler
+ * picture helps nobody.
+ */
 export class Pace {
-  #look = 0;
+  #at: number;
   #times: number[] = [];
-  /** How long one picture took in full beauty. */
-  #atFirst = 0;
-  #isGivenUp = false;
+  #spare = 0;
+  readonly #least: number;
 
-  /** Takes the time that the last picture took and returns how to draw the next one. */
-  take(milliseconds: number): Look {
-    if (!this.#isGivenUp && milliseconds < PAUSE) this.#times.push(milliseconds);
-    if (this.#times.length === WATCHED) this.#decide();
-    return LOOKS[this.#look] ?? FULL_BEAUTY;
+  /** `rehearsed` says how many milliseconds the card needs for one picture of the finished world in full beauty. */
+  constructor(rehearsed: number) {
+    this.#at = this.#mostBeautiful(rehearsed);
+    this.#least = rehearsed * TRUST;
   }
 
-  #decide(): void {
-    const usual = this.#times.sort((a, b) => a - b)[Math.floor(WATCHED / 2)] ?? 0;
+  /** How to draw the next picture. */
+  get look(): Look {
+    return LOOKS[this.#at] ?? FULL_BEAUTY;
+  }
+
+  /** Takes the milliseconds that the graphics card has needed for one picture. */
+  take(milliseconds: number): void {
+    this.#times.push(milliseconds);
+    if (this.#times.length < WATCHED) return;
+    // The one in the middle. A single slow picture says nothing.
+    const usual = this.#times.sort((a, b) => a - b)[WATCHED / 2] ?? 0;
     this.#times = [];
-    if (usual < SLOW) return;
-    if (this.#look === 0) this.#atFirst = usual;
-    if (this.#look < LOOKS.length - 1) this.#look++;
-    else if (usual > this.#atFirst * (1 - SAVES)) {
-      // Some browsers draw only 30 pictures per second to save the battery. Then beauty costs nothing.
-      this.#look = 0;
-      this.#isGivenUp = true;
-    }
+    const atFullBeauty = usual / this.look.work;
+    const better = LOOKS[this.#at - 1];
+    if (usual > LONGEST.now) {
+      this.#at = Math.max(this.#at, this.#mostBeautiful(atFullBeauty));
+      this.#spare = 0;
+    } else if (
+      better &&
+      isQuickEnough(Math.max(atFullBeauty, this.#least), LONGEST.forMore)(better)
+    ) {
+      this.#spare += WATCHED;
+    } else this.#spare = 0;
+    if (this.#spare < PATIENCE) return;
+    this.#spare = 0;
+    this.#at--;
+  }
+
+  /** The best look that is quick enough, or the simplest one. */
+  #mostBeautiful(atFullBeauty: number): number {
+    const first = LOOKS.findIndex(isQuickEnough(atFullBeauty, LONGEST.now));
+    return first === -1 ? LOOKS.length - 1 : first;
   }
 }

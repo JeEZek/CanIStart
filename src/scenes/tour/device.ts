@@ -1,4 +1,4 @@
-import { CURTAIN } from '../../core/rehearsal.ts';
+import { CURTAIN, ONE_PICTURE } from '../../core/rehearsal.ts';
 import type { Stage } from '../../core/stage.ts';
 import type { Device } from './result.ts';
 
@@ -30,6 +30,7 @@ export function describeDevice({ renderer }: Stage): Device {
     density: devicePixelRatio,
     drawnWidth: domElement.width,
     drawnHeight: domElement.height,
+    pictureMs: rounded(noted(ONE_PICTURE)?.duration),
     opensAfterMs: rounded(noted(CURTAIN)?.startTime),
   };
 }
