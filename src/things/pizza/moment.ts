@@ -11,6 +11,8 @@ export interface Moment {
   /** How far the table has been pulled away, and how tight the glue is that pulls it, from 0 to 1. */
   readonly pulled: Vector3;
   readonly tight: number;
+  /** How far the bottle leans, for every meter of its height. */
+  readonly lean: Vector3;
   readonly now: number;
   /** Seconds since the last thread tore. */
   readonly torn: number;

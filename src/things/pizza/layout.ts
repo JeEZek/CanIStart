@@ -27,7 +27,7 @@ export const angleOf = (slice: number): number => (slice / SLICES) * Math.PI * 2
 const GUEST = { away: 2.4, radius: 0.45 };
 
 /** The table with the crust that sticks out, and everybody who is glued to it. */
-const DINNER: readonly Circle[] = [
+export const DINNER: readonly Circle[] = [
   { x: 0, z: 0, radius: 1.7 },
   { x: 0, z: 1.72, radius: 0.5 },
   ...GUESTS.map((slice) => ({

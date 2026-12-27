@@ -60,7 +60,7 @@ test('broken: all threads hold, and the orange crust waits at the edge of the ta
   expect(gripOf(start)?.at).toEqual(CRUST);
 });
 
-test('running into the table and jumping at it repairs nothing', () => {
+test('running into the table and jumping at it only makes the bottle wobble', () => {
   for (const [x, z] of [
     [0, 5],
     [3, 3],
@@ -69,11 +69,19 @@ test('running into the table and jumping at it repairs nothing', () => {
   ] as const) {
     const far = Math.hypot(x, z);
     let game = comeTo(x, z);
+    let wobbles = 0;
+    let moves = 0;
     for (let i = 0; i < 600; i++) {
       const wish = { right: -x / far, ahead: z / far, jump: i % 40 === 0 };
       game = play(game, wish, 1);
+      const { table, bottle } = game.pizza;
+      wobbles = Math.max(wobbles, Math.hypot(bottle.at.x, bottle.at.z));
+      moves = Math.max(moves, Math.hypot(table.at.x, table.at.z));
     }
-    expect(game.pizza.worn, `${x}, ${z}`).toBe(0);
+    expect(wobbles, `${x}, ${z}`).toBeGreaterThan(0.06);
+    expect(moves, `${x}, ${z}`).toBeLessThan(0.04);
+    expect(game.pizza.worn).toBe(0);
+    expect(game.pizza.crust.at.z).toBeCloseTo(CRUST.z);
   }
 });
 

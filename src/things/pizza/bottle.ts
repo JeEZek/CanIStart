@@ -51,11 +51,11 @@ export function createBottle(model: Model, table: Object3D) {
   bottle.add(createLabel());
   bin.position.set(BIN.x, 0, BIN.z);
   return {
-    draw({ since, now, jolt }: Moment) {
+    draw({ since, lean }: Moment) {
       if (since === 0) {
         bottle.position.set(0, STANDS, -0.1).applyMatrix4(table.matrix);
         bottle.quaternion.copy(table.quaternion);
-        bottle.rotateZ(Math.sin(now * 34) * 0.08 * jolt);
+        bottle.rotateX(lean.z).rotateZ(-lean.x);
         return;
       }
       const part = Math.min(1, since / DIVES.seconds);

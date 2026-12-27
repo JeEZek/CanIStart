@@ -32,6 +32,12 @@ export function swing({ at, speed }: Spring, to: Point, feel: Feel): Spring {
   };
 }
 
+/** Something hits it from the side and makes it so much faster. */
+export const push = ({ at, speed }: Spring, x: number, z: number): Spring => ({
+  at,
+  speed: { x: speed.x + x, y: speed.y, z: speed.z + z },
+});
+
 /** The hands close softly, so in the first moment it is not there yet. */
 const CATCHES = 0.25;
 
