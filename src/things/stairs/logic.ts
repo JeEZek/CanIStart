@@ -2,6 +2,7 @@ import { arc, smooth } from '../../core/curves.ts';
 import { type Grip, handsOf, type Point, stretchOf } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
+import { floorAt } from './floor.ts';
 import { follow, REST, type Spring, swing } from './spring.ts';
 import { LONG, pointFrom, RAIL, seenFrom, spotAt, WIDE, wayToDoor } from './track.ts';
 
@@ -38,6 +39,8 @@ const HOP_STEPS = 22;
 const INTO_PLACE = 0.55;
 /** Over the head of the visitor. */
 const OVER_HIM = 1.5;
+/** They stop in front of the visitor. Something lower than this rolls under his feet. */
+const STOPS = 0.4;
 const SPRING = { pull: 0.12, rest: 0.86, lean: 0.03 };
 
 const SIDES = [-1, 1];
@@ -77,6 +80,10 @@ export const start: Stairs = {
 
 export const isRepaired = ({ hop }: Stairs): boolean => hop !== null && hop.steps >= HOP_STEPS;
 
+/** Where somebody can stand on them. While they jump, nowhere. */
+export const standsAt = (stairs: Stairs): number | null =>
+  stairs.hop && !isRepaired(stairs) ? null : stairs.way;
+
 export function gripOf({ way, rails, chosen, hop }: Stairs): Grip | null {
   const rail = rails[chosen];
   if (hop || !rail) return null;
@@ -113,10 +120,11 @@ const hopToDoor = (way: number, high: number): Hop => ({
 export const finish = (stairs: Stairs): Stairs =>
   stairs.hop ? stairs : { ...stairs, hop: hopToDoor(stairs.way, OVER_HIM) };
 
-/** They roll on, and near the door they click into place. */
-function rollOn(stairs: Stairs): Stairs {
+/** They roll on until the visitor is in their way, and near the door they click into place. */
+function rollOn(stairs: Stairs, visitor: Walker): Stairs {
   if (stairs.hop) return hopOn(stairs, stairs.hop);
   const way = stairs.way + stairs.speed * STEP_SECONDS;
+  if (floorAt(way, visitor) - visitor.y > STOPS) return { ...stairs, speed: 0, ...sway(stairs, 0) };
   const speed = stairs.speed * ROLLS_ON;
   const hop = Math.abs(wayToDoor(way)) < CATCHES ? hopToDoor(way, INTO_PLACE) : null;
   return { ...stairs, way, speed, ...sway(stairs, speed), hop };
@@ -150,7 +158,7 @@ export function step(stairs: Stairs, visitor: Walker, isHeld: boolean): Stairs {
   const strain = stairs.strain + (Math.abs(effort) - stairs.strain) * STRAIN.haste;
   const gives = strain > STRAIN.gives;
   const pulled = gives ? { ...stairs, speed: Math.sign(effort) * STRAIN.speed } : stairs;
-  const next = rollOn(pulled);
+  const next = rollOn(pulled, visitor);
   const rails = stairs.rails.map((rail, i) =>
     grip && i === chosen && !next.hop
       ? follow(rail, handsOf(visitor, stretchOf(grip, visitor)))

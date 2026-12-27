@@ -7,20 +7,29 @@ import { OBSTACLES } from './index.ts';
 import { finish, heightOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { DOOR, HOUSE, LONG, pointFrom, ROUND, spotAt } from './track.ts';
 
-const LAND: Land = {
-  heightAt: (x, z) => Math.max(0, floorAt(true, { x, z })),
+const landAt = (way: number): Land => ({
+  heightAt: (x, z) => Math.max(0, floorAt(way, { x, z })),
   obstacles: OBSTACLES,
-};
+});
+const LAND = landAt(DOOR);
 const DOOR_SPOT = spotAt(DOOR);
 
 /** In front of the lowest step, `aside` from its middle. */
-function atFoot(aside: number): Walker {
-  const { x, z } = pointFrom(DOOR_SPOT, DOOR_SPOT.turn, aside, 3.2);
+function atFoot(aside: number, way = DOOR): Walker {
+  const spot = spotAt(way);
+  const { x, z } = pointFrom(spot, spot.turn, aside, 3.2);
   return standAt(x, z, LAND);
 }
 
-function run(visitor: Walker, right: number, ahead: number, steps: number, jump = false): Walker {
-  for (let i = 0; i < steps; i++) visitor = walk(visitor, { ...shorten(right, ahead), jump }, LAND);
+function run(
+  visitor: Walker,
+  right: number,
+  ahead: number,
+  steps: number,
+  jump = false,
+  land = LAND,
+): Walker {
+  for (let i = 0; i < steps; i++) visitor = walk(visitor, { ...shorten(right, ahead), jump }, land);
   return visitor;
 }
 
@@ -44,7 +53,7 @@ describe('once the stairs stand at the door', () => {
 
   test('the lowest step is low enough, also where the ground falls away', () => {
     const { x, z } = pointFrom(DOOR_SPOT, DOOR_SPOT.turn, 0, LONG - 0.01);
-    expect(floorAt(true, { x, z })).toBeLessThan(0.36);
+    expect(floorAt(DOOR, { x, z })).toBeLessThan(0.36);
   });
 
   test('without a jump he does not get in from any side', () => {
@@ -74,18 +83,27 @@ test('the man runs around the house to see him on the roof, and back again', () 
   expect(man?.x).toBeGreaterThan(3);
 });
 
-test('before that there is no way up, only flowers', () => {
+test('at the blank wall one can climb them too, but from there nobody gets on the roof', () => {
+  const land = landAt(0);
+  const up = run(atFoot(0, 0), 1, 1, 90, false, land);
+  expect(up.y).toBeCloseTo(TOP);
+  expect(run(up, 1, 1, 90, true, land).y).toBeLessThan(ROOF);
+});
+
+test('below the door there are only flowers until the stairs stand there, and nobody stands on them in the air', () => {
   const foot = pointFrom(DOOR_SPOT, DOOR_SPOT.turn, 0, 1);
-  expect(floorAt(false, foot)).toBeLessThan(0.2);
-  expect(floorAt(true, foot)).toBeGreaterThan(1);
-  expect(floorAt(false, HOUSE)).toBe(ROOF);
+  for (const way of [0, null]) expect(floorAt(way, foot)).toBeLessThan(0.2);
+  expect(floorAt(DOOR, foot)).toBeGreaterThan(1);
+  expect(floorAt(0, HOUSE)).toBe(ROOF);
 });
 
 describe('Kirill does it himself', () => {
+  const at = (way: number): Stairs => ({ ...start, way });
   const states: readonly Stairs[] = [
     start,
-    { ...start, way: -3, speed: -4 },
-    { ...start, way: DOOR - ROUND / 2 },
+    at(DOOR - ROUND / 2),
+    at(DOOR / 2),
+    { ...start, strain: 0.5, speed: 2 },
   ];
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);

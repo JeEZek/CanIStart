@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten } from '../../core/input.ts';
-import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { OBSTACLES } from './index.ts';
-import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { gripOf, isRepaired, type Stairs, standsAt, start, step } from './logic.ts';
 import { DOOR, RAIL } from './track.ts';
 
 type Keys = readonly [right: number, ahead: number, space?: boolean];
@@ -16,14 +16,14 @@ interface Moment {
   readonly grasp: Grasp;
 }
 
-const LAND: Land = {
-  heightAt: (x, z) => Math.max(0, floorAt(false, { x, z })),
+const landOf = (stairs: Stairs) => ({
+  heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(stairs), { x, z })),
   obstacles: OBSTACLES,
-};
+});
 
 const arrive = (x: number, z: number, stairs = start): Moment => ({
   stairs,
-  visitor: standAt(x, z, LAND),
+  visitor: standAt(x, z, landOf(stairs)),
   grasp: EMPTY_HANDS,
 });
 
@@ -35,7 +35,7 @@ function play(first: Moment, keysAt: (now: Moment, i: number) => Keys, seconds =
     const wish = { ...shorten(right, ahead), jump: i % 60 === 0 };
     const asked = space ? { ...wish, grabs: 'near' as const } : wish;
     const handled = handle(now.grasp, now.visitor, asked, gripOf(now.stairs));
-    const visitor = walk(handled.walker, handled.wish, LAND);
+    const visitor = walk(handled.walker, handled.wish, landOf(now.stairs));
     const { grasp } = handled;
     now = { stairs: step(now.stairs, visitor, grasp.isHolding), visitor, grasp };
     all.push(now);
@@ -59,7 +59,7 @@ test('broken: they stand at the blank wall and stay there while nobody touches t
   expect(wayOf(now)).toBe(0);
 });
 
-test('running into them and jumping around changes nothing', () => {
+test('running into them, climbing up and jumping around change nothing', () => {
   const all = play(arrive(-2, 3), ({ visitor: { x, z } }, i) => {
     const [toX, toZ] = [Math.sin(i / 50) * 2 - 2, Math.cos(i / 31) * 2];
     return [Math.sign(toX - x), Math.sign(z - toZ)];

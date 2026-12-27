@@ -15,7 +15,8 @@ import {
 
 /** From the platform one jump is enough. */
 export const ROOF = 2.75;
-const RAIL = 0.65;
+/** Too high for his foot, also from the slope to the next step. */
+const RAIL = 0.8;
 const NOTHING = Number.NEGATIVE_INFINITY;
 /** The middle of the wall with the door. Everything here is measured from it. */
 const AT_DOOR = spotAt(DOOR);
@@ -60,15 +61,19 @@ function stairsAt(aside: number, out: number): number {
   return tread + STEP.high * Math.max(0, 1 - part / RISES);
 }
 
-/** How high one stands here: on the roof, among the flowers and, once they are at the door, on the stairs. */
-export function floorAt(isRepaired: boolean, point: Point): number {
+/**
+ * How high one stands here: on the roof, among the flowers and on the stairs, `way` metres along the walls.
+ * In the air nobody stands on them, then it is null.
+ */
+export function floorAt(way: number | null, point: Point): number {
   const { aside, out } = seenFrom(AT_DOOR, point);
   if (Math.abs(aside) < HALF + WALL && out < WALL && out > -HALF * 2 - WALL) return ROOF;
-  if (isRepaired) return stairsAt(aside, out);
+  const stairs = way === null ? null : seenFrom(spotAt(way), point);
+  const step = stairs ? stairsAt(stairs.aside, stairs.out) : NOTHING;
   const isBed = Math.abs(aside) < FLOWERS.aside && out > FLOWERS.from && out < FLOWERS.to;
-  return isBed ? FLOWERS.high : NOTHING;
+  return isBed ? Math.max(FLOWERS.high, step) : step;
 }
 
 /** The visitor has made it to the roof. */
 export const isOnRoof = (visitor: Walker): boolean =>
-  visitor.y > ROOF - 0.1 && floorAt(true, visitor) === ROOF;
+  visitor.y > ROOF - 0.1 && floorAt(null, visitor) === ROOF;

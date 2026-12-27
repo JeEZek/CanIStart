@@ -4,7 +4,7 @@ import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { FENCE, floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
-import { finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, standsAt, start, step } from './logic.ts';
 import { pointFrom } from './track.ts';
 import { createStairsView, SIGN_AT } from './view.ts';
 
@@ -59,6 +59,6 @@ export function createStairs(models: Models): Thing {
     finish() {
       stairs = finish(stairs);
     },
-    floorAt: (x, z) => floorAt(isRepaired(stairs), { x, z }),
+    floorAt: (x, z) => floorAt(standsAt(stairs), { x, z }),
   };
 }
