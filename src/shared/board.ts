@@ -9,7 +9,7 @@ import { PAPER, YELLOW } from './colours.ts';
 import { createLettered, type Line, layLetters, leaveEmpty, type Size } from './letters.ts';
 import { pop } from './pop.ts';
 import { clearUp } from './seeThrough.ts';
-import { SIGN } from './sign.ts';
+import { SIGN, SIGN_NAME } from './sign.ts';
 import { createMatch, layRow } from './sticks.ts';
 import { SIGNATURE } from './texts.ts';
 import { carve, glue, NO_WOOD } from './wood.ts';
@@ -81,7 +81,9 @@ function buildSign(board: Board, lines: readonly Line[]): Mesh {
       leaveEmpty(part.translate(x * MATCH.aside, MATCH.low, 0)),
     ),
   );
-  return show(glue([...sticks, ...matches]), clearUp(createLettered(board, lines)));
+  const sign = show(glue([...sticks, ...matches]), clearUp(createLettered(board, lines)));
+  sign.name = SIGN_NAME;
+  return sign;
 }
 
 /** The proud sign of the robot, 2.7 wide. It stands on the ground and looks along Z. `solidSign` says what is in the way there. */

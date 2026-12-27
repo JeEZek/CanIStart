@@ -1,5 +1,7 @@
 /** The board of the robot's sign, and how far up its middle is. */
 export const SIGN = { width: 2.7, height: 1.3, middle: 1.5 };
+/** By this name `scenes/signs.test.ts` finds every sign in the world and runs at it. */
+export const SIGN_NAME = 'sign of the robot';
 
 /** Where a sign stands and where it looks, in radians. 0 is along Z. */
 interface Spot {
