@@ -39,8 +39,10 @@ interface Plan extends Guide {
   stop(): void;
 }
 
-const describe = ({ pixels, hasLens }: Look) =>
-  [`${Math.round(pixels * 100)} % of the pixels`, hasLens && 'lens'].filter(Boolean).join(', ');
+const describe = ({ pixels, hasLens, isPlain }: Look) =>
+  [`${Math.round(pixels * 100)} % of the pixels`, hasLens && 'lens', isPlain && 'plain']
+    .filter(Boolean)
+    .join(', ');
 
 /** What the tour does in every chapter. It takes the same way through the story as a person. */
 export function createPlan(trail: Parameters<typeof createRun>[0]): Plan {

@@ -24,8 +24,11 @@ const SKY = { wide: 64, high: 32 };
 
 interface Daylight {
   readonly view: Group;
-  /** Keeps the shadows where the camera looks: around this place, wider if it is high above. */
-  follow(x: number, z: number, high: number): void;
+  /**
+   * Keeps the shadows where the camera looks: around this place, wider if it is high above.
+   * If it must be plain, they are only drawn for every second picture. Nobody sees that.
+   */
+  follow(x: number, z: number, high: number, isPlain: boolean): void;
 }
 
 /** A small picture of the evening sky all around. It lights whatever the sun does not reach. */
@@ -59,9 +62,13 @@ export function createDaylight(scene: Scene): Daylight {
   const view = new Group();
   view.add(sun, sun.target);
   let before = 0;
+  let isTheirTurn = false;
   return {
     view,
-    follow(x, z, high) {
+    follow(x, z, high, isPlain) {
+      isTheirTurn = !isTheirTurn;
+      sun.shadow.autoUpdate = !isPlain;
+      sun.shadow.needsUpdate = isTheirTurn;
       const reach = REACH + Math.max(0, high - EYES) * REACH_PER_METER;
       const wide = reach / REACH;
       sun.target.position.set(x, 0, z - AHEAD);
