@@ -12,6 +12,10 @@ const JUMPERS = [
 ] as const;
 const POPS_SECONDS = 0.45;
 const DOOR = { waits: 0.8, seconds: 0.4, opens: -1.9 };
+/** So far the roof tilts when it trembles. */
+const TILTS = 0.006;
+/** He pulls at one post of the edge, so it stands askew while the front leans back. */
+const ASKEW = 0.8;
 /** With every fold the house shakes, with the last one it leaps and lands. */
 const SHAKES = { far: 0.07, last: 0.11, haste: 28, calms: 6 };
 const LEAPS = { seconds: 0.24, high: 0.17 };
@@ -27,7 +31,7 @@ export function createBody(model: Model) {
   ]);
   const jumpers = JUMPERS.map(({ name, waits }) => ({ part: model.parts([name])[name], waits }));
   return {
-    draw({ since, jumped, folds, depth, lean, raised }: Moment) {
+    draw({ since, jumped, folds, depth, lean, trembles, raised }: Moment) {
       const isLast = folds === FOLDS;
       const landed = Math.max(0, jumped - (isLast ? LEAPS.seconds : 0));
       const shake = Math.exp(-SHAKES.calms * landed) * Math.sin(SHAKES.haste * landed);
@@ -38,10 +42,12 @@ export function createBody(model: Model) {
         half.position.y = high;
         half.scale.set(wide, 2 - wide, 1);
       }
+      shell.rotation.z = trembles * TILTS;
       shell.position.y += raised;
       shell.updateMatrix();
 
       edge.position.z = back.position.z = -depth;
+      edge.rotation.y = lean * ASKEW;
       edge.scale.setScalar(since > 0 ? 0 : 1);
       back.scale.setScalar(since > 0 ? 1 : 0);
       door.rotation.y = DOOR.opens * smooth((since - DOOR.waits) / DOOR.seconds);

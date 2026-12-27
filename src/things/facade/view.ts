@@ -22,6 +22,8 @@ const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
 /** Walls and roof go up so far when somebody is inside. */
 const LIFTS = 2.4;
+/** So far and so fast the edge trembles. */
+const TREMBLES = { far: 0.022, haste: 70 };
 
 const between = (from: Spring, to: Spring, share: number) => from.at + (to.at - from.at) * share;
 
@@ -67,20 +69,22 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
     dry: 0,
     depth: 0,
     lean: 0,
+    trembles: 0,
     end: new Vector3(),
     raised: 0,
   };
   return {
     view,
     draw(before, facade, share) {
-      const { edge, loop, lean, folds, lift } = facade;
+      const { edge, loop, lean, folds, effort, lift } = facade;
       const now = (facade.steps + share) * STEP_SECONDS;
       moment.now = now;
       moment.since = note.draw(isRepaired(facade), now);
       moment.jumped = (facade.calm + share) * STEP_SECONDS;
       moment.folds = folds;
       moment.dry = facade.dry;
-      moment.depth = between(before.edge, edge, share);
+      moment.trembles = Math.sin(now * TREMBLES.haste) * effort;
+      moment.depth = between(before.edge, edge, share) + moment.trembles * TREMBLES.far;
       moment.lean = between(before.lean, lean, share);
       moment.end
         .set(
