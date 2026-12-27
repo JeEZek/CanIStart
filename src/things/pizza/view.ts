@@ -8,13 +8,15 @@ import { createFurniture } from './furniture.ts';
 import { createGlue } from './glue.ts';
 import { createGuests } from './guests.ts';
 import { SIGN_AT } from './layout.ts';
-import { isRepaired, type Pizza } from './logic.ts';
+import { DRAGS, isRepaired, type Pizza } from './logic.ts';
 import type { Moment } from './moment.ts';
 import { createSlices } from './slices.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.5;
 const NOTE_WAITS = 0.55;
+/** How soon everybody calms down after a jerk. */
+const CALMS = 4.4;
 
 /** The place of something between two steps. */
 const between = (out: Vector3, old: Point, now: Point, share: number) =>
@@ -37,21 +39,26 @@ export function createPizzaView(model: Model): PizzaView {
   sign.rotation.y = SIGN_AT.turn;
   const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
   note.view.position.set(0, 1.85, -0.2);
-  const at = new Vector3();
+  const him = new Vector3();
   const crust = new Vector3();
+  const pulled = new Vector3();
 
   return {
     view: new Group().add(model.view, glue.view, sign, note.view),
     draw(before, pizza, share) {
       const now = (pizza.steps + share) * STEP_SECONDS;
+      const torn = (pizza.stepsTorn + share) * STEP_SECONDS;
       note.draw(isRepaired(pizza), now);
+      between(pulled, before.table.at, pizza.table.at, share);
       const moment: Moment = {
         pizza,
-        at: between(at, before.at, pizza.at, share),
+        him: between(him, before.him, pizza.him, share),
         crust: between(crust, before.crust.at, pizza.crust.at, share),
-        tight: pizza.stretch,
+        pulled,
+        tight: Math.min(1, pulled.length() / DRAGS),
         now,
-        since: isRepaired(pizza) ? (pizza.stepsFree + share) * STEP_SECONDS + 0.001 : 0,
+        jolt: Math.exp(-torn * CALMS),
+        since: isRepaired(pizza) ? torn + 0.001 : 0,
       };
       furniture.draw(moment);
       guests.draw(moment, furniture.table);

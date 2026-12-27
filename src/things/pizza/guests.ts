@@ -77,10 +77,10 @@ function setArms({ arms }: Guest, turn: number) {
 }
 
 /** The feet are at the edge of the table, so it carries them along when somebody pulls it away. */
-function pull(guest: Guest, i: number, { now, pizza }: Moment, table: Object3D) {
+function pull(guest: Guest, i: number, { now, jolt }: Moment, table: Object3D) {
   const { body, head, pose, toX, toZ } = guest;
   const effort = heave(i, now);
-  const shake = Math.sin(now * 40 + i) * 0.12 * pizza.jolt;
+  const shake = Math.sin(now * 40 + i) * 0.12 * jolt;
   const lean = HANGS.lean + effort * HEAVE.lean + shake;
   const away = EDGE + effort * HEAVE.away;
   body.position.set(toX * away, HANGS.high, toZ * away).applyMatrix4(table.matrix);

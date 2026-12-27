@@ -57,11 +57,11 @@ export function createMine(table: Object3D, orange: Object3D) {
   }
 
   /** It hangs upright above his mouth and shows its cheese to the camera. */
-  function eat({ at, since }: Moment) {
+  function eat({ him, since }: Moment) {
     const up = smooth(since / EATS.seconds);
     const bites = BITES.filter((second) => since > second).length;
     const size = MathUtils.lerp(1, EATS.size, up) * (1 - bites / BITES.length);
-    end.set(at.x, at.y + 0.6 + EATS.up * up + (LONG * size) / 2, at.z + 0.1);
+    end.set(him.x, him.y + 0.6 + EATS.up * up + (LONG * size) / 2, him.z + 0.1);
     put(end, -Math.PI / 2, Math.PI, size);
   }
 

@@ -65,7 +65,7 @@ export function createGlue(table: Object3D, { find }: ReturnType<typeof createSl
 
   return {
     view: strands.view,
-    draw({ pizza, since }: Moment) {
+    draw({ pizza, jolt, since }: Moment) {
       strands.clear();
       if (since > 0) {
         burst(since);
@@ -74,7 +74,7 @@ export function createGlue(table: Object3D, { find }: ReturnType<typeof createSl
       const left = threadsLeft(pizza);
       for (let i = 0; i < THREADS; i++) {
         // The one that has just torn whips back to the table.
-        const part = i < left ? 1 : i === left ? pizza.jolt ** 3 : 0;
+        const part = i < left ? 1 : i === left ? jolt ** 3 : 0;
         putThread(FRONT, i, part, 1.1 - 0.5 * pizza.worn);
         for (const slice of GUESTS) putThread(slice, i, 1, 1);
       }
