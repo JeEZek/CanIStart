@@ -1,13 +1,14 @@
-import { type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three/webgpu';
+import { type Camera, LOD, Matrix4, type Mesh, Quaternion, Vector3 } from 'three/webgpu';
 import { closer } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Circle, Walker } from '../../core/walk.ts';
-import { repeat } from '../../shared/many.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
+import { createCrowd } from './crowd.ts';
 import { createFir, createLeafTree } from './shapes.ts';
+import { createSight } from './sight.ts';
 import { pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -16,7 +17,7 @@ const LOW = 0.12;
 const WIDTH = 1.7;
 
 export interface Trees {
-  readonly meshes: readonly InstancedMesh[];
+  readonly view: LOD;
   grow(grown: number): void;
   /** One step: lowers the trees between the camera and the visitor, so that he is always seen. */
   clear(eye: Vector3, person: Walker): void;
@@ -39,48 +40,55 @@ export function createTrees(planted: readonly Circle[]): Trees {
   const isFir = planted.map(() => roll() < 0.6);
   const firs = planted.filter((_, i) => isFir[i]).map(plant);
   const leafTrees = planted.filter((_, i) => !isFir[i]).map(plant);
+  const all = [...firs, ...leafTrees];
   const kindOf = (trees: readonly Tree[], one: Mesh) => ({
     trees,
-    mesh: repeat(one, trees.length),
+    crowd: createCrowd(one, Math.max(1, trees.length)),
   });
   const kinds = [kindOf(firs, createFir()), kindOf(leafTrees, createLeafTree())];
 
+  const sight = createSight();
   const place = new Matrix4();
-  const show = (mesh: InstancedMesh, i: number, tree: Tree) => {
-    mesh.setMatrixAt(i, pose(tree, place));
-    mesh.instanceMatrix.needsUpdate = true;
-  };
+  /** Chooses the trees for the next picture. */
+  function choose(camera: Camera): void {
+    sight.look(camera);
+    for (const { trees, crowd } of kinds) {
+      crowd.clear();
+      for (const tree of trees) {
+        if (tree.share === 0) continue;
+        if (!sight.sees(tree.at) && !sight.seesShadow(tree.at)) continue;
+        crowd.add(pose(tree, place));
+      }
+      crowd.finish();
+    }
+  }
+
+  const view = new LOD();
+  view.add(...kinds.map(({ crowd }) => crowd.mesh));
+  view.update = choose;
   let before = -1;
   let pushed: Point | null = null;
   let wasPushed = false;
   let steps = 0;
   return {
-    meshes: kinds.map(({ mesh }) => mesh),
+    view,
     grow(grown) {
       if (grown === before) return;
       before = grown;
-      for (const { trees, mesh } of kinds)
-        trees.forEach((tree, i) => {
-          tree.share = sizeAt(grown, tree.distance);
-          show(mesh, i, tree);
-        });
+      for (const tree of all) tree.share = sizeAt(grown, tree.distance);
     },
     clear(eye, person) {
       const toEyeX = eye.x - person.x;
       const toEyeZ = eye.z - person.z;
       const long = Math.hypot(toEyeX, toEyeZ) || 1;
-      for (const { trees, mesh } of kinds)
-        trees.forEach((tree, i) => {
-          const x = tree.at.x - person.x;
-          const z = tree.at.z - person.z;
-          const part = (x * toEyeX + z * toEyeZ) / long ** 2;
-          const aside = Math.abs(x * toEyeZ - z * toEyeX) / long;
-          const isInTheWay = part > -0.14 && part < 1.15 && aside < WIDTH;
-          const height = closer(tree.height, isInTheWay ? LOW : 1);
-          if (Math.abs(height - tree.height) < 0.002) return;
-          tree.height = height;
-          show(mesh, i, tree);
-        });
+      for (const tree of all) {
+        const x = tree.at.x - person.x;
+        const z = tree.at.z - person.z;
+        const part = (x * toEyeX + z * toEyeZ) / long ** 2;
+        const aside = Math.abs(x * toEyeZ - z * toEyeX) / long;
+        const isInTheWay = part > -0.14 && part < 1.15 && aside < WIDTH;
+        tree.height = closer(tree.height, isInTheWay ? LOW : 1);
+      }
     },
     fall(push) {
       if (push && !wasPushed) {
@@ -91,13 +99,11 @@ export function createTrees(planted: readonly Circle[]): Trees {
       if (!pushed) return;
       const { x, z } = pushed;
       const seconds = steps++ * STEP_SECONDS;
-      for (const { trees, mesh } of kinds)
-        trees.forEach((tree, i) => {
-          const away = Math.hypot(tree.at.x - x, tree.at.z - z) || 1;
-          tree.axis.set((tree.at.z - z) / away, 0, (x - tree.at.x) / away);
-          tree.lean = leanAt(away, seconds);
-          show(mesh, i, tree);
-        });
+      for (const tree of all) {
+        const away = Math.hypot(tree.at.x - x, tree.at.z - z) || 1;
+        tree.axis.set((tree.at.z - z) / away, 0, (x - tree.at.x) / away);
+        tree.lean = leanAt(away, seconds);
+      }
       if (seconds >= FALL_SECONDS) pushed = null;
     },
   };

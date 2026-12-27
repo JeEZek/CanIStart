@@ -29,7 +29,7 @@ function createTower(): Mesh {
   ]);
 }
 
-type Scenery = Omit<Trees, 'meshes'> & { readonly view: Group };
+type Scenery = Omit<Trees, 'view'> & { readonly view: Group };
 
 /** Everything on the land that only stands there: houses, the tower and the forest. */
 export function createScenery(plantedTrees: readonly Circle[]): Scenery {
@@ -43,7 +43,7 @@ export function createScenery(plantedTrees: readonly Circle[]): Scenery {
     kindOf([{ ...HILL, turn: 0.3 }], createTower()),
   ];
   const view = new Group();
-  view.add(...trees.meshes, ...buildings.map(({ mesh }) => mesh));
+  view.add(trees.view, ...buildings.map(({ mesh }) => mesh));
 
   const place = new Object3D();
   let before = -1;
