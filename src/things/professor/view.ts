@@ -4,16 +4,17 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBeam } from './beam.ts';
+import { FALL_STEPS, LEAP } from './fall.ts';
 import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
-import { type Cardboard, FALL_STEPS, isRepaired, LEAP } from './logic.ts';
+import { type Cardboard, isRepaired } from './logic.ts';
 import { createPeople } from './people.ts';
 import { createBrassPlate, createPaperSign } from './plates.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;
-/** Where the brass plate sits on the pedestal, and where it lies in the grass after it has dropped off. */
+/** Where the brass plate sits on the pedestal, and where it lies on the ground after it has dropped off. */
 const PLATE = { y: 0.34, z: 0.48, steps: 22 };
 const LIES = { y: 0.2, z: 1.1, back: -1.35, aside: 0.12 };
 
@@ -54,7 +55,10 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
 
   return {
     view: new Group().add(model.view, beam.view, sign, note.view),
-    step: famous.step,
+    step(card) {
+      famous.step(card);
+      people.step(card);
+    },
     draw(card, share) {
       const now = (card.steps + share) * STEP_SECONDS;
       const isFalling = card.fallen > 0 && !isRepaired(card);

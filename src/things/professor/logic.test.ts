@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { EMPTY_HANDS, handle, isNear } from '../../core/grab.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { FALL_STEPS, leanAt } from './fall.ts';
 import { type Cardboard, finish, gripOf, holding, isRepaired, start, step } from './logic.ts';
 import { ENDS, OBSTACLES } from './spots.ts';
 import { PARTS } from './strip.ts';
@@ -68,22 +69,28 @@ test('broken: three strips of tape hold him, and he stands still while nobody to
   expect(wait(start).lean).toEqual(start.lean);
 });
 
-test('running against him and jumping before him changes nothing', () => {
+test('running against him and jumping before him only makes him rock a little', () => {
   for (const [x, z] of [
     [0.3, 4],
     [-0.8, 4],
     [0.2, -4],
   ] as const) {
     const player = createPlayer(x, z);
-    player.run([0, Math.sign(z)], 8);
+    let most = 0;
+    for (let i = 0; i < 40; i++) {
+      player.run([0, Math.sign(z)], 0.2);
+      most = Math.max(most, Math.abs(player.card.lean.at));
+    }
     expect(tornOf(player.card)).toEqual([0, 0, 0]);
+    expect(most).toBeGreaterThan(0.03);
+    expect(most).toBeLessThan(0.15);
   }
 });
 
 test('being repaired: he leans to whoever pulls, and one part after the other comes off', () => {
   const player = createPlayer(0.4, 3);
   player.run(DOWN, 1, true);
-  expect(player.card.lean).toBeLessThan(-0.1);
+  expect(player.card.lean.at).toBeLessThan(-0.1);
   let before = 0;
   for (let i = 0; i < 4 * SECOND && holding(player.card) === 3; i++) {
     player.run(DOWN, 1 / SECOND, true);
@@ -152,6 +159,18 @@ test('repaired: also by somebody who runs somewhere else every second', () => {
     });
     expect(seconds, `from ${x}, ${z}`).toBeLessThan(45);
   }
+});
+
+test('repaired: he swings back, falls on his back, and when the real one stands there all is well', () => {
+  const pulled: Cardboard = { ...finish(start), lean: { at: -0.4, speed: 0 } };
+  const way = Array.from({ length: FALL_STEPS + 1 }, (_, i) => leanAt(-0.4, i));
+  expect(way[0]).toBeCloseTo(-0.4);
+  expect(way.at(-1)).toBeCloseTo(Math.PI / 2);
+  way.slice(1).forEach((lean, i) => {
+    expect(lean).toBeGreaterThan(way[i] ?? 0);
+  });
+  expect(isRepaired(wait(pulled, far, FALL_STEPS))).toBe(false);
+  expect(isRepaired(wait(pulled, far, 2 * SECOND))).toBe(true);
 });
 
 test('finished: from every state he falls, and soon all is well, twice is like once', () => {

@@ -1,8 +1,9 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
-import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { ENDS, isHidden, seenFromHim } from './spots.ts';
+import { DONE } from './fall.ts';
+import { ENDS, isHidden, PEDESTAL, seenFromHim } from './spots.ts';
 import { hang, isOff, leashOf, PARTS, STRIPS, type Strip, stretch } from './strip.ts';
+import { STILL, type Swing, swing } from './swing.ts';
 
 export interface Cardboard {
   readonly strips: readonly Strip[];
@@ -10,34 +11,42 @@ export interface Cardboard {
   readonly chosen: number;
   /** How far he stretches it right now, from 0 to 1. */
   readonly pull: number;
-  /** How far he rocks away from the camera, in radians. */
-  readonly lean: number;
-  readonly speed: number;
+  /** How far the professor leans back, how far he tips to his right, and how far he turns on his pedestal. */
+  readonly lean: Swing;
+  readonly tilt: Swing;
+  readonly turn: Swing;
+  /** How excited the people around him are, from 0 to 1. */
+  readonly thrill: number;
   /** For so many steps he has been falling. 0 while he stands. */
   readonly fallen: number;
   readonly steps: number;
 }
 
-/** He falls, the real professor leaps onto the pedestal, and when he has landed all is well. */
-export const FALL_STEPS = 42;
-export const LEAP = { from: 32, steps: 44 };
-const DONE = LEAP.from + LEAP.steps;
-
-const SPRING = 36;
-const BRAKE = 2.4;
 /** Another strip must be so much nearer before he takes that one instead. */
 const PREFERS = 0.2;
 /** From here on a loose end beckons to him. */
 const NOTICES = 5.5;
-/** So hard he drags the cardboard to himself when he has stretched a strip as far as it goes. */
-const DRAGS = 15;
+/** How far the professor leans to whoever pulls while one, two or three strips hold him, and how far he tips to his side. */
+const LEANS = [0, 0.55, 0.42, 0.34];
+const TILTS = 0.16;
+/** Pulled at one of his ends he turns around, so much for every meter from his middle. */
+const TURNS = 0.24;
+const ROCKS = { pull: 42, brake: 2.6 };
+/** So hard he jerks back whenever a part of the tape comes off. */
+const JERK = 1.3;
+/** Whoever touches the pedestal makes him lean away so far. */
+const TOUCH = { near: 0.42, leans: 0.07 };
+const THRILLS = { grows: 0.1, fades: 0.025 };
+const UPRIGHT = { lean: 0, tilt: 0, turn: 0 };
 
 export const start: Cardboard = {
   strips: STRIPS,
   chosen: 1,
   pull: 0,
-  lean: 0,
-  speed: 0,
+  lean: STILL,
+  tilt: STILL,
+  turn: STILL,
+  thrill: 0,
   fallen: 0,
   steps: 0,
 };
@@ -66,14 +75,18 @@ function choose({ strips, chosen }: Cardboard, visitor: Walker): number {
   return Number.isFinite(least) ? far.indexOf(least) : -1;
 }
 
-/** 1 when he comes from the front, -1 from behind. */
-const sideOf = (visitor: Walker): number => (seenFromHim(visitor).before >= 0 ? 1 : -1);
+const isTouching = ({ x, z }: Walker): boolean =>
+  PEDESTAL.some((circle) => Math.hypot(x - circle.x, z - circle.z) < circle.radius + TOUCH.near);
 
-/** He rocks like something light that stands on its edge. */
-function rock(card: Cardboard, force: number): Cardboard {
-  const { lean } = card;
-  const speed = card.speed + (force - lean * SPRING - card.speed * BRAKE) * STEP_SECONDS;
-  return { ...card, speed, lean: lean + speed * STEP_SECONDS };
+/** Where he leans, tips and turns to while somebody pulls at this strip and `left` strips hold him. */
+function poseFor(visitor: Walker, { root }: Grip, pull: number, left: number) {
+  const { across, before } = seenFromHim({ x: visitor.x - root.x, z: visitor.z - root.z });
+  const force = pull / (Math.hypot(across, before) || 1);
+  return {
+    lean: -(LEANS[left] ?? 0) * force * before,
+    tilt: TILTS * force * across,
+    turn: -TURNS * seenFromHim(root).across * force * before,
+  };
 }
 
 /** One step. If he holds a strip, it is always the chosen one. */
@@ -88,9 +101,23 @@ export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboa
       ? stretch(strip, visitor, pull)
       : hang(strip, i, visitor, isNear && i === chosen ? steps : 0),
   );
-  const now = { ...card, strips, chosen, pull, steps };
+
+  const isTouched = isTouching(visitor);
+  const isExciting = grip !== null || isTouched;
+  const thrill =
+    card.thrill + (Number(isExciting) - card.thrill) * (isExciting ? THRILLS.grows : THRILLS.fades);
+  const now = { ...card, strips, chosen, pull, thrill, steps };
   if (strips.every(isOff)) return { ...now, fallen: Math.min(DONE, card.fallen + 1) };
-  return rock(now, -sideOf(visitor) * pull * DRAGS);
+
+  const goal = grip ? poseFor(visitor, grip, pull, holding(card)) : UPRIGHT;
+  const away = isTouched ? Math.sign(seenFromHim(visitor).before) * TOUCH.leans : 0;
+  const { at, speed } = swing(card.lean, goal.lean + away, ROCKS);
+  return {
+    ...now,
+    lean: { at, speed: pull < 1 ? speed : speed - Math.sign(goal.lean) * JERK },
+    tilt: swing(card.tilt, goal.tilt, ROCKS),
+    turn: swing(card.turn, goal.turn, ROCKS),
+  };
 }
 
 /** All strips come off at once. */

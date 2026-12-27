@@ -33,7 +33,7 @@ export const seenFromHim = ({ x, z }: Spot) => ({
 /** Here the long sides of the pedestal end and it gets round. */
 export const STRAIGHT = 1.35;
 /** So many circles in a row that he slides along it. */
-const PEDESTAL: readonly Circle[] = [-3, -2, -1, 0, 1, 2, 3].map((i) => ({
+export const PEDESTAL: readonly Circle[] = [-3, -2, -1, 0, 1, 2, 3].map((i) => ({
   ...beside((i / 3) * STRAIGHT, 0),
   radius: 0.45,
 }));
