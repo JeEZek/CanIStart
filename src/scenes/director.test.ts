@@ -11,6 +11,7 @@ const SHOTS: Shots = {
   far: () => shot([0, 60, 90], [0, 0, 0]),
   veryFar: shot([0, 120, 210], [0, 0, 0]),
 };
+const canvas = new EventTarget() as HTMLElement;
 const CHAPTERS: Chapter[] = [
   'turns',
   'builds',
@@ -29,7 +30,7 @@ const CHAPTERS: Chapter[] = [
 
 /** The way of the camera in every single step of a story with one second for each chapter. */
 function waysOf(isCalm: boolean, walker: Walker): number[] {
-  const director = createDirector(new PerspectiveCamera(), isCalm, SHOTS);
+  const director = createDirector(new PerspectiveCamera(), isCalm, SHOTS, canvas);
   return CHAPTERS.flatMap((chapter) =>
     Array.from({ length: 60 }, (_, steps) => {
       const before = director.eye.clone();
@@ -50,7 +51,7 @@ test('a calm camera only cuts, once for every new place', () => {
 });
 
 test('the end begins close to both of them, and then the camera rises more and more quickly', () => {
-  const director = createDirector(new PerspectiveCamera(), false, SHOTS);
+  const director = createDirector(new PerspectiveCamera(), false, SHOTS, canvas);
   const highAfter = (chapter: Chapter, steps: number) => {
     for (let i = 0; i < steps; i++) director.step({ chapter, steps: i }, STILL);
     return director.eye.y;
@@ -65,7 +66,7 @@ test('the end begins close to both of them, and then the camera rises more and m
 /** How clear everything before him is after so many steps of this chapter. */
 function clearAfter(chapter: Chapter, count: number, at = new Vector3()): number {
   const camera = new PerspectiveCamera(35, 1.6);
-  const director = createDirector(camera, true, SHOTS);
+  const director = createDirector(camera, true, SHOTS, canvas);
   const walker = { ...STILL, x: at.x, y: at.y, z: at.z };
   for (let steps = 0; steps < count; steps++) director.step({ chapter, steps }, walker);
   director.draw(1, at);
@@ -83,7 +84,7 @@ test('one sees through what hides him, softly and only while the picture is abou
 
 test('the clear circle follows him', () => {
   const camera = new PerspectiveCamera(35, 1.6);
-  const director = createDirector(camera, false, SHOTS);
+  const director = createDirector(camera, false, SHOTS, canvas);
   for (let steps = 0; steps < 90; steps++) {
     const at = new Vector3(steps / 12, Math.sin(steps / 9) + 1, -steps / 20);
     director.step({ chapter: 'runs', steps }, { ...STILL, x: at.x, y: at.y, z: at.z });

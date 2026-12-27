@@ -20,9 +20,9 @@ test('a shot between two others starts and ends at them', () => {
 });
 
 /** What the camera shows of a place: the edges of the picture are at -1 and 1. */
-function see(x: number, z: number, y = 0): Vector3 {
+function see(away: number, x: number, z: number, y = 0): Vector3 {
   const camera = new PerspectiveCamera(35, 16 / 9);
-  const { eye, target } = lookDownOn(0, 0, 0, AWAY, empty());
+  const { eye, target } = lookDownOn(0, 0, 0, away, empty());
   camera.position.copy(eye);
   camera.lookAt(target);
   camera.updateMatrixWorld();
@@ -30,10 +30,15 @@ function see(x: number, z: number, y = 0): Vector3 {
 }
 
 test('the visitor stands in the middle, and one sees the road behind him as well as the one ahead', () => {
-  const him = see(0, 0, 0.5);
+  const him = see(AWAY.usual, 0, 0, 0.5);
   expect(him.x).toBeCloseTo(0);
   expect(him.y).toBeCloseTo(0);
-  expect(see(0, 7).y).toBeGreaterThan(-1);
-  expect(see(0, -25).y).toBeLessThan(1);
-  for (const side of [-1, 1]) expect(Math.abs(see(side * 9, 0).x)).toBeLessThan(1);
+  expect(see(AWAY.usual, 0, 7).y).toBeGreaterThan(-1);
+  expect(see(AWAY.usual, 0, -25).y).toBeLessThan(1);
+  for (const side of [-1, 1]) expect(Math.abs(see(AWAY.usual, side * 9, 0).x)).toBeLessThan(1);
+});
+
+test('from farther away one sees more of the road behind him', () => {
+  const behind = [AWAY.near, AWAY.usual, AWAY.far].map((away) => see(away, 0, 4).y);
+  expect(behind).toEqual(behind.toSorted((one, other) => one - other));
 });

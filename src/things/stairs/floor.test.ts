@@ -48,7 +48,8 @@ describe('once the stairs stand at the door', () => {
     const roof = run(run(run(atFoot(aside), -1, 1, 90), -1, 1, 1, true), -1, 1, 45);
     expect(roof.y).toBeCloseTo(ROOF);
     expect(isOnRoof(roof)).toBe(true);
-    const down = run(roof, 0, 1, 90);
+    // A railing goes around the roof. He comes down again through the gate, over the stairs.
+    const down = run(roof, 1, -1, 90);
     expect(down.y).toBe(0);
   });
 

@@ -88,7 +88,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const hands = { ...asks, repair: () => things.finishNearest(walker) };
   const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const director = createDirector(camera, wantsLessMotion, set.shots);
+  const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
 
   let steps = 0;
   let unseen = 0;

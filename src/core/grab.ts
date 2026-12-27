@@ -54,10 +54,10 @@ export const EMPTY_HANDS: Grasp = {
 const REACH = 0.9;
 /** From here he runs to it himself as soon as somebody wants to take it. */
 const WAY = 3.6;
-/** What is left of his speed when it starts to stretch, and shortly before it comes off. */
-const EFFORT = { first: 0.62, last: 0.17 };
-/** So fast it pulls him back when he does not run, in parts of his full speed. */
-const PULLS_BACK = 0.5;
+/** So fast he still gets on when it starts to stretch, and shortly before it comes off. */
+const EFFORT = { first: 2.36 / RUN_SPEED, last: 0.65 / RUN_SPEED };
+/** So fast it pulls him back when he does not run. */
+const PULLS_BACK = 1.9 / RUN_SPEED;
 const TURNING = 0.22;
 /** It throws him back so fast and so high. */
 const THROW = { away: 6.2, up: 3.1 };

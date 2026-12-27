@@ -14,7 +14,7 @@ import {
 /** The turns in which every kind of tree has its picture. All trees stand in one of them, so near and far ones are the same. */
 export const TURNS = [-0.55, 0, 0.55] as const;
 /** So far down the camera of the game looks at a far tree. */
-export const LOOKS_DOWN = 0.12;
+export const LOOKS_DOWN = 0.26;
 /** So wide and so high is what one picture shows, in meters. It begins a little below the foot. */
 export const PIECE = 3.6;
 export const BELOW = 0.25;

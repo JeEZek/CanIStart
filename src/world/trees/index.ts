@@ -26,9 +26,9 @@ const UP = new Vector3(0, 1, 0);
 /** Where nobody has decided what kind of tree it is, so many of them are firs. */
 const FIRS = 0.6;
 /** Trees that are nearer to the camera are built of cards, all others are flat. */
-const NEAR = 15;
+const NEAR = 20;
 /** On a slow computer only the trees right beside the visitor are not flat. */
-const NEAR_IF_PLAIN = 9;
+const NEAR_IF_PLAIN = 15;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 

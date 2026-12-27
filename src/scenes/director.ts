@@ -53,9 +53,10 @@ export function createDirector(
   camera: PerspectiveCamera,
   isCalm: boolean,
   { far, veryFar }: Shots,
+  canvas: HTMLElement,
 ): Director {
   const cameraMan = createCameraMan(camera, NEAR);
-  const along = createAlong(camera);
+  const along = createAlong(camera, canvas);
   const here = shot([0, 0, 0], [0, 0, 0]);
   /** Whom one looks at: the robot, and as soon as he is there the visitor. */
   const person = new Vector3(...HOST);

@@ -1,4 +1,5 @@
-import type { Walker } from '../../core/walk.ts';
+import { STEP_SECONDS } from '../../core/steps.ts';
+import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 
 export interface Spot {
   readonly x: number;
@@ -20,8 +21,10 @@ export const WALL = 3;
 export const isInside = ({ long, wide }: typeof CAR, carX: number, { x, z }: Spot): boolean =>
   Math.abs(x - carX) < long && Math.abs(z) < wide;
 
+/** One step does not take him quite up to the car, so he touches it from a little more than one step away. */
+const TOUCHES = RUN_SPEED * STEP_SECONDS + 0.03;
 /** Whoever runs into the car is so near to its room, and at least so fast. */
-const RUNS_INTO = { long: ROOM.long + 0.08, wide: ROOM.wide + 0.08, speed: 1.5 };
+const RUNS_INTO = { long: ROOM.long + TOUCHES, wide: ROOM.wide + TOUCHES, speed: 1.5 };
 
 /** Which way somebody pushes the car who runs into it right now: along the road, or from its side. */
 export function pushOf(carX: number, him: Walker): Spot {

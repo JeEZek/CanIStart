@@ -6,6 +6,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { AWAY, lookDownOn, shot } from '../camera.ts';
 import { plantForest } from '../forest.ts';
 import { groundAt } from '../map.ts';
 import { createTrees } from './index.ts';
@@ -53,11 +54,12 @@ function createMeter(isPlain: boolean) {
 /** The dearest place on the land. */
 function findMost(isPlain: boolean): number {
   const measure = createMeter(isPlain);
+  const here = shot([0, 0, 0], [0, 0, 0]);
   let most = 0;
   for (let x = -42; x <= 42; x += 6)
     for (let z = -44; z <= 46; z += 6) {
-      const y = groundAt(x, z) * 0.6;
-      const { calls, triangles } = measure([x, y + 4.6, z + 9], [x, y + 1.6, z - 2]);
+      const { eye, target } = lookDownOn(x, groundAt(x, z), z, AWAY.usual, here);
+      const { calls, triangles } = measure(eye.toArray(), target.toArray());
       expect(calls).toBeLessThanOrEqual(LIMIT.calls);
       most = Math.max(most, triangles);
     }

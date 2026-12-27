@@ -6,7 +6,7 @@ const SMALL = 1.5;
  * Farther away than this a thing has no shadow, and then its small parts are left out too. While the camera goes
  * along with the visitor it never comes to that. But high above the village one sees everything at once.
  */
-const ALONG = { shadows: 30, small: 120 };
+const ALONG = { shadows: 46, small: 120 };
 const FROM_ABOVE = { shadows: 26, small: 40 };
 /** No camera shows this layer. */
 const LEFT_OUT = 1;

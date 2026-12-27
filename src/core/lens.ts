@@ -31,10 +31,10 @@ type Place = Node<'vec2'>;
 
 /**
  * A lens that is near to small things is only sharp around the thing it looks at. For what is farther away,
- * all numbers are differences of 1 / distance: up to `sharp` one sees no blur at all, and from `soft` on it
- * does not grow any more. Very near to the lens the room behind the thing is at least the part `room` of it.
+ * all numbers are parts of 1 / distance of this thing: up to `sharp` one sees no blur at all, and from `soft` on
+ * it does not grow any more.
  */
-const FAR = { sharp: 0.052, soft: 0.105, room: 0.3 };
+const FAR = { sharp: 0.42, soft: 0.95 };
 /** What is so many times nearer than the thing begins to be soft, and is quite soft. Whoever reads a note is safe. */
 const NEAR = { sharp: 2, soft: 4 };
 /** How far a soft point is spread, as a part of the height of the picture. */
@@ -91,9 +91,9 @@ export function createLens(
       .mul(1 - camera.near / camera.far)
       .oneMinus()
       .div(camera.near);
-    const behind = focus.sub(near).sub(focus.mul(FAR.room).max(FAR.sharp));
+    const behind = near.div(focus).oneMinus();
     const before = smoothstep(NEAR.sharp, NEAR.soft, near.div(focus));
-    return smoothstep(0, FAR.soft - FAR.sharp, behind).max(before);
+    return smoothstep(FAR.sharp, FAR.soft, behind).max(before);
   };
 
   const seenAt = (place: Place) => picture.sample(place).level(int(0)).rgb;
