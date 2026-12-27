@@ -27,13 +27,14 @@ export const withoutWebGpu = (page: Page) =>
 
 /**
  * Without a graphics card one picture takes half a second, and nobody looks at most of them.
- * So WebGL only draws the pictures that `look` wants. Everything is counted anyway.
+ * So WebGL only clears, draws and copies for the pictures that `look` wants. Everything is counted anyway.
  */
 const drawOnlyWhatIsLookedAt = (page: Page) =>
   page.addInitScript(() => {
     const gl = WebGL2RenderingContext.prototype;
     const isLookedAt = () => document.body.classList.contains('is-looked-at');
     const { drawArrays, drawElements, drawArraysInstanced, drawElementsInstanced } = gl;
+    const { clearBufferfv, clearBufferfi, blitFramebuffer } = gl;
     gl.drawArrays = function (...all) {
       if (isLookedAt()) drawArrays.apply(this, all);
     };
@@ -45,6 +46,15 @@ const drawOnlyWhatIsLookedAt = (page: Page) =>
     };
     gl.drawElementsInstanced = function (...all) {
       if (isLookedAt()) drawElementsInstanced.apply(this, all);
+    };
+    gl.clearBufferfv = function (...all) {
+      if (isLookedAt()) clearBufferfv.apply(this, all);
+    };
+    gl.clearBufferfi = function (...all) {
+      if (isLookedAt()) clearBufferfi.apply(this, all);
+    };
+    gl.blitFramebuffer = function (...all) {
+      if (isLookedAt()) blitFramebuffer.apply(this, all);
     };
   });
 
