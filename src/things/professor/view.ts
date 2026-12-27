@@ -1,15 +1,15 @@
 import { Group, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { createNote, createPlate, createSign } from '../../shared/board.ts';
-import { LIGHT_GREY } from '../../shared/colours.ts';
+import { createNote, createSign } from '../../shared/board.ts';
 import { createBeam } from './beam.ts';
 import { buildCardboards } from './cardboard.ts';
 import { type Cardboard, FALL_STEPS, isRepaired, LEAP } from './logic.ts';
 import { buildBroom, buildPedestal, PEDESTAL_HIGH, PILE_HIGH } from './parts.ts';
 import { createPeople } from './people.ts';
+import { createBrassPlate } from './plates.ts';
 import { BOOKS, SIGN_AT, TURN } from './spots.ts';
-import { NOTE, PLATE, SIGN, SIGN_SMALL } from './texts.ts';
+import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;
 const LYING = Math.PI / 2;
@@ -20,8 +20,7 @@ const LIES = { y: 0.16, z: -0.75 };
 const BROOM_FOOT = new Vector3(1, 0, -2);
 const HELD = { x: 0.55, high: 1.9 };
 const BROOM_FLIGHT = { right: 2, up: 8, back: 5, gravity: 15, turn: 9, seconds: 1 };
-const PLATE_HIGH = 0.44;
-const PLATE_FRONT = 0.56;
+const PLATE_FRONT = 0.53;
 const UP = new Vector3(0, 1, 0);
 
 interface ProfessorView {
@@ -35,7 +34,7 @@ export function createProfessorView(): ProfessorView {
   const famous = new Group();
   famous.add(...cardboards);
   const broom = buildBroom();
-  const plate = createPlate(3.3, PLATE_HIGH, PLATE, LIGHT_GREY);
+  const plate = createBrassPlate();
   const turned = new Group();
   turned.rotation.y = TURN;
   turned.add(famous, broom, plate);
