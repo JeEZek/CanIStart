@@ -19,6 +19,8 @@ interface Cheer {
 /** Paper that flies out above the door when it opens. */
 export function createCheer(model: Model): Cheer {
   const view = repeat(model.mesh('paper'), PIECES);
+  // Only its copies fly. The piece in the file would lie in the grass.
+  model.parts(['paper']).paper.removeFromParent();
   view.castShadow = false;
   view.visible = false;
   for (let i = 0; i < PIECES; i++) {
