@@ -20,12 +20,12 @@ import { colourNode, type Wave } from '../wave.ts';
 import { NEAR, SIGHT } from './tiles.ts';
 
 /** Far away there are fewer blades, so they are wider. */
-const BLADE = { short: 0.12, tall: 0.29, wide: 0.0125, wideFar: 0.026, leans: 0.42 };
+const BLADE = { short: 0.09, tall: 0.21, wide: 0.0115, wideFar: 0.03, leans: 0.4 };
 /** Under the feet of the visitor the grass lies down. */
-const FEET = { near: 0.16, far: 0.62, down: 0.62, aside: 0.16 };
-const TINT = { young: 0x7ba324, fresh: 0x3f7a1a, dry: 0xa8963a };
+const FEET = { near: 0.14, far: 0.5, down: 0.55, aside: 0.12 };
+const TINT = { young: 0xacb51a, fresh: 0x668c10, dry: 0xdaa824 };
 /** Between the roots it is dark. */
-const LIGHT = { root: 0.3, tip: 1.18 };
+const LIGHT = { root: 0.1, tip: 1.3 };
 /** Far away the blades become shorter, until only the green ground is left. */
 const FADES = { from: SIGHT * 0.6, to: SIGHT * 0.97 };
 
@@ -68,13 +68,14 @@ export function createBlades(soilMap: DataTexture, wave: Wave): Blades {
   const isFar = smoothstep(NEAR.sight * 0.7, NEAR.sight * 1.1, toEye);
   const wide = mix(BLADE.wide, BLADE.wideFar, isFar).mul(smoothstep(0, 0.05, tall));
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
+  const material = new MeshStandardNodeMaterial({ roughness: 1, side: DoubleSide });
   material.positionNode = vec3(
     root.x.add(corner.x.mul(wide)).add(lean.x.mul(corner.y)),
     soil.r.add(tall.mul(corner.y)),
     root.z.add(lean.y.mul(corner.y)),
   );
-  const facing = vec3(lean.x.mul(2.2), 0.5, lean.y.mul(2.2).add(0.12)).normalize();
+  // Some blades catch the low sun and some do not, that makes the meadow sparkle.
+  const facing = vec3(cos(turn), 0.75, sin(turn)).normalize();
   material.normalNode = transformNormalToView(facing);
   const green = mix(
     colourNode(TINT.fresh),

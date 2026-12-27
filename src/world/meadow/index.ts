@@ -3,6 +3,7 @@ import type { Wave } from '../wave.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { createSoilMap, digSoil } from './soil.ts';
+import { createStrewn } from './strewn.ts';
 import { turfInSight } from './tiles.ts';
 
 /** After the camera has moved so far, it is time to look again what it sees. */
@@ -18,16 +19,19 @@ interface Meadow {
 export function createMeadow(wave: Wave): Meadow {
   const soilMap = createSoilMap(digSoil());
   const grass = createGrass(soilMap, wave);
+  const strewn = createStrewn(wave);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
   let lookedWide = 0;
   return {
-    view: new Group().add(createGround(soilMap, wave), grass.view),
+    view: new Group().add(createGround(soilMap, wave), grass.view, strewn.view),
     draw({ position, fov, aspect }, feet) {
       const wide = Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect;
       if (wide !== lookedWide || position.distanceTo(lookedFrom) > MOVED) {
         lookedWide = wide;
         lookedFrom.copy(position);
-        grass.lay(turfInSight({ x: position.x, y: position.y, z: position.z, wide }));
+        const eye = { x: position.x, y: position.y, z: position.z, wide };
+        grass.lay(turfInSight(eye));
+        strewn.lay(eye);
       }
       grass.draw(position, feet);
     },
