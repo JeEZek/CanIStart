@@ -1,10 +1,11 @@
 import {
+  type BufferGeometry,
   type Color,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedMesh,
+  type Material,
   type Matrix4,
-  type Mesh,
 } from 'three/webgpu';
 
 /** Trees of the same shape that are drawn at once. In every frame it is filled again. */
@@ -16,10 +17,10 @@ export interface Crowd {
   finish(): void;
 }
 
-export function createCrowd({ geometry, material }: Mesh, most: number): Crowd {
-  const mesh = new InstancedMesh(geometry, material, most);
+export function createCrowd(shape: BufferGeometry, material: Material, most: number): Crowd {
+  const mesh = new InstancedMesh(shape, material, most);
   const tint = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
-  geometry.setAttribute('tint', tint);
+  shape.setAttribute('tint', tint);
   const changing = [mesh.instanceMatrix, tint];
   for (const one of changing) one.setUsage(DynamicDrawUsage);
   mesh.castShadow = true;

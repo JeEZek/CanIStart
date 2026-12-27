@@ -2,15 +2,18 @@ import { CanvasTexture } from 'three/webgpu';
 import { dice } from '../dice.ts';
 
 /**
- * The twigs on the cards of the trees: four brushes of needles, two in every row.
- * Red is how bright it is, green where something grows, blue which of its two colours a needle has.
+ * The twigs on the cards of the trees: two brushes of needles in the upper row, two with leaves in the lower one.
+ * Red is how bright it is, green where something grows, blue which of its two colours a leaf has.
  * Transparent pixels would lose their colour, so the picture is opaque and says in green what to cut out.
  */
 const PIXELS = 512;
 export const CELLS = 2;
-/** Here the first cell is full from edge to edge. What stands inside of a crown takes its colour from this place. */
-export const FULL = [0.5, 0.15] as const;
+export const NEEDLES = 0;
+export const LEAVES = CELLS;
+/** Here the first cell of each kind is full from edge to edge. What stands inside of a crown takes its colour from this place. */
+export const FULL = { [NEEDLES]: [0.5, 0.15], [LEAVES]: [0.5, 0.5] } as const;
 const NEEDLES_ON_TWIG = 130;
+const LEAVES_ON_TWIG = 34;
 
 type Pen = CanvasRenderingContext2D;
 type Roll = () => number;
@@ -45,6 +48,35 @@ function paintNeedles(pen: Pen, roll: Roll): void {
   }
 }
 
+/** One half of a leaf from its foot to its tip. */
+function paintHalf(pen: Pen, long: number, wide: number): void {
+  pen.beginPath();
+  pen.moveTo(-long / 2, 0);
+  pen.quadraticCurveTo(-long * 0.1, wide * 1.1, long / 2, 0);
+  pen.fill();
+}
+
+function paintLeaves(pen: Pen, roll: Roll): void {
+  for (let i = 0; i < LEAVES_ON_TWIG; i++) {
+    // The last leaves lie on top, they are the brightest ones.
+    const over = i / LEAVES_ON_TWIG;
+    const away = Math.sqrt(roll()) * 0.36;
+    const around = roll() * Math.PI * 2;
+    const long = 0.17 + roll() * 0.07;
+    const bright = 0.2 + over * 0.35 + roll() * 0.2;
+    const colour = roll();
+    pen.save();
+    pen.translate(0.5 + Math.cos(around) * away, 0.5 + Math.sin(around) * away);
+    pen.rotate(around + (roll() - 0.5) * 2);
+    // A leaf is folded in the middle, so one half is darker.
+    pen.fillStyle = css(bright + 0.14, colour);
+    paintHalf(pen, long, long * 0.42);
+    pen.fillStyle = css(bright - 0.08, colour);
+    paintHalf(pen, long, -long * 0.42);
+    pen.restore();
+  }
+}
+
 export function paintTwigs(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS * CELLS;
@@ -56,7 +88,8 @@ export function paintTwigs(): CanvasTexture {
     for (let cell = 0; cell < CELLS * CELLS; cell++) {
       const row = Math.floor(cell / CELLS);
       pen.setTransform(PIXELS, 0, 0, -PIXELS, (cell % CELLS) * PIXELS, (row + 1) * PIXELS);
-      paintNeedles(pen, roll);
+      if (cell < LEAVES) paintNeedles(pen, roll);
+      else paintLeaves(pen, roll);
     }
   }
   const picture = new CanvasTexture(canvas);

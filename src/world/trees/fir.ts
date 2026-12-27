@@ -1,7 +1,7 @@
 import { type BufferGeometry, ConeGeometry, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import { buildCards, buildCore, buildWood, type Card, type Detail, join } from './cards.ts';
-import { CELLS } from './picture.ts';
+import { CELLS, NEEDLES } from './picture.ts';
 
 const TALL = 3.25;
 const FOOT = 0.1;
@@ -42,7 +42,7 @@ export function buildFir({ cards: count, core }: Detail): BufferGeometry {
       right,
       up,
       around: new Vector3(0, tip.y - 0.25, 0),
-      cell: i % CELLS ** 2,
+      cell: NEEDLES + (i % CELLS),
       light: [0.8, 1 + roll() * 0.4],
     };
   });
@@ -50,5 +50,5 @@ export function buildFir({ cards: count, core }: Detail): BufferGeometry {
   const high = TALL - FOOT - CORE_FOOT;
   const inside = new ConeGeometry(WIDE * core.size, high, 7, 1, true);
   inside.translate(0, TALL - high / 2, 0);
-  return join([buildCards(cards), buildCore(inside, core.light), trunk]);
+  return join([buildCards(cards), buildCore(inside, NEEDLES, core.light), trunk]);
 }

@@ -60,13 +60,18 @@ export function buildCards(cards: readonly Card[]): BufferGeometry {
 }
 
 /** The inside of a crown. Without it one would see the sky between the cards. */
-export function buildCore(shape: BufferGeometry, light: number): BufferGeometry {
+export function buildCore(
+  shape: BufferGeometry,
+  cell: keyof typeof FULL,
+  light: number,
+): BufferGeometry {
   const count = shape.getAttribute('position').count;
-  const [u, v] = FULL;
-  const uv = [u / CELLS, 1 - (1 - v) / CELLS];
+  const [u, v] = FULL[cell];
+  const uv = [u / CELLS, 1 - (Math.floor(cell / CELLS) + 1 - v) / CELLS];
   const repeated = (values: readonly number[]) =>
     new Float32BufferAttribute(Array.from({ length: count }, () => values).flat(), values.length);
-  return shape.setAttribute('uv', repeated(uv)).setAttribute('look', repeated([light, 0]));
+  shape.setAttribute('uv', repeated(uv)).setAttribute('look', repeated([light, 0]));
+  return shape.index ? shape : shape.setIndex(Array.from({ length: count }, (_, i) => i));
 }
 
 const UP = new Vector3(0, 1, 0);
