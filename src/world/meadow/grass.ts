@@ -10,7 +10,7 @@ import {
 } from 'three/webgpu';
 import { dice } from '../dice.ts';
 import type { Wave } from '../wave.ts';
-import { createBlades } from './blade.ts';
+import { createBlades, type Seconds } from './blade.ts';
 import { FAR, NEAR, type Piece, TURF } from './tiles.ts';
 
 const CORNERS = [
@@ -68,8 +68,8 @@ function createField(blades: number, most: number, material: MeshStandardNodeMat
 }
 
 /** Grass grows only where the camera sees it from near. It stands still while the camera goes along. */
-export function createGrass(soilMap: DataTexture, wave: Wave): Grass {
-  const { material, feet, eye } = createBlades(soilMap, wave);
+export function createGrass(soilMap: DataTexture, wave: Wave, seconds: Seconds): Grass {
+  const { material, feet, eye } = createBlades(soilMap, wave, seconds);
   const near = createField(NEAR.blades, NEAR.pieces, material);
   const far = createField(FAR.blades, FAR.pieces, material);
   return {

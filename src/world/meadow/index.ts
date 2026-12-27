@@ -21,7 +21,7 @@ interface Meadow {
 export function createMeadow(wave: Wave): Meadow {
   const soilMap = createSoilMap(digSoil());
   const time = uniform(0);
-  const grass = createGrass(soilMap, wave);
+  const grass = createGrass(soilMap, wave, time);
   const strewn = createStrewn(wave);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
   let lookedWide = 0;
