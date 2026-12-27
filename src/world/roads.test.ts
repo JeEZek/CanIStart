@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { HALF, HOUSES, heightAt, isInside, type Point, START } from './map.ts';
-import { fromRoads, ROADS } from './roads.ts';
+import { fromRoads, PATHS, ROADS } from './roads.ts';
 import { fromSquare } from './square.ts';
 
 const ALL = Object.entries(ROADS);
@@ -15,14 +15,16 @@ test('the first road passes the start and ends on the square', () => {
 });
 
 test('another one leads to the painted sky at the back of the world', () => {
-  expect(ROADS.trail.points.at(-1)?.z).toBeLessThan(-46);
+  expect(ROADS.toSky.points.at(-1)?.z).toBeLessThan(-46);
 });
 
-test('every road leaves the square or one of the others', () => {
+test('four or five roads leave the square, and all others leave one of them', () => {
   const ends = ALL.map(([name, { points }]) => ({ name, ends: [points[0], points.at(-1)] }));
   const atSquare = ends.filter((road) =>
     road.ends.some((end) => end && fromSquare(end.x, end.z) < 0),
   );
+  expect(atSquare.length).toBeGreaterThanOrEqual(4);
+  expect(atSquare.length).toBeLessThanOrEqual(5);
   for (const road of ends.filter((one) => !atSquare.includes(one))) {
     const others = ALL.filter(([name]) => name !== road.name).flatMap(([, { points }]) => points);
     const nearest = road.ends.map((end) =>
@@ -56,12 +58,18 @@ test.each(ALL)('nobody has to jump or to swim on %s', (_, { points }) => {
     }
 });
 
-test('no house stands on a road', () => {
+test('no house stands on a road, but from its door in the village a path leads to one', () => {
   for (const { x, z } of HOUSES) {
     const roads = ALL.flatMap(([, { wide, points }]) =>
       points.map((point) => between(point, { x, z }) - wide),
     );
     expect(Math.min(...roads), `${x}, ${z}`).toBeGreaterThan(1.7);
+  }
+  expect(PATHS.length).toBeGreaterThan(HOUSES.length / 2);
+  for (const { points } of PATHS) {
+    const { x, z } = points.at(-1) ?? START;
+    const roads = ALL.flatMap(([, road]) => road.points.map((point) => between(point, { x, z })));
+    expect(Math.min(...roads, Math.abs(fromSquare(x, z)))).toBeLessThan(0.3);
   }
 });
 

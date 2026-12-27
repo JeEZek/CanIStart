@@ -1,5 +1,5 @@
 import type { Circle } from '../core/walk.ts';
-import { SQUARE } from './map.ts';
+import { type Point, SQUARE } from './map.ts';
 
 /** The square has a terrace at its left side. */
 const TERRACE: Circle = { x: -12.6, z: 5.6, radius: 4.8 };
@@ -15,3 +15,14 @@ export function fromSquare(x: number, z: number): number {
     }),
   );
 }
+
+const CORNERS = 140;
+
+/** The edge of the square, once around it. */
+export const SQUARE_EDGE: readonly Point[] = Array.from({ length: CORNERS }, (_, i) => {
+  const angle = (i / CORNERS) * Math.PI * 2;
+  let at: Point = SQUARE;
+  for (let out = 0; fromSquare(at.x, at.z) < 0; out += 0.1)
+    at = { x: SQUARE.x + Math.sin(angle) * out, z: SQUARE.z + Math.cos(angle) * out };
+  return at;
+});

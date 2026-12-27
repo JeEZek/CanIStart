@@ -3,6 +3,7 @@ import type { Sketch } from '../ui/map.ts';
 import { dice } from '../world/dice.ts';
 import { BAY, HALF, HILL, heightAt, LAKE } from '../world/map.ts';
 import { fromRoads, ROADS } from '../world/roads.ts';
+import { SQUARE_EDGE } from '../world/square.ts';
 
 interface Point {
   readonly x: number;
@@ -18,7 +19,9 @@ const AROUND = 60;
 const TREMBLE = 0.8;
 /** Of so many trees he has drawn one, and only where there is room. */
 const EVERY_TREE = 9;
-const ROOM = { fromPlace: 8.5, fromTrail: 4.5, fromLake: 14, fromHill: 11, fromTree: 6 };
+const ROOM = { fromPlace: 8.5, fromRoad: 3.5, fromLake: 14, fromHill: 11, fromTree: 6 };
+/** Of so many points of a line one is enough for his pen. */
+const EVERY_POINT = 7;
 
 /** Draws through these points without a ruler. */
 function byHand(points: readonly Point[]): Point[] {
@@ -58,14 +61,17 @@ export function sketchWorld(places: readonly Point[], trees: readonly Circle[]):
   const hasRoom = (tree: Point, i: number, all: readonly Point[]) =>
     all.slice(0, i).every((other) => between(other, tree) > ROOM.fromTree) &&
     places.every((place) => between(place, tree) > ROOM.fromPlace) &&
-    fromRoads(tree.x, tree.z) > ROOM.fromTrail &&
+    fromRoads(tree.x, tree.z) > ROOM.fromRoad &&
     between(WATER, tree) > ROOM.fromLake &&
     between(HILL, tree) > ROOM.fromHill;
   return {
     reach: HALF + PAPER,
     land: byHand(LAND),
     lake: byHand(SHORE),
-    trail: [...ROADS.toSquare.points, ...ROADS.trail.points].filter((_, i) => i % 8 === 0),
+    square: byHand(SQUARE_EDGE.filter((_, i) => i % EVERY_POINT === 0)),
+    roads: Object.values(ROADS).map(({ points }) =>
+      points.filter((_, i) => i % EVERY_POINT === 0 || i === points.length - 1),
+    ),
     hill: HILL,
     trees: trees.filter((_, i) => i % EVERY_TREE === 0).filter(hasRoom),
     places,

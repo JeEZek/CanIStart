@@ -6,7 +6,9 @@ export interface Sketch {
   readonly reach: number;
   readonly land: readonly Point[];
   readonly lake: readonly Point[];
-  readonly trail: readonly Point[];
+  /** The middle of the village, and all roads. */
+  readonly square: readonly Point[];
+  readonly roads: readonly (readonly Point[])[];
   readonly hill: Point;
   readonly trees: readonly Point[];
   /** Where something has to be checked, in the order of the list. */
@@ -49,7 +51,7 @@ function group(point: Point, className: string, ...parts: SVGElement[]): SVGElem
 
 /** The map on the back of the yellow note, drawn with the same pen. */
 export function createMap(sketch: Sketch, name: string, you: string): MapView {
-  const { reach, land, lake, trail, hill, trees, places } = sketch;
+  const { reach, land, lake, square, roads, hill, trees, places } = sketch;
   const view = document.createElementNS(SVG, 'svg');
   view.setAttribute('viewBox', `${-reach} ${-reach} ${reach * 2} ${reach * 2}`);
   view.setAttribute('role', 'img');
@@ -68,7 +70,8 @@ export function createMap(sketch: Sketch, name: string, you: string): MapView {
   view.append(
     shape('path', { d: drawLine(land, true), class: 'land' }),
     shape('path', { d: drawLine(lake, true), class: 'lake' }),
-    shape('path', { d: drawLine(trail), class: 'trail' }),
+    ...roads.map((road) => shape('path', { d: drawLine(road), class: 'road' })),
+    shape('path', { d: drawLine(square, true), class: 'square' }),
     group(hill, 'hill', shape('path', { d: HILL })),
     ...trees.map((tree) => group(tree, 'tree', shape('path', { d: TREE }))),
     ...boxes,

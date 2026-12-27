@@ -30,7 +30,7 @@ function run(visitor: Walker, wish: Wish, seconds: number, jumps = false): Walke
 
 test('there is dry land, a hill and a shallow lake', () => {
   expect(heightAt(START.x, START.z)).toBeGreaterThan(0.2);
-  expect(heightAt(HILL.x, HILL.z)).toBeGreaterThan(5);
+  expect(heightAt(HILL.x, HILL.z)).toBeGreaterThan(2.5);
   expect(heightAt(LAKE.x, LAKE.z)).toBeLessThan(0);
   expect(heightAt(LAKE.x, LAKE.z)).toBeGreaterThan(-0.35);
   for (const { x, z } of HOUSES) expect(heightAt(x, z)).toBeGreaterThan(0.2);

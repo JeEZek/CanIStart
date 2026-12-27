@@ -19,7 +19,7 @@ import { createUniqueHouses } from '../world/extras/uniqueHouses.ts';
 import { createWelcome } from '../world/extras/welcome.ts';
 import { createWhale } from '../world/extras/whale.ts';
 import type { Sightline } from '../world/forest.ts';
-import { BAY, type Point } from '../world/map.ts';
+import { BAY, HILL, SQUARE } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** From above nobody recognizes a small joke between the trees. */
@@ -32,23 +32,20 @@ export const AT_THE_LAKE: readonly Place<Extra>[] = [
   { create: createBeach, x: 34.8, z: 2.7, radius: 2 },
 ];
 
-/** From `seenFrom` one comes along and should be able to read what the joke says. */
-type Joke = Place<Extra> & { readonly seenFrom?: Point };
-
-/** Between the broken things, so far from them that nobody takes a joke for something to repair. */
-export const IN_THE_FOREST: readonly Joke[] = [
+/** Along the roads, each of them alone. So far from the broken things that nobody takes a joke for something to repair. */
+export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createWelcome, x: 1.1, z: 37.6, radius: 2.1 },
   { create: createNorths, x: 3.2, z: 29.4, radius: 1.4 },
-  { create: createBush, x: 2, z: -17, radius: 2.2, seenFrom: { x: 3, z: -5 } },
+  { create: createBush, x: 11.4, z: 26.6, radius: 2.2 },
   { create: createGoldfish, x: -8.4, z: -4.8, radius: 1.8 },
-  { create: createBroom, x: 20, z: -24, radius: 2.2 },
-  { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
+  { create: createBroom, x: 12.6, z: 4.2, radius: 2 },
+  { create: createShop, x: -4.2, z: -10, radius: 3.5 },
   { create: createElephant, x: 36.6, z: 13, radius: 2.4 },
-  { create: createMonument, x: 12.6, z: 4.2, radius: 1.8, seenFrom: { x: 14.4, z: 10.6 } },
-  { create: createPenguin, x: -4.5, z: -41, radius: 1.8, seenFrom: { x: 2, z: -30 } },
+  { create: createMonument, x: 11.2, z: -31, radius: 1.8 },
+  { create: createPenguin, x: 0.4, z: -41.6, radius: 1.8 },
   { create: createUniqueHouses, x: -27.6, z: 10, radius: 4 },
   { create: createStone, x: -37, z: -3.4, radius: 2.2 },
-  { create: createParrot, x: 2.8, z: -10.5, radius: 2, seenFrom: { x: 5.9, z: -1 } },
+  { create: createParrot, x: -34.6, z: -21.4, radius: 2 },
   { create: createBrick, x: -26, z: -27, radius: 2 },
   { create: createSheet, x: -37.8, z: -36, radius: 3.4 },
 ];
@@ -58,9 +55,8 @@ const ALL = [...AT_THE_LAKE, ...IN_THE_FOREST];
 /** The room that the small jokes need. */
 export const EXTRAS_ROOM: readonly Circle[] = ALL;
 
-export const EXTRAS_LOOKS: readonly Sightline[] = IN_THE_FOREST.flatMap(({ x, z, seenFrom }) =>
-  seenFrom ? [{ from: seenFrom, to: { x, z } }] : [],
-);
+/** From the square one sees the lighthouse. */
+export const EXTRAS_LOOKS: readonly Sightline[] = [{ from: SQUARE, to: HILL }];
 
 /** Small jokes that nobody has to repair. Nobody has to find them all. */
 export const placeExtras = (models: Models): Placed<Extra> => putDown(ALL, models, SIGHT);

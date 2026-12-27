@@ -53,7 +53,7 @@ src/
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
-  world/           forest, roads, houses, light, camera, visitor, robot
+  world/           village, roads, forest, light, camera, visitor, robot
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     roads.ts       all roads and how far a point is from them, with square.ts
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
@@ -78,9 +78,16 @@ The front is open, so everybody may jump down to the white floor and look at the
 
 The visitor starts at the front, because the camera always looks to the back. The wave of the building begins at the robot.
 
-## The roads
+## The village
 
-A road leads the visitor from the start to a free square, and from there other roads lead to the broken things. `world/roads.ts` has all of them in one table.
+A road leads the visitor from the start to a free square with houses around it, and from the square one road leads to every broken thing. `world/roads.ts` has all of them in one table.
+
+The camera never turns, so somebody on a road only sees what lies behind it, seen from us. That decides where something may stand:
+
+- The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
+- Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.
+
+Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something only has to change one number and to run them.
 
 ## One frame
 

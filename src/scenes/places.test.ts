@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
 import { plantForest } from '../world/forest.ts';
-import { HALF, HILL, HOUSES, heightAt, type Point, START } from '../world/map.ts';
+import { HALF, HILL, HOUSES, heightAt, type Point, SQUARE, START } from '../world/map.ts';
 import { fromRoads } from '../world/roads.ts';
 import { fromSquare } from '../world/square.ts';
 import { AT_THE_LAKE, EXTRAS_LOOKS, EXTRAS_ROOM, IN_THE_FOREST } from './extras.ts';
@@ -47,9 +47,10 @@ test('it is nearly flat under every thing', () => {
   }
 });
 
-test('nobody has to run far for the first thing', () => {
+test('nobody has to run far for the first thing, and all others lie around the square', () => {
   expect(between(PLACES.hand, START)).toBeGreaterThan(10);
   expect(between(PLACES.hand, START)).toBeLessThan(14);
+  for (const place of ROOM) expect(between(place, SQUARE)).toBeLessThan(36);
 });
 
 test('every thing stands near a road, and none of them near to another one', () => {

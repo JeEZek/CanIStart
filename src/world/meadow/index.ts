@@ -23,7 +23,7 @@ interface Meadow {
   simplify(isPlain: boolean): void;
 }
 
-/** The land with its trail and everything that grows on it. `trees` throw their shadows on it, and nothing grows through `floors`. */
+/** The land with its roads and everything that grows on it. `trees` throw their shadows on it, and nothing grows through `floors`. */
 export function createMeadow(
   wave: Wave,
   trees: readonly Circle[],
