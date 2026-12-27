@@ -1,6 +1,6 @@
 import { Color, Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import { groundAt, HALF, type Point } from '../map.ts';
+import { groundAt, HALF, HOUSES, type Point } from '../map.ts';
 import { PATHS, ROADS } from '../roads.ts';
 import { SQUARE_EDGE } from '../square.ts';
 import type { Wave } from '../wave.ts';
@@ -16,7 +16,9 @@ const AT_EDGE = { share: 0.84, inside: 0.1, outside: 0.2 };
 /** So far beside the edge there has to be a meadow. If it is a road again, two of them meet here. */
 const BESIDE = 0.55;
 const LEAVES = { all: 24000, most: 1700, sight: 26, size: 0.13, high: 0.21 };
-const FLOWERS = { spots: 170, inASpot: 9, most: 300, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
+const FLOWERS = { spots: 420, inASpot: 9, most: 560, sight: 26, wide: 0.6, high: 0.2, size: 0.19 };
+/** Around every house somebody has planted some more, between these distances from its middle. */
+const GARDEN = { spots: 5, from: 1.9, to: 3.2 };
 /** On a slow computer they are only shown on this part of the way. */
 const PLAIN = 0.6;
 const GREYS = [0xa59c90, 0x8d877f, 0xbdb09c, 0xc9b594, 0x787570];
@@ -85,23 +87,37 @@ function strewLeaves({ road, bare }: Soil): Piece[] {
   }).filter(({ at }) => at.y > 0.2 && !soilAt(bare, at.x, at.z));
 }
 
+/** Where a group of flowers grows: anywhere in the meadows, and more of them at the houses. */
+function flowerSpots(): Point[] {
+  const wild = Array.from({ length: FLOWERS.spots }, () => ({
+    x: (roll() - 0.5) * 2 * (HALF - 2),
+    z: (roll() - 0.5) * 2 * (HALF - 2),
+  }));
+  const planted = HOUSES.flatMap(({ x, z }) =>
+    Array.from({ length: GARDEN.spots }, () => {
+      const angle = roll() * Math.PI * 2;
+      const away = GARDEN.from + roll() * (GARDEN.to - GARDEN.from);
+      return { x: x + Math.sin(angle) * away, z: z + Math.cos(angle) * away };
+    }),
+  );
+  return [...wild, ...planted];
+}
+
 function plantFlowers({ grass }: Soil): Piece[] {
-  return Array.from({ length: FLOWERS.spots }, () => {
-    const x = (roll() - 0.5) * 2 * (HALF - 2);
-    const z = (roll() - 0.5) * 2 * (HALF - 2);
-    const petals = [PETALS[Math.floor(roll() * PETALS.length)] ?? 0xffffff];
-    return Array.from({ length: FLOWERS.inASpot }, () => {
-      const at = new Vector3(
-        x + (roll() - 0.5) * 2 * FLOWERS.wide,
-        0,
-        z + (roll() - 0.5) * FLOWERS.wide,
-      );
-      at.y = groundAt(at.x, at.z) + FLOWERS.high * (0.8 + roll() * 0.5);
-      const size = FLOWERS.size * (0.7 + roll() * 0.5);
-      return lay(at, 0.5, new Vector3(size, size, size), pick(petals));
-    });
-  })
-    .flat()
+  return flowerSpots()
+    .flatMap(({ x, z }) => {
+      const petals = [PETALS[Math.floor(roll() * PETALS.length)] ?? 0xffffff];
+      return Array.from({ length: FLOWERS.inASpot }, () => {
+        const at = new Vector3(
+          x + (roll() - 0.5) * 2 * FLOWERS.wide,
+          0,
+          z + (roll() - 0.5) * FLOWERS.wide,
+        );
+        at.y = groundAt(at.x, at.z) + FLOWERS.high * (0.8 + roll() * 0.5);
+        const size = FLOWERS.size * (0.7 + roll() * 0.5);
+        return lay(at, 0.5, new Vector3(size, size, size), pick(petals));
+      });
+    })
     .filter(({ at }) => soilAt(grass, at.x, at.z) > 0.95);
 }
 

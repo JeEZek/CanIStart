@@ -12,18 +12,21 @@ import {
   START,
 } from './map.ts';
 import { fromRoads } from './roads.ts';
+import { findViews } from './views.ts';
+import { woodAt } from './wood.ts';
 
-const TREES = 420;
+/** So many seeds fall. Where the wood is thick, most of them find no room. */
+const SEEDS = 14_000;
 const TRUNK = 0.3;
-const SPACE = 2.3;
+const SPACE = 2;
 /** So far from the edge of a road. */
-const BESIDE = 1;
-/** From the start one has to see the first thing and its sign at once. */
-const FIRST_SIGHT: Circle = { x: -2.5, z: 32, radius: 4.8 };
+const BESIDE = 0.9;
+/** Between the camera and somebody on a road there stands only such a part of the trees. */
+const IN_FRONT = 0.2;
 /** No trees in the wet. */
 const DRY = 0.45;
 /** Along the walls stand more trees, closer together. They hide where the painted sky meets the grass. */
-const AT_WALLS = { trees: 190, space: 1.75, deep: 6, side: 0.4 };
+const AT_WALLS = { trees: 190, space: 1.75, deep: 6, side: 0.4, firs: 0.6 };
 
 /** Who stands `from` should see what stands `to`, for example read its sign. */
 export interface Sightline {
@@ -47,17 +50,39 @@ function keepFree({ from, to }: Sightline): Circle[] {
   }));
 }
 
+/** Somebody has planted these at the village and along its roads. Wild trees keep away from it. */
+const GARDENS: readonly (readonly [x: number, z: number])[] = [
+  [-15.4, -4.4],
+  [-9.4, -12.4],
+  [-1.4, -13.2],
+  [9.8, -9.8],
+  [11, -6.6],
+  [17.4, -5.8],
+  [21.4, -13.4],
+  [-17.4, 11.8],
+  [-21.6, 10.4],
+  [17.6, 15.6],
+  [38.4, 7.4],
+  [12.6, 17.4],
+];
+
+export interface PlantedTree extends Circle {
+  /** Without it nobody has decided yet. */
+  readonly isFir?: boolean;
+}
+
 interface Forest {
-  readonly trees: readonly Circle[];
+  readonly trees: readonly PlantedTree[];
   readonly obstacles: readonly Circle[];
 }
 
 /**
- * Fills the land with trees. `clearings` are the places of the broken things, the forest leaves room for them.
- * And no tree stands in the way of the `looks`.
+ * Fills the land with trees. `clearings` are the places of the broken things and of the jokes: the forest leaves room for
+ * them, and no tree hides one of them from somebody on a road. And no tree stands in the way of the other `looks`.
  */
 export function plantForest(clearings: readonly Circle[], looks: readonly Sightline[]): Forest {
   const houses = HOUSES.map(({ x, z }) => ({ x, z, radius: 1.8 }));
+  const hides = findViews(clearings);
   const free: Circle[] = [
     ...clearings,
     // The camera looks from here, so nothing may stand in front of a broken thing.
@@ -65,23 +90,28 @@ export function plantForest(clearings: readonly Circle[], looks: readonly Sightl
     ...houses.map((house) => ({ ...house, radius: 3.4 })),
     { ...HILL, radius: 4.5 },
     { ...START, radius: 6 },
-    FIRST_SIGHT,
     ...looks.flatMap(keepFree),
     ...CLEARINGS,
   ];
 
-  const trees: Circle[] = [];
-  const plant = (x: number, z: number, space: number) => {
+  const roll = dice(11);
+  const trees: PlantedTree[] = [];
+  const plant = (x: number, z: number, space: number, isFir: boolean) => {
     if (!isMeadow(x, z) || heightAt(x, z) < DRY) return;
+    const hidden = hides(x, z);
+    if (hidden === 'words' || (hidden === 'him' && roll() > IN_FRONT)) return;
     if (free.some((circle) => Math.hypot(circle.x - x, circle.z - z) < circle.radius)) return;
     if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < space)) return;
     if (fromRoads(x, z) < BESIDE) return;
-    trees.push({ x, z, radius: TRUNK });
+    trees.push({ x, z, radius: TRUNK, isFir });
   };
 
-  const roll = dice(11);
-  for (let tries = 0; trees.length < TREES && tries < TREES * 40; tries++)
-    plant((roll() - 0.5) * 2 * HALF, (roll() - 0.5) * 2 * HALF, SPACE);
+  for (const [x, z] of GARDENS) plant(x, z, SPACE, false);
+  for (let i = 0; i < SEEDS; i++) {
+    const [x, z] = [(roll() - 0.5) * 2 * HALF, (roll() - 0.5) * 2 * HALF];
+    const { thick, firs } = woodAt(x, z);
+    if (roll() < thick) plant(x, z, SPACE, roll() < firs);
+  }
 
   // These come last, so that the forest before them stays as it was.
   const all = trees.length + AT_WALLS.trees;
@@ -89,9 +119,10 @@ export function plantForest(clearings: readonly Circle[], looks: readonly Sightl
     const wall = roll();
     const along = (roll() - 0.5) * 2 * HALF;
     const away = HALF - roll() * AT_WALLS.deep;
-    if (wall < AT_WALLS.side) plant(-away, along, AT_WALLS.space);
-    else if (wall < AT_WALLS.side * 2) plant(away, along, AT_WALLS.space);
-    else plant(along, -away, AT_WALLS.space);
+    const isFir = roll() < AT_WALLS.firs;
+    if (wall < AT_WALLS.side) plant(-away, along, AT_WALLS.space, isFir);
+    else if (wall < AT_WALLS.side * 2) plant(away, along, AT_WALLS.space, isFir);
+    else plant(along, -away, AT_WALLS.space, isFir);
   }
   return {
     trees,

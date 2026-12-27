@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
 import { him } from '../shared/seeThrough.ts';
 import { shot } from '../world/camera.ts';
-import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
+import { groundAt, HALF, HILL, heightAt, isInside, SQUARE, START } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createDirector, liftOverHill } from './director.ts';
 import { type Chapter, isAboutHim } from './story.ts';
@@ -93,6 +93,30 @@ test('the camera stays away from the painted walls, and the visitor stays in the
     expect(aside * side).toBeLessThan(0.7);
   }
   expect(at(60).eye.x).toBeCloseTo(60);
+});
+
+/** What the camera shows of the lighthouse to somebody who stands here: the place so high above its foot, -1 to 1. */
+function lighthouseFrom({ x, z }: { x: number; z: number }, high: number): Vector3 {
+  const camera = new PerspectiveCamera(35, 16 / 9);
+  const behind = shot([0, 4.6, 9], [0, 1.6, -2]);
+  const director = createDirector(camera, true, { ...SHOTS, behind });
+  const visitor = { ...STILL, x, y: heightAt(x, z), z };
+  for (let steps = 0; steps < 200; steps++) director.step({ chapter: 'runs', steps }, visitor);
+  director.draw(1, new Vector3(x, visitor.y, z));
+  camera.updateProjectionMatrix();
+  return new Vector3(HILL.x, heightAt(HILL.x, HILL.z) + high, HILL.z).project(camera);
+}
+
+test('whoever comes to the square looks up a little and sees the lighthouse', () => {
+  const { x, z, radius } = SQUARE;
+  for (const at of [SQUARE, { x, z: z + radius }, { x: x - 6, z: z + 4 }, { x: x + 6, z: z + 4 }]) {
+    const { x: right, y: up } = lighthouseFrom(at, 5.5);
+    expect(right).toBeGreaterThan(0);
+    expect(right).toBeLessThan(0.95);
+    expect(up).toBeLessThan(1);
+  }
+  // Everywhere else the camera looks at the visitor and at the road before him.
+  expect(lighthouseFrom(START, 5.5).y).toBeGreaterThan(1);
 });
 
 test('no hill stands between the camera and the visitor, wherever he is', () => {

@@ -1,9 +1,19 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { smooth } from '../core/curves.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import { RUN_SPEED, type Walker } from '../core/walk.ts';
+import { type Circle, RUN_SPEED, type Walker } from '../core/walk.ts';
 import { seeHim } from '../shared/seeThrough.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { FLOOR, groundAt, HALF, heightAt, isInside, LAST_PLACE, ROBOT } from '../world/map.ts';
+import {
+  FLOOR,
+  groundAt,
+  HALF,
+  heightAt,
+  isInside,
+  LAST_PLACE,
+  ROBOT,
+  SQUARE,
+} from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { builtPart, type Chapter, isAboutHim, partOf, type Story } from './story.ts';
 
@@ -34,6 +44,24 @@ const HASTE = { nears: 0.06, grows: 0.2, follows: 0.07, rises: 0.022 };
 const FROM_WALL = 6;
 /** So far beside the middle of the picture he may be, 1 is its edge. */
 const ASIDE = 0.55;
+
+/**
+ * From the square and from the shore of the lake one sees far. There the camera looks up a little, up to the
+ * lighthouse. So many meters around such a place it begins, and so much higher it looks 11 ahead of it.
+ */
+const VIEWS: readonly Circle[] = [
+  { ...SQUARE, radius: 8 },
+  { x: 24, z: 10, radius: 7 },
+];
+const LOOKS_UP = { begins: 7, high: 0.55 };
+
+/** How much of a view there is, from 0 to 1. */
+const viewAt = ({ x, z }: Walker): number =>
+  Math.max(
+    ...VIEWS.map((view) =>
+      smooth(1 - (Math.hypot(x - view.x, z - view.z) - view.radius) / LOOKS_UP.begins),
+    ),
+  );
 
 /** The camera stays so high above the ground, and so high above it runs the line from the visitor to the camera. */
 const ABOVE = { eye: 1.8, line: 0.6 };
@@ -100,6 +128,7 @@ export function createDirector(
   /** Goes along with him, but not close to the walls on both sides. */
   function goAlong(walker: Walker): Shot {
     const to = follow(behind, walker, lead, here);
+    to.target.y += LOOKS_UP.high * viewAt(walker);
     aside = 0;
     if (!isInside(walker.x, walker.z)) return to;
     const { aspect, fov } = camera;
