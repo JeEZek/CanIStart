@@ -66,6 +66,21 @@ test('broken: the house stays folded and the family sits in the rain', () => {
   expect(isRepaired(facade)).toBe(false);
 });
 
+test('whoever only runs across it and jumps changes nothing', () => {
+  for (const { x, z } of [{ x: 0.5, z: 2.4 }, fromHouse(TABLE), fromHouse({ x: 1.8, deep: 0.5 })])
+    for (let way = 0; way < 8; way++) {
+      const wish = { ...shorten(Math.cos(way), Math.sin(way)), jump: true };
+      const { facade } = playUntil(
+        enter(x - Math.cos(way) * 3, z + Math.sin(way) * 3),
+        wish,
+        never,
+        3,
+      );
+      expect(facade.folds).toBe(0);
+      expect(facade.depth).toBeCloseTo(FOLDED);
+    }
+});
+
 test('being repaired: the strap gives a little, and after a while a fold springs open', () => {
   const held = playUntil(enter(0.5, 4), RIGHT, ({ facade }) => facade.effort > 0.9);
   expect(held.facade.folds).toBe(0);
