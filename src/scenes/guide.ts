@@ -10,7 +10,7 @@ export interface Hands {
   readonly repair: () => void;
 }
 
-/** Somebody who plays instead of the person, for example the tour. */
+/** Somebody who plays instead of the person, for example the tour that measures the speed. */
 export interface Guide {
   /** One step of the game. He says what he wants, null leaves it to the person. */
   step(story: Story, walker: Walker, hands: Hands): Wish | null;

@@ -49,7 +49,7 @@ src/
     astray.ts      notices that somebody has left the world, and throws him back
     host.ts        where the robot is in every chapter
     guide.ts       what somebody can do who plays instead of the person
-    tour/          plays by itself, only loaded with ?tour
+    tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
     contract.ts    what every thing must be able to do
     hand/ car/ pizza/ salmon/ professor/ stairs/ alarm/ facade/
@@ -57,7 +57,7 @@ src/
     map.ts         the plan: where things are, how high the ground is, where the walls stand
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     extras/        the small jokes
-  ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer
+  ui/              the dark panel of the robot, the yellow note with its list and its map, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
   core/            loop, input, walking and jumping, soft curves
   shared/          colours, boxes, signs and notes, small helpers for drawing
 public/            the icon
@@ -135,7 +135,7 @@ The size of the picture has a limit, a smaller one for phones. Without 3D the vi
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera.
 
-How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person.
+How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard, and everything else follows the same rules as for a person.
 
 ## Tests
 

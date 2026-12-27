@@ -1,0 +1,60 @@
+/* The sheet with the numbers at the end of the tour. The button of the CV above it stays free. */
+.sheet {
+  position: fixed;
+  z-index: 2;
+  top: 80px;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(620px, 100% - 24px);
+  max-height: calc(100% - 92px);
+  padding: 20px 22px;
+  overflow: auto;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 60px #0006;
+  font-size: 17px;
+  line-height: 1.4;
+  transform: translateX(-50%);
+}
+
+.sheet h2 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.sheet p {
+  margin: 8px 0;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet th,
+.sheet td {
+  padding: 7px 4px;
+  border-bottom: 1px solid #dfe4e7;
+  text-align: right;
+}
+
+.sheet th {
+  font-weight: 400;
+}
+
+.sheet th:first-child {
+  text-align: left;
+}
+
+.sheet tr:first-child {
+  font-size: 14px;
+  vertical-align: bottom;
+}
+
+/* The whole tour. */
+.sheet tr:nth-child(2) > * {
+  font-size: 20px;
+  font-weight: 700;
+}
