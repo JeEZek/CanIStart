@@ -131,7 +131,7 @@ The visitor runs and jumps the same way everywhere, `core/walk.ts` does it. How 
 
 The [limits](../CONTRIBUTING.md#speed) are part of the design. Models and shadows cost the most, code costs little. So things share materials, parts of the world that do not move are joined into a few meshes, and nothing new is created in every frame.
 
-The forest is the largest part of the picture. Only the trees around the visitor are built of leaves. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. How bright a leaf is, its corners know, the pixels only ask for the shadow.
+The forest is the largest part of the picture. Only the trees around the visitor are built of leaves. The camera never turns around, so all others are flat pieces with a picture of such a tree, `world/trees/album.ts` takes these pictures once at the start. The flat pieces also throw all shadows of the forest. `setPlain` makes the trees flat much sooner, for slow computers. How bright a leaf is, its corners know, the pixels only ask for the shadow.
 
 The size of the picture has a limit, a smaller one for phones. Without 3D the visitor sees a sentence and the button of the CV.
 

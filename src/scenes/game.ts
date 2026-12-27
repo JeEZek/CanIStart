@@ -95,6 +95,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let hasJumped = false;
   let chapter = story.chapter;
   let shown = 0;
+  let isPlain = false;
 
   /** The story puts him somewhere else. */
   function stand({ x, z }: { x: number; z: number }, turn: number): void {
@@ -130,6 +131,11 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
 
   function draw(part: number, look: Look): void {
     guide?.see(look);
+    if (look.isPlain !== isPlain) {
+      isPlain = look.isPlain;
+      scenery.simplify(isPlain);
+      meadow.simplify(isPlain);
+    }
     if (!isReading()) shown = part;
     const share = shown;
     const now = (steps + share) * STEP_SECONDS;

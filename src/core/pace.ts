@@ -11,45 +11,51 @@ export interface Look {
 }
 
 export const FULL_BEAUTY: Look = { pixels: 1, hasLens: true, isPlain: false, work: 1 };
-/** From the most beautiful one to the simplest one. */
+/**
+ * From the most beautiful one to the simplest one. Fewer leaves and blades save the most and are hardly noticed,
+ * so they come first.
+ */
 const LOOKS: readonly Look[] = [
   FULL_BEAUTY,
-  { pixels: 0.7, hasLens: true, isPlain: false, work: 0.77 },
-  { pixels: 0.7, hasLens: false, isPlain: false, work: 0.6 },
-  { pixels: 0.5, hasLens: false, isPlain: true, work: 0.4 },
-  { pixels: 0.33, hasLens: false, isPlain: true, work: 0.3 },
+  { pixels: 1, hasLens: true, isPlain: true, work: 0.66 },
+  { pixels: 0.7, hasLens: true, isPlain: true, work: 0.55 },
+  { pixels: 0.7, hasLens: false, isPlain: true, work: 0.46 },
+  { pixels: 0.45, hasLens: false, isPlain: true, work: 0.36 },
+  { pixels: 0.3, hasLens: false, isPlain: true, work: 0.28 },
 ];
 
 /** So many pictures are watched before anything is decided. */
 const WATCHED = 10;
-/**
- * A screen shows a new picture every 16.7 milliseconds, and the browser needs some of them for itself.
- * More beauty is only allowed if there is time to spare, otherwise the look would change all the time.
- */
-const LONGEST = { now: 13.5, forMore: 10 };
-/** After so many pictures with time to spare the next better look comes. */
+/** A screen shows a new picture every 16.7 milliseconds. If more pass between two pictures, some of them come too late. */
+const LATE = 18.5;
+/** A card that draws nearly all the time has no time to spare. */
+const BUSY = 0.8;
+/** One picture should need less than this. The browser needs the rest of the 16.7 milliseconds for itself. */
+const LONGEST = 13.5;
+/** After so many pictures in time the next better look is tried. After every mistake it takes twice as long. */
 const PATIENCE = 600;
-/** In the rehearsal nothing was in the way. The world cannot be much easier to draw than it was there. */
-const TRUST = 0.8;
 
-const isQuickEnough = (atFullBeauty: number, longest: number) => (look: Look) =>
-  atFullBeauty * look.work <= longest;
+const middle = (times: number[]) => times.sort((a, b) => a - b)[times.length >> 1] ?? 0;
 
 /**
- * Gives every picture as much beauty as the graphics card has time for. It asks the card itself and does not
- * look at the pictures per second: some browsers show only 30 of them to save the battery, and then a simpler
- * picture helps nobody.
+ * Gives every picture as much beauty as there is time for. It becomes simpler only if the pictures come too late and
+ * the graphics card is busy all the time. If the card is not, a simpler picture helps nobody: some browsers show only
+ * 30 pictures per second to save the battery. And a card that has little to do slows down by itself,
+ * so its time alone says nothing.
  */
 export class Pace {
   #at: number;
-  #times: number[] = [];
-  #spare = 0;
-  readonly #least: number;
+  /** In the rehearsal nothing was in the way, so it never becomes more beautiful than that. */
+  readonly #best: number;
+  #card: number[] = [];
+  #between: number[] = [];
+  #inTime = 0;
+  #patience = PATIENCE;
+  #isTrying = false;
 
   /** `rehearsed` says how many milliseconds the card needs for one picture of the finished world in full beauty. */
   constructor(rehearsed: number) {
-    this.#at = this.#mostBeautiful(rehearsed);
-    this.#least = rehearsed * TRUST;
+    this.#best = this.#at = this.#mostBeautiful(rehearsed);
   }
 
   /** How to draw the next picture. */
@@ -57,32 +63,41 @@ export class Pace {
     return LOOKS[this.#at] ?? FULL_BEAUTY;
   }
 
-  /** Takes the milliseconds that the graphics card has needed for one picture. */
-  take(milliseconds: number): void {
-    this.#times.push(milliseconds);
-    if (this.#times.length < WATCHED) return;
-    // The one in the middle. A single slow picture says nothing.
-    const usual = this.#times.sort((a, b) => a - b)[WATCHED / 2] ?? 0;
-    this.#times = [];
-    const atFullBeauty = usual / this.look.work;
-    const better = LOOKS[this.#at - 1];
-    if (usual > LONGEST.now) {
-      this.#at = Math.max(this.#at, this.#mostBeautiful(atFullBeauty));
-      this.#spare = 0;
-    } else if (
-      better &&
-      isQuickEnough(Math.max(atFullBeauty, this.#least), LONGEST.forMore)(better)
-    ) {
-      this.#spare += WATCHED;
-    } else this.#spare = 0;
-    if (this.#spare < PATIENCE) return;
-    this.#spare = 0;
-    this.#at--;
+  /** `card` is how many milliseconds the graphics card has drawn, `between` how many have passed since the picture before. */
+  take(card: number, between: number): void {
+    this.#card.push(card);
+    this.#between.push(between);
+    if (this.#card.length < WATCHED) return;
+    // A single slow picture says nothing, so the slowest one does not count.
+    const quicker = this.#between.sort((a, b) => a - b).slice(0, -1);
+    const usual = quicker.reduce((sum, one) => sum + one, 0) / quicker.length;
+    const drawing = middle(this.#card);
+    this.#card = [];
+    this.#between = [];
+    if (usual <= LATE) this.#goOn();
+    else if (drawing > usual * BUSY) this.#hurry(drawing / this.look.work);
+  }
+
+  #goOn(): void {
+    this.#inTime += WATCHED;
+    if (this.#inTime < this.#patience) return;
+    this.#inTime = 0;
+    this.#isTrying = this.#at > this.#best;
+    if (this.#isTrying) this.#at--;
+  }
+
+  #hurry(atFullBeauty: number): void {
+    const simpler = Math.min(LOOKS.length - 1, this.#at + 1);
+    // After a try that was too slow the look before it is right.
+    this.#at = this.#isTrying ? simpler : Math.max(simpler, this.#mostBeautiful(atFullBeauty));
+    if (this.#isTrying) this.#patience *= 2;
+    this.#isTrying = false;
+    this.#inTime = 0;
   }
 
   /** The best look that is quick enough, or the simplest one. */
   #mostBeautiful(atFullBeauty: number): number {
-    const first = LOOKS.findIndex(isQuickEnough(atFullBeauty, LONGEST.now));
+    const first = LOOKS.findIndex(({ work }) => atFullBeauty * work <= LONGEST);
     return first === -1 ? LOOKS.length - 1 : first;
   }
 }
