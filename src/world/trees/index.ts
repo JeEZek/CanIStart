@@ -7,9 +7,9 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Circle } from '../../core/walk.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
+import type { PlantedTree } from '../forest.ts';
 import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
 import { photograph, TURNS } from './album.ts';
@@ -23,6 +23,8 @@ import { createSight } from './sight.ts';
 import { createPose, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
+/** Where nobody has decided what kind of tree it is, so many of them are firs. */
+const FIRS = 0.6;
 /** Trees that are nearer to the camera are built of cards, all others are flat. */
 const NEAR = 15;
 /** On a slow computer only the trees right beside the visitor are not flat. */
@@ -52,12 +54,12 @@ interface Kind {
 
 /** The forest. `isWindy` lets the trees sway a little. `renderer` takes pictures of them for the flat ones. */
 export function createTrees(
-  planted: readonly Circle[],
+  planted: readonly PlantedTree[],
   isWindy: boolean,
   renderer: WebGPURenderer,
 ): Trees {
   const roll = dice(5);
-  const plant = ({ x, z }: Circle, isFir: boolean): Tree => {
+  const plant = ({ x, z }: PlantedTree, isFir: boolean): Tree => {
     const turn = Math.floor(roll() * TURNS.length);
     return {
       at: new Vector3(x, heightAt(x, z), z),
@@ -72,7 +74,7 @@ export function createTrees(
       axis: new Vector3(),
     };
   };
-  const isFir = planted.map(() => roll() < 0.6);
+  const isFir = planted.map((one) => one.isFir ?? roll() < FIRS);
   // The first trees hide the others. The camera never turns around, so the order stays the same.
   const fromTheFront = (one: Tree, other: Tree) => other.at.z - one.at.z;
   const plantAll = (areFirs: boolean) =>
