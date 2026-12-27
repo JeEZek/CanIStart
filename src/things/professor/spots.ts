@@ -89,7 +89,7 @@ export const BOOKS: Circle = { x: -3.2, z: -1.1, radius: 0.5 };
 export const FANS: readonly Spot[] = [
   { x: -2.4, z: 2.8 },
   { x: -3.8, z: 2.7 },
-  { x: 2.7, z: 2.6 },
+  { x: 3.35, z: 1.75 },
 ];
 /** So far back that it does not hide who pulls to this side, and so far aside that his shadow does not fall on it. */
 export const SIGN_AT = { x: 4.8, z: 0.45, turn: -0.25 };

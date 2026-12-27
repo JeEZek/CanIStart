@@ -32,9 +32,9 @@ export interface Walker {
 export const STILL: Walker = { x: 0, y: 0, z: 0, turn: 0, speedX: 0, speedZ: 0, rise: 0, way: 0 };
 
 /** He is one meter high, so this is quick but not hasty. */
-export const RUN_SPEED = 3.8;
+export const RUN_SPEED = 5.4;
 const BODY = 0.3;
-const GRIP = 0.16;
+const GRIP = 0.12;
 const TURNING = 0.2;
 const GRAVITY = 18;
 export const JUMP_SPEED = 5.8;

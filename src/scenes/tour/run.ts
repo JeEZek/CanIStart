@@ -12,7 +12,7 @@ const AHEAD = 2;
 const ARRIVES = 1;
 const JUMPS_EVERY = 170;
 /** From time to time he stands still, as somebody who reads a sign. The numbers are steps of the game. */
-const STANDS = { every: 300, long: 70 };
+const STANDS = { every: 300, long: 80 };
 const STANDING: Wish = { right: 0, ahead: 0, jump: false };
 /** After so many steps he looks whether he still gets on. If not, he runs aside until he looks again. */
 const LOOKS_EVERY = 20;
