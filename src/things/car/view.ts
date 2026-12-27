@@ -17,9 +17,6 @@ import { createWheels } from './wheels.ts';
 export const SIGN_AT = { x: -1.2, y: -0.4, z: 1.2 };
 const NOTE_AT = { x: 1.2, y: 0.95, z: 1.3 };
 const NOTE_SIZE = 1.6;
-const LONG_AGO = -100;
-/** It turns around this height in the air, not around its wheels. */
-const MIDDLE = 0.75;
 /** The road is so much higher than the ground. */
 const ROAD_HIGH = 0.055;
 /** The mudguards need more room over a square wheel than over a round one, so the body comes down with every grind. */
@@ -33,8 +30,8 @@ const MOTOR = { shivers: 0.005, pace: 55 };
 /** The end of the exhaust pipe seen from the middle of the car, and the bumper with the rope seen from its body. */
 const PIPE = new Vector3(1.5, 0.42, 0.3);
 const BUMPER = new Vector3(-1.5, 0.14, 0.3);
-/** So many seconds after a tuft of smoke comes the next one. On its way the car leaves a whole trail behind. */
-const SMOKES = { driving: 0.08, waiting: 0.7 };
+/** So many meters after a tuft of smoke comes the next one, so a fast car leaves a whole trail behind. */
+const SMOKES = 0.6;
 /** So many seconds after it has come off the rope gets smaller, until it is gone. */
 const ROPE_LIES = { until: 1.5, shrinks: 0.4 };
 
@@ -60,7 +57,7 @@ export function createCarView({ car: model }: Models): CarView {
   note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const low = body.position.y;
   const spot = new Vector3();
-  let puffedAt = LONG_AGO;
+  let puffedAt = 0;
   let grinds = 0;
 
   /** The body leans on its springs, everything else follows the wheels. */
@@ -71,12 +68,6 @@ export function createCarView({ car: model }: Models): CarView {
     const { x, z, turn } = standAt(mix(before.way, now.way));
     place.position.set(x, mix(before.y, now.y) + ROAD_HIGH, z);
     place.rotation.y = turn;
-    // After a somersault it stands as before, so it takes the short way.
-    const turned = now.tilt - before.tilt;
-    const tilt = before.tilt + Math.atan2(Math.sin(turned), Math.cos(turned)) * share;
-    whole.rotation.z = tilt;
-    // The zero point of the model is on the ground, but it turns around its middle.
-    whole.position.set(Math.sin(tilt) * MIDDLE, (1 - Math.cos(tilt)) * MIDDLE, 0);
     const strain = Math.max(0, Math.abs(now.tension) - TREMBLES.from);
     const motor = now.sinceRound > 0 ? Math.sin(seconds * MOTOR.pace) * MOTOR.shivers : 0;
     body.position.y = low + (STANDS_HIGHER[now.grinds] ?? 0) + motor;
@@ -108,9 +99,9 @@ export function createCarView({ car: model }: Models): CarView {
       const size = 1 - smooth((looseFor - ROPE_LIES.until) / ROPE_LIES.shrinks);
       cord.draw(now.rope, isRound(now) ? null : spot, size, share);
 
-      if (isRound(now) && seconds - puffedAt > (now.ride ? SMOKES.driving : SMOKES.waiting)) {
+      if (now.far - puffedAt > SMOKES) {
         smoke.puff(spot.copy(PIPE).applyMatrix4(whole.matrix).applyMatrix4(place.matrix), seconds);
-        puffedAt = seconds;
+        puffedAt = now.far;
       }
       smoke.draw(seconds);
       rubber.draw(seconds);

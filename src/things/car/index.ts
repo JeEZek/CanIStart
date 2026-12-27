@@ -7,7 +7,7 @@ import { createCarView, SIGN_AT } from './view.ts';
 /** The sign stands still. The car does not, so `floorAt` says where nobody can walk because of it. */
 const SIGN = [-0.95, 0, 0.95].map((side) => ({ x: SIGN_AT.x + side, z: SIGN_AT.z, radius: 0.3 }));
 
-/** A car on square wheels. The visitor pulls it along its ring until they are round. */
+/** A car on square wheels. The visitor pulls it along its ring until they are round, and then it never stops again. */
 export function createCar(models: Models): Thing {
   const { view, draw } = createCarView(models);
   let car = start;
