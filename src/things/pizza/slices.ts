@@ -17,6 +17,8 @@ const STICKS_OUT = 0.24;
 const GRIP = { along: 0.06, high: 0.1 };
 /** The mouth of a guest, from his feet, and which way the slice points from there. */
 const MOUTH = { y: 0.9, z: -0.27, turn: -0.5 };
+/** Its front half hangs on a hinge. So far from the tip it begins to bend, and here it bends completely. */
+const HINGE = { at: 0.75, from: 1, to: 0.45 };
 /** The crust goes up, but the glue holds the tip: how high the slice is above the table, and how far the tip hangs down. */
 const PULLED = { high: 0.24, bends: 0.27, more: 0.1 };
 
@@ -119,8 +121,6 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
   }
 
   return {
-    /** Where every slice is now. The threads of glue hang on them. */
-    places: slices.map(({ matrix }) => matrix),
     draw(moment: Moment) {
       const { pizza } = moment;
       toTable.copy(table.matrix).invert();
@@ -137,6 +137,20 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
       });
       if (isRepaired(pizza)) orange.matrix.makeScale(0, 0, 0);
       orange.matrixWorldNeedsUpdate = true;
+    },
+    /** Moves a point of a flat slice to where it is now, also if the slice is bent. */
+    find(slice: number, point: Vector3): Vector3 {
+      const one = slices[slice];
+      const tip = tips[slice];
+      if (!one || !tip) return point;
+      const { y, z } = point;
+      const part = smooth((HINGE.from - Math.hypot(point.x, z)) / (HINGE.from - HINGE.to));
+      const sin = Math.sin(tip.rotation.x);
+      const cos = Math.cos(tip.rotation.x);
+      const beyond = z - HINGE.at;
+      point.y += (y * cos - beyond * sin - y) * part;
+      point.z += (y * sin + beyond * cos - beyond) * part;
+      return point.applyMatrix4(one.matrix);
     },
   };
 }

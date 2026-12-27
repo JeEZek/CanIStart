@@ -14,12 +14,18 @@ const RINGS = 10;
 const SIDES = 6;
 const CORNERS = RINGS * SIDES;
 const INDICES = (RINGS - 1) * SIDES * 6;
+/** So far from its ends a thread gets thin, in meters. */
+const FLARE = 0.075;
+/** It stands upright on the table and comes from below to what it holds: at most so far, and not more than this part of its length. */
+const UPRIGHT = { most: 0.2, part: 0.4 };
 const ABOVE = new Vector3(0, 1, 0);
 
 interface Strands {
   readonly view: Mesh;
   /** Before every picture: there is no glue. */
   clear(): void;
+  /** Glue from the table up to something, like chewing gum: `wide` at its ends, `thin` in the middle, which hangs down by `sag`. */
+  stretch(from: Vector3, to: Vector3, wide: number, thin: number, sag: number): void;
   /** A round piece of glue from one point to another, `wide` in its middle. */
   drop(from: Vector3, to: Vector3, wide: number): void;
 }
@@ -88,6 +94,26 @@ export function createStrands(most: number): Strands {
     clear() {
       count = 0;
       view.visible = false;
+    },
+    stretch(from, to, wide, thin, sag) {
+      if (count === most) return;
+      const long = begin(from, to);
+      const upright = Math.min(UPRIGHT.most, long * UPRIGHT.part) * 3;
+      for (let ring = 0; ring < RINGS; ring++) {
+        // At the ends, where it gets thick, the rings stand closer to each other.
+        const part = (1 - Math.cos((ring / (RINGS - 1)) * Math.PI)) / 2;
+        const rest = 1 - part;
+        // A curve with four points. The two in its middle stand above the first one and below the last one.
+        const soft = part * part * (3 - 2 * part);
+        middle.copy(from).addScaledVector(way, soft);
+        middle.y += part * rest * (upright * (rest - part) - 4 * sag);
+        along.copy(way).multiplyScalar(6 * part * rest);
+        along.y += upright * (1 - 6 * part * rest) - 4 * sag * (rest - part);
+        const flare = Math.exp((-Math.min(part, rest) * long) / FLARE);
+        const slope = (Math.sign(part - rest) * (wide - thin) * flare) / FLARE;
+        layRing(ring, thin + (wide - thin) * flare, slope);
+      }
+      count++;
     },
     drop(from, to, wide) {
       if (count === most) return;
