@@ -19,7 +19,7 @@ const WHEELS = [
 ];
 export const ROUND = WHEELS.length - 1;
 /** With all his strength he is just strong enough for a square wheel, which is 1. And so slowly the heavy car gives way. */
-const STRENGTH = 1.05;
+const STRENGTH = 1.045;
 const HASTE = 12;
 /** What the road takes from the speed all the time, and what a flat side takes when it hits the road. */
 const RUBS = 2;

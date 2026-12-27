@@ -36,11 +36,11 @@ export interface Car extends Rolling {
 /** It is parked at the right end of its road, so there is room to pull it to the left. */
 const PARKED = { x: 3, y: 0 };
 /** So softly the rope gets tight. */
-const BUILDS = 0.055;
+const BUILDS = 0.05;
 /** The car would rather roll ahead. It only rolls back for somebody who is so much farther to the right than the bumper. */
 const BACKWARDS = { from: 1.2, until: 0.4 };
 /** When somebody runs into the car, its wheels rock, and its body leans away from him. */
-const PUSHED = { rocks: 0.5, along: 0.5, aside: 0.7 };
+const PUSHED = { rocks: 0.6, along: 0.8, aside: 1.1 };
 const RIDES = 3;
 /** So hard it comes down after its last leap. */
 const LANDS = 3;

@@ -67,6 +67,7 @@ function until(game: Game, wish: Wish, isEnough: (car: Car) => boolean): Game {
 
 const taken = play(BEFORE_IT, holding(STANDS), 40);
 const crashed = until(taken, holding(LEFT), ({ grinds }) => grinds === 2);
+const crashedAgain = until(crashed, holding(LEFT), ({ grinds }) => grinds === 4);
 const round = until(taken, holding(LEFT), isRound);
 
 test('broken: it stands on square wheels, and its loop lies on the road', () => {
@@ -77,21 +78,24 @@ test('broken: it stands on square wheels, and its loop lies on the road', () => 
 });
 
 test.each([
-  ['from the front', at(-1, 0.2), RIGHT],
-  ['from behind', at(5, 0.2), LEFT],
-  ['from the side', at(3, 3), UP],
-  ['from the far side', at(3, -3), DOWN],
-])('running into it %s and jumping only makes it rock', (_, game, wish) => {
-  let farthest = 0;
-  const after = play(game, { ...wish, jump: true }, 600, ({ car, walker }) => {
-    expect(isInside(ROOM, car.x, walker)).toBe(false);
-    farthest = Math.max(farthest, Math.abs(car.cabin.leans.x) + Math.abs(car.cabin.leans.z));
-  });
-  expect(farthest).toBeGreaterThan(0.02);
-  expect(after.car.cabin.awake).toBeGreaterThan(0.9);
-  const later = play({ ...after, walker: { ...STILL, x: 9, z: 9 } }, STANDS, 200);
-  expect(later.car.grinds).toBe(0);
-  expect(later.car.x).toBeCloseTo(start.x);
+  ['from the front', -4, 0.2, RIGHT],
+  ['from behind', 4, 0.2, LEFT],
+  ['from the side', 0, 3, UP],
+  ['from the far side', 0, -3, DOWN],
+])('running into it %s and jumping only makes it rock', (_, x, z, wish) => {
+  for (const { car: old } of [taken, crashed, crashedAgain]) {
+    let farthest = 0;
+    const hits = { ...wish, jump: true };
+    const after = play(at(old.x + x, z, old), hits, 600, ({ car, walker }) => {
+      expect(isInside(ROOM, car.x, walker)).toBe(false);
+      farthest = Math.max(farthest, Math.abs(car.cabin.leans.x) + Math.abs(car.cabin.leans.z));
+    });
+    expect(farthest).toBeGreaterThan(0.03);
+    expect(after.car.cabin.awake).toBeGreaterThan(0.9);
+    const { car } = play(at(9, 9, after.car), STANDS, 200);
+    expect(car.grinds).toBe(old.grinds);
+    expect(car.x).toBeCloseTo(old.x, 1);
+  }
 });
 
 test('only holding the loop changes nothing', () => {
