@@ -43,7 +43,7 @@ export function createFolds(model: Model) {
     deep,
     axis: new Vector3(outY, -outX, 0),
   }));
-  const rods = allOf(model, 'rod', PANELS / 2 - 1);
+  const rods = allOf(model, 'rod', PANELS / 2);
   const turn = new Quaternion();
   return {
     /** Pulls everything out until it is so far behind the front. */
@@ -68,7 +68,7 @@ export function createFolds(model: Model) {
       }
       // Where a fold looks out of the wall there is a white rod. The flat wall needs none.
       rods.forEach((rod, i) => {
-        rod.position.z = -BEHIND - (i + 1) * 2 * step;
+        rod.position.z = -BEHIND - i * 2 * step;
         rod.scale.x = rod.scale.z = Math.min(1, most / DEEP.wall);
       });
     },

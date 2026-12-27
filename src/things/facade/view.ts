@@ -11,7 +11,8 @@ import { type Facade, foldsOf, HOUSE, isRepaired } from './logic.ts';
 import { createRain } from './rain.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
-export const SIGN_AT = { x: -3.4, z: 3, turn: 0.12 };
+/** So far to the left that one sees the door beside it. */
+export const SIGN_AT = { x: -4.2, z: 3, turn: 0.12 };
 const NOTE_AT = { x: 2.7, y: 0.95, z: 2.1 };
 const NOTE_SIZE = 1.35;
 const NOTE_WAITS = 0.4;
