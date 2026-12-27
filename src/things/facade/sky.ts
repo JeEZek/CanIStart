@@ -2,8 +2,7 @@ import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { repeat } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
-import { CHIMNEY, CLOUD } from './frame.ts';
-import { HOUSE } from './logic.ts';
+import { CHIMNEY, CLOUD, HOUSE } from './frame.ts';
 
 /** So high the cloud hangs. The roof that comes from the front lifts it, when it is pulled out so far. */
 const HANGS = { y: 3.62, higher: 0.85, from: 1.7, to: 2.8 };

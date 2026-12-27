@@ -1,19 +1,8 @@
 import { expect, test } from 'vitest';
 import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
-import {
-  FAMILY,
-  type Facade,
-  FOLDED,
-  FULL,
-  finish,
-  foldsOf,
-  fromHouse,
-  isRepaired,
-  start,
-  step,
-  TABLE,
-} from './logic.ts';
+import { FAMILY, FOLDED, FULL, fromHouse, TABLE } from './frame.ts';
+import { type Facade, finish, foldsOf, isRepaired, start, step } from './logic.ts';
 
 const at = (x: number, deep: number): Walker => ({ ...STILL, ...fromHouse({ x, deep }) });
 const farAway = at(0, 12);

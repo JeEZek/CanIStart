@@ -1,7 +1,6 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
-import { BEHIND, PANEL, PANELS, SKIN, SLOPE, TOP } from './frame.ts';
-import { FULL, HALF } from './logic.ts';
+import { BEHIND, FULL, HALF, PANEL, PANELS, SKIN, SLOPE, TOP } from './frame.ts';
 import { allOf } from './parts.ts';
 
 const SIN = Math.sin(SLOPE);

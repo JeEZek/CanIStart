@@ -1,8 +1,8 @@
 import { type InstancedMesh, Object3D } from 'three/webgpu';
 import { repeat } from '../../shared/many.ts';
 import type { Model } from '../../shared/model.ts';
-import { CLOUD, SLOPE, TOP } from './frame.ts';
-import { FAMILY, type Facade, FULL, HALF, HOUSE } from './logic.ts';
+import { CLOUD, FAMILY, FULL, HALF, HOUSE, SLOPE, TOP } from './frame.ts';
+import type { Facade } from './logic.ts';
 import { allOf } from './parts.ts';
 
 const DROPS = 110;

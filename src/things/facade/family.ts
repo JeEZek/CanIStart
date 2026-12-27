@@ -1,8 +1,8 @@
 import { type Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { DOOR, WINDOWS } from './frame.ts';
-import { FAMILY, type Facade, HALF, TABLE } from './logic.ts';
+import { DOOR, FAMILY, HALF, TABLE, WINDOWS } from './frame.ts';
+import type { Facade } from './logic.ts';
 import { allOf } from './parts.ts';
 
 const SEAT = 0.33;

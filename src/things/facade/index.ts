@@ -1,8 +1,8 @@
 import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { SANDBAG } from './frame.ts';
-import { FULL, finish, fromHouse, isRepaired, start, step, TABLE } from './logic.ts';
+import { FULL, fromHouse, SANDBAG, TABLE } from './frame.ts';
+import { finish, isRepaired, start, step } from './logic.ts';
 import { createFacadeView, SIGN_AT } from './view.ts';
 
 const FRONT: readonly Circle[] = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((x) => ({
