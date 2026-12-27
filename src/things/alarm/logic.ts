@@ -20,7 +20,6 @@ export interface Alarm extends Slip {
   readonly idle: number;
   /** So many steps the rope does not stick to him again. */
   readonly rest: number;
-  readonly isJumping: boolean;
   /** This run away with the rope has moved the sock already. The next one begins when he comes back. */
   readonly isSpent: boolean;
   /** How often the bell has swung through its middle. */
@@ -48,10 +47,8 @@ const BRAKE = 0.9;
 /** The free bell swings longer. */
 const FREE_BRAKE = 0.35;
 const WIDEST = 0.75;
-/** Whoever lets go gives it at least this speed, whoever jumps at it adds this speed. */
+/** Whoever lets go gives it at least this speed. */
 const PUSH = 0.9;
-const JERK = 1.5;
-const FASTEST = 2.2;
 const SHOT = 2.6;
 const SLOWEST_STROKE = 0.35;
 
@@ -63,7 +60,6 @@ export const start: Alarm = {
   isHeld: false,
   idle: 0,
   rest: 0,
-  isJumping: false,
   isSpent: false,
   strokes: 0,
 };
@@ -89,19 +85,12 @@ function isAtRope({ end }: Alarm, { x, z }: Walker): boolean {
   return Math.hypot(x - end.x, z - nearest) < REACH;
 }
 
-/** The rope sticks to whoever runs into it. A jump next to it is a strong pull. */
+/** The rope sticks to whoever runs into it. */
 function touch(alarm: Alarm, visitor: Walker): Alarm {
-  const { x, z, speedX, speedZ, rise } = visitor;
-  const isJumping = rise > 0;
-  const isTakingOff = isJumping && !alarm.isJumping;
-  const isNear = isAtRope(alarm, visitor);
+  const { x, z, speedX, speedZ } = visitor;
   const isRunning = Math.hypot(speedX, speedZ) > RUNS;
   const rest = Math.max(0, alarm.rest - 1);
-  const next = { ...alarm, isJumping, rest };
-  if (isTakingOff && (alarm.isHeld || isNear)) {
-    const speed = limit(alarm.speed + JERK * sideOf(alarm, visitor), FASTEST);
-    return pull({ ...next, speed, isHeld: false, idle: 0, rest: REST_STEPS });
-  }
+  const next = { ...alarm, rest };
   if (!alarm.isHeld) {
     const isHeld = isAtRope(alarm, visitor) && isRunning && rest === 0;
     return { ...next, isHeld, isSpent: false };

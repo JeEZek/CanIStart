@@ -79,13 +79,6 @@ test('repaired: running to and fro with the rope takes 4 to 15 seconds', () => {
   }
 });
 
-test('repaired: only jumping next to the rope is enough as well', () => {
-  const { alarm } = play(standAt(ROPE.x, ROPE.z, meadow), 30, (now) => ({
-    jump: now % 1 < STEP_SECONDS,
-  }));
-  expect(isRepaired(alarm)).toBe(true);
-});
-
 test('by chance: who runs across it and jumps from time to time repairs it within 40 seconds', () => {
   for (const z of [-0.6, 0, 0.8, 1.6]) {
     for (const wide of [2, 3, 5]) {
