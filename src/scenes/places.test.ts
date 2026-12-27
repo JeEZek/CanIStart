@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
 import { HALF, HILL, HOUSES, heightAt, START } from '../world/map.ts';
-import { fromTrail } from '../world/trail.ts';
-import { PLACES, ROOM } from './places.ts';
+import { TRAIL_POINTS } from '../world/trail.ts';
+import { ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
 const HILL_ROOM = 4.5;
@@ -37,15 +37,26 @@ test('it is nearly flat under every thing', () => {
   }
 });
 
-test('nobody has to run far for the first thing', () => {
-  const { x, z } = PLACES.hand;
-  const way = Math.hypot(x - START.x, z - START.z);
-  expect(way).toBeGreaterThan(10);
-  expect(way).toBeLessThan(14);
+test('nobody has to run far for the first thing, and never far for the next one', () => {
+  const ways = ROOM.map(({ x, z }, i) => {
+    const from = ROOM[i - 1] ?? START;
+    return Math.hypot(x - from.x, z - from.z);
+  });
+  expect(ways[0]).toBeGreaterThan(10);
+  expect(ways[0]).toBeLessThan(14);
+  for (const way of ways.slice(1)) {
+    expect(way).toBeGreaterThan(15);
+    expect(way).toBeLessThan(25);
+  }
 });
 
-test('the trail passes every thing', () => {
-  for (const { x, z } of ROOM) expect(fromTrail(x, z), `${x}, ${z}`).toBeLessThan(9);
+test('the trail passes all things in the order of the table', () => {
+  const nearest = ROOM.map(({ x, z }) => {
+    const ways = TRAIL_POINTS.map((point) => Math.hypot(x - point.x, z - point.z));
+    expect(Math.min(...ways), `${x}, ${z}`).toBeLessThan(9);
+    return ways.indexOf(Math.min(...ways));
+  });
+  expect(nearest).toEqual([...nearest].sort((a, b) => a - b));
 });
 
 test('everything lies ahead of the visitor and inside of the land', () => {

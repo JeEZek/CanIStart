@@ -58,12 +58,14 @@ function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
 export interface Place extends Circle {
   readonly create: () => Thing;
   /** Turned around itself, in radians. 0 looks towards the camera. */
-  readonly turn: number;
+  readonly turn?: number;
+  /** Leans with the ground, in radians. Plus lifts its right end. */
+  readonly slope?: number;
 }
 
 export interface Placed {
   readonly view: Group;
-  readonly all: readonly { readonly thing: Thing; readonly place: Place }[];
+  readonly all: readonly { readonly thing: Thing; readonly spot: Spot }[];
   readonly obstacles: readonly Circle[];
   /** Shows what the wave of the building has reached and what is not too far from the camera. */
   grow(grown: number, eye: Vector3): void;
@@ -76,34 +78,35 @@ export function putDown(places: readonly Place[]): Placed {
   const view = new Group();
   const all = places.map((place) => {
     const thing = place.create();
-    const { x, z, turn } = place;
+    const { x, z, turn = 0, slope = 0 } = place;
+    const spot = { x, z, turn };
     const height = heightAt(x, z);
     const holder = new Group();
     holder.position.set(x, height, z);
-    holder.rotation.y = turn;
+    holder.rotation.set(0, turn, slope);
     holder.add(thing.view);
     view.add(holder);
-    return { place, thing, holder, height, save: createThrift(thing.view, SHADOWS) };
+    return { thing, holder, spot, height, save: createThrift(thing.view, SHADOWS) };
   });
   return {
     view,
     all,
-    obstacles: all.flatMap(({ thing, place }) =>
-      thing.obstacles.map((circle) => ({ ...toWorld(place, circle), radius: circle.radius })),
+    obstacles: all.flatMap(({ thing, spot }) =>
+      thing.obstacles.map((circle) => ({ ...toWorld(spot, circle), radius: circle.radius })),
     ),
     grow(grown, eye) {
       const sight = SIGHT + eye.y * SIGHT_PER_METER;
-      for (const { place, holder, save } of all) {
+      for (const { holder, spot, save } of all) {
         const away = holder.position.distanceTo(eye);
-        const size = sizeAt(grown, fromRobot(place.x, place.z)) * smooth((sight - away) / FADES);
+        const size = sizeAt(grown, fromRobot(spot.x, spot.z)) * smooth((sight - away) / FADES);
         holder.visible = size > 0;
         holder.scale.setScalar(size);
         save(away);
       }
     },
     step(visitor) {
-      for (const { thing, holder, place, height } of all)
-        if (holder.visible) thing.step(tellThing(place, height, visitor));
+      for (const { thing, holder, spot, height } of all)
+        if (holder.visible) thing.step(tellThing(spot, height, visitor));
     },
     draw(share) {
       for (const { thing, holder } of all) if (holder.visible) thing.draw(share);

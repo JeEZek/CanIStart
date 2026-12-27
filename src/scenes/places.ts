@@ -1,10 +1,13 @@
 import type { Circle, Walker } from '../core/walk.ts';
+import { createCar } from '../things/car/index.ts';
 import { createHand } from '../things/hand/index.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** Where every broken thing stands, in the order in which the trail passes them. */
 export const PLACES = {
   hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
+  // The long road lies on the ground like the ground itself, a little higher on its right.
+  car: { create: createCar, x: 17.5, z: 18, radius: 7, slope: 0.043 },
 } satisfies Record<string, Place>;
 
 const ALL: readonly Place[] = Object.values(PLACES);
@@ -40,8 +43,8 @@ export function placeThings(): Things {
     },
     nearest(visitor) {
       let best: Goal | null = null;
-      for (const { thing, place } of placed.all) {
-        const { x, z } = place;
+      for (const { thing, spot } of placed.all) {
+        const { x, z } = spot;
         const distance = Math.hypot(visitor.x - x, visitor.z - z);
         if (!thing.isRepaired && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
           best = { x, z, distance };

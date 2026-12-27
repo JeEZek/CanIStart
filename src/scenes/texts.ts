@@ -15,6 +15,7 @@ export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to
 export const PLEASE_CHECK = 'Please check';
 export const TASKS = {
   hand: 'Count the fingers',
+  car: 'Drive the car once',
 };
 export const progress = (done: number, all: number) => `${done} of ${all}`;
 /** The two sides of the note. */
