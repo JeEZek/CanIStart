@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
+import { EMPTY_HANDS, type Grasp, handle, type Point } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { type Land, STILL, type Walker, walk } from '../../core/walk.ts';
 import { type Car, finish, floorAt, gripOf, isRepaired, isRound, start, step } from './logic.ts';
@@ -27,6 +27,9 @@ const at = ({ x, z }: Spot, car = start): Game => ({
 /** A place near the car, as somebody sees it who sits in it: X leads to its tail, Z out of the ring. */
 const near = (x: number, z: number, car = start): Game =>
   at(pointFrom(standAt(car.way), { x, y: 0, z }), car);
+
+/** The end of its rope. */
+const loopOf = ({ rope }: Car): Point => rope.at.at(-1) ?? { x: 0, y: 9, z: 0 };
 
 /** He plays with his real hands and legs. `check` looks at every step. */
 function play(game: Game, wish: Wish, steps: number, check = (_: Game) => {}): Game {
@@ -64,13 +67,14 @@ test('broken: it stands on square wheels at the front, and its loop lies on the 
   const { car } = play(at({ x: -9, z: 9 }), STANDS, 300);
   expect(isRepaired(car)).toBe(false);
   expect(car).toMatchObject({ way: start.way, grinds: 0 });
-  const loop = gripOf(car)?.at ?? { x: 0, y: 9, z: 0 };
-  expect(loop.y).toBeLessThan(0.2);
-  expect(Math.abs(Math.hypot(loop.x, loop.z) - RADIUS)).toBeLessThan(1);
+  expect(gripOf(car)).not.toBeNull();
+  const { x, y, z } = loopOf(car);
+  expect(y).toBeLessThan(0.2);
+  expect(Math.abs(Math.hypot(x, z) - RADIUS)).toBeLessThan(1);
 });
 
 test('its loop beckons to somebody who comes near', () => {
-  expect(gripOf(play(BEFORE_IT, STANDS, 60).car)?.at.y).toBeGreaterThan(0.5);
+  expect(loopOf(play(BEFORE_IT, STANDS, 60).car).y).toBeGreaterThan(0.5);
 });
 
 test.each([
@@ -148,10 +152,9 @@ test.each([
   let now = taken;
   for (let i = 0; i < 600 && !isRound(now.car); i++) {
     now = play(now, holding(wish), 1);
-    const [tied, end] = [now.car.rope.at[0], now.car.rope.at.at(-1)];
-    expect(Math.hypot((tied?.x ?? 0) - (end?.x ?? 9), (tied?.z ?? 0) - (end?.z ?? 9))).toBeLessThan(
-      3,
-    );
+    const [tied = loopOf(start)] = now.car.rope.at;
+    const end = loopOf(now.car);
+    expect(Math.hypot(tied.x - end.x, tied.z - end.z)).toBeLessThan(3);
   }
   expect(isRound(now.car)).toBe(true);
   expect(Math.sign(now.car.way - start.way)).toBe(side);
