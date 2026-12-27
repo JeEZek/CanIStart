@@ -23,6 +23,14 @@
   display: none;
 }
 
+/* On the screen of a laptop it would lie on the hand, whose fingers have to be counted. */
+@media (700px < width <= 1440px) {
+  .checklist {
+    scale: 0.86;
+    transform-origin: 0 0;
+  }
+}
+
 /* It comes from the back of the robot in the middle of the screen. */
 @keyframes lands {
   from {
