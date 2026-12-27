@@ -164,6 +164,8 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 
 A thing stands in the middle of its own small world. `scenes/places.ts` says where that is and how it is turned. `scenes/placing.ts` puts it there and tells it in its own coordinates where the visitor is.
 
+Every sign of the robot is solid. `shared/sign.ts` says which circles belong to its board, and a thing adds them to its `obstacles`. `scenes/signs.test.ts` finds all signs in the world by itself and runs at them from every side, so the next thing cannot forget it.
+
 A thing does not announce that it is repaired. The scene asks after every step and counts. That is why there is no event bus and no global object.
 
 Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands.
