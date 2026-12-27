@@ -17,10 +17,17 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { Mesh, MeshBasicNodeMaterial, type Node, PlaneGeometry, Vector3 } from 'three/webgpu';
+import {
+  Mesh,
+  MeshBasicNodeMaterial,
+  type Node,
+  PlaneGeometry,
+  type Texture,
+  Vector3,
+} from 'three/webgpu';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
 import { PAINTED_GLOW, PAINTED_SUN, PAPER_LIGHT, RAW_CLOTH, THREAD } from './colours.ts';
-import { CLEAR, loadSky, paintedAt, SKY_LIGHT, SKYLINE, within } from './painting.ts';
+import { CLEAR, paintedAt, SKY_LIGHT, SKYLINE, within } from './painting.ts';
 
 type Value = Node<'float'>;
 
@@ -84,10 +91,9 @@ function seamAt(along: Value, y: Value): Value {
 }
 
 /** The picture on the back wall and on the sides. `wave` moves it a little. */
-function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
-  const picture = loadSky();
+function pictureAt(painting: Texture, along: Value, y: Value, isBack: Value, wave: Value) {
   const paintAt = (at: Value, high: Value) =>
-    texture(picture, vec2(at, high.sub(FLOOR).div(HIGH)).add(wave.mul(TREMBLE.far))).rgb.mul(
+    texture(painting, vec2(at, high.sub(FLOOR).div(HIGH)).add(wave.mul(TREMBLE.far))).rgb.mul(
       SKY_LIGHT,
     );
 
@@ -104,7 +110,7 @@ function pictureAt(along: Value, y: Value, isBack: Value, wave: Value) {
 }
 
 /** Everything about the cloth that changes, on the graphics card. */
-function createCloth() {
+function createCloth(painting: Texture) {
   const painted = uniform(0);
   const touched = uniform(new Vector3());
   const seconds = uniform(60);
@@ -116,7 +122,7 @@ function createCloth() {
   const calmer = exp(near.mul(-TREMBLE.near)).mul(exp(seconds.mul(-TREMBLE.calms)));
   const wave = sin(near.mul(TREMBLE.waves).sub(seconds.mul(TREMBLE.quick))).mul(calmer);
 
-  const sky = pictureAt(along, y, isBack, wave);
+  const sky = pictureAt(painting, along, y, isBack, wave);
   const fromSun = vec2(x.sub(SUN.x), y.sub(SUN.y)).length().add(wave);
   const disc = (radius: number) =>
     smoothstep(radius - 0.03, radius + 0.03, fromSun)
@@ -158,8 +164,8 @@ interface Cloth {
 }
 
 /** The painted sky on three sides, seen from inside. */
-export function createSky(): Cloth {
-  const { material, painted, touched, seconds } = createCloth();
+export function createSky(painting: Texture): Cloth {
+  const { material, painted, touched, seconds } = createCloth(painting);
   const quarter = Math.PI / 2;
   const sides = mergeGeometries([sheet().rotateY(quarter), sheet().rotateY(-quarter)]);
   return {

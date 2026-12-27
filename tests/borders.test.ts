@@ -30,6 +30,7 @@ describe('the check notices', () => {
     ['an import without names', 'core/loop.ts', "import '../world/ground.ts';"],
     ['a late import', 'core/loop.ts', "await import('../scenes/first.ts');"],
     ['a folder that is not in the plan', 'helpers/a.ts', ''],
+    ['a start that skips the scenes', 'main.ts', "import './things/hand/index.ts';"],
     ['a scene that skips the door of a thing', 'scenes/b.ts', "import '../things/hand/logic.ts';"],
     ['a thing that uses another thing', 'things/leak/view.ts', "import '../hand/index.ts';"],
     ['rules that know Three.js', 'things/leak/logic.ts', "import { Vector3 } from 'three';"],

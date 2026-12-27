@@ -1,13 +1,6 @@
 import { abs, floor, fract, fwidth, hash, sin, smoothstep, vec2 } from 'three/tsl';
-import {
-  type Node,
-  RepeatWrapping,
-  SRGBColorSpace,
-  type Texture,
-  TextureLoader,
-} from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import { HALF } from '../map.ts';
-import picture from './sky.webp';
 
 type Value = Node<'float'>;
 
@@ -21,15 +14,6 @@ export const SKYLINE = 8;
 const HEM = { y: 1.3, wave: 0.13 };
 /** Paint that has run down: one drip on every piece of this width, most of them short. */
 const DRIP = { every: 0.62, wide: 0.05, long: 0.7 };
-
-/** The painted evening sky. Its right end fits to its left one, so it goes on around the corner. */
-export function loadSky(): Texture {
-  const sky = new TextureLoader().load(picture);
-  sky.colorSpace = SRGBColorSpace;
-  sky.wrapS = RepeatWrapping;
-  sky.anisotropy = 8;
-  return sky;
-}
 
 /** 1 up to this distance, then 0, with a soft edge of one pixel. */
 export const within = (distance: Value, reach: Value | number) =>

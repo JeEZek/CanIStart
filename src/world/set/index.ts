@@ -1,4 +1,4 @@
-import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
+import { type PerspectiveCamera, type Scene, type Texture, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Shot, shot } from '../camera.ts';
@@ -54,10 +54,10 @@ interface StageSet {
 }
 
 /** Everything around the land: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
-export function createStageSet(scene: Scene): StageSet {
+export function createStageSet(scene: Scene, painting: Texture): StageSet {
   const air = createAir(scene);
   const floor = createFloor();
-  const sky = createSky();
+  const sky = createSky(painting);
   const wood = createWood();
   const small = [...createSigns(), createLadder()];
   const others = createOthers();

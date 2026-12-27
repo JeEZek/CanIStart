@@ -1,6 +1,7 @@
 import { dirname, join, normalize } from 'node:path';
 
 const MAY_IMPORT: Record<string, readonly string[]> = {
+  main: ['scenes', 'world', 'ui', 'core'],
   scenes: ['things', 'world', 'ui', 'shared', 'core'],
   things: ['shared', 'core'],
   world: ['shared', 'core'],
@@ -27,7 +28,7 @@ function reachesThree(file: string, sources: Sources, seen = new Set<string>()):
 }
 
 function mayImport(file: string, target: string, sources: Sources): boolean {
-  const [folder = '', thing] = file.split('/');
+  const [folder = '', thing] = file.replace(/\.ts$/, '').split('/');
   const [targetFolder = '', targetThing] = target.split('/');
   if (!sources.has(target)) return true;
   if (folder === 'things' && targetFolder === 'things')
@@ -38,8 +39,7 @@ function mayImport(file: string, target: string, sources: Sources): boolean {
 
 /** Lists what a file breaks of the rules in docs/architecture.md. */
 export function brokenBorders(file: string, sources: Sources): string[] {
-  const folder = dirname(file).split('/')[0] ?? '';
-  if (folder === '.') return [];
+  const [folder = ''] = file.replace(/\.ts$/, '').split('/');
   if (!(folder in MAY_IMPORT)) return [`${folder} is not in the plan`];
   const broken = importsOf(file, sources)
     .filter((target) => !mayImport(file, target, sources))

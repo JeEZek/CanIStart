@@ -1,7 +1,7 @@
 import { createStage, start } from './core/stage.ts';
 import { openGame } from './scenes/game.ts';
 import { showSpeed } from './ui/speedometer.ts';
-import { loadModels } from './world/models.ts';
+import { loadAssets } from './world/assets.ts';
 
 const goOnWithout3d = () => {
   document.body.classList.add('without-3d');
@@ -9,12 +9,12 @@ const goOnWithout3d = () => {
 
 async function open(canvas: HTMLCanvasElement): Promise<void> {
   const asked = new URLSearchParams(location.search);
-  const [stage, models, tour] = await Promise.all([
+  const [stage, assets, tour] = await Promise.all([
     createStage(canvas, goOnWithout3d),
-    loadModels(),
+    loadAssets(),
     asked.has('tour') ? import('./scenes/tour/index.ts') : null,
   ]);
-  await start(stage, openGame(stage, models, tour?.openTour(stage, asked.get('tour') === 'send')));
+  await start(stage, openGame(stage, assets, tour?.openTour(stage, asked.get('tour') === 'send')));
   if (asked.has('speed')) showSpeed(stage);
 }
 

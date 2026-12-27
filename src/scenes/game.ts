@@ -5,12 +5,12 @@ import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
+import type { Assets } from '../world/assets.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
 import { FARTHEST, heightAt, LAST_PLACE, START } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
-import type { Models } from '../world/models.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -36,7 +36,7 @@ const NOBODY_ASKS: Wish = { right: 0, ahead: 0, jump: false };
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
-export function openGame({ scene, camera, renderer }: Stage, models: Models, guide?: Guide): Play {
+export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM]);
   const things = placeThings();
   const extras = placeExtras();
@@ -49,12 +49,12 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
   let thrownFrom = walker;
 
   const wave = createWave();
-  const set = createStageSet(scene);
+  const set = createStageSet(scene, assets.sky);
   const meadow = createMeadow(wave);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
-  const host = createHost(models.robot);
-  const visitor = createVisitor(models.visitor);
+  const host = createHost(assets.robot);
+  const visitor = createVisitor(assets.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
 
