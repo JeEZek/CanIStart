@@ -31,12 +31,13 @@ export interface Walker {
 /** Somebody who stands still in the middle of the world. */
 export const STILL: Walker = { x: 0, y: 0, z: 0, turn: 0, speedX: 0, speedZ: 0, rise: 0, way: 0 };
 
-export const RUN_SPEED = 5;
+/** He is one meter high, so this is quick but not hasty. */
+export const RUN_SPEED = 3.8;
 const BODY = 0.3;
 const GRIP = 0.16;
 const TURNING = 0.2;
 const GRAVITY = 18;
-const JUMP_SPEED = 5.8;
+export const JUMP_SPEED = 5.8;
 /** Up to this height he steps down without falling. */
 const STAIR = 0.3;
 /** So much higher he can still set his foot, also at the end of a jump. */

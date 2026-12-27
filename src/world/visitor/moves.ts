@@ -1,7 +1,5 @@
+import { JUMP_SPEED } from '../../core/walk.ts';
 import { bend, type Pose, type Side } from './pose.ts';
-
-/** The strength of a jump at its beginning, from core/walk.ts, and how fast he falls at its end. */
-const LEAPS = 5.8;
 
 /** One leg and the arm on the same side. `phase` makes one full turn with every two steps. */
 function stride(side: Side, phase: number): void {
@@ -84,7 +82,7 @@ function float(side: Side, up: number, paddles: number): void {
 
 /** In the air: `rise` says how fast he goes up or falls. Both arms are up, and he paddles a little. */
 export function fly(pose: Pose, rise: number, seconds: number): void {
-  const up = Math.min(1, Math.max(-1, rise / LEAPS));
+  const up = Math.min(1, Math.max(-1, rise / JUMP_SPEED));
   const paddles = Math.sin(seconds * 15);
   pose.body.high = 0;
   pose.body.pack = 0.3 - 0.3 * up;

@@ -15,7 +15,7 @@ function steps(count: number, wish: Wish, land: Land, from = standAt(0, 0, land)
 
 test('he runs and comes to full speed', () => {
   const walker = steps(60, right, flat);
-  expect(walker.x).toBeGreaterThan(4);
+  expect(walker.x).toBeGreaterThan(0.8 * RUN_SPEED);
   expect(walker.speedX).toBeCloseTo(RUN_SPEED, 1);
   expect(walker.z).toBeCloseTo(0);
 });
