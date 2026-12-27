@@ -86,7 +86,7 @@ export function step(card: Cardboard, visitor: Walker, isHeld: boolean): Cardboa
   const strips = card.strips.map((strip, i) =>
     grip && i === chosen
       ? stretch(strip, visitor, pull)
-      : hang(strip, i, isNear && i === chosen ? steps : 0),
+      : hang(strip, i, visitor, isNear && i === chosen ? steps : 0),
   );
   const now = { ...card, strips, chosen, pull, steps };
   if (strips.every(isOff)) return { ...now, fallen: Math.min(DONE, card.fallen + 1) };
