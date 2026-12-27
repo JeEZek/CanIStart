@@ -13,6 +13,14 @@ import { LAKE, SQUARE } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
+/** A road around the middle of a thing. It consists of so many pieces, so that the grass grows again inside of it. */
+const ringOf = (radius: number, wide: number, pieces: number): readonly Floor[] =>
+  Array.from({ length: pieces }, (_, i) => {
+    const turn = (i / pieces) * Math.PI * 2;
+    const long = 2 * (radius + wide / 2) * Math.tan(Math.PI / pieces);
+    return { x: Math.sin(turn) * radius, z: Math.cos(turn) * radius, turn, wide: long, deep: wide };
+  });
+
 /**
  * Where every broken thing stands, in the order of the list on the yellow note. The first one stands beside the road
  * to the village, two of them at its square, and to every other one leads a road of its own.
@@ -24,7 +32,7 @@ export const PLACES = {
     x: 22,
     z: 23.4,
     radius: 7,
-    floors: [{ x: 0, z: 0, turn: 0, wide: 10.2, deep: 2.3 }],
+    floors: ringOf(4.2, 2.2, 24),
   },
   pizza: { create: createPizza, x: -13, z: 5.4, radius: 6.3 },
   salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
