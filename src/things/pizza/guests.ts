@@ -1,71 +1,117 @@
-import { type InstancedMesh, Object3D } from 'three/webgpu';
+import { MathUtils, type Object3D, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
-import { repeat } from '../../shared/many.ts';
-import { angleOf, FEET, GUESTS } from './layout.ts';
+import type { Model } from '../../shared/model.ts';
+import { angleOf, EDGE, FEET, GUESTS } from './layout.ts';
 import type { Moment } from './moment.ts';
-import { buildGuest } from './parts.ts';
 
-const SIZES = [1.15, 1, 1.25];
-const LEAN = 0.5;
-const FLIGHT = { seconds: 0.8, far: 1.5, up: 1.3 };
-const WAY_BACK = 1.1;
-const HOPS = 3;
+/** In the model they lean back so far already, with straight arms that point up by `arms`. */
+const RESTS = { lean: 0.42, arms: 0.41 };
+/**
+ * Their feet push against the edge of the table, and they hang on their slices. Each one holds his arms so that one sees
+ * his face, and the one on the right turns it to the camera.
+ */
+const HANGS = { high: 0.5, lean: 0.5 };
+const POSES = [
+  { arms: 0.6, looks: 0.6 },
+  { arms: 0.2, looks: 0 },
+  { arms: 0.2, looks: 0 },
+];
+/** Every pull stretches the glue: how far they lean back, get away from the table and throw their heads back. */
+const HEAVE = { lean: 0.13, away: 0.1, head: 0.25, pace: 4.5, later: 2.1 };
+/** When the glue gives up they turn over once in the air, land farther away and come back in hops. */
+const FLIGHT = { seconds: 0.8, lands: FEET + 1.15, up: 1.3 };
+const WAY_BACK = { seconds: 1.1, hops: 3, high: 0.3 };
+/** The hands go up to the mouth. They chew, and from joy they never quite stand still. */
+const EATS = { arms: -0.62, chews: 0.07, pace: 9, hops: 0.09 };
+/** From a shoulder to the hand, as the arms are in the model. */
+const ARM = new Vector3(0, 0.143, 0.334);
+const ACROSS = new Vector3(1, 0, 0);
 
 /** How hard a guest pulls right now, from 0 to 1. They do it one after the other. */
-export const heave = (i: number, now: number): number => Math.max(0, Math.sin(now * 4.5 + i * 2.1));
+export const heave = (i: number, now: number): number =>
+  Math.max(0, Math.sin(now * HEAVE.pace + i * HEAVE.later));
 
-interface Guests {
-  readonly view: InstancedMesh;
-  /** Where every guest is now, his slice is in his hands. */
-  readonly places: readonly Object3D[];
-  /** `table` is how far the table has been pulled away. It drags the guests along. */
-  draw(moment: Moment, table: Object3D): void;
+function findGuest(model: Model, slice: number, i: number) {
+  const part = (bone: string): Object3D => {
+    const [found] = Object.values(model.parts([`guest${i}${bone}`]));
+    if (!found) throw new Error(`Guest ${i} is not complete.`);
+    return found;
+  };
+  const body = part('');
+  body.rotation.order = 'YXZ';
+  body.rotation.y = angleOf(slice) + Math.PI;
+  return {
+    body,
+    head: part('Head'),
+    arms: [part('ArmL'), part('ArmR')],
+    /** Where his hands are now. */
+    hands: new Vector3(),
+    pose: POSES[i] ?? { arms: 0, looks: 0 },
+    toX: Math.sin(angleOf(slice)),
+    toZ: Math.cos(angleOf(slice)),
+  };
+}
+
+export type Guest = ReturnType<typeof findGuest>;
+
+function setArms({ arms }: Guest, turn: number) {
+  for (const arm of arms) arm.rotation.x = turn;
+}
+
+/** The feet are at the edge of the table, so it carries them along when somebody pulls it away. */
+function pull(guest: Guest, i: number, { now, pizza }: Moment, table: Object3D) {
+  const { body, head, pose, toX, toZ } = guest;
+  const effort = heave(i, now);
+  const shake = Math.sin(now * 40 + i) * 0.12 * pizza.jolt;
+  const lean = HANGS.lean + effort * HEAVE.lean + shake;
+  const away = EDGE + effort * HEAVE.away;
+  body.position.set(toX * away, HANGS.high, toZ * away).applyMatrix4(table.matrix);
+  body.rotation.x = -lean;
+  head.rotation.set(-effort * HEAVE.head, pose.looks, 0);
+  setArms(guest, RESTS.arms + lean - pose.arms);
+}
+
+function fly(guest: Guest, part: number) {
+  const { body, head, pose, toX, toZ } = guest;
+  const away = MathUtils.lerp(EDGE, FLIGHT.lands, part);
+  const high = HANGS.high * (1 - part) + arc(part) * FLIGHT.up;
+  body.position.set(toX * away, high, toZ * away);
+  body.rotation.x = MathUtils.lerp(-HANGS.lean, RESTS.lean - Math.PI * 2, part);
+  head.rotation.set(0, pose.looks * (1 - part), 0);
+  setArms(guest, EATS.arms * smooth(part));
+}
+
+function eat(guest: Guest, i: number, seconds: number) {
+  const { body, head, pose, toX, toZ } = guest;
+  const back = Math.min(1, seconds / WAY_BACK.seconds);
+  const away = MathUtils.lerp(FLIGHT.lands, FEET, smooth(back));
+  const pace = (Math.PI * WAY_BACK.hops) / WAY_BACK.seconds;
+  const high = MathUtils.lerp(WAY_BACK.high, EATS.hops, back);
+  const hop = Math.abs(Math.sin(seconds * pace + i * back)) * high;
+  body.position.set(toX * away, hop, toZ * away);
+  body.rotation.x = RESTS.lean;
+  head.rotation.set(Math.sin(seconds * EATS.pace + i) * EATS.chews * back, pose.looks * back, 0);
+  setArms(guest, EATS.arms);
 }
 
 /** Three guests who pull at their slices in vain. When the glue gives up they fly back and are happy. */
-export function createGuests(): Guests {
-  const view = repeat(buildGuest(), GUESTS.length);
-  const places = GUESTS.map((slice, i) => {
-    const place = new Object3D();
-    place.rotation.order = 'YXZ';
-    place.rotation.y = angleOf(slice) + Math.PI;
-    place.scale.setScalar(SIZES[i] ?? 1);
-    return place;
-  });
-
-  function pull(place: Object3D, i: number, { now, pizza }: Moment, table: Object3D) {
-    const angle = place.rotation.y - Math.PI;
-    const shake = Math.sin(now * 40 + i) * 0.12 * pizza.jolt;
-    place.rotation.x = -LEAN - heave(i, now) * 0.25 - shake;
-    const { x, z } = table.position;
-    place.position.set(Math.sin(angle) * FEET + x * 0.6, 0, Math.cos(angle) * FEET + z * 0.6);
-  }
-
-  function celebrate(place: Object3D, i: number, since: number) {
-    const angle = place.rotation.y - Math.PI;
-    const flown = Math.min(1, since / FLIGHT.seconds);
-    const back = Math.min(1, Math.max(0, (since - FLIGHT.seconds) / WAY_BACK));
-    const far = FEET + FLIGHT.far * (flown - smooth(back));
-    const isFlying = flown < 1;
-    const hop = isFlying
-      ? arc(flown) * FLIGHT.up
-      : Math.abs(Math.sin(((since - FLIGHT.seconds) * Math.PI * HOPS) / WAY_BACK + i * back)) * 0.3;
-    place.position.set(Math.sin(angle) * far, hop, Math.cos(angle) * far);
-    // One turn backwards through the air.
-    place.rotation.x = isFlying ? -LEAN - (Math.PI * 2 - LEAN) * flown : 0;
-  }
-
+export function createGuests(model: Model) {
+  const guests = GUESTS.map((slice, i) => findGuest(model, slice, i));
   return {
-    view,
-    places,
-    draw(moment, table) {
-      places.forEach((place, i) => {
-        if (moment.since > 0) celebrate(place, i, moment.since);
-        else pull(place, i, moment, table);
-        place.updateMatrix();
-        view.setMatrixAt(i, place.matrix);
+    guests,
+    draw(moment: Moment, table: Object3D) {
+      const { since } = moment;
+      guests.forEach((guest, i) => {
+        if (since === 0) pull(guest, i, moment, table);
+        else if (since < FLIGHT.seconds) fly(guest, since / FLIGHT.seconds);
+        else eat(guest, i, since - FLIGHT.seconds);
+        const { body, arms, hands } = guest;
+        body.updateMatrix();
+        const [arm] = arms;
+        if (!arm) return;
+        hands.copy(ARM).applyAxisAngle(ACROSS, arm.rotation.x).add(arm.position).setX(0);
+        hands.applyMatrix4(body.matrix);
       });
-      view.instanceMatrix.needsUpdate = true;
     },
   };
 }

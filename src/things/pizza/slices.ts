@@ -1,7 +1,7 @@
 import { Matrix4, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { heave } from './guests.ts';
+import { type Guest, heave } from './guests.ts';
 import { angleOf, GUESTS, LONG, SLICES, TOP } from './layout.ts';
 import { isRepaired, stretch } from './logic.ts';
 import type { Moment } from './moment.ts';
@@ -13,9 +13,10 @@ const SHRINKS = 0.4;
 const BITES = [1.1, 1.6, 2.1];
 /** How far the loose slice sticks out, so that one sees it. */
 const STICKS_OUT = 0.24;
-/** The hands and the mouth of a guest, from his feet, and which way the slice points from his mouth. */
-const HANDS = { y: 0.68, z: 0.42 };
-const MOUTH = { y: 0.78, z: 0.2, turn: -0.15 };
+/** Where hands hold a slice: so far from its end and so high above its lower side. */
+const GRIP = { along: 0.06, high: 0.1 };
+/** The mouth of a guest, from his feet, and which way the slice points from there. */
+const MOUTH = { y: 0.9, z: -0.27, turn: -0.5 };
 /** The crust goes up, but the glue holds the tip: how high the slice is above the table, and how far the tip hangs down. */
 const PULLED = { high: 0.24, bends: 0.27, more: 0.1 };
 
@@ -24,7 +25,7 @@ const numbered = (model: Model, name: string): Object3D[] =>
   Object.values(model.parts(Array.from({ length: SLICES }, (_, slice) => `${name}${slice}`)));
 
 /** All slices: on the table, in the hands of the guests, and the one that sticks to the visitor. */
-export function createSlices(model: Model, table: Object3D, guests: readonly Object3D[]) {
+export function createSlices(model: Model, table: Object3D, guests: readonly Guest[]) {
   const slices = numbered(model, 'slice');
   const tips = numbered(model, 'tip');
   const crusts = numbered(model, 'crust');
@@ -57,9 +58,13 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Obj
     place.matrix.premultiply(table.matrix);
   }
 
-  function giveToGuest(guest: Object3D, since: number) {
+  function giveToGuest({ body, hands }: Guest, since: number) {
     if (since === 0) {
-      end.set(0, HANDS.y, HANDS.z).applyMatrix4(guest.matrix);
+      const far = Math.hypot(hands.x, hands.z);
+      end
+        .copy(hands)
+        .multiplyScalar((far + GRIP.along) / far)
+        .setY(hands.y - GRIP.high);
       pullOut(PULLED.high);
       return;
     }
@@ -68,7 +73,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Obj
     place.rotation.set(MOUTH.turn, 0, 0);
     place.scale.setScalar(1 - (1 - HANDY) * smooth(since / SHRINKS));
     place.updateMatrix();
-    place.matrix.premultiply(guest.matrix);
+    place.matrix.premultiply(body.matrix);
   }
 
   function stickToVisitor({ pizza, at, now, since }: Moment) {

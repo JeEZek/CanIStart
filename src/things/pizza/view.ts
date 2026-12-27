@@ -14,8 +14,6 @@ import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.5;
 const NOTE_WAITS = 0.55;
-/** The file has these parts too, but boxes still stand in their places. */
-const STILL_BOXES = ['guest0', 'guest1', 'guest2'];
 
 interface PizzaView {
   readonly view: Group;
@@ -24,11 +22,10 @@ interface PizzaView {
 
 /** A pizza as large as a table, full of glue, with its guests, its sign and its note. */
 export function createPizzaView(model: Model): PizzaView {
-  for (const part of Object.values(model.parts(STILL_BOXES))) part.scale.setScalar(0);
   const furniture = createFurniture(model);
   const bottle = createBottle(model, furniture.table);
-  const guests = createGuests();
-  const slices = createSlices(model, furniture.table, guests.places);
+  const guests = createGuests(model);
+  const slices = createSlices(model, furniture.table, guests.guests);
   const glue = createGlue(furniture.table);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
@@ -38,7 +35,7 @@ export function createPizzaView(model: Model): PizzaView {
   const at = new Vector3();
 
   return {
-    view: new Group().add(model.view, guests.view, glue.view, sign, note.view),
+    view: new Group().add(model.view, glue.view, sign, note.view),
     draw(before, pizza, steps, share) {
       const now = (steps + share) * STEP_SECONDS;
       note.draw(isRepaired(pizza), now);
