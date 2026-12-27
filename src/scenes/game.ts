@@ -1,4 +1,5 @@
 import { listen, type Wish } from '../core/input.ts';
+import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, standAt, walk } from '../core/walk.ts';
@@ -48,7 +49,7 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
   let thrownFrom = walker;
 
   const wave = createWave();
-  const set = createStageSet(scene, wave);
+  const set = createStageSet(scene);
   const meadow = createMeadow(wave);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees);
@@ -127,14 +128,16 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
     scenery.fall(extras.all.find(({ thing }) => thing.fellsForest)?.spot ?? null);
   }
 
-  function draw(part: number): void {
+  function draw(part: number, look: Look): void {
+    guide?.see(look);
     if (!isReading()) shown = part;
     const share = shown;
     const now = (steps + share) * STEP_SECONDS;
     const eye = camera.position;
     const built = tale.builtPart(story);
     const grown = waveAt(built, FARTHEST);
-    set.grow(built, grown, camera);
+    wave.grow(grown);
+    set.grow(built, grown, eye);
     set.draw(share);
     scenery.grow(grown);
     things.grow(grown, eye);
@@ -175,11 +178,11 @@ export function openGame({ scene, camera, renderer }: Stage, models: Models, gui
       talk.step(story, { walker, done: things.done, progress, knowsHow });
     },
     draw,
-    rehearse() {
+    rehearse(look) {
       const told = story;
       story = FINISHED;
       director.step(story, walker, true);
-      draw(0);
+      draw(0, look);
       story = told;
       director.step(story, walker, true);
     },

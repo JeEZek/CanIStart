@@ -16,6 +16,7 @@ test('the tour starts by itself, and after Escape a sheet shows its numbers', as
   await expect(page.getByText('Sent. Thank you!')).toBeVisible();
   const result = (await sending).postDataJSON();
   expect(result).toMatchObject({ ended: 'stopped', wasHidden: false });
+  expect(result.looks[0]).toContain('100 % of the pixels');
   expect(result.builds).toMatchObject({ average: 10, slowestSecond: 10, longestStopMs: 100 });
   expect(errors).toEqual([]);
 });
