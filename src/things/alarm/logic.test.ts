@@ -70,14 +70,20 @@ test('broken: the sock stays in the bell while nobody comes', () => {
   expect(isRepaired(later)).toBe(false);
 });
 
-test('running against everything and jumping changes nothing', () => {
+test('running against everything and jumping changes nothing, the sock only dangles', () => {
   for (const lane of [-1.2, -0.5, 0.1, 0.8]) {
+    let widest = 0;
     const { alarm } = play(enter(-3, lane), 40, (now, { z }) => {
       const right = now % 4 < 2 ? 1 : -1;
       return { right, ahead: Math.sign(z - lane) * 0.4, jump: now % 0.9 < STEP_SECONDS };
     });
+    for (let i = 0, now = alarm; i < 60; i++) {
+      now = step(now, { ...STILL, x: 0, y: 0.9, z: -0.5, speedX: 3 }, false);
+      widest = Math.max(widest, Math.abs(now.sock.x.at));
+    }
     expect(alarm.pulls).toBe(0);
     expect(alarm.slip.at).toBe(0);
+    expect(widest).toBeGreaterThan(0.02);
   }
 });
 

@@ -9,8 +9,12 @@ const HIGH = 3;
 const NEAR = 2.5;
 /** From its zero point down to its sole. */
 const LONG = 1.6;
+/** Its toes look a little to the camera. */
+const TURN = -0.35;
 /** While he pulls, it trembles and gets longer and thinner. */
 const STRAIN = { long: 0.13, thin: 0.09, trembles: 0.035, haste: 40 };
+/** Only when it is out so far, it can swing as it wants. */
+const ROOM = 0.6;
 const LANDS = new Vector3(2.5, 0.46, 1.8);
 const AHEAD = new Vector3(0, 0, 1);
 /** So high its leg is when it lies there, and between these places something can stand on it. */
@@ -34,8 +38,14 @@ export function createSock(model: Model) {
     const slip = seen(alarm.slip, share);
     const down = SOCK.sole - LONG + slip * SOCK.way;
     sock.position.set(0, -down, 0).applyQuaternion(bell.quaternion).add(bell.position);
+    const room = smooth(slip / ROOM);
+    const { x, z } = bell.rotation;
     const trembles = Math.sin(now * STRAIN.haste) * STRAIN.trembles * alarm.stretch;
-    sock.rotation.set(bell.rotation.x, -0.35, bell.rotation.z + trembles);
+    sock.rotation.set(
+      x + (-seen(alarm.sock.z, share) - x) * room,
+      TURN,
+      z + (seen(alarm.sock.x, share) - z) * room + trembles,
+    );
     const strain = alarm.stretch + jerk;
     sock.scale.set(1 - strain * STRAIN.thin, 1 + strain * STRAIN.long, 1 - strain * STRAIN.thin);
   }
