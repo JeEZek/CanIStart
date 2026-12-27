@@ -1,12 +1,12 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { ENDS, seenFromHim } from './spots.ts';
+import { ENDS, isHidden, seenFromHim } from './spots.ts';
 import { hang, isOff, leashOf, PARTS, STRIPS, type Strip, stretch } from './strip.ts';
 
 export interface Cardboard {
   readonly strips: readonly Strip[];
-  /** The strip that the visitor can take or holds, -1 if all of them are gone. */
+  /** The strip that the visitor can take or holds, -1 if he reaches none. */
   readonly chosen: number;
   /** How far he stretches it right now, from 0 to 1. */
   readonly pull: number;
@@ -55,11 +55,11 @@ export function gripOf(card: Cardboard): Grip | null {
   return { ...leashOf(strip, card.chosen), isSoft: holding(card) > 1 };
 }
 
-/** The nearest loose end. He does not change his mind for a few centimeters. */
+/** The nearest loose end to which he can run. He does not change his mind for a few centimeters. */
 function choose({ strips, chosen }: Cardboard, visitor: Walker): number {
   const far = strips.map((strip, i) => {
     const end = ENDS[i] ?? strip.end;
-    if (isOff(strip)) return Number.POSITIVE_INFINITY;
+    if (isOff(strip) || isHidden(visitor, end)) return Number.POSITIVE_INFINITY;
     return Math.hypot(visitor.x - end.x, visitor.z - end.z) - (i === chosen ? PREFERS : 0);
   });
   const least = Math.min(...far);

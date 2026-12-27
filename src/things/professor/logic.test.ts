@@ -101,6 +101,14 @@ test('only the last strip throws the visitor over', () => {
   expect([0, 1, 2].map((gone) => gripOf(without(gone))?.isSoft)).toEqual([true, true, false]);
 });
 
+test('nobody reaches the tape through the pedestal', () => {
+  const at = (x: number, z: number) => gripOf(step(start, { ...STILL, x, z }, false));
+  expect(at(0.6, -1)).toBeNull();
+  expect(at(-0.6, 1.5)).not.toBeNull();
+  expect(at(-3, -1)).not.toBeNull();
+  expect(at(3, 0)).not.toBeNull();
+});
+
 test('finished: from every state he falls, and soon all is well, twice is like once', () => {
   const player = createPlayer(0.4, 3);
   const states = [start];
