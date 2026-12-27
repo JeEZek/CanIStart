@@ -68,3 +68,11 @@ test('it comes off: he falls over backwards, sits, and gets up again', () => {
   expect(play(PULL, 60, at(6), fallen.grasp).grasp.fallen).toBe(0);
   expect(play(NOTHING, 90, at(6), fallen.grasp).grasp.fallen).toBe(0);
 });
+
+test('something soft only leaves his hands, he stays on his feet', () => {
+  const soft = { ...GRIP, isSoft: true };
+  const { grasp } = handle(EMPTY_HANDS, at(1.6), PULL, soft);
+  const { grasp: after, walker } = handle(grasp, at(3), PULL, null);
+  expect(after).toBe(EMPTY_HANDS);
+  expect(walker.rise).toBe(0);
+});

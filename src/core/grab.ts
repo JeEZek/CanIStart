@@ -17,6 +17,8 @@ export interface Grip {
   /** So far from the root he can stand without stretching it, and so far it stretches at most. */
   readonly free: number;
   readonly most: number;
+  /** When it is gone, he only has empty hands. Otherwise it has come off, and that throws him over. */
+  readonly isSoft?: boolean;
 }
 
 /** What the hands of the visitor do. */
@@ -24,6 +26,8 @@ export interface Grasp {
   /** The orange part that he looks at or holds. */
   readonly goal: Point | null;
   readonly isHolding: boolean;
+  /** He stays on his feet when it is gone. */
+  readonly isSoft: boolean;
   /** How far he has stretched it, from 0 to 1. */
   readonly stretch: number;
   /** How far his feet have run, also on the spot. */
@@ -38,6 +42,7 @@ export interface Grasp {
 export const EMPTY_HANDS: Grasp = {
   goal: null,
   isHolding: false,
+  isSoft: false,
   stretch: 0,
   slipped: 0,
   fallen: 0,
@@ -125,7 +130,9 @@ function sit(grasp: Grasp, walker: Walker, wish: Wish): Handled {
 export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | null): Handled {
   if (grasp.fallen > 0) return sit(grasp, walker, wish);
   if (!grip)
-    return grasp.isHolding ? fallOver(grasp, walker) : { grasp: EMPTY_HANDS, walker, wish };
+    return grasp.isHolding && !grasp.isSoft
+      ? fallOver(grasp, walker)
+      : { grasp: EMPTY_HANDS, walker, wish };
   const { at, root } = grip;
   if (!grasp.isHolding && !isInReach(grip, walker)) return { grasp: EMPTY_HANDS, walker, wish };
   const far = Math.max(0.01, farFrom(grip, walker));
@@ -141,6 +148,7 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
     grasp: {
       goal: handsOf(walker, stretch),
       isHolding: true,
+      isSoft: grip.isSoft === true,
       stretch,
       slipped,
       fallen: 0,
