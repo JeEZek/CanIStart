@@ -72,6 +72,23 @@ test('broken: the sock stays in the bell while nobody comes', () => {
   expect(isRepaired(later)).toBe(false);
 });
 
+test('running against everything and jumping changes nothing', () => {
+  for (const lane of [-1.2, -0.5, 0.1, 0.8]) {
+    const { alarm } = play(enter(-3, lane), 40, (now, { z }) => {
+      const right = now % 4 < 2 ? 1 : -1;
+      return { right, ahead: Math.sign(z - lane) * 0.4, jump: now % 0.9 < STEP_SECONDS };
+    });
+    expect(alarm.pulls).toBe(0);
+    expect(alarm.slipped).toBe(0);
+  }
+});
+
+test('whoever only holds it and stands there changes nothing either', () => {
+  const { alarm, grasp } = play(enter(0.3, 3), 20, HOLDS);
+  expect(grasp.isHolding).toBe(true);
+  expect(alarm.pulls).toBe(0);
+});
+
 test('being repaired: the bell leans over to him, and the sock is out by a clear step and stays there', () => {
   const pulling = play(enter(3, 0.75), 1.6, pullTo(Math.PI / 2));
   expect(pulling.alarm.isHeld).toBe(true);
@@ -85,6 +102,33 @@ test('being repaired: the bell leans over to him, and the sock is out by a clear
     expect(grasp.isSoft).toBe(true);
     expect(gripOf(wait(alarm, 0.5))).not.toBeNull();
   }
+});
+
+test('repaired: whoever holds it and runs away needs 7 to 10 seconds, in all directions of the keys', () => {
+  for (const [x, z] of [
+    [0.3, 3],
+    [-3, 1.5],
+    [2.5, 1],
+    [-0.6, -3],
+  ] as const) {
+    for (let i = 0; i < 8; i++) {
+      const { alarm, time } = play(enter(x, z), 30, pullTo((i / 4) * Math.PI));
+      expect(isRepaired(alarm), `from ${x}, ${z} to ${i}`).toBe(true);
+      expect(time).toBeGreaterThan(7);
+      expect(time).toBeLessThan(10);
+    }
+  }
+});
+
+test('he lets go in the middle, walks away, comes back and goes on where he was', () => {
+  const once = pullOften(1);
+  const half = play(once, 2, PULLS_TO_US);
+  expect(half.alarm.isHeld).toBe(true);
+  const gone = play(half, 3, { ...NOTHING, right: 1 });
+  expect(gone.alarm.pulls).toBe(1);
+  expect(gone.alarm.slipped).toBe(once.alarm.slipped);
+  const back = play(enter(1.5, 3, gone.alarm), 20, PULLS_TO_US);
+  expect(isRepaired(back.alarm)).toBe(true);
 });
 
 test('repaired: the last pull throws him over, the free bell rings, and nobody can take the rope any more', () => {
