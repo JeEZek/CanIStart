@@ -23,7 +23,7 @@ const LIES = { most: 4, says: 1, takes: 0.35 };
 const CLOSE = 2.5;
 /** Farther away the rope does not let him go. */
 const REACHES = 2.3;
-/** The words on the page stand to the right of his hands. There is the rope, so they get a place below it, on the empty road. */
+/** The words on the page stand to the right of the loop. There is the car, so they get a place below it, on the empty grass. */
 const WORDS_BELOW = 0.62;
 /** So quickly the loop goes into his hands. */
 const CATCHES = 0.35;
@@ -48,8 +48,9 @@ export function findGrip(car: Tied): Grip | null {
   const end = car.rope.at[LINKS];
   const neck = car.rope.at[LINKS - LOOP_LINKS];
   if (!end || !neck) return null;
-  if (car.isHeld) return { at: { ...end, y: end.y - WORDS_BELOW }, root: knotOf(car).at, ...HELD };
-  return { at: end, root: neck, free: car.isClose ? LIES.takes : LIES.says, most: LIES.most };
+  const at = { ...end, y: end.y - WORDS_BELOW };
+  if (car.isHeld) return { at, root: knotOf(car).at, ...HELD };
+  return { at, root: neck, free: car.isClose ? LIES.takes : LIES.says, most: LIES.most };
 }
 
 export function isCloseTo({ at }: Rope, him: Spot): boolean {

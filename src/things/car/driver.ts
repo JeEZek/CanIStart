@@ -4,8 +4,8 @@ import type { Cabin } from './cabin.ts';
 
 /** His cheek lies on his fist. So far his head leans to the side and to the front, in radians. */
 const LEANS = { aside: 0.36, ahead: 0.02 };
-/** In the file he looks half to the left, where the car would drive, and half out to the camera. */
-const LOOKS = { left: 0.643, out: 0.766, turn: -0.698 };
+/** In the file he looks half ahead, that is to the left, and half out of the ring. */
+const LOOKS = { left: 0.643, out: 0.766, turn: 0.873 };
 /** His head sinks slowly, then he wakes up for a moment. */
 const NODS = { seconds: 5.2, sinks: 0.9, deep: 0.09 };
 /** His fingers knock on the steering wheel, a few times and then again after a while. */

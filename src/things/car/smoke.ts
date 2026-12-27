@@ -1,7 +1,7 @@
 import { type InstancedMesh, Object3D, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { takeOut } from './takeOut.ts';
+import { AROUND_THE_RING, takeOut } from './takeOut.ts';
 
 const TUFTS = 16;
 /** It comes out small, is largest after a part of its life and flies away to the right in the evening wind. */
@@ -19,7 +19,7 @@ interface Smoke {
 
 /** The motor runs: tufts of cotton come out of the exhaust pipe. */
 export function createSmoke(model: Model): Smoke {
-  const crowd = takeOut(model, 'puff', TUFTS);
+  const crowd = takeOut(model, 'puff', TUFTS, AROUND_THE_RING);
   crowd.view.castShadow = false;
   const tufts = Array.from({ length: TUFTS }, () => ({ from: new Vector3(), at: LONG_AGO }));
   const tuft = new Object3D();

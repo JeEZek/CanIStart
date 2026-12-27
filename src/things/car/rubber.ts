@@ -3,7 +3,7 @@ import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { AXLES, CAR_RADIUS, standAt } from './road.ts';
 import { ROUND } from './rolling.ts';
-import { takeOut } from './takeOut.ts';
+import { AROUND_THE_RING, takeOut } from './takeOut.ts';
 import { SIDES } from './wheels.ts';
 
 /** From every wheel fly two pieces, one to the left and one to the right. */
@@ -30,7 +30,8 @@ interface Rubber {
 
 /** The corners of the wheels, small bent pieces of rubber. They fly off, jump once more and lie there for a while. */
 export function createRubber(model: Model): Rubber {
-  const crowd = takeOut(model, 'chip', ROUND * AXLES.length * SIDES.length * WAYS.length);
+  const most = ROUND * AXLES.length * SIDES.length * WAYS.length;
+  const crowd = takeOut(model, 'chip', most, AROUND_THE_RING);
   crowd.view.castShadow = false;
   const bursts = Array.from({ length: ROUND }, () => ({ turn: 0, at: LONG_AGO }));
   const piece = new Object3D();

@@ -7,6 +7,7 @@ import {
   DynamicDrawUsage,
   Mesh,
   MeshStandardNodeMaterial,
+  Sphere,
   Vector3,
 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
@@ -96,8 +97,9 @@ export function createCord(): Cord {
   const shape = createShape();
   const view = new Mesh(shape, createYarn());
   view.castShadow = view.receiveShadow = true;
-  // It is somewhere else in every picture.
-  view.frustumCulled = false;
+  // It is somewhere else in every picture. This says where, so that nobody pays for it who looks elsewhere.
+  const around = new Sphere();
+  shape.boundingSphere = around;
   const place = shape.getAttribute('position');
   const normal = shape.getAttribute('normal');
   const points = Array.from({ length: LINKS + 1 }, () => new Vector3());
@@ -167,6 +169,8 @@ export function createCord(): Cord {
         if (old && now) point.lerpVectors(old, now, share);
       });
       if (tied) points[0]?.copy(tied);
+      const middle = points[LINKS / 2];
+      if (middle) around.set(middle, link * LINKS);
       findMiddles(link / LINK);
       const thin = Math.max(THINNEST, Math.sqrt(LINK / link));
       aside.set(0.3, 0.2, 1);
