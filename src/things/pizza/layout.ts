@@ -8,8 +8,9 @@ export const GUESTS: readonly number[] = [2, 5, 3];
 /** The height at which the pizza lies, and its size from the middle to the end of the crust. */
 export const TOP = 0.72;
 export const LONG = 1.5;
-/** So far from the middle a guest has his feet. */
-export const FEET = 2.65;
+/** So far from the middle a guest has his feet: at the edge of the table while he pulls, on the ground when he eats. */
+export const EDGE = 1.99;
+export const FEET = 2.5;
 export const SIGN_AT = { x: -4.15, z: 2, turn: 0.2 };
 
 /** Where a slice points, in radians. 0 is towards the camera. */
