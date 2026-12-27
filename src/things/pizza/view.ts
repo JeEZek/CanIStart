@@ -65,8 +65,7 @@ export function createPizzaView(model: Model): PizzaView {
       guests.draw(moment, furniture.table);
       slices.draw(moment);
       glue.draw(moment);
-      const z = before.bottle.z + (pizza.bottle.z - before.bottle.z) * share;
-      bottle.draw(z, moment);
+      bottle.draw(moment);
     },
   };
 }

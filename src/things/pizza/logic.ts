@@ -4,12 +4,6 @@ import { STILL, type Walker } from '../../core/walk.ts';
 import { CRUST, OUT } from './layout.ts';
 import { follow, REST, type Spring, swing } from './spring.ts';
 
-/** The bottle rolls only towards the camera and back. */
-export interface Bottle {
-  readonly z: number;
-  readonly speed: number;
-}
-
 export interface Pizza {
   /** Where hands hold the orange crust: at the table, away from it, or on its way back. */
   readonly crust: Spring;
@@ -23,15 +17,9 @@ export interface Pizza {
   readonly steps: number;
   /** Steps since the last thread tore. */
   readonly stepsTorn: number;
-  readonly bottle: Bottle;
 }
 
 export const THREADS = 4;
-/** The bottle needs so many steps to fall from the table to the ground. */
-export const FALL_STEPS = 34;
-/** On the ground it lies between these two places. */
-export const BOTTLE_X = { from: 1.9, to: 3.5 };
-
 /** The next thread says how far he gets with the slice, and each one is longer than the one before. */
 const LEASH = { free: 0.3, most: 1.45, longer: 0.85 };
 /**
@@ -48,7 +36,6 @@ const SNAPS = { pull: 90, brake: 13 };
 const ROCKS = { pull: 150, brake: 7 };
 /** So far the table comes after him at most. */
 export const DRAGS = 0.55;
-const ROLL = { near: 1.9, far: 4.3, start: 0.07, slows: 0.97, kick: 0.09, reach: 0.65, high: 0.6 };
 
 export const start: Pizza = {
   crust: { at: CRUST, speed: REST.speed },
@@ -58,7 +45,6 @@ export const start: Pizza = {
   him: { ...STILL, z: 9 },
   steps: 0,
   stepsTorn: 1000,
-  bottle: { z: ROLL.near, speed: ROLL.start },
 };
 
 export const isRepaired = ({ worn }: Pizza): boolean => worn >= 1;
@@ -79,17 +65,6 @@ export function gripOf(pizza: Pizza): Grip | null {
     free: isHeld ? LEASH.free + more : sooner,
     most: LEASH.most + more,
   };
-}
-
-/** It rolls out, and whoever runs into it kicks it on. */
-function roll({ z, speed }: Bottle, visitor: Walker): Bottle {
-  const away = z - visitor.z;
-  const isBeside = visitor.x > BOTTLE_X.from - 0.2 && visitor.x < BOTTLE_X.to + 0.2;
-  const isKicked = isBeside && visitor.y < ROLL.high && Math.abs(away) < ROLL.reach;
-  const now = isKicked ? Math.sign(away || 1) * ROLL.kick : speed * ROLL.slows;
-  const next = z + now;
-  if (next < ROLL.near || next > ROLL.far) return { z, speed: 0 };
-  return { z: next, speed: now };
 }
 
 /** The place of the crust when nobody holds it. Without the glue the slice slips back into the pizza. */
@@ -120,14 +95,12 @@ export function step(pizza: Pizza, visitor: Walker, isHeld: boolean): Pizza {
   const isTorn = threadsLeft({ ...now, worn }) < threadsLeft(pizza);
   const [right, near] = [visitor.x - CRUST.x, visitor.z - CRUST.z];
   const drags = (stretch * DRAGS) / (Math.hypot(right, near) || 1);
-  const hasFallen = isFree && pizza.stepsTorn > FALL_STEPS;
   return {
     ...now,
     worn,
     stepsTorn: isTorn ? 0 : pizza.stepsTorn + 1,
     crust: moveCrust(now, grip && handsOf(visitor, stretch)),
     table: swing(pizza.table, { x: right * drags, y: 0, z: near * drags }, ROCKS),
-    bottle: hasFallen ? roll(pizza.bottle, visitor) : pizza.bottle,
   };
 }
 

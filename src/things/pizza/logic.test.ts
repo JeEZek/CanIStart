@@ -143,16 +143,6 @@ test('repaired: there is nothing left to take, and it stays so', () => {
   expect(later.pizza.isHeld).toBe(true);
 });
 
-test('repaired: the bottle rolls and can be kicked but not lost', () => {
-  const stand = (game: Game, x: number, z: number, steps: number) =>
-    play({ ...game, walker: standAt(x, z, LAND) }, NOTHING, steps);
-  const later = stand(torn, 0, 9, 300);
-  const { z } = later.pizza.bottle;
-  expect(z).toBeGreaterThan(start.bottle.z);
-  expect(stand(later, 2.5, z + 0.3, 5).pizza.bottle.z).toBeLessThan(z);
-  expect(stand(later, 2.5, 2, 600).pizza.bottle.z).toBeLessThan(5);
-});
-
 test('finished: from every state all threads tear, twice is like once', () => {
   for (const { pizza } of [comeTo(0, 9), holding, middle]) {
     const done = finish(pizza);
