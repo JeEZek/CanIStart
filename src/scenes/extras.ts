@@ -19,7 +19,7 @@ import { createUniqueHouses } from '../world/extras/uniqueHouses.ts';
 import { createWelcome } from '../world/extras/welcome.ts';
 import { createWhale } from '../world/extras/whale.ts';
 import type { Sightline } from '../world/forest.ts';
-import { BAY, type Point, START } from '../world/map.ts';
+import { BAY, type Point } from '../world/map.ts';
 import { type Place, type Placed, putDown } from './placing.ts';
 
 /** From above nobody recognizes a small joke between the trees. */
@@ -37,10 +37,10 @@ type Joke = Place<Extra> & { readonly seenFrom?: Point };
 
 /** Between the broken things, so far from them that nobody takes a joke for something to repair. */
 export const IN_THE_FOREST: readonly Joke[] = [
-  { create: createWelcome, x: 1.7, z: 34.8, radius: 3.1 },
-  { create: createNorths, x: 7, z: 31, radius: 1.4, seenFrom: START },
+  { create: createWelcome, x: 1.1, z: 37.6, radius: 2.1 },
+  { create: createNorths, x: 3.2, z: 29.4, radius: 1.4 },
   { create: createBush, x: 2, z: -17, radius: 2.2, seenFrom: { x: 3, z: -5 } },
-  { create: createGoldfish, x: 1.5, z: 20, radius: 1.8, seenFrom: { x: 1.2, z: 34 } },
+  { create: createGoldfish, x: -8.4, z: -4.8, radius: 1.8 },
   { create: createBroom, x: 20, z: -24, radius: 2.2 },
   { create: createShop, x: -19.3, z: -25.5, radius: 3.5 },
   { create: createElephant, x: 36.6, z: 13, radius: 2.4 },

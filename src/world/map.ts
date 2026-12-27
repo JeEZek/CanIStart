@@ -30,7 +30,6 @@ export const BAY: Point = { x: 35.4, z: -7.4 };
 export const LAKE_REACH = 10;
 
 export const HOUSES: readonly Spot[] = [
-  { x: 14, z: 36, turn: -0.5 },
   { x: -17, z: 37, turn: 0.6 },
   { x: -21, z: -35, turn: 0.4 },
   { x: 21, z: -40, turn: -0.4 },
@@ -90,7 +89,7 @@ const FLAT = 6;
 /** Somebody has levelled the ground of the square and of the car. So far around it the waves begin again. */
 const LEVEL: readonly Circle[] = [
   { ...SQUARE, radius: 14 },
-  { x: 17.5, z: 18, radius: 6 },
+  { x: 22, z: 23.4, radius: 6 },
 ];
 const SOFTLY = 9;
 

@@ -55,7 +55,7 @@ test('nobody has to run far for the first thing', () => {
 test('every thing stands near a road, and none of them near to another one', () => {
   ROOM.forEach((place, i) => {
     expect(fromRoads(place.x, place.z), `${place.x}, ${place.z}`).toBeLessThan(
-      place === PLACES.salmon ? 15 : 8,
+      place === PLACES.salmon ? 15 : 7,
     );
     for (const other of ROOM.slice(i + 1)) expect(between(place, other)).toBeGreaterThan(12.5);
   });

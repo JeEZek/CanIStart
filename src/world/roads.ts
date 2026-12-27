@@ -22,12 +22,22 @@ export const ROADS = {
   toSquare: build(1.05, [
     [-0.6, 47.9],
     [START.x, START.z],
-    [1.2, 34],
-    [2.5, 28],
-    [9, 25],
-    [9.4, 19.5],
-    [1.5, 15],
-    [2.4, 8.5],
+    [1.1, 37],
+    [0.9, 33.4],
+    [-1.4, 29.4],
+    [-2.2, 25.4],
+    [-1.2, 20.8],
+    [0.2, 17],
+    [0.6, 12],
+  ]),
+  /** The car stands on a short road of its own, between the end of this one and the beginning of the next. */
+  toCar: build(0.75, [
+    [0.8, 32.8],
+    [6, 33.9],
+    [12, 33.6],
+    [16.8, 31.2],
+    [19.2, 27.8],
+    [18.8, 24.4],
   ]),
   toLake: build(0.85, [
     [27, 23.4],
@@ -40,9 +50,9 @@ export const ROADS = {
     [8.4, 7.6],
   ]),
   trail: build(0.78, TRAIL),
-  /** For everybody who likes to look around. It leaves the square and meets the trail again. */
+  /** For everybody who likes to look around. It begins before the square and meets the trail again. */
   overMeadow: build(0.6, [
-    [1.4, 14.8],
+    [-1.4, 21.8],
     [-5.6, 18.2],
     [-12, 15.8],
     [-18.6, 16.8],

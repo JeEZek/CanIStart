@@ -15,11 +15,11 @@ import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
 /** Where every broken thing stands, in the order of the list on the yellow note. */
 export const PLACES = {
-  hand: { create: createHand, x: -5.5, z: 27.3, turn: 0.1, radius: 5 },
+  hand: { create: createHand, x: -6.8, z: 27.8, turn: 0.1, radius: 5 },
   car: {
     create: createCar,
-    x: 17.5,
-    z: 18,
+    x: 22,
+    z: 23.4,
     radius: 7,
     floors: [{ x: 0, z: 0, turn: 0, wide: 10.2, deep: 2.3 }],
   },
