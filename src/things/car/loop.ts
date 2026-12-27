@@ -9,14 +9,17 @@ interface Tied {
   readonly y: number;
   readonly rope: Rope;
   readonly isHeld: boolean;
+  /** The visitor is close to the loop. */
+  readonly isClose: boolean;
 }
 
 /** Where the rope is tied to the bumper, seen from the middle of the car on the ground. */
 const TIED: Point = { x: -1.52, y: 0.62, z: 0.3 };
 /** So far away from the bumper he can stand before the rope is tight, and here he stretches it most. */
 const HELD = { free: 1.3, most: 2.4 };
-/** To take it he has to come to the loop itself, so this is measured from there. */
-const LIES = { free: 0.35, most: 4 };
+/** When nobody holds it, all this is measured from the loop itself. The page soon says how to take it, but for that he has to come close. */
+const LIES = { most: 4, says: 1, takes: 0.35 };
+const CLOSE = 2.5;
 /** Farther away the rope does not let him go. */
 const REACHES = 2.6;
 /** The words on the page stand to the right of his hands. There is the rope, so they get a place below it, on the empty road. */
@@ -34,9 +37,13 @@ export function gripOf(car: Tied): Grip | null {
   const end = car.rope.at[LINKS];
   const neck = car.rope.at[LINKS - LOOP_LINKS];
   if (!end || !neck) return null;
-  return car.isHeld
-    ? { at: { ...end, y: end.y - WORDS_BELOW }, root: tiedAt(car), ...HELD }
-    : { at: end, root: neck, ...LIES };
+  if (car.isHeld) return { at: { ...end, y: end.y - WORDS_BELOW }, root: tiedAt(car), ...HELD };
+  return { at: end, root: neck, free: car.isClose ? LIES.takes : LIES.says, most: LIES.most };
+}
+
+export function isCloseTo({ at }: Rope, him: Spot): boolean {
+  const neck = at[LINKS - LOOP_LINKS] ?? him;
+  return Math.hypot(him.x - neck.x, him.z - neck.z) < CLOSE;
 }
 
 /** The rope is at its end: from where he is he cannot get farther away to this place. */

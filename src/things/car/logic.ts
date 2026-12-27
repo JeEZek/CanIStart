@@ -1,6 +1,6 @@
 import { type Grip, stretchOf } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import { drawLoop, gripOf as findGrip, isTooFar, tiedAt } from './loop.ts';
+import { drawLoop, gripOf as findGrip, isCloseTo, isTooFar, tiedAt } from './loop.ts';
 import { isOver, placeOf, type Ride, rise, startRide } from './rides.ts';
 import { isInside, pushOf, ROOM, type Spot, WALL } from './road.ts';
 import { highOf, ROUND, type Rolling, roll, wayOf } from './rolling.ts';
@@ -12,6 +12,7 @@ export interface Car extends Rolling {
   readonly tilt: number;
   readonly rope: Rope;
   readonly isHeld: boolean;
+  readonly isClose: boolean;
   /** How hard the rope pulls, from -1 to 1. It grows softly, and after every crash from the beginning. */
   readonly tension: number;
   /** It is pulled to the right, where it came from. */
@@ -47,6 +48,7 @@ export const start: Car = {
   hit: 0,
   rope: layRope(tiedAt(PARKED)),
   isHeld: false,
+  isClose: false,
   tension: 0,
   isBack: false,
   isPushed: false,
@@ -86,7 +88,8 @@ function clatter(car: Car, visitor: Walker): Car {
   const rolling = roll(car, tension, visitor);
   const moved = { ...car, ...rolling, tension, isBack, y: highOf(rolling) };
   if (isRound(moved)) return letGo(moved);
-  return { ...moved, rope: moveRope(car.rope, tiedAt(moved), drawLoop(car, visitor, stretch)) };
+  const rope = moveRope(car.rope, tiedAt(moved), drawLoop(car, visitor, stretch));
+  return { ...moved, rope, isClose: isCloseTo(rope, visitor) };
 }
 
 /** One step of a car with round wheels. */
