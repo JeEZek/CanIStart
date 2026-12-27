@@ -53,8 +53,8 @@ const DANGLES = { pull: 75, brake: 3.2 };
 
 /** How low the sole of the sock hangs below the bell, and how far it slides until it is out. */
 export const SOCK = { sole: 2.25, way: 1.27 };
-/** Here he touches it: its leg hangs behind the rope, its foot looks to the right. */
-const TOUCH = { from: -0.8, to: 1.7, deep: 0.8, tall: 1.03, post: 0.35 };
+/** Here his hair touches it: its leg hangs behind the rope, its foot looks to the right. `post` is how near he comes to a post. */
+const TOUCH = { from: -0.8, to: 1.7, deep: 0.8, tall: 1.15, post: 0.35 };
 const BUMP = 2.4;
 
 /** The rope swings in the wind. When he is near it swings more, so that he sees what he can take. */
