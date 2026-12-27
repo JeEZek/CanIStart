@@ -7,7 +7,7 @@ import { createCloud } from './cloud.ts';
 import { createFamily } from './family.ts';
 import { createFolds } from './folds.ts';
 import { HOUSE } from './frame.ts';
-import { type Facade, isRepaired } from './logic.ts';
+import { dryOf, type Facade, isRepaired } from './logic.ts';
 import { createLoop } from './loop.ts';
 import { createProp } from './prop.ts';
 import { createRain } from './rain.ts';
@@ -84,7 +84,7 @@ export function createFacadeView({ facade: model }: Models): FacadeView {
       moment.since = note.draw(isRepaired(facade), now);
       moment.jumped = (facade.calm + share) * STEP_SECONDS;
       moment.folds = folds;
-      moment.dry = facade.dry;
+      moment.dry = dryOf(facade);
       moment.trembles = Math.sin(now * TREMBLES.haste) * effort;
       moment.depth = between(before.edge, edge, share) + moment.trembles * TREMBLES.far;
       moment.lean = between(before.lean, lean, share);

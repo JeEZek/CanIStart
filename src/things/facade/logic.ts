@@ -27,8 +27,6 @@ export interface Facade {
   readonly effort: number;
   /** The edge has just jumped too far away from him, and the loop out of his hands. */
   readonly hasSlipped: boolean;
-  /** So many of the family have had a roof over their heads. */
-  readonly dry: number;
   /** The front is only a board: how far it leans back, in radians. */
   readonly lean: Spring;
   readonly isBumped: boolean;
@@ -86,7 +84,6 @@ export const start: Facade = {
   loop: { x: restAt(x), y: restAt(y), z: restAt(z) },
   effort: 0,
   hasSlipped: false,
-  dry: 0,
   lean: restAt(0),
   isBumped: false,
   lift: 0,
@@ -95,6 +92,12 @@ export const start: Facade = {
 };
 
 export const isRepaired = (facade: Facade): boolean => facade.age > 0;
+
+/** So many of the family have a roof over their heads. */
+export function dryOf({ folds }: Facade): number {
+  const wet = FAMILY.findIndex(({ deep }) => deep > depthOf(folds));
+  return wet < 0 ? FAMILY.length : wet;
+}
 
 export function gripOf(facade: Facade): Grip | null {
   if (isRepaired(facade) || facade.hasSlipped) return null;
@@ -154,7 +157,6 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
       : swingAll(loop, beckon(alongLoop(edge.at, 1), steps), SNAPS),
     effort: opens ? 0 : effort,
     hasSlipped: opens && Math.hypot(visitor.x - root.x, visitor.z - root.z) > SLIPS,
-    dry: FAMILY.filter(({ deep }) => deep <= depthOf(folds)).length,
     lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
     lift: closer(facade.lift, Number(age > LIFT_WAITS && isInside(him, FULL))),
