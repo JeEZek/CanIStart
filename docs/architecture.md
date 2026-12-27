@@ -158,7 +158,7 @@ The animals of the lake come out of our own Blender scripts, one `.glb` for each
 
 `shared/model.ts` gives all of them one matte material. The tests read the real files, so they notice when a part is missing.
 
-A few surfaces need a trick. A roughness of 0 says that something shines by itself, like the flame on the cake. The reflections of bronze and brass are painted into the colours, because the camera never turns.
+A few surfaces need a trick. A roughness of 0 says that something shines by itself, like the flame on the cake, and one of 0.05 is chrome: it shows the evening sky like a mirror, for example on the car. The reflections of bronze and brass are painted into the colours, because the camera never turns.
 
 Wood, paper and cloth with words on them do not need a file. `shared/cut.ts` cuts them out in code, so they get the same fibres and letters as every sign. A joke has three draw calls: one for what carries the words, one for its model, and one for the shadow of the larger of the two. If the model throws the shadow, it hides a thin board inside of the sign. `world/extras/foliage.ts` makes leaves, stars and glitter out of one folded leaf.
 

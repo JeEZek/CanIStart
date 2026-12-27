@@ -63,6 +63,8 @@ export function findParts<Name extends string>(
 
 /** How much brighter than paper something is that shines by itself. */
 const GLOW = 2.6;
+/** Exactly this roughness says that something is chrome, which shows the evening sky like a mirror. */
+const CHROME = { roughness: 0.05, exact: 0.002 };
 
 /**
  * Every point brings its own colour with baked soft shadows, as a square root, and how rough it is.
@@ -73,6 +75,7 @@ function createPaint(): MeshStandardNodeMaterial {
   const colour = attribute<'vec4'>('color', 'vec4');
   paint.colorNode = colour.rgb.mul(colour.rgb);
   paint.roughnessNode = colour.a;
+  paint.metalnessNode = step(colour.a.sub(CHROME.roughness).abs(), CHROME.exact);
   paint.emissiveNode = colour.rgb.mul(colour.rgb).mul(step(colour.a, 0.01)).mul(GLOW);
   return clearUp(paint);
 }
