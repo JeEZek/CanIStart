@@ -1,16 +1,7 @@
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import {
-  ENOUGH,
-  FISH,
-  finish,
-  isRepaired,
-  LEAP_STEPS,
-  PARTY,
-  type Shoal,
-  start,
-  step,
-} from './logic.ts';
+import { LEAP_STEPS } from './leap.ts';
+import { ENOUGH, FISH, finish, isRepaired, PARTY, type Shoal, start, step } from './logic.ts';
 
 const at = (x: number, z: number, y = -0.26): Walker => ({ ...STILL, x, y, z });
 const far = at(20, 20);
