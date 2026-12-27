@@ -31,15 +31,20 @@ const FROM_MIDDLE = 0.6;
 const grain = attribute<'vec4'>('grain', 'vec4');
 export const showsWood: Node<'float'> = grain.w;
 
-function createWoodColour(): Node<'vec3'> {
-  const picture = paintGrain();
-  const fromMiddle = grain.xz.length();
-  const bend = texture(picture, vec2(fromMiddle.mul(0.7), grain.y.mul(0.35))).b.sub(0.5);
+const picture = paintGrain();
+
+/** What the fibres do to the colour of a piece, so far from the middle of the tree and so far up in it. */
+export function woodTone(fromMiddle: Node<'float'>, up: Node<'float'>): Node<'vec3'> {
+  const bend = texture(picture, vec2(fromMiddle.mul(0.7), up.mul(0.35))).b.sub(0.5);
   const across = fromMiddle.add(bend.mul(0.16));
-  const rings = texture(picture, vec2(across.mul(1.3), grain.y.mul(0.16))).r;
-  const fibres = texture(picture, vec2(across.mul(2.6), grain.y.mul(0.5))).g;
+  const rings = texture(picture, vec2(across.mul(1.3), up.mul(0.16))).r;
+  const fibres = texture(picture, vec2(across.mul(2.6), up.mul(0.5))).g;
   const light = smoothstep(0.12, 0.72, rings.mul(0.72).add(fibres.mul(0.28)));
-  const tone = mix(vec3(...DARK), vec3(...LIGHT), light);
+  return mix(vec3(...DARK), vec3(...LIGHT), light);
+}
+
+function createWoodColour(): Node<'vec3'> {
+  const tone = woodTone(grain.xz.length(), grain.y);
   return attribute<'vec3'>('color', 'vec3').mul(mix(vec3(1), tone, showsWood));
 }
 

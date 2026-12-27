@@ -1,10 +1,11 @@
-import { attribute, step } from 'three/tsl';
+import { attribute, step, vec3 } from 'three/tsl';
 import {
   BufferAttribute,
   type BufferGeometry,
   type Group,
   Mesh,
   MeshStandardNodeMaterial,
+  type Node,
   type Object3D,
   SkinnedMesh,
   Vector3,
@@ -72,11 +73,12 @@ const CHROME = { roughness: 0.05, exact: 0.002 };
 /**
  * Every point brings its own colour with baked soft shadows, as a square root, and how rough it is.
  * Nothing is quite smooth, so 0 says that it shines by itself, for example a flame.
+ * `pattern` makes the colour darker or lighter, for example along the fibres of wood.
  */
-export function createPaint(): MeshStandardNodeMaterial {
+export function createPaint(pattern: Node<'vec3'> = vec3(1)): MeshStandardNodeMaterial {
   const paint = new MeshStandardNodeMaterial();
   const colour = attribute<'vec4'>('color', 'vec4');
-  paint.colorNode = colour.rgb.mul(colour.rgb);
+  paint.colorNode = colour.rgb.mul(colour.rgb).mul(pattern);
   paint.roughnessNode = colour.a;
   paint.metalnessNode = step(colour.a.sub(CHROME.roughness).abs(), CHROME.exact);
   paint.emissiveNode = colour.rgb.mul(colour.rgb).mul(step(colour.a, 0.01)).mul(GLOW);
