@@ -1,6 +1,4 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
-import type { Walker } from '../../core/walk.ts';
-import { PIVOT } from './places.ts';
 
 /** How far the sock is out. It only ever goes further, never back. */
 export interface Slip {
@@ -25,9 +23,6 @@ const TEARS_STEPS = 10;
 
 /** The lowest point of the sock below the point where the bell hangs, and how far it slides. */
 export const SOCK = { tip: 2.25, way: 1.27 };
-/** The leg hangs behind the rope, the foot looks to the right. */
-const FOOT = { from: -0.7, to: 1.8, deep: 0.8 };
-const TALL = 1.03;
 
 export const stuck: Slip = { pulls: 0, sincePull: LONG_AGO, slipped: 0, shown: 0 };
 
@@ -59,11 +54,3 @@ export function tearOut<Kind extends Slip>(alarm: Kind): Kind {
   if (alarm.slipped >= almost) return alarm;
   return { ...alarm, pulls: PULLS, slipped: almost, sincePull: 0 };
 }
-
-/** Is he below the sock? */
-export const isUnderSock = ({ x, z }: Walker): boolean =>
-  x > FOOT.from && x < FOOT.to && Math.abs(z - PIVOT.z) < FOOT.deep;
-
-/** Does the sock hang so low that he runs into it, or does he jump high enough? */
-export const isAtSock = ({ slipped }: Slip, visitor: Walker): boolean =>
-  isUnderSock(visitor) && visitor.y + TALL > PIVOT.y - SOCK.tip - slipped * SOCK.way;
