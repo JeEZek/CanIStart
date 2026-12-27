@@ -5,6 +5,7 @@ import { type Guest, heave } from './guests.ts';
 import { angleOf, FRONT, GRIP, GUESTS, LONG, SLICES, TOP } from './layout.ts';
 import { createMine } from './mine.ts';
 import type { Moment } from './moment.ts';
+import { keepWhole } from './whole.ts';
 
 /** So small a slice gets in the hands of a guest who eats it. */
 const HANDY = 0.42;
@@ -25,6 +26,7 @@ export function createSlices(model: Model, table: Object3D, guests: readonly Gue
   const slices = numbered(model, 'slice');
   const tips = numbered(model, 'tip');
   const { orange, crust0, slice0 } = model.parts(['orange', 'crust0', 'slice0']);
+  keepWhole(model.view, ['orange', 'crust0', 'slice0', 'tip0']);
   for (const one of slices) one.matrixAutoUpdate = false;
   const mine = createMine(table, orange);
   orange.position.set(0, 0, 0);
