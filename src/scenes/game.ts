@@ -119,6 +119,7 @@ export function openGame({ scene, camera, renderer }: Stage): Play {
     const done = things.done.filter(Boolean).length;
     if (done !== progress.done) progress = { ...progress, done };
     scenery.clear(director.eye, walker);
+    scenery.fall(extras.all.find(({ thing }) => thing.fellsForest)?.spot ?? null);
   }
 
   function boast(): void {
