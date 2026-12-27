@@ -89,6 +89,7 @@ test('wherever he sees it, holding space is enough: he goes there and has it in 
       farthest = Math.max(farthest, x);
     }
   expect(farthest).toBeGreaterThan(4.5);
+  expect(gripOf(comeTo(0, -3).pizza)).toBeNull();
 });
 
 test('who only holds it and does not pull tears nothing', () => {

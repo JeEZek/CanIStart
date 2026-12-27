@@ -34,8 +34,11 @@ export const BOTTLE_X = { from: 1.9, to: 3.5 };
 
 /** The next thread says how far he gets with the slice, and each one is longer than the one before. */
 const LEASH = { free: 0.3, most: 1.45, longer: 0.85 };
-/** In front of the table he knows that he can take the crust from so much farther away. His hands do not reach it from there. */
-const SEES = { from: 2.8, more: 1.6 };
+/**
+ * Where his hands do not reach the crust, he notices it from so much farther away. But he has to stand in front of this
+ * line, else the table, a guest or the sign is in his way.
+ */
+const SEES = { from: 2.8, more: 1.6, line: 0.6 };
 /** The part of the glue that gives up in one step when he pulls as hard as he can. */
 const WEARS = 0.17 * STEP_SECONDS;
 /** The crust wants to be taken: how high it lifts itself, how far it goes up and down, and how fast. */
@@ -66,14 +69,14 @@ export const threadsLeft = ({ worn }: Pizza): number => Math.ceil((1 - worn) * T
 const farFromCrust = ({ x, z }: Walker): number => Math.hypot(x - CRUST.x, z - CRUST.z);
 
 export function gripOf(pizza: Pizza): Grip | null {
-  if (isRepaired(pizza)) return null;
   const { crust, isHeld, him } = pizza;
+  if (isRepaired(pizza) || (!isHeld && him.z < SEES.line)) return null;
   const more = (THREADS - threadsLeft(pizza)) * LEASH.longer;
-  const waits = him.z > 0 && farFromCrust(him) > SEES.from ? SEES.more : 0;
+  const sooner = farFromCrust(him) > SEES.from ? SEES.more : 0;
   return {
     at: crust.at,
     root: CRUST,
-    free: isHeld ? LEASH.free + more : waits,
+    free: isHeld ? LEASH.free + more : sooner,
     most: LEASH.most + more,
   };
 }
