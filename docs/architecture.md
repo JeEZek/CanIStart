@@ -47,7 +47,7 @@ src/
     places.ts      where every thing stands, in the order of the list on the note
     extras.ts      where the small jokes stand
     placing.ts     puts things and jokes down and tells them where the visitor is
-    thrift.ts      leaves out shadows and small parts that are far away
+    thrift.ts      leaves out shadows that are far away
     talk.ts        what stands over the picture: the panel and the yellow note
     words.ts       what the panel says, with texts.ts
     sketch.ts      what the map on the back of the note shows
