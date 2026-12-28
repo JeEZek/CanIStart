@@ -9,7 +9,7 @@ export const SIGHT = 34;
 /** So many blades has a piece of turf near the camera. */
 export const BLADES = 1200;
 /** Up to here all of them grow. Farther away there are fewer, and each of them is wider. */
-export const FULL = 8;
+export const FULL = 7.7;
 /** How quickly the blades get fewer. */
 export const THINS = 2.5;
 /** From the middle of a piece to its corner. */
