@@ -1,6 +1,7 @@
 import {
   type Camera,
   Group,
+  MathUtils,
   Quaternion,
   type Texture,
   Vector3,
@@ -25,14 +26,14 @@ import { createPose, pose, type Tree } from './tree.ts';
 const UP = new Vector3(0, 1, 0);
 /** Where nobody has decided what kind of tree it is, so many of them are firs. */
 const FIRS = 0.6;
-/** Trees that are nearer to the camera are built of cards, all others are flat. */
-const NEAR = 24;
-/** Where the forest is thick only so many are, the nearest ones in the picture. */
-const MOST_NEAR = 16;
-/** A tree of cards stays one for so much longer, or it would flicker at the border. */
-const SLACK = 2;
-/** On a slow computer only the trees between the camera and the visitor are not flat. */
-const NEAR_IF_PLAIN = 8;
+/**
+ * Trees that are nearer to the camera are built of cards, all others are flat. That is far ahead of the visitor, and
+ * on a slow computer it is behind him. So no tree changes right before his eyes while he runs towards it.
+ */
+const NEAR = 40;
+const NEAR_IF_PLAIN = 10;
+/** On this part of the way the tree of cards comes in front of the flat one, and only then the flat one goes. */
+const CHANGES = 3;
 /** The wind comes with the sun, from the left and from the front. */
 const WIND = { strength: 0.012, swing: 0.012, haste: 1.1, x: 0.88, z: -0.47 };
 
@@ -74,7 +75,6 @@ export function createTrees(
       colour: isFir ? firColour(roll) : leafColour(x, z, roll),
       distance: fromRobot(x, z),
       share: 0,
-      isNear: false,
       lean: 0,
       axis: new Vector3(),
     };
@@ -111,29 +111,18 @@ export function createTrees(
 
   const sight = createSight();
   const eye = new Vector3();
-  const distances: number[] = [];
   const now = createPose();
   let steps = 0;
   let nearUntil = NEAR;
+  let wanted = NEAR;
   let before = -1;
   let pushed: Point | null = null;
   let wasPushed = false;
   let fallen = 0;
-  /** Chooses the trees that are built of cards. */
-  function chooseNear(): void {
-    distances.length = 0;
-    for (const { at, lean, share } of all) {
-      const away = at.distanceTo(eye);
-      if (share > 0 && away < nearUntil && sight.sees(at, lean)) distances.push(away);
-    }
-    const border = distances.sort((one, other) => one - other)[MOST_NEAR] ?? nearUntil;
-    for (const tree of all)
-      tree.isNear = tree.at.distanceTo(eye) < border + (tree.isNear ? SLACK : 0);
-  }
   return {
     view,
     simplify(isPlain) {
-      nearUntil = isPlain ? NEAR_IF_PLAIN : NEAR;
+      wanted = isPlain ? NEAR_IF_PLAIN : NEAR;
     },
     grow(grown) {
       if (grown === before) return;
@@ -160,23 +149,27 @@ export function createTrees(
       if (seconds >= FALL_SECONDS) pushed = null;
     },
     draw(camera) {
+      // One meter in every picture, or the whole forest would change at once.
+      nearUntil = MathUtils.clamp(wanted, nearUntil - 1, nearUntil + 1);
       camera.updateMatrixWorld();
       sight.look(camera);
       eye.setFromMatrixPosition(camera.matrixWorld);
       const seconds = isWindy ? steps * STEP_SECONDS : 0;
       for (const one of crowds) one.clear();
-      chooseNear();
       for (const { trees, near, flat } of kinds)
         for (const tree of trees) {
           if (tree.share === 0) continue;
           const isSeen = sight.sees(tree.at, tree.lean);
           if (!isSeen && !sight.seesShadow(tree.at)) continue;
+          const away = tree.at.distanceTo(eye);
+          const ofCards = MathUtils.clamp((nearUntil - away) / CHANGES, 0, 1);
+          const isFlat = MathUtils.clamp((away - nearUntil) / CHANGES + 2, 0, 1);
           const wave = Math.sin(seconds * WIND.haste + tree.at.x * 0.35 - tree.at.z * 0.2);
           const wind = isWindy ? WIND.strength + WIND.swing * wave : 0;
           pose(tree, WIND.x * wind, WIND.z * wind, now);
-          if (isSeen && tree.isNear) near.add(now, tree.colour, tree.turn, true);
+          if (isSeen && ofCards > 0) near.add(now, tree.colour, tree.turn, ofCards);
           // The flat ones also throw the shadows of the near ones.
-          flat.add(now, tree.colour, tree.turn, isSeen && !tree.isNear);
+          flat.add(now, tree.colour, tree.turn, isSeen ? isFlat : 0);
         }
       for (const one of crowds) one.finish();
     },

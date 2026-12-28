@@ -30,7 +30,7 @@ export const STANDS = { high: 4.9, behind: 12.6 };
 /** And it looks at a point above his head, a little ahead of him. */
 const LOOKS = { high: 1, ahead: 2.2 };
 /** The wheel brings it nearer and farther: so many times as far away from him as usual. */
-export const AWAY = { near: 0.75, usual: 1, far: 1.45 };
+export const AWAY = { near: 0.82, usual: 1, far: 1.45 };
 
 /**
  * Behind somebody and always from the same side, so left stays left wherever he runs. He is a little below the middle

@@ -11,7 +11,6 @@ const createTree = (lean: number): Tree => ({
   colour: new Color(),
   distance: 0,
   share: 1,
-  isNear: false,
   lean,
   axis: new Vector3(0, 0, 1),
 });
