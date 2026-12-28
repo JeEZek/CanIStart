@@ -25,6 +25,7 @@ import {
   type Texture,
   Vector3,
 } from 'three/webgpu';
+import { STANDS } from '../camera.ts';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
 import { PAINTED_GLOW, PAINTED_SUN, PAPER_LIGHT, RAW_CLOTH, THREAD } from './colours.ts';
 import { CLEAR, paintedAt, SKY_LIGHT, SKYLINE, within } from './painting.ts';
@@ -43,14 +44,16 @@ const TREMBLE = { deep: 0.3, far: 0.012, shade: 0.16, near: 0.55, calms: 2.4, wa
  * At the corner it still fits to the back wall.
  */
 const SIDE = { wider: 3, lower: 1.7, sinksIn: 12, hillsTo: 3, skyFrom: 13 };
+/** So far from the cloth the camera is when he touches it. */
+const TOUCHES = STANDS.behind;
 /**
  * From far away it must be a real sky, and only from near it is cloth. Up to `from` one sees everything,
- * beyond `to` nothing of it, measured from the camera, which stands 10 behind him.
+ * beyond `to` nothing of it, measured from the camera.
  */
-const FOLDS = { below: 0.24, above: 0.09, from: 12, to: 60 };
+const FOLDS = { below: 0.24, above: 0.09, from: TOUCHES + 2, to: TOUCHES + 50 };
 /** Only from very near one sees the threads. */
-const WEAVE = { every: 0.045, strong: 0.035, from: 9, to: 17 };
-const RAW = { from: 15, to: 27 };
+const WEAVE = { every: 0.045, strong: 0.035, from: TOUCHES - 1, to: TOUCHES + 7 };
+const RAW = { from: TOUCHES + 5, to: TOUCHES + 17 };
 /** The sheets are sewn together by hand: big slanting stitches, and the cloth is darker beside them. */
 const SEAM = {
   every: 16,
@@ -60,8 +63,8 @@ const SEAM = {
   thick: 0.03,
   apart: 0.27,
   wide: 0.45,
-  from: 12,
-  to: 28,
+  from: TOUCHES + 2,
+  to: TOUCHES + 18,
 };
 
 const sheet = () => new PlaneGeometry(HALF * 2, HIGH, 72, 14).translate(0, FLOOR + HIGH / 2, -HALF);

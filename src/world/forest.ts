@@ -12,7 +12,7 @@ import {
   START,
 } from './map.ts';
 import { fromRoads } from './roads.ts';
-import { findViews } from './views.ts';
+import { BEHIND, findViews } from './views.ts';
 import { IN_THE_VILLAGE } from './village.ts';
 import { woodAt } from './wood.ts';
 
@@ -34,12 +34,10 @@ export interface Sightline {
   readonly from: Point;
   readonly to: Point;
 }
-/** The camera is so far behind the visitor. Through trees between the two of them one sees anyway. */
-const BEHIND = 9;
 /** On both sides of such a look a tree has room for its branches. */
 const BRANCHES = 1.7;
 
-/** No tree may hide what one should see: a row of places from it almost to the visitor. */
+/** No tree may hide what one should see: a row of places from it almost to the visitor. Through trees behind him one sees anyway. */
 function keepFree({ from, to }: Sightline): Circle[] {
   const x = from.x - to.x;
   const z = from.z + BEHIND - to.z;

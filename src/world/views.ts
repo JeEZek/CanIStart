@@ -1,9 +1,10 @@
 import type { Circle } from '../core/walk.ts';
+import { STANDS } from './camera.ts';
 import { HALF, type Point } from './map.ts';
 import { ROADS } from './roads.ts';
 
 /** The camera stands so far behind the visitor and always looks to the back. */
-export const BEHIND = 9;
+export const BEHIND = STANDS.behind;
 /** So far to each side the picture reaches, one meter in front of the camera. On a phone it is less. */
 const WIDE = 0.56;
 /** What is nearer to it than this, one sees at most from above. */

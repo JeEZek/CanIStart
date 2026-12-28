@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Circle } from '../core/walk.ts';
+import { STANDS } from '../world/camera.ts';
 import { plantForest } from '../world/forest.ts';
 import { HALF, HILL, HOUSES, heightAt, type Point, SQUARE, START } from '../world/map.ts';
 import { fromRoads, ROADS } from '../world/roads.ts';
@@ -10,6 +11,8 @@ import { PLACES, ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
 const HILL_ROOM = 4.5;
+/** So high is the roof of a house. */
+const ROOF = 3.3;
 /** Farther from the camera than this a broken thing is small. */
 const FAR = 30;
 
@@ -84,8 +87,8 @@ test('from the roads one can read what stands at every thing and at every joke',
       ON_ROADS.some((at) => canRead(at, place)),
       `${place.x}, ${place.z}`,
     ).toBe(true);
-  // He lives far out in the lake, so one has to go down to the beach.
-  expect(whale && beach && canRead(beach, whale)).toBe(true);
+  // He lives far out in the lake, so one has to go down to the beach. His word is large, one reads it from there.
+  expect(whale && beach && isInPicture(beach, whale, 24)).toBe(true);
 });
 
 test('and no tree hides it', () => {
@@ -108,7 +111,8 @@ test('no house stands between the camera and somebody on a road', () => {
   for (const { x, z } of ON_ROADS)
     for (const house of HOUSES) {
       const before = house.z - z;
-      const isBetween = before > 1 && before < BEHIND - 2;
+      // Farther away from him the camera looks over the roof.
+      const isBetween = before > 1 && before < ((ROOF - 0.5) * BEHIND) / STANDS.high;
       expect(isBetween && Math.abs(house.x - x) < 1.6, `${x}, ${z}`).toBe(false);
     }
 });
