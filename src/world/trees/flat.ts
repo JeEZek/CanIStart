@@ -5,8 +5,10 @@ import {
   mix,
   positionGeometry,
   positionWorld,
+  step,
   texture,
   uv,
+  varying,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -32,6 +34,8 @@ const CUT = 0.4;
 const STEPS = 6;
 /** The camera looks down on the tree, so its front comes a little deeper in the picture and its back higher. */
 const SPILLS = 0.2;
+/** Less than this of a tree is nothing. */
+const NOTHING = 0.001;
 
 /** How far a tree reaches to its sides between these two heights. */
 function reachOf(shape: BufferGeometry, from: number, to: number): number {
@@ -68,7 +72,7 @@ export function cutOut(shape: BufferGeometry, row: number, rows: number): Instan
 /** One material for all flat trees. They turn around their trunk, to the camera and in the shadow to the sun. */
 export function createFlatMaterial(album: Texture): MeshLambertNodeMaterial {
   const foot = attribute<'vec4'>('foot', 'vec4');
-  const isSeen = foot.w;
+  const share = foot.w;
   const up = attribute<'vec4'>('up', 'vec4');
   const wide = up.w;
   const tint = attribute<'vec4'>('tint', 'vec4');
@@ -88,10 +92,11 @@ export function createFlatMaterial(album: Texture): MeshLambertNodeMaterial {
     colour.mul(sky).mul(vec3(...SKY)),
     picture.a,
     front,
+    varying(share),
   );
   material.alphaTest = CUT;
   // Of some trees one only sees the shadow.
-  material.positionNode = mix(foot.xyz, facing(cameraPosition.sub(foot.xyz)), isSeen);
+  material.positionNode = mix(foot.xyz, facing(cameraPosition.sub(foot.xyz)), step(NOTHING, share));
   material.castShadowPositionNode = facing(TO_SUN);
   return material;
 }

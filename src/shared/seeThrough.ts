@@ -55,9 +55,10 @@ const cover = createCover();
 /**
  * Lets one see the visitor through this material when it stands between him and the camera. Samples of its pixels are
  * left out, the same ones for everything. So it needs no sorting, and ten leaves are as clear as one. Its shadow stays whole.
+ * `share` leaves out more of them, from 0 to 1, for something that comes or goes softly.
  */
-export function clearUp<Kind extends NodeMaterial>(material: Kind): Kind {
-  material.outputNode = vec4(output.rgb, output.a.mul(cover));
+export function clearUp<Kind extends NodeMaterial>(material: Kind, share?: Node<'float'>): Kind {
+  material.outputNode = vec4(output.rgb, output.a.mul(share ? cover.mul(share) : cover));
   material.alphaToCoverage = true;
   // Half covered pixels must not make the picture itself transparent, the white page would shine through.
   material.blending = CustomBlending;

@@ -17,7 +17,8 @@ const LEANS = 1.6;
 export interface Crowd {
   readonly mesh: Mesh;
   clear(): void;
-  add(pose: Pose, colour: Color, turn: number, isSeen: boolean): void;
+  /** `share` from 0 to 1 says how much of it one sees while it changes. At 0 a flat tree still throws its shadow. */
+  add(pose: Pose, colour: Color, turn: number, share: number): void;
   /** Sends the trees to the graphics card. */
   finish(): void;
 }
@@ -29,7 +30,7 @@ const createRow = (most: number, size: number) =>
 export function createCrowd(shape: BufferGeometry, material: Material, most: number): Crowd {
   const mesh = new InstancedMesh(shape, material, most);
   const bow = createRow(most, 2);
-  const tint = createRow(most, 3);
+  const tint = createRow(most, 4);
   shape.setAttribute('bow', bow).setAttribute('tint', tint);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.receiveShadow = true;
@@ -40,11 +41,11 @@ export function createCrowd(shape: BufferGeometry, material: Material, most: num
     clear() {
       mesh.count = 0;
     },
-    add({ place, bowX, bowZ }, colour) {
+    add({ place, bowX, bowZ }, colour, _, share) {
       const i = mesh.count++;
       mesh.setMatrixAt(i, place);
       bow.setXY(i, bowX, bowZ);
-      tint.setXYZ(i, colour.r, colour.g, colour.b);
+      tint.setXYZW(i, colour.r, colour.g, colour.b, share);
     },
     finish() {
       mesh.visible = mesh.count > 0;
@@ -72,9 +73,9 @@ export function createFlatCrowd(
     clear() {
       piece.instanceCount = 0;
     },
-    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour, turn, isSeen) {
+    add({ foot: at, up: { x, y, z }, wide, bowX, bowZ }, colour, turn, share) {
       const i = piece.instanceCount++;
-      foot.setXYZW(i, at.x, at.y, at.z, isSeen ? 1 : 0);
+      foot.setXYZW(i, at.x, at.y, at.z, share);
       up.setXYZW(i, x + bowX * LEANS, y, z + bowZ * LEANS, wide);
       tint.setXYZW(i, colour.r, colour.g, colour.b, turn);
     },

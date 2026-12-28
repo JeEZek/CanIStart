@@ -31,13 +31,14 @@ const BEFORE_ITSELF = 1.7;
 
 /**
  * A material for trees in the sun: `lit` is its colour where the sun comes, `dim` what it has from the sky.
- * On `surface` fall the shadows of the others.
+ * On `surface` fall the shadows of the others, and `share` of it is there while a tree changes.
  */
 export function createSunny(
   lit: Node<'vec3'>,
   dim: Node<'vec3'>,
   covers: Node<'float'>,
   surface: Node<'vec3'>,
+  share: Node<'float'>,
 ): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial({ side: DoubleSide });
   material.colorNode = vec4(lit, covers);
@@ -45,7 +46,7 @@ export function createSunny(
   // How much of the sun comes to which side is already in the colour.
   material.normalNode = cameraViewMatrix.transformDirection(TO_SUN);
   material.receivedShadowPositionNode = surface.add(TO_SUN.mul(BEFORE_ITSELF));
-  return clearUp(material);
+  return clearUp(material, share);
 }
 
 interface CardMaterials {
@@ -64,9 +65,10 @@ export function createCardMaterials(): CardMaterials {
   const shade = mix(twig.r.mul(BRIGHT), 1, isWood).mul(look.x);
   const { sun, sky } = lightOnCards();
 
-  const leaf = attribute<'vec3'>('tint', 'vec3').mul(mix(REDDER, YELLOWER, twig.b));
+  const tint = attribute<'vec4'>('tint', 'vec4');
+  const leaf = tint.xyz.mul(mix(REDDER, YELLOWER, twig.b));
   const colour = paint(leaf, isWood).mul(shade);
-  const near = createSunny(colour.mul(sun), colour.mul(sky), covers, positionWorld);
+  const near = createSunny(colour.mul(sun), colour.mul(sky), covers, positionWorld, tint.w);
   near.alphaTest = CUT;
   // The wind moves the top most of all.
   const high = positionGeometry.y;

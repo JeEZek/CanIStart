@@ -18,8 +18,6 @@ export interface Tree {
   readonly distance: number;
   /** How far the wave has let it grow, 1 is its full size. */
   share: number;
-  /** So near to the camera that it is built of cards. */
-  isNear: boolean;
   /** From 0, it stands, to 1, it lies. It turns around this axis at its foot. */
   lean: number;
   readonly axis: Vector3;
