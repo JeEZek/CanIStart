@@ -205,7 +205,7 @@ The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the 
 
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.
 
-The stairs take the visitor along while he pushes them. `things/stairs/ride.ts` says what he does, one stage after the other, and `roll.ts` how the wheels roll. For both of them the way around the corner is straight: `track.ts` unrolls the two walls, so the rules only know how far the stairs have rolled and what is beside them.
+The stairs take the visitor along while he pushes them. `things/stairs/ride.ts` says what he does, one stage after the other, and `roll.ts` how the wheels roll. For both of them the way around the corner is straight: `track.ts` unrolls the two walls, so the rules only know how far the stairs have rolled and what is beside them. They are of steel and do not bend, `lean.ts` only lets the whole of them rock a little.
 
 ## Speed
 

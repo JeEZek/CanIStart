@@ -22,14 +22,15 @@ export interface Roll {
   readonly arrival: Arrival | null;
 }
 
-/** Who moves them: nobody, or somebody who pushes. */
-export type Drive = 'nobody' | 'pushed' | 'pushed back';
+/** Who moves them: nobody, somebody who pushes, or somebody who rides on them. */
+export type Drive = 'nobody' | 'pushed' | 'pushed back' | 'ridden';
 
 /** So fast they get in the end, and so much their speed changes in a second. */
 const DRIVES: Readonly<Record<Drive, { readonly to: number; readonly gains: number }>> = {
   nobody: { to: 0, gains: 0.7 },
   pushed: { to: 3.4, gains: 2.2 },
   'pushed back': { to: -1.2, gains: 2 },
+  ridden: { to: 4.6, gains: 1.5 },
 };
 /** So near to the door they see it and do not stop any more. */
 const SEES = { far: 0.9, speed: 1 };

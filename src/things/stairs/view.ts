@@ -75,7 +75,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
     draw({ before, stairs, friend, isOnRoof }, share) {
       const now = (stairs.steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
-      cart.draw(before, stairs, share, now);
+      cart.draw(before, stairs, share);
       const { way, speed } = stairs.roll;
       hope = closer(hope, speed > 0 || stairs.strain > 0.1 ? 1 : 0);
       man.draw(friend, since, now, { way, hope, isAmazed: isOnRoof });

@@ -2,11 +2,11 @@ import type { Act } from '../../core/act.ts';
 import { type Grip, isNear, type Point } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
-import { ask, begin, isPushing, type Ride, rideOn } from './ride.ts';
+import { type Lean, leanOn, UPRIGHT } from './lean.ts';
+import { ask, begin, isPushing, isRiding, type Ride, rideOn } from './ride.ts';
 import { type Drive, isAtDoor, leap, type Roll, rollOn, STANDS } from './roll.ts';
-import { REST, type Spring, swing } from './spring.ts';
 import { PUSH, PUSH_HERE } from './texts.ts';
-import { besideAt, FIRST, LONG, placeAt, RAIL, spotAt, WIDE } from './track.ts';
+import { bendAt, besideAt, FIRST, LONG, placeAt, RAIL, WIDE } from './track.ts';
 
 export interface Stairs {
   readonly roll: Roll;
@@ -16,8 +16,7 @@ export interface Stairs {
   readonly side: number;
   /** How long he has pushed, from 0 to 1. Then the wheels give way. */
   readonly strain: number;
-  /** How far they lean, for every meter of their height. */
-  readonly lean: Spring;
+  readonly lean: Lean;
   readonly steps: number;
 }
 
@@ -27,16 +26,10 @@ const WRONG = { from: WIDE / 2, to: 1.45, out: LONG + 0.2 };
 const GIVES_STEPS = 32;
 /** Nobody pulls at them, so this only says from how far away he can take them. */
 const LEASH = { free: 0.3, most: 1 };
-/** At this speed they need nobody any more who pushes. */
+/** So fast they are when he leans into the bend with all his weight. */
 const FAST = 4;
 /** Over the head of the visitor. */
 const OVER_HIM = 1.5;
-/** How the stairs rock. */
-const ROCKS = { pull: 150, brake: 5 };
-/** How far they lean when he pushes, how much their top stays behind the wheels, and how they feel a bump. */
-const LEANS = { pushed: 0.05, lags: 0.09, touched: 0.012 };
-/** So near he touches them. */
-const CLOSE = 0.35;
 
 /** Where the end of a rail is. It is of steel, so it goes where the stairs go. */
 function railAt({ roll, lean }: Stairs, side: number): Point {
@@ -49,7 +42,7 @@ export const start: Stairs = {
   ride: null,
   side: -1,
   strain: 0,
-  lean: REST,
+  lean: UPRIGHT,
   steps: 0,
 };
 
@@ -68,8 +61,13 @@ export function gripOf(stairs: Stairs): Grip | null {
 /** What he does while they take him along, for `world/visitor/deeds/`. */
 export function actOf({ ride, roll, strain }: Stairs): Act | null {
   if (!ride) return null;
+  const { him: walker } = ride;
+  if (isRiding(ride)) {
+    const part = -bendAt(roll.way) * Math.min(1, roll.speed / FAST);
+    return { deed: 'rides', walker, part };
+  }
   const heavy = roll.speed === 0 ? 0.6 + 0.4 * strain : 1 - Math.abs(roll.speed) / FAST;
-  return { deed: 'pushes', walker: ride.him, part: isPushing(ride) ? heavy : 0 };
+  return { deed: 'pushes', walker, part: isPushing(ride) ? heavy : 0 };
 }
 
 function sideOf(roll: Roll, visitor: Walker): number {
@@ -87,19 +85,9 @@ function nextRide(stairs: Stairs, visitor: Walker, wish: Wish): Ride | null {
 }
 
 function driveOf(ride: Ride | null, isLoose: boolean): Drive {
+  if (ride && isRiding(ride)) return 'ridden';
   if (!ride || !isPushing(ride) || !isLoose) return 'nobody';
   return ride.side < 0 ? 'pushed' : 'pushed back';
-}
-
-/** They lean away from him while he pushes, and rock when the wheels change their speed or when somebody runs into them. */
-function rock({ lean, strain, roll }: Stairs, next: Roll, push: number, bump: Point): Spring {
-  const { turn } = spotAt(roll.way);
-  const kick = (next.speed - roll.speed) * LEANS.lags;
-  const { x, z } = lean.speed;
-  const speed = { x: x - kick * Math.cos(turn), y: 0, z: z + kick * Math.sin(turn) };
-  const pushed = push * strain * LEANS.pushed;
-  const to = { x: Math.cos(turn) * pushed + bump.x, y: 0, z: bump.z - Math.sin(turn) * pushed };
-  return swing({ at: lean.at, speed }, to, ROCKS);
 }
 
 /** One step. */
@@ -110,16 +98,12 @@ export function step(stairs: Stairs, visitor: Walker, wish: Wish): Stairs {
   const strain = Math.min(1, Math.max(0, stairs.strain + (pushes ? 1 : -1) / GIVES_STEPS));
   const roll = rollOn(before, driveOf(ride, strain === 1 || before.speed !== 0), visitor);
   const hasBumped = roll.way === FIRST && before.way > FIRST;
-  const { aside, out } = besideAt(before.way, visitor);
-  const isBeside = Math.abs(aside) < WIDE / 2 + CLOSE && out > -CLOSE && out < LONG + CLOSE;
-  const bumps = isBeside && !ride && !roll.arrival ? LEANS.touched : 0;
-  const bump = { x: visitor.speedX * bumps, y: 0, z: visitor.speedZ * bumps };
   return {
     roll,
     ride: ride && rideOn(ride, roll, hasBumped),
     side: sideOf(roll, visitor),
     strain,
-    lean: rock(stairs, roll, ride ? -ride.side : 0, bump),
+    lean: leanOn(stairs.lean, { before, roll, ride, strain, hasBumped }, visitor),
     steps: stairs.steps + 1,
   };
 }

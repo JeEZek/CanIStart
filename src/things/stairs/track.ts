@@ -1,3 +1,5 @@
+import { smooth } from '../../core/curves.ts';
+
 /** Half of a side of the square house. It stands with a corner to the camera. */
 export const HALF = 1.35;
 /** How far the stairs reach from the wall, and how wide they are. */
@@ -55,6 +57,13 @@ export function spotAt(way: number): Spot {
       : pointFrom(HOUSE, DOOR_WALL, Math.max(-HALF, way - DOOR), HALF);
   return { ...at, turn: BLANK_WALL + bend * QUARTER };
 }
+
+/** The bend begins and ends softly. */
+const SOFTLY = 0.7;
+
+/** How much they are in the bend here, from 0 to 1. */
+export const bendAt = (way: number): number =>
+  smooth((way - HALF) / SOFTLY) * smooth((HALF + CORNER - way) / SOFTLY);
 
 /** A place that goes along with the stairs: so far to the right of their middle, and so far away from the wall. */
 export interface Beside {
