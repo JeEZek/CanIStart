@@ -31,6 +31,10 @@ const NEARLY = 0.2;
 const LOW = 0.6;
 /** An edge may be so far before him. His hands lie a little behind it. */
 const REACH = { far: 0.35, step: 0.02, behind: 0.08 };
+/** Whoever falls stretches his arms out for it: so much farther, and so much higher. */
+const FALLS = { far: 0.35, high: 0.13 };
+/** He also reaches for an edge beside his way, first a little to each side. */
+const ASIDE = [0, 0.45, -0.45, 0.9, -0.9];
 /** So far from the edge he stands up again, less if there is no room. Up to there nothing may be in his way. */
 const ROLLS = [0.55, 0.45, 0.35, 0.25];
 /** The floor above may go up like a roof, but not down like behind a rail. */
@@ -38,7 +42,7 @@ const SLOPE = { up: 1.1, down: 0.1 };
 /** To know how an edge runs he looks at so many places around it. */
 const LOOKS = { count: 16, away: 0.12 };
 /** An edge, the place behind it where he stands up and whatever is beside that place are nearer than this. */
-const NEAR = 1.3;
+const NEAR = 1.7;
 /** He has to want to go about there, or he lets go. A wish that is shorter than this is none. */
 const WANTS = 0.3;
 /** He gets up running. */
@@ -101,12 +105,28 @@ function catchEdge(him: Walker, wish: Wish, world: Land): Climb | null {
   const way = wayOf(wish);
   if (him.rise === 0 || !way) return null;
   const land = lookAround(world, him, NEAR);
-  const hands = him.y + HANGS.below;
+  const ways = him.rise < 0 ? ASIDE.map((turn) => turned(way, turn)) : [way];
+  for (const one of ways) {
+    const climb = catchThere(him, one, way, land);
+    if (climb) return climb;
+  }
+  return null;
+}
+
+const turned = ({ x, z }: Spot, turn: number): Spot => ({
+  x: x * Math.cos(turn) + z * Math.sin(turn),
+  z: z * Math.cos(turn) - x * Math.sin(turn),
+});
+
+function catchThere(him: Walker, way: Spot, wants: Spot, land: Land): Climb | null {
+  const isFalling = him.rise < 0;
+  const hands = him.y + HANGS.below + (isFalling ? FALLS.high : 0);
+  const reach = REACH.far + (isFalling ? FALLS.far : 0);
   let far = 0;
   let { y } = him;
   while (y < him.y + NEARLY) {
     far += REACH.step;
-    if (far > REACH.far) return null;
+    if (far > reach) return null;
     ({ y } = findFloor(land, along(him, way, far), hands));
   }
   const isForFeet = y < highestOf(him) + NEARLY || y < findFloor(land, him, him.y).y + LOW;
@@ -114,7 +134,7 @@ function catchEdge(him: Walker, wish: Wish, world: Land): Climb | null {
   const border = { ...along(him, way, far), y };
   const inside = findInside(land, border);
   // He must also want to go up there, or he would let go of it at once.
-  if (!inside || !isAbout(way, inside)) return null;
+  if (!inside || !isAbout(wants, inside)) return null;
   // On a roof his hands lie a little higher than its lowest board.
   const grips = along(border, inside, REACH.behind);
   const edge = { ...grips, y: findFloor(land, grips, y).y };

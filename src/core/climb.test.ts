@@ -130,3 +130,55 @@ describe('he does not climb', () => {
     never({ heightAt: () => 0, obstacles: [{ x: 0.8, z: 0, radius: 0.8, top: 1.4 }] });
   });
 });
+
+describe('whoever falls stretches his arms out', () => {
+  const falls = (x: number): Walker => ({ ...standAt(x, 0, wall(0)), y: 1, rise: -1 });
+  const next = (from: Walker, wish: Wish, obstacles: readonly Circle[] = []) =>
+    move(from, wish, wall(1.44, obstacles)).climb;
+
+  test('and reaches farther and higher than from the ground', () => {
+    for (const from of [falls(-0.6), { ...falls(-0.3), y: 0.46 }]) {
+      expect(next({ ...from, rise: 0.1 }, RIGHT)).toBeUndefined();
+      const hangs = move(from, RIGHT, wall(1.44));
+      expect(hangs.climb).toBeDefined();
+      expect(Math.hypot(hangs.x - from.x, hangs.y - from.y)).toBeLessThan(0.1);
+    }
+  });
+
+  test('and dangles less, the higher he already is', () => {
+    const [low = 1, high = 0] = [0.6, 1.1].map((y) => next({ ...falls(-0.3), y }, RIGHT)?.part);
+    expect(low).toBeLessThan(high);
+  });
+
+  test('but not for an edge that is low above the ground', () => {
+    expect(move({ ...falls(-0.3), y: 0.1 }, RIGHT, wall(0.5)).climb).toBeUndefined();
+  });
+
+  test('also for an edge beside his way', () => {
+    const slanting: Wish = { ...NO_WISH, right: Math.SQRT1_2, ahead: Math.SQRT1_2 };
+    expect(next(falls(-0.6), slanting)).toBeDefined();
+    expect(next({ ...falls(-0.6), rise: 1 }, slanting)).toBeUndefined();
+  });
+
+  test('and does not roll into something that stands farther behind the edge', () => {
+    const post = { x: 1.15, z: 0, radius: 0.25 };
+    const goal = next(falls(-0.65), RIGHT, [post])?.goal;
+    expect(goal?.x).toBeGreaterThan(0);
+    expect(goal?.x).toBeLessThan(post.x - post.radius - 0.3);
+  });
+});
+
+test('a table that he has just missed is worth his hands too', () => {
+  const table: Land = {
+    heightAt: () => 0,
+    obstacles: [{ x: 1, z: 0, radius: 0.9, top: 0.85, isFlat: true }],
+  };
+  // He jumps so early that he only arrives when he is falling again.
+  const from = standAt(-3.2, 0, table);
+  const steps = play(table, (step) => ({ ...RIGHT, jump: step === 0 }), SECOND, {
+    ...from,
+    speedX: 5.4,
+  });
+  expect(lasts(steps)).toBeGreaterThan(0.2);
+  expect(Math.max(...steps.map(({ y }) => y))).toBeGreaterThanOrEqual(0.85);
+});
