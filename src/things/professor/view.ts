@@ -100,7 +100,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       drawPlate(fallen, isClose);
       realOne.draw(fallen, since, now, state.thrill);
       people.draw(state, fallen, since, now);
-      flowers.draw(Math.max(0, fallen - SLAM), since, now);
+      flowers.draw(fallen, since, now);
       shade.draw(state, fallen, isClose);
       dust.draw(fallen);
       beam.draw(since);
