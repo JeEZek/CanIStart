@@ -42,8 +42,8 @@ interface StageSet {
   readonly shots: Shots;
   /** Has he run into the painted sky? */
   readonly isNoseBlue: boolean;
-  /** `built` goes from 0 to 1, `grown` says how far the wave has come from the robot, and `eye` is the camera. */
-  grow(built: number, grown: number, eye: Vector3): void;
+  /** `built` goes from 0 to 1, `grown` says how far the wave has come from the robot. `camera` has to be where it takes the picture. */
+  grow(built: number, grown: number, camera: PerspectiveCamera): void;
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
@@ -60,7 +60,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   const small = [...createSigns(), createLadder()];
   const others = createOthers();
   const billboard = createBillboard();
-  scene.add(floor.view, sky.back, sky.sides);
+  scene.add(floor.view, sky.view);
   scene.add(wood.back, wood.sides);
   scene.add(...small, others.view, billboard);
 
@@ -85,8 +85,9 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
     get isNoseBlue() {
       return isNoseBlue;
     },
-    grow(built, grown, eye) {
-      floor.grow(grown, eye.z);
+    grow(built, grown, camera) {
+      const eye = camera.position;
+      floor.grow(grown, camera);
       sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
       for (const one of small) one.visible = built === 1 && one.position.distanceTo(eye) < TINY;
       air.show(1 - built, eye);
@@ -96,7 +97,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       const isInTheWay = isBehind && !isOver;
       wood.sides.visible = isKnown;
       wood.back.visible = isKnown && !isInTheWay;
-      sky.back.visible = !isInTheWay;
+      sky.hideBack(isInTheWay);
     },
     step(visitor) {
       const touch = touchSky(visitor);

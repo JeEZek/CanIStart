@@ -122,7 +122,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const built = tale.builtPart(story);
     const grown = waveAt(built, FARTHEST);
     wave.grow(grown);
-    set.grow(built, grown, eye);
     set.draw(share);
     scenery.grow(grown);
     things.grow(grown, eye, tale.isAboutHim(story));
@@ -141,6 +140,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.boast(tale.boasted(story));
     daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
+    set.grow(built, grown, camera);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);

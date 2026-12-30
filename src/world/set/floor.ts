@@ -17,9 +17,11 @@ import {
   MeshStandardNodeMaterial,
   type Node,
   type Object3D,
+  type PerspectiveCamera,
+  Vector3,
 } from 'three/webgpu';
 import { landAt } from '../growth.ts';
-import { FLOOR, HALF, ROBOT } from '../map.ts';
+import { FARTHEST, FLOOR, HALF, PLAIN, ROBOT, WALL_TOP } from '../map.ts';
 import { createCut } from './earth.ts';
 
 /** Farther away the white air hides it. */
@@ -59,20 +61,34 @@ function createWhiteFloor(): Mesh {
 
 interface Floor {
   readonly view: Object3D;
-  /** `eye` is how far in front the camera stands. */
-  grow(grown: number, eye: number): void;
+  /** Shows what the camera sees of it. */
+  grow(grown: number, camera: PerspectiveCamera): void;
+}
+
+const left = new Vector3();
+const right = new Vector3();
+
+/** Does the camera look over the front edge of the land, which runs straight across, or past one of its ends? */
+function seesOut(camera: PerspectiveCamera): boolean {
+  if (camera.position.z <= HALF) return false;
+  left.set(-HALF, PLAIN, HALF).project(camera);
+  right.set(HALF, PLAIN, HALF).project(camera);
+  return left.y > -1 || left.x > -1 || right.x < 1;
 }
 
 /** The white floor that never ends and the cut at the front of the land. */
 export function createFloor(): Floor {
+  const white = createWhiteFloor();
   const cut = createCut();
   return {
-    view: new Group().add(createWhiteFloor(), cut),
-    grow(grown, eye) {
+    view: new Group().add(white, cut),
+    grow(grown, camera) {
       const high = landAt(grown, HALF - ROBOT.z);
-      // The camera looks to the back, so it only sees the cut from outside.
-      cut.visible = high > 0 && eye > HALF;
+      const isOutside = seesOut(camera);
+      cut.visible = high > 0 && isOutside;
       cut.scale.y = high;
+      // From inside the land and the walls hide all of it.
+      white.visible = landAt(grown, FARTHEST) < 1 || isOutside || camera.position.y > WALL_TOP;
     },
   };
 }

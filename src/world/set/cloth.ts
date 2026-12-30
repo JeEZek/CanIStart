@@ -158,8 +158,9 @@ function createCloth(painting: Texture) {
 }
 
 interface Cloth {
-  readonly back: Mesh;
-  readonly sides: Mesh;
+  readonly view: Mesh;
+  /** The back wall can stand between the camera and somebody outside. */
+  hideBack(isHidden: boolean): void;
   /** From 0, white, to 1: the sky is painted from below to above. */
   paint(part: number): void;
   /** So many seconds ago somebody ran into it at this place. */
@@ -169,11 +170,14 @@ interface Cloth {
 /** The painted sky on three sides, seen from inside. */
 export function createSky(painting: Texture): Cloth {
   const { material, painted, touched, seconds } = createCloth(painting);
-  const quarter = Math.PI / 2;
-  const sides = mergeGeometries([sheet().rotateY(quarter), sheet().rotateY(-quarter)]);
+  const walls = [0, Math.PI / 2, -Math.PI / 2].map((turn) => sheet().rotateY(turn));
+  const shape = mergeGeometries(walls);
+  const sidesFrom = (shape.index?.count ?? 0) / walls.length;
   return {
-    back: new Mesh(sheet(), material),
-    sides: new Mesh(sides, material),
+    view: new Mesh(shape, material),
+    hideBack(isHidden) {
+      shape.setDrawRange(isHidden ? sidesFrom : 0, Number.POSITIVE_INFINITY);
+    },
     paint(part) {
       painted.value = FLOOR - BRUSH + part * (HIGH + BRUSH * 3);
     },
