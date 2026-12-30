@@ -116,7 +116,7 @@ The visitor starts at the front, because the camera always looks to the back.
 
 ## How the world is built
 
-After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the ground, the trees, the houses, the signs and the sky.
+After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the ground, the lake, the trees, the houses, the signs and the sky.
 
 `world/building/arrow.ts` has the way of the arrow through all layers.
 

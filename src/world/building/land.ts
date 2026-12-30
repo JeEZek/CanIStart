@@ -1,6 +1,6 @@
-import { abs, max, mix, smoothstep, vec3 } from 'three/tsl';
+import { abs, cos, exp, max, mix, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { FLOOR, HALF } from '../map.ts';
+import { BAY, FLOOR, HALF, LAKE, LAKE_REACH, PLAIN } from '../map.ts';
 import { clock, SPANS } from './clock.ts';
 import { leanOver, pulledNode } from './pull.ts';
 
@@ -37,12 +37,47 @@ export function isRisen(place: Place): Value {
   return smoothstep(rises, rises.add(RISES.long), clock);
 }
 
+/** How far a place is from the middle line of the lake. */
+export function fromLake(place: Place): Value {
+  const along = vec2(BAY.x - LAKE.x, BAY.z - LAKE.z);
+  const from = place.sub(vec2(LAKE.x, LAKE.z));
+  const part = from.dot(along).div(along.dot(along)).clamp(0, 1);
+  return from.sub(along.mul(part)).length();
+}
+
+/** The arrow presses the lake into the ground, first a little too deep. 1 is its real depth. */
+function isPressed(): Value {
+  const since = clock.sub(SPANS.lake[0]).max(0);
+  return exp(since.mul(-8))
+    .mul(cos(since.mul(20)))
+    .oneMinus();
+}
+
 /** How high the ground is while it is built and where it looks. In the end its height is `high` and it looks to `normal`. */
 export function raise(place: Place, high: Value, normal: Way): { high: Value; normal: Way } {
+  const isLake = smoothstep(LAKE_REACH - 1.5, LAKE_REACH, fromLake(place)).oneMinus();
+  const isFlat = isLake.mul(isPressed().oneMinus());
   const risen = isRisen(place);
   const fromEdge = max(abs(place.x), abs(place.y)).sub(HALF).negate();
   const pulled = pulledNode(place).mul(fromEdge.div(EDGE).clamp(0, 1));
-  const lies = mix(SHEET.lies, high.max(SHEET.lowest), risen);
-  const looks = mix(UP, normal, risen).normalize();
+  const lies = mix(SHEET.lies, mix(high, PLAIN, isFlat).max(SHEET.lowest), risen);
+  const looks = mix(UP, mix(normal, UP, isFlat.clamp(0, 1)), risen).normalize();
   return { high: lies.add(pulled).max(SHEET.lowest), normal: leanOver(looks, place) };
+}
+
+/** 1 where there is water now, and how much foam lies on it: it runs from the middle of the lake to its shore. */
+export function fillLake(place: Place, ripple: Value): { isWet: Value; foam: Value } {
+  const [comes, ends] = SPANS.lake;
+  const from = comes + 0.22;
+  const full = clock
+    .sub(from)
+    .div(ends - from)
+    .clamp(0, 1);
+  const away = fromLake(place);
+  const reach = full.mul(LAKE_REACH + 1.5).add(ripple);
+  const isRunning = full.lessThan(1).select(1, 0);
+  return {
+    isWet: step(away, reach).mul(step(0.001, full)),
+    foam: smoothstep(reach.sub(1.1), reach, away).mul(isRunning),
+  };
 }
