@@ -1,5 +1,5 @@
 import { Vector3 } from 'three/webgpu';
-import { PEDESTAL_HIGH, RIM, STRAIGHT } from './spots.ts';
+import { PEDESTAL_HIGH, RIM, STRAIGHT } from './places.ts';
 
 /** A point of a strip, where it is now and where it was one step before. */
 export interface Knot {
@@ -78,7 +78,7 @@ function stayOutside({ at, before }: Knot): void {
 interface Rope {
   readonly knots: readonly Knot[];
   /** One step: all points that nobody holds fall, and the links pull them back to each other. It is `stretched` times as long as at rest. */
-  step(stretched: number): void;
+  step(stretched?: number): void;
 }
 
 /** Something that bends like tape. Its points are `gap` away from each other when nobody pulls. */
@@ -90,7 +90,7 @@ export function createRope(places: readonly Vector3[], gap: number): Rope {
   const links = [...neighbours, ...link(2, gap * STIFF, Number.POSITIVE_INFINITY)];
   return {
     knots,
-    step(stretched) {
+    step(stretched = 1) {
       for (const { at, before, isHeld } of knots) {
         if (isHeld) continue;
         way.subVectors(at, before).multiplyScalar(AIR);
