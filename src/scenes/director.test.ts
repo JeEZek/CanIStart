@@ -63,7 +63,7 @@ function play(isCalm: boolean, ...chapters: readonly Played[]) {
 const RAN: Played = ['runs', 3];
 const COPIED: Played = ['copies', 6.6];
 
-test('in the end the camera rises softly from where it stands', () => {
+test('in the end the camera rises softly from where it stands, with a wider and wider lens', () => {
   const ground = play(false, RAN).camera;
   let before = ground;
   for (const [seconds, high] of [
@@ -75,14 +75,16 @@ test('in the end the camera rises softly from where it stands', () => {
     const { camera, director } = play(false, RAN, ['copies', seconds]);
     expect(camera.position.y).toBeGreaterThan(before.position.y);
     expect(camera.position.y).toBeLessThan(high);
+    expect(camera.fov).toBeGreaterThanOrEqual(before.fov);
     expect(director.isAbove).toBe(true);
     before = camera;
   }
   expect(before.position.y).toBeCloseTo(175);
+  expect(before.fov).toBeCloseTo(50);
 });
 
 test('it stays above as long as somebody asks or reads, and then it comes down to him', () => {
-  const { position } = play(false, RAN).camera;
+  const { position, fov } = play(false, RAN).camera;
   const above = [RAN, COPIED, ['returns', 0.7], ['boasts', 30]] as const;
   for (const last of [
     ['boasts', 1],
@@ -98,14 +100,17 @@ test('it stays above as long as somebody asks or reads, and then it comes down t
   ] as const) {
     const { camera, director } = play(false, ...above, ...ways);
     expect(camera.position.distanceTo(position)).toBeLessThan(0.01);
+    expect(camera.fov).toBeCloseTo(fov);
     expect(director.isAbove).toBe(false);
   }
 });
 
 test('whoever wants less motion sees all worlds at once, and at once himself again', () => {
   expect(play(true, RAN, ['copies', 0.01]).camera.position.y).toBeCloseTo(175);
+  expect(play(true, RAN, ['copies', 0.01]).camera.fov).toBeCloseTo(50);
   const back = play(true, RAN, COPIED, ['makes more', 1.1]).camera;
   expect(back.position.y).toBeLessThan(10);
+  expect(back.fov).toBeCloseTo(35);
 });
 
 /** How clear everything before him is now. */
