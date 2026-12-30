@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, handle } from '../../core/grab.ts';
 import { NO_WISH } from '../../core/input.ts';
 import { STILL, type Walker, walk } from '../../core/walk.ts';
-import { OBSTACLES } from './index.ts';
+import { solidSign } from '../../shared/sign.ts';
 import { LEAP_STEPS } from './leap.ts';
 import {
   ENOUGH,
@@ -14,7 +14,7 @@ import {
   type Shoal,
   start,
   step,
-} from './logic.ts';
+} from './pull.ts';
 
 const BOTTOM = -0.26;
 const at = (x: number, z: number, y = BOTTOM): Walker => ({ ...STILL, x, y, z });
@@ -150,7 +150,7 @@ test('the fourth one throws him over, and nobody has to run after the last two',
 
 /** Plays with the hands and legs of the game: he goes to the next slice, takes it, and always pulls into the same direction. */
 function play(right: number, ahead: number): number {
-  const land = { heightAt: () => BOTTOM, obstacles: OBSTACLES };
+  const land = { heightAt: () => BOTTOM, obstacles: solidSign({ x: 1.25, z: -4.7 }) };
   let [shoal, visitor, grasp] = [start, at(0, 7), EMPTY_HANDS];
   let steps = 0;
   for (let first = 0; !isRepaired(shoal) && steps < 3600; first ||= Number(grasp.isHolding)) {

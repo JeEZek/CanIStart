@@ -2,7 +2,7 @@ import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import { solidSign } from '../../shared/sign.ts';
 import type { Thing } from '../contract.ts';
-import { finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { finish, gripOf, isRepaired, start, step } from './pull.ts';
 import { createSalmonView, SIGN_AT } from './view.ts';
 
 export const OBSTACLES: readonly Circle[] = solidSign(SIGN_AT);
