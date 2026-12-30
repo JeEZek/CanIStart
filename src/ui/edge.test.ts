@@ -39,6 +39,21 @@ test('on a phone it stays below the words of the robot and above the thumbs', ()
   expect(edgeSpot(alone, DOWN).y).toBeCloseTo(844 - CLEAR);
 });
 
+test('on a phone there is no room beside the open list, so it stays below', () => {
+  const open = box(10, 100, 236, 300);
+  const free = freeOf({
+    canvas: box(0, 0, 390, 844),
+    name: box(228, 12, 152, 76),
+    list: open,
+    panel: NOTHING,
+    stick: box(30, 670, 112, 112),
+  });
+  for (const { x, y } of around.map((turn) => edgeSpot(free, turn))) {
+    expect(y - BADGE).toBeGreaterThan(open.bottom);
+    expect(Math.min(x, 390 - x)).toBeGreaterThan(BADGE);
+  }
+});
+
 test('held sideways the robot speaks between the notes, so it does not go there', () => {
   const parts = {
     canvas: box(0, 0, 844, 390),

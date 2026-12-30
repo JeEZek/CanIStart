@@ -20,7 +20,7 @@ export interface Page {
   /** Where the list ends on its right, open or folded, and where the note with the name begins. */
   readonly listRight: number;
   readonly nameLeft: number;
-  /** Where the lower one of these two notes ends. An open list does not count, there the badge stands beside it. */
+  /** Where the lower one of these two notes ends. An open list only counts where the badge has no room beside it. */
   readonly notesBottom: number;
 }
 
@@ -37,7 +37,7 @@ interface Room {
   readonly bottom: number;
 }
 
-/** A lower list is folded. Then the badge goes below it, otherwise beside it. */
+/** A lower list is folded. Then the badge goes below it, otherwise beside it, if the window is wide enough. */
 const FOLDED = 90;
 /** Half of the badge and some air around it. */
 export const CLEAR = 35;
@@ -48,12 +48,12 @@ const WORTH_IT = 60;
 /** On a phone the robot speaks above, below the notes or between them, as long as the thumbs need the lower corners. */
 export function freeOf({ canvas, name, list, panel, stick }: Parts): Page {
   const { width, height } = canvas;
-  const isFolded = list.height < FOLDED;
+  const isBeside = list.height > FOLDED && list.right + CLEAR < width / 2;
   const isSpeaking = panel.height > 0;
   const isAbove = isSpeaking && panel.bottom < height / 2;
   return {
     width,
-    left: isFolded ? 0 : list.right,
+    left: isBeside ? list.right : 0,
     floor: Math.min(
       stick.height > 0 ? stick.top : height,
       isSpeaking && !isAbove ? panel.top : height,
@@ -61,7 +61,7 @@ export function freeOf({ canvas, name, list, panel, stick }: Parts): Page {
     listRight: list.right,
     // Then there is no room between the notes.
     nameLeft: isAbove ? list.right : name.left,
-    notesBottom: Math.max(name.bottom, isFolded ? list.bottom : 0, isAbove ? panel.bottom : 0),
+    notesBottom: Math.max(name.bottom, isBeside ? 0 : list.bottom, isAbove ? panel.bottom : 0),
   };
 }
 
