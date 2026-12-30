@@ -41,6 +41,7 @@ src/
   page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
+    build.ts       puts everything on the stage that one ever sees
     story.ts       the chapters, from the question to the 99 other worlds
     beginning.ts   everything until the visitor may run
     opening.ts     how the camera flies up over the place and down to the visitor
