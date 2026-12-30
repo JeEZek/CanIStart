@@ -48,7 +48,7 @@ test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
   const cuts = ways.filter(({ way }) => way > 1e-9).map(({ chapter }) => chapter);
   expect(cuts).toEqual([
-    'builds',
+    'shows',
     'runs',
     'asks again',
     'throws back',

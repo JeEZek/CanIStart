@@ -42,6 +42,8 @@ src/
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds
+    beginning.ts   everything until the visitor may run
+    opening.ts     how the camera flies up over the place and down to the visitor
     director.ts    what the camera shows in every chapter
     along.ts       how the camera goes along with the visitor
     places.ts      where every thing stands, in the order of the list on the note
@@ -110,11 +112,11 @@ The robot builds in the empty scene in which he has waited, and what he builds s
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road. At the end 99 more worlds stand there, all around ours.
 
-The visitor starts at the front, because the camera always looks to the back. The wave of the building begins at the robot.
+The visitor starts at the front, because the camera always looks to the back.
 
 ## How the world is built
 
-After the yes the robot makes the world in ten seconds. `world/building/clock.ts` counts them, and everything that is built follows this one clock.
+After the yes the robot makes the world in ten seconds. `world/building/clock.ts` counts them, and everything that is built follows this one clock. `scenes/opening.ts` lets the camera fly up over the whole place and at the end down to the visitor.
 
 ## The village
 

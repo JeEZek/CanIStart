@@ -4,10 +4,10 @@ import {
   fract,
   fwidth,
   max,
-  min,
   mix,
   positionWorld,
   smoothstep,
+  vec2,
   vec3,
 } from 'three/tsl';
 import {
@@ -26,10 +26,11 @@ import { createCut } from './earth.ts';
 
 /** Farther away the white air hides it. */
 const ENDLESS = 900;
-/** The thin lines from near, and the ones that are left from high above. */
+/** The thin lines from near, and the ones that are left from far away. A line as thin as `fades` of its cell is not seen any more. */
 const CELLS = [
-  { size: 1, strong: 1 },
-  { size: 12, strong: 0.6 },
+  { size: 1, strong: 0.9, fades: 0.045 },
+  { size: 12, strong: 1, fades: 0.1 },
+  { size: 120, strong: 1, fades: 0.1 },
 ];
 /**
  * The low sun is orange, and in its light a white floor would be beige. So the floor is a little blue
@@ -37,21 +38,24 @@ const CELLS = [
  */
 const PAPER = [3.05, 3.45, 3.4] as const;
 /** So much light is left on the lines. */
-const LINES = [0.26, 0.31, 0.38] as const;
+const LINES = [0.1, 0.13, 0.18] as const;
 
-/** 1 on the lines of a grid. Lines that are too close together for the screen fade away. */
-function linesOf(size: number): Node<'float'> {
+/**
+ * How much one sees of the lines of a grid. Those that are too close together for the screen fade away. But those that run
+ * away from us go on up to the horizon.
+ */
+function linesOf({ size, strong, fades }: (typeof CELLS)[number]): Node<'float'> {
   const place = positionWorld.xz.div(size);
   const pixel = fwidth(place);
   const away = abs(fract(place.sub(0.5)).sub(0.5)).div(pixel);
-  const isLine = float(1).sub(min(away.x, away.y)).clamp(0, 1);
-  return isLine.mul(smoothstep(0.08, 0.25, max(pixel.x, pixel.y)).oneMinus());
+  const isClear = smoothstep(vec2(fades), vec2(fades * 4), pixel).oneMinus();
+  const line = float(1.3).sub(away).clamp(0, 1).mul(isClear);
+  return max(line.x, line.y).mul(strong);
 }
 
 function createWhiteFloor(): Mesh {
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
-  const [near, far] = CELLS.map(({ size, strong }) => linesOf(size).mul(strong));
-  const lines = max(near ?? 0, far ?? 0);
+  const lines = CELLS.map(linesOf).reduce((one, other) => max(one, other));
   material.colorNode = vec3(...PAPER).mul(mix(1, vec3(...LINES), lines));
   const floor = new Mesh(new CircleGeometry(ENDLESS, 48).rotateX(-Math.PI / 2), material);
   floor.position.y = FLOOR;

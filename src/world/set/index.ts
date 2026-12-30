@@ -1,6 +1,8 @@
 import { type PerspectiveCamera, type Scene, type Texture, Vector3 } from 'three/webgpu';
+import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
+import { clock, LONG, partOf, RUNS_AT } from '../building/clock.ts';
 import { type Shot, shot } from '../camera.ts';
 import { HALF, isInside, WALL_THICK, WALL_TOP } from '../map.ts';
 import { createAir } from './air.ts';
@@ -12,8 +14,8 @@ import { createBillboard, createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
 
-/** The sky is painted in the last two of the ten seconds. */
-const PAINTS_FROM = 0.8;
+/** While the camera comes down to the visitor the empty air becomes that of the evening. */
+const EVENING = { from: RUNS_AT - 1.2, long: 0.8 };
 /** The proud picture is taken from here, inside of the walls. */
 const PROUD = { y: 18.5, z: 47 };
 /** Its upper edge stays so far below the top of the back wall. */
@@ -42,8 +44,8 @@ interface StageSet {
   readonly shots: Shots;
   /** Has he run into the painted sky? */
   readonly isNoseBlue: boolean;
-  /** `built` goes from 0 to 1, `grown` says how far the wave has come from the robot. `camera` has to be where it takes the picture. */
-  grow(built: number, grown: number, camera: PerspectiveCamera): void;
+  /** Shows how much of it is there now. `grown` says how far the wave has come from the robot. `camera` has to be where it takes the picture. */
+  grow(grown: number, camera: PerspectiveCamera): void;
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
@@ -85,12 +87,14 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
     get isNoseBlue() {
       return isNoseBlue;
     },
-    grow(built, grown, camera) {
+    grow(grown, camera) {
       const eye = camera.position;
       floor.grow(grown, camera);
-      sky.paint((built - PAINTS_FROM) / (1 - PAINTS_FROM));
-      for (const one of small) one.visible = built === 1 && one.position.distanceTo(eye) < TINY;
-      air.show(1 - built, eye);
+      const isBuilt = clock.value >= LONG.builds;
+      const painted = partOf('sky');
+      sky.paint(painted);
+      for (const one of small) one.visible = isBuilt && one.position.distanceTo(eye) < TINY;
+      air.show(1 - smooth((clock.value - EVENING.from) / EVENING.long), eye);
       // Inside nobody may know that there is wood behind the sky.
       const isKnown = isOutside || isOver;
       // Whoever walks behind the back wall would be hidden by it.
@@ -98,6 +102,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       wood.sides.visible = isKnown;
       wood.back.visible = isKnown && !isInTheWay;
       sky.hideBack(isInTheWay);
+      sky.view.visible = painted > 0;
     },
     step(visitor) {
       const touch = touchSky(visitor);
