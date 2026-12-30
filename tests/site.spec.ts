@@ -67,7 +67,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   const map = page.locator('.held-map');
   const help = page.getByRole('button', { name: 'Let Kirill do the rest' });
   await expect(help).toBeInViewport({ ratio: 1 });
-  await expectApart(page, ['header button', '.checklist']);
+  await expectApart(page, ['header button', '.sound', '.checklist']);
   await page.keyboard.press('Tab');
   await expect(map).toBeVisible();
   await map.evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));
@@ -84,7 +84,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 4);
   await expect(page.getByText(/Copying … \d+ of 99/)).toBeVisible();
   const frame = ['.editor-bar', '.editor-tools', '.editor-list'];
-  await expectApart(page, ['header button', '.checklist', ...frame]);
+  await expectApart(page, ['header button', '.sound', '.checklist', ...frame]);
   await pass(page, 3);
   await expect(page.getByText('worlds 100')).toBeVisible();
   await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();

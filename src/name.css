@@ -4,8 +4,8 @@ body {
   --list-top: var(--name-top);
 }
 
-/* Here they have no room side by side, so the list hangs below the name. */
-@media (max-width: 559px) {
+/* Here they have no room side by side with the button of the sound, so the list hangs below the name. */
+@media (max-width: 639px) {
   body {
     --list-top: calc(var(--name-top) + 60px);
   }

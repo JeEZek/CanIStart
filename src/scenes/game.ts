@@ -17,6 +17,7 @@ import { gladly } from './finale/joy.ts';
 import { createProgram } from './finale/program.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
+import { createHearing } from './heard/index.ts';
 import { TINY } from './host.ts';
 import { createLearning } from './learning.ts';
 import { createMoving } from './moving.ts';
@@ -70,6 +71,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const director = createDirector(camera, wantsLessMotion, set.shots, canvas);
   const program = createProgram(camera, canvas, wantsLessMotion);
   const record = createRecord();
+  const hearing = createHearing();
 
   let steps = 0;
   let unseen = 0;
@@ -164,6 +166,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       if (tale.isBuilt(story)) stepThings(walker, asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
+      hearing.step(walker);
       pointer.step(isLost(unseen) ? nearest : null, walker);
       talk.step(story, {
         walker,

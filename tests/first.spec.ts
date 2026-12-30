@@ -48,6 +48,6 @@ test('on every screen the robot stands above his list, and all answers can be se
       [waiting.first(), waiting.last()].map((one) => one.boundingBox()),
     );
     expect(text?.height).toBe(time?.height);
-    await expectApart(page, ['header button', '.panel']);
+    await expectApart(page, ['header button', '.sound', '.panel']);
   }
 });

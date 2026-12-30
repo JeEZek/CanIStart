@@ -57,15 +57,16 @@ test.describe('in a small window of a computer', () => {
   });
 });
 
-test('the note with the name covers neither the list nor the program of the robot', async ({
+test('the note with the name and the button of the sound cover neither the list nor the program of the robot', async ({
   page,
 }) => {
   await open(page);
   await page.getByRole('button', { name: '1. Yes' }).click();
   await pass(page, 5);
-  await expectApart(page, ['header button', '.editor-bar', '.editor-tools', '.editor-list']);
+  const upper = ['header button', '.sound'];
+  await expectApart(page, [...upper, '.editor-bar', '.editor-tools', '.editor-list']);
   await pass(page, 13);
-  await expectApart(page, ['header button', '.checklist', '.panel']);
+  await expectApart(page, [...upper, '.checklist', '.panel']);
 });
 
 test('Tab raises the map and puts it away, and whoever holds it only looks', async ({ page }) => {

@@ -179,7 +179,7 @@
 }
 
 /* And here the folded list hangs below it. */
-@media (max-width: 559px) {
+@media (max-width: 639px) {
   .editor-tools,
   .editor-list {
     top: 158px;
