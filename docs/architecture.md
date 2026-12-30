@@ -89,6 +89,7 @@ src/
     input.ts       keys, mouse and fingers, with wheel.ts
     walk.ts        running and jumping, with solid.ts, which knows what stands in the way
     climb.ts       pulling himself up over an edge
+    act.ts         what the visitor does when he does not simply run
     grab.ts        grabbing and pulling
     curves.ts      soft curves
   shared/          colours, boxes, models, signs and notes, small helpers for drawing
