@@ -99,6 +99,14 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'stairs-sit': played('blanket'),
   'stairs-door': played('door'),
 
+  'professor-knock': played('knock'),
+  'professor-tip': played('creak'),
+  'professor-fall': played('blanket', 0.8),
+  'professor-burst': played('tear'),
+  'professor-slam': played('log', 1.3),
+  'professor-paper': played('paper'),
+  'professor-land': played('thud'),
+
   'pizza-snap': played('pop', 0.76, 1.15),
   'pizza-rattle': played('tap'),
   'pizza-bin': played('bag'),

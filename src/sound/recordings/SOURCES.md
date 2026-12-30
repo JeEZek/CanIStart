@@ -6,12 +6,12 @@ Each of them is cut, mixed to one channel, made as loud as it has to be and pack
 
 | Files                                                          | Pack                                                                                                               | Author        |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------- |
-| `log` `pat` `plank` `tap` `thud`                               | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney        |
+| `knock` `log` `pat` `plank` `tap` `thud`                       | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney        |
 | `bag` `belt` `cloth` `creak-1` `creak-2` `door` `grip` `latch` | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                    | Kenney        |
 | `step-grass` `step-path` `step-stone` `step-water`             | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)   | qubodup       |
 | `step-wood`                                                    | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                   | HaelDB        |
 | `squeeze`                                                      | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle       |
-| `boots` `creak-3`                                              | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx)       | Vehicle       |
+| `boots` `creak-3` `tear`                                       | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx)       | Vehicle       |
 | `paper-1` `spring`                                             | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)                                                         | rubberduck    |
 | `blanket`                                                      | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack)                                           | OwlishMedia   |
 | `paper-2` `paper-3` `paper-4`                                  | [Various Paper Sound Effects](https://opengameart.org/content/various-paper-sound-effects)                         | Luckius       |
