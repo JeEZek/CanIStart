@@ -9,12 +9,8 @@
 }
 
 /* The CV opens where the note was. */
-dialog.is-note {
-  animation: appears 0.18s ease-out;
-}
-
-@keyframes appears {
-  from {
-    opacity: 0;
+@media (prefers-reduced-motion: no-preference) {
+  dialog.is-note {
+    animation: appears 0.18s ease-out;
   }
 }

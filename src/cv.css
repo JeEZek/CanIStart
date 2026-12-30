@@ -134,6 +134,31 @@ dialog button:hover {
   background: #ffe27a;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    animation: grows 0.32s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  dialog::backdrop {
+    animation: appears 0.3s;
+  }
+}
+
+/* It comes out of the note with the name. The sheet lies in the middle of the page, so this is the way from there. */
+@keyframes grows {
+  from {
+    translate: calc(50vw - 117px) calc(var(--name-top) + 52px - 50dvh);
+    rotate: 1.4deg;
+    scale: 0.25;
+  }
+}
+
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 799px) {
   dialog article {
     padding: 26px 18px 12px;
