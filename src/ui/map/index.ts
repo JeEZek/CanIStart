@@ -37,6 +37,7 @@ export function createMap(
   view.append(drawing.view);
   document.body.append(view);
   const ticks = createTicks(plan.tasks.length);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let isThere = false;
   let look = AWAY;
@@ -117,7 +118,7 @@ export function createMap(
       if (!look.isUp) return;
       // He sees with his own eyes how a new tick is drawn.
       ticks.step(done);
-      drawing.paint(ticks.ages);
+      drawing.paint(ticks.ages, calm.matches);
       drawing.locate(him);
     },
   };
