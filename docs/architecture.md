@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, cv.css, editor.css, hint.css, map.css, name.css, note.css, opening.css, print.css and sheet.css
+  page.css         how the page looks. Every larger part of it has a file of its own, for example loading.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     build.ts       puts everything on the stage that one ever sees
@@ -95,7 +95,7 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+  ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
     map/           the map that somebody holds in front of the camera
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
@@ -266,6 +266,8 @@ The forest is the largest part of the picture. Only trees up to 40 m from the ca
 
 The size of the picture has a limit, a smaller one for phones. A weak device also gets a simpler picture. `core/rehearsal.ts` draws the finished world before the curtain opens and measures how long the graphics card needs, and `core/pace.ts` chooses one of six looks. First it takes away leaves and blades, then pixels, then the lens that makes far things soft. While somebody plays, it goes on measuring. It takes a simpler look only when pictures come too late and the graphics card is busy nearly all the time, and it tries to go back when there is time again.
 
+Until the curtain opens the page is white, and a pencil shades a long box in its middle. The box stands in `index.html`, so it is there before any code, and `ui/loading.ts` says how far the pencil is: it follows the files that have come and the shaders that are ready. While the world is put together the page cannot do anything else for a moment. So the pencil only moves in a way that the browser can go on with by itself.
+
 Without 3D the visitor sees a sentence and the note with the name, which opens the CV.
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera. In the end nothing flies either: the copies appear where they stand, the card and the robot are simply there, and the last note is open at once.
@@ -287,7 +289,7 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 ## Not built yet
 
 - The CV as its own page and a picture for browsers without 3D.
-- Sound and a loading screen.
+- Sound.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
 
 ## Left out on purpose
