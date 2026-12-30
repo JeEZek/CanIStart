@@ -28,16 +28,16 @@ export function createCard(isCalm: boolean) {
   return {
     view,
     write,
-    /** In front of the camera, `since` seconds after the last repair. */
-    show(now: number, since: number, camera: PerspectiveCamera): void {
+    /** In front of the camera, `since` seconds after the last repair. `sunk` from 0 to 1 takes it out of the picture again. */
+    show(now: number, since: number, camera: PerspectiveCamera, sunk: number): void {
       const come = smooth((since - COMES.after) / COMES.seconds);
-      view.visible = come > 0;
+      view.visible = come > 0 && sunk < 1;
       if (!view.visible) return;
       const { right, up, away, tilt } = camera.aspect < NARROW ? ABOVE : BESIDE;
       const high = Math.tan((camera.fov / 2) * MathUtils.DEG2RAD) * away;
       const wide = high * camera.aspect;
       const size = Math.min(SIZE, (2 * wide * FILLS) / CARD.wide);
-      const low = isCalm ? 0 : (1 - come) * HIDDEN;
+      const low = isCalm ? 0 : (1 - come + sunk) * HIDDEN;
       const sway = isCalm ? 0 : Math.sin(now * SWAYS.pace) * SWAYS.far;
       view.position
         .set(Math.max(right * wide, (size * CARD.wide) / 2 - wide * EDGE), (up - low) * high, -away)
