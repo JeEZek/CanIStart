@@ -75,3 +75,18 @@ export const bar = (hz: number, fades = 0.32): Wave =>
 /** Something soft and heavy comes down. */
 export const thump = (from: number, to: number, fades: number): Wave =>
   tone({ from, to, glides: 0.022, attack: 0.003, fades, over: [0.35, 0.12] });
+
+/** A bubble in the water: a small tone that rises while it dies. The larger it is, the lower. */
+export function bubble(hz: number, rises: number, slower: number): Wave {
+  const damp = (0.0433 * hz + 0.0007 * hz ** 1.5) / slower;
+  const wave = silence(Math.min(0.5, GONE / damp));
+  const softer = Math.exp(-damp / RATE);
+  let phase = 0;
+  let loud = 1;
+  for (let i = 0; i < wave.length; i++) {
+    phase += (hz * (1 + (rises * damp * i) / RATE) * Math.PI * 2) / RATE;
+    wave[i] = Math.sin(phase) * loud;
+    loud *= softer;
+  }
+  return comeSoftly(wave, 0.0015);
+}
