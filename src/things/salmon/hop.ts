@@ -1,5 +1,7 @@
 import type { Fish } from './fish.ts';
 
+type Swimming = Pick<Fish, 'isAlive' | 'leap' | 'landed'>;
+
 /** Who is alive jumps for joy again and again, one fish after the other. All in steps. */
 const HOPS = { first: 80, every: 400, later: 67, long: 54 };
 
@@ -11,7 +13,7 @@ interface Hop {
 }
 
 /** A small jump that changes nothing. It only follows from the time since the fish has become alive. */
-export function hopOf({ isAlive, leap, landed }: Fish, i: number, share: number): Hop {
+export function hopOf({ isAlive, leap, landed }: Swimming, i: number, share: number): Hop {
   const time = landed + share - HOPS.first - i * HOPS.later;
   if (!isAlive || leap !== null || time < 0) return { part: null, sinceWater: landed + share };
   const since = time % HOPS.every;
