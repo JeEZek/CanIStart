@@ -74,8 +74,8 @@ export function createMap(plan: Plan, signature: string, isPaused: () => boolean
     if (isPaused()) return;
     if (event.code === 'Escape') return turnTo(AWAY);
     if (event.code !== 'Tab' || event.shiftKey || isShortcut(event)) return;
-    // The answers to a question of the robot are buttons, there Tab does what it always does.
-    if (document.querySelector('.answer')) return;
+    // Several answers of the robot are buttons, there Tab goes from one to the next. A single one also has its key.
+    if (document.querySelector('.answer + .answer')) return;
     event.preventDefault();
     if (!event.repeat) turnTo(press(look, event.timeStamp));
   });
