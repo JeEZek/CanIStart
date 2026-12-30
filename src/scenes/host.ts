@@ -9,7 +9,8 @@ import { createDoubter } from '../world/extras/doubter.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
 import type { Figure } from '../world/models/figure.ts';
 import { createRobot } from '../world/robot.ts';
-import { isFilm, isFree, isOpening, type Story, secondsOf } from './story.ts';
+import { ABOVE } from './finale/crane.ts';
+import { isFilm, isFinale, isFree, isOpening, type Story, secondsOf } from './story.ts';
 
 /** He stands on the right of the visitor and a step behind him, or before him if there is a wall. */
 const BESIDE = [
@@ -24,6 +25,11 @@ const GROWS = { from: 0.85, long: 1.2, more: 3.5 };
 const GOES = { from: RUNS_AT - 2.4, long: 0.5 };
 /** One leap from the front edge of the world to somebody who has run away. */
 const LEAP = { seconds: 0.7, high: 1.8 };
+/** In the end he stands high up on a tower of boxes, right before the camera. He comes up quickly. */
+const TOWER = { right: 1.35, below: 2.77, before: 3.37 };
+const RISES = { seconds: 0.55, from: 4 };
+/** When he has got his answer he goes down again, he has a lot to do. */
+const SINKS = { after: 0.75, pull: 9 };
 /** From farther away nobody sees a person or a robot. */
 export const TINY = 60;
 
@@ -42,22 +48,30 @@ interface Host {
 
 /**
  * The robot in the story: he asks, builds and goes away. He leaps after somebody who leaves the world, and at the end
- * he comes back with a parrot on his helmet.
+ * he comes back with a parrot on his helmet. If it is calm he is up there at once.
  */
-export function createHost(figure: Figure, models: Models): Host {
+export function createHost(figure: Figure, models: Models, isCalm: boolean): Host {
   const robot = createRobot(figure);
   const doubter = createDoubter(models);
   robot.wear(doubter.view);
   let beside: Point = ROBOT;
   const place = new Vector3();
   const edge = new Vector3();
-  const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
   /** He has run away to build more. */
   const isAway = (story: Story) =>
-    isFree(story) || ['helps', 'copies', 'makes more', 'begs'].includes(story.chapter);
+    isFree(story) || story.chapter === 'helps' || story.chapter === 'copies';
+
+  function placeOnTower(story: Story): Vector3 {
+    const seconds = secondsOf(story);
+    const comes = story.chapter === 'returns' && !isCalm ? pop(seconds / RISES.seconds) : 1;
+    const goes = story.chapter === 'makes more' && !isCalm ? Math.max(0, seconds - SINKS.after) : 0;
+    const low = RISES.from * (1 - comes) + SINKS.pull * goes ** 2;
+    return place.set(TOWER.right, -TOWER.below - low, -TOWER.before).add(ABOVE.eye);
+  }
 
   /** Where he stands now. When the arrow pulls at the ground, he goes up with it. */
   function placeAt(story: Story): Vector3 {
+    if (isFinale(story)) return placeOnTower(story);
     const { x, z } = isOpening(story) ? ROBOT : beside;
     const lifted = smooth((clock.value - LIFTS.from) / LIFTS.long);
     place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * lifted, z);
@@ -74,8 +88,7 @@ export function createHost(figure: Figure, models: Models): Host {
       const grown = 1 + GROWS.more * smooth((clock.value - GROWS.from) / GROWS.long);
       return grown * (1 - smooth((clock.value - GOES.from) / GOES.long));
     }
-    const comes = story.chapter === 'returns' || story.chapter === 'asks again';
-    return comes ? pop(secondsOf(story) / POPS_SECONDS) : 1;
+    return story.chapter === 'asks again' ? pop(secondsOf(story) / POPS_SECONDS) : 1;
   }
 
   return {
@@ -83,7 +96,7 @@ export function createHost(figure: Figure, models: Models): Host {
     step(story, visitor) {
       // He stays where he is when he throws the visitor back.
       if (story.chapter !== 'throws back') beside = besideOf(visitor);
-      doubter.step(isBack(story));
+      doubter.step(isFinale(story));
     },
     draw(story, now, share, eye) {
       const size = sizeAt(story);
@@ -91,7 +104,7 @@ export function createHost(figure: Figure, models: Models): Host {
       const isNear = isOpening(story) || robot.view.position.distanceTo(eye) < TINY;
       robot.view.visible = !isAway(story) && size > 0 && isNear;
       robot.view.scale.setScalar(size);
-      const isHappy = isBack(story) || isFilm(story) || story.chapter === 'throws back';
+      const isHappy = isFinale(story) || isFilm(story) || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);
       doubter.draw(share);
     },
