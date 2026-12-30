@@ -15,8 +15,8 @@ interface Pointer {
 
 const INVISIBLE = 0.01;
 /** Everything that lies over the picture and must not be covered. */
-const PARTS = 'canvas, header p, header button, .panel, .checklist';
-/** A lower note is folded. Then the badge goes below it, otherwise beside it. */
+const PARTS = 'canvas, header button, .panel, .checklist';
+/** A lower list is folded. Then the badge goes below it, otherwise beside it. */
 const FOLDED = 90;
 
 const boxOf = (selector: string): DOMRect =>
@@ -24,19 +24,18 @@ const boxOf = (selector: string): DOMRect =>
 
 function measure(): Page {
   const { width, height } = boxOf('canvas');
-  const name = boxOf('header p');
-  const cv = boxOf('header button');
+  const name = boxOf('header button');
   const panel = boxOf('.panel');
-  const note = boxOf('.checklist');
-  const isFolded = note.height < FOLDED;
+  const list = boxOf('.checklist');
+  const isFolded = list.height < FOLDED;
   return {
     width,
-    left: isFolded ? 0 : note.right,
+    left: isFolded ? 0 : list.right,
     // A hidden panel has no height.
     floor: panel.height > 0 ? panel.top : height,
-    nameRight: name.right,
-    cvLeft: cv.left,
-    headerBottom: Math.max(name.bottom, cv.bottom, isFolded ? note.bottom : 0),
+    listRight: list.right,
+    nameLeft: name.left,
+    notesBottom: Math.max(name.bottom, isFolded ? list.bottom : 0),
   };
 }
 
@@ -61,7 +60,7 @@ function createBadge(): HTMLElement {
 
 /**
  * A small round badge at the edge of the screen that points to something outside of the picture.
- * The panel and the yellow note must be there already, the badge keeps away from them.
+ * The panel and the yellow list must be there already, the badge keeps away from them.
  */
 export function createPointer(): Pointer {
   const badge = createBadge();

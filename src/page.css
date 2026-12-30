@@ -39,44 +39,6 @@ button {
   outline-offset: 2px;
 }
 
-header {
-  position: fixed;
-  z-index: 1;
-  inset: 16px 16px auto;
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-header p {
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: #14171c;
-  color: #8fe8d2;
-  font:
-    13px / 1.4 ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
-}
-
-header b {
-  display: block;
-  color: #fff;
-  font-size: 15px;
-}
-
-header button {
-  padding: 14px 20px;
-  border-radius: 10px;
-  background: #ffd84d;
-  color: #1c1a10;
-  font-weight: 700;
-  pointer-events: auto;
-}
-
 .panel {
   position: fixed;
   bottom: 20px;

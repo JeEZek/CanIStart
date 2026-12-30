@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, note.css, opening.css and sheet.css
+  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, name.css, note.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     build.ts       puts everything on the stage that one ever sees
@@ -266,7 +266,7 @@ The forest is the largest part of the picture. Only trees up to 40 m from the ca
 
 The size of the picture has a limit, a smaller one for phones. A weak device also gets a simpler picture. `core/rehearsal.ts` draws the finished world before the curtain opens and measures how long the graphics card needs, and `core/pace.ts` chooses one of six looks. First it takes away leaves and blades, then pixels, then the lens that makes far things soft. While somebody plays, it goes on measuring. It takes a simpler look only when pictures come too late and the graphics card is busy nearly all the time, and it tries to go back when there is time again.
 
-Without 3D the visitor sees a sentence and the button of the CV.
+Without 3D the visitor sees a sentence and the note with the name, which opens the CV.
 
 Whoever asked the system for less motion gets cuts instead of flights of the camera. In the end nothing flies either: the copies appear where they stand, the card and the robot are simply there, and the last note is open at once.
 

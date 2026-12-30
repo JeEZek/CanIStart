@@ -37,7 +37,7 @@ test('Tab raises the map and puts it away, and whoever holds it only looks', asy
   await open(page);
   // As long as the robot asks something, Tab goes from button to button.
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Kirill’s CV' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Read my CV' })).toBeFocused();
   await expect(map(page)).toBeHidden();
   await start(page);
 

@@ -1,15 +1,15 @@
 /** What lies over the picture, in pixels of the page. */
 export interface Page {
   readonly width: number;
-  /** Where the free room begins, right of the yellow note. */
+  /** Where the free room begins, right of the open list. */
   readonly left: number;
   /** Where the dark panel begins. Without a panel it is the height of the window. */
   readonly floor: number;
-  /** Where the name plate ends on its right, and where the button of the CV begins. */
-  readonly nameRight: number;
-  readonly cvLeft: number;
-  /** Where the lower one of these two ends. */
-  readonly headerBottom: number;
+  /** Where the list ends on its right, open or folded, and where the note with the name begins. */
+  readonly listRight: number;
+  readonly nameLeft: number;
+  /** Where the lower one of these two notes ends. An open list does not count, there the badge stands beside it. */
+  readonly notesBottom: number;
 }
 
 export interface Spot {
@@ -28,7 +28,7 @@ interface Room {
 /** Half of the badge and some air around it. */
 export const CLEAR = 35;
 const ROUND = 60;
-/** The room between the name and the button is used only if it is so wide to both sides of the middle. */
+/** The room between the two notes is used only if it is so wide to both sides of the middle. */
 const WORTH_IT = 60;
 
 /** The direction on the screen in radians. 0 is to the right, a quarter turn is down, towards the camera. */
@@ -60,15 +60,15 @@ function reach(room: Room, from: Spot, turn: number): number {
 
 /**
  * Where the badge stands when it points in this direction. It has two rooms that lie over each other:
- * a wide one below the header and, in a wide window, a high one between the name and the button.
+ * a wide one below both notes and, in a wide window, a high one between them.
  */
 export function edgeSpot(page: Page, turn: number): Spot {
-  const { width, left, floor, nameRight, cvLeft, headerBottom } = page;
+  const { width, left, floor, listRight, nameLeft, notesBottom } = page;
   const bottom = floor - CLEAR;
-  const wide = { left: left + CLEAR, right: width - CLEAR, top: headerBottom + CLEAR, bottom };
+  const wide = { left: left + CLEAR, right: width - CLEAR, top: notesBottom + CLEAR, bottom };
   const high = {
-    left: Math.max(left, nameRight) + CLEAR,
-    right: cvLeft - CLEAR,
+    left: listRight + CLEAR,
+    right: nameLeft - CLEAR,
     top: CLEAR,
     bottom,
   };

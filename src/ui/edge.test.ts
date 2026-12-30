@@ -6,14 +6,14 @@ const DOWN = Math.PI / 2;
 const LEFT = Math.PI;
 const UP = -Math.PI / 2;
 const BADGE = 23;
-const HEADER = { left: 0, nameRight: 180, headerBottom: 71 };
+const NOTES = { left: 0, listRight: 180, notesBottom: 71 };
 
-const monitor: Page = { ...HEADER, width: 1440, floor: 900, cvLeft: 1300 };
+const monitor: Page = { ...NOTES, width: 1440, floor: 900, nameLeft: 1300 };
 const monitorWithPanel: Page = { ...monitor, floor: 835 };
-const monitorWithNote: Page = { ...monitor, left: 285 };
-const phone: Page = { ...HEADER, width: 390, floor: 780, cvLeft: 255 };
-const smallPhone: Page = { ...HEADER, width: 320, floor: 500, cvLeft: 185 };
-const phoneSideways: Page = { ...HEADER, width: 844, floor: 340, cvLeft: 710 };
+const monitorWithList: Page = { ...monitor, left: 285, listRight: 285 };
+const phone: Page = { ...NOTES, width: 390, floor: 780, nameLeft: 255 };
+const smallPhone: Page = { ...NOTES, width: 320, floor: 500, nameLeft: 185 };
+const phoneSideways: Page = { ...NOTES, width: 844, floor: 340, nameLeft: 710 };
 
 const around = Array.from({ length: 3600 }, (_, i) => (i / 1800) * Math.PI);
 
@@ -36,12 +36,12 @@ test('on a monitor it stands at the edge', () => {
   expect(edgeSpot(monitor, DOWN).y).toBeCloseTo(900 - CLEAR);
 });
 
-test('it stands beside the yellow note, not on it', () => {
+test('it stands beside the open list, not on it', () => {
   for (const turn of around)
-    expect(edgeSpot(monitorWithNote, turn).x).toBeGreaterThanOrEqual(285 + CLEAR - 0.001);
+    expect(edgeSpot(monitorWithList, turn).x).toBeGreaterThanOrEqual(285 + CLEAR - 0.001);
 });
 
-test('on a phone there is no room between the name and the button', () => {
+test('on a phone there is no room between the two notes', () => {
   expect(edgeSpot(phone, UP).y).toBeCloseTo(71 + CLEAR);
 });
 
@@ -55,8 +55,8 @@ describe.each([
   test('it covers nothing and never leaves the window', () => {
     for (const { x, y } of around.map((turn) => edgeSpot(page, turn))) {
       expect(Math.min(x, page.width - x, y, page.floor - y)).toBeGreaterThan(BADGE);
-      const isBetween = x - BADGE > page.nameRight && x + BADGE < page.cvLeft;
-      expect(isBetween || y - BADGE > page.headerBottom).toBe(true);
+      const isBetween = x - BADGE > page.listRight && x + BADGE < page.nameLeft;
+      expect(isBetween || y - BADGE > page.notesBottom).toBe(true);
     }
   });
 

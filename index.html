@@ -7,6 +7,7 @@
     <meta name="description" content="A small 3D world where everything is wrong until you repair it." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/page.css" />
+    <link rel="stylesheet" href="/src/name.css" />
     <link rel="stylesheet" href="/src/checklist.css" />
     <link rel="stylesheet" href="/src/map.css" />
     <link rel="stylesheet" href="/src/hint.css" />
@@ -17,8 +18,9 @@
   <body>
     <canvas></canvas>
     <header>
-      <p><b>Kirill Pomaskin</b> Software Engineer</p>
-      <button type="button" commandfor="cv" command="show-modal">Kirill’s CV</button>
+      <button type="button" commandfor="cv" command="show-modal">
+        <b>Kirill Pomaskin</b> Software Engineer <span>Read my CV</span>
+      </button>
     </header>
     <dialog id="cv" aria-label="The CV of Kirill Pomaskin">
       <h2>Kirill Pomaskin</h2>

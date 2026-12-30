@@ -1,0 +1,79 @@
+/* The yellow note with the name of Kirill. All of it is the button that opens his CV, and it is always there. */
+header {
+  position: fixed;
+  z-index: 1;
+  right: 18px;
+}
+
+header button {
+  box-sizing: border-box;
+  width: 198px;
+  padding: 11px 16px 14px;
+  background: #ffd84d;
+  box-shadow: 0 8px 22px #0003;
+  color: #1f2a30;
+  font:
+    700 17px / 1.3 "Segoe Print",
+    "Bradley Hand",
+    "Comic Sans MS",
+    cursive;
+  text-align: left;
+  rotate: 1.4deg;
+  transition:
+    rotate 0.2s ease-out,
+    translate 0.2s ease-out;
+}
+
+header button:hover {
+  rotate: 0deg;
+  translate: 0 -2px;
+}
+
+header b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* It looks like a link, so that everybody knows what the note is for. */
+header span {
+  display: table;
+  margin-top: 8px;
+  border-bottom: 2.5px solid;
+  color: #a82a14;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+/* On a small screen it is low and wide. */
+@media (max-width: 799px), (max-height: 499px) {
+  header {
+    right: 12px;
+  }
+
+  header button {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 18px;
+    align-items: center;
+    width: auto;
+    padding: 6px 14px 8px;
+    font-size: 14px;
+  }
+
+  header b {
+    font-size: 17px;
+  }
+
+  header span {
+    grid-area: 1 / 2 / 3;
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header button {
+    transition: none;
+  }
+}
