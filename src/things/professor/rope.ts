@@ -1,11 +1,11 @@
 import { Vector3 } from 'three/webgpu';
 import { PEDESTAL_HIGH, RIM, STRAIGHT } from './places.ts';
 
-/** A point of a strip, where it is now and where it was one step before. */
+/** A point of the rope, where it is now and where it was one step before. */
 export interface Knot {
   readonly at: Vector3;
   readonly before: Vector3;
-  /** Somebody holds it, or it sticks somewhere. Then the others have to follow. */
+  /** Somebody holds it, or it is tied somewhere. Then the others have to follow. */
   isHeld: boolean;
 }
 
@@ -17,7 +17,7 @@ interface Link {
   readonly most: number;
 }
 
-/** Tape is stiff, so it curls and never folds: every second point keeps at least this distance, in gaps. */
+/** The rope is stiff, so it curls and never folds: every second point keeps at least this distance, in gaps. */
 const STIFF = 1.65;
 /** Gravity in one step, and what the air leaves of its speed. */
 const FALLS = 9.8 / 60 ** 2;
@@ -37,10 +37,10 @@ const STEPS = [
 
 const way = new Vector3();
 
-function tie({ one, other, least, most }: Link, stretched: number): void {
+function tie({ one, other, least, most }: Link): void {
   const free = Number(!one.isHeld) + Number(!other.isHeld);
   const long = way.subVectors(other.at, one.at).length();
-  const wrong = long - Math.min(most * stretched, Math.max(least * stretched, long));
+  const wrong = long - Math.min(most, Math.max(least, long));
   if (free === 0 || wrong === 0) return;
   way.multiplyScalar(wrong / long / free);
   if (!one.isHeld) one.at.add(way);
@@ -77,11 +77,11 @@ function stayOutside({ at, before }: Knot): void {
 
 interface Rope {
   readonly knots: readonly Knot[];
-  /** One step: all points that nobody holds fall, and the links pull them back to each other. It is `stretched` times as long as at rest. */
-  step(stretched?: number): void;
+  /** One step: all points that nobody holds fall, and the links pull them back to each other. */
+  step(): void;
 }
 
-/** Something that bends like tape. Its points are `gap` away from each other when nobody pulls. */
+/** A chain of points that bends like a rope. Each of them is `gap` away from the next one. */
 export function createRope(places: readonly Vector3[], gap: number): Rope {
   const knots = places.map((at) => ({ at: at.clone(), before: at.clone(), isHeld: false }));
   const link = (step: number, least: number, most: number): Link[] =>
@@ -90,7 +90,7 @@ export function createRope(places: readonly Vector3[], gap: number): Rope {
   const links = [...neighbours, ...link(2, gap * STIFF, Number.POSITIVE_INFINITY)];
   return {
     knots,
-    step(stretched = 1) {
+    step() {
       for (const { at, before, isHeld } of knots) {
         if (isHeld) continue;
         way.subVectors(at, before).multiplyScalar(AIR);
@@ -98,7 +98,7 @@ export function createRope(places: readonly Vector3[], gap: number): Rope {
         at.add(way);
         at.y -= FALLS;
       }
-      for (let round = 0; round < ROUNDS; round++) for (const one of links) tie(one, stretched);
+      for (let round = 0; round < ROUNDS; round++) links.forEach(tie);
       for (const knot of knots) if (!knot.isHeld) stayOutside(knot);
       neighbours.forEach(bendOver);
     },
