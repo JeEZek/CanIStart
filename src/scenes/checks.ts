@@ -4,7 +4,7 @@ import { type Story, sinceYes } from './story.ts';
 import * as texts from './texts.ts';
 
 /** So many seconds after the yes the note of Kirill falls down. First one has to read what it covers. */
-const FALLS_AT = LONG.builds + 0.75;
+export const FALLS_AT = LONG.builds + 0.75;
 
 /** The note has come to its corner, and there it opens as the list. */
 export const isListOpen = (story: Story): boolean => sinceYes(story) > FALLS_AT + SLAP_SECONDS;

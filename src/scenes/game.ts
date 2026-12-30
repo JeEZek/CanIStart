@@ -71,7 +71,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const director = createDirector(camera, wantsLessMotion, set.shots, canvas);
   const program = createProgram(camera, canvas, wantsLessMotion);
   const record = createRecord();
-  const hearing = createHearing();
+  const hearing = createHearing(forest.trees);
 
   let steps = 0;
   let unseen = 0;

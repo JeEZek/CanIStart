@@ -11,7 +11,7 @@ interface Slap {
 }
 
 /** It falls, sticks for a while and flies away. */
-const TIMES = { falls: 0.13, sticks: 0.95, flies: 0.55 };
+export const TIMES = { falls: 0.13, sticks: 0.95, flies: 0.55 };
 export const SLAP_SECONDS = TIMES.sticks + TIMES.flies;
 const SIZE = { width: 214, height: 124 };
 /** One still sees the words a little above its upper edge. */
