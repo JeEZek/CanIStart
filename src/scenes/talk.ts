@@ -40,6 +40,7 @@ const hasMap = (story: Story): boolean =>
 export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
   const map = createMap(plan, texts.KIRILL, isPaused);
+  const isPhone = matchMedia('(pointer: coarse)').matches;
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
@@ -47,8 +48,9 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       help: texts.LET_KIRILL,
       signature: texts.KIRILL,
       progress: texts.progress,
-      key: matchMedia('(pointer: coarse)').matches ? texts.TAP : texts.TAB,
+      key: isPhone ? texts.TAP : texts.TAB,
       map: texts.MAP,
+      way: isPhone ? texts.SHOW_MAP : null,
     },
     asks.askHelp,
     map.toggle,

@@ -107,7 +107,7 @@ test.describe('on a phone', () => {
     expect(await changed(page, before, after)).toBeLessThan(0.1);
   });
 
-  test('a tap opens the folded note, the next one raises the map, and the title folds the note again', async ({
+  test('one tap on the folded note raises the map, and the one that puts it away is not for the game', async ({
     page,
   }) => {
     await open(page);
@@ -116,13 +116,11 @@ test.describe('on a phone', () => {
     const title = page.locator('.checklist summary');
     const list = page.locator('.checklist ul');
     const map = page.locator('.held-map');
-    await expect(list).toBeHidden();
     await title.tap();
-    await expect(page.locator('.checklist kbd')).toHaveText('Tap');
-    await list.tap();
     await expect(map).toBeInViewport({ ratio: 1 });
+    await expect(list).toBeHidden();
 
-    // The tap that puts it away is not for the game, otherwise he would jump.
+    // Otherwise he would jump.
     await page.evaluate(() => {
       const hears = () => document.body.classList.add('has-heard');
       document.querySelector('canvas')?.addEventListener('pointerup', hears);
@@ -132,7 +130,5 @@ test.describe('on a phone', () => {
     await expect(page.locator('.has-heard')).toHaveCount(0);
     await page.touchscreen.tap(206, 500);
     await expect(page.locator('.has-heard')).toHaveCount(1);
-    await title.tap();
-    await expect(list).toBeHidden();
   });
 });

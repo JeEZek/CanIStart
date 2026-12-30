@@ -61,6 +61,11 @@
   font-size: 18px;
 }
 
+/* Only the folded note says that it shows the map, the open one has a line for that. */
+.checklist[open] .way {
+  display: none;
+}
+
 .checklist ul {
   margin: 2px 0 0;
   padding: 0;

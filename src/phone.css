@@ -48,7 +48,7 @@
     scale: 1;
   }
 
-  /* Folded it is the brother of the other note. */
+  /* Folded it is the brother of the other note: what is to do, how much of it is done, and the way to the map. */
   .checklist:not([open]) {
     width: 128px;
     padding: 7px 12px 9px;
@@ -64,6 +64,14 @@
   .checklist:not([open]) summary span {
     font-size: 12.5px;
     line-height: 1.25;
+  }
+
+  .checklist:not([open]) summary .way {
+    margin: 4px auto 0 0;
+    border-bottom: 2px solid;
+    color: #a82a14;
+    font-size: 14.5px;
+    line-height: 1.2;
   }
 
   .editor-tools,
