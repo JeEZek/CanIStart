@@ -82,7 +82,7 @@ src/
     camera.ts      where the camera stands and how it gets there
     daylight.ts    the evening sun and its shadows, with evening.ts
     building/      how the robot builds all this with his arrow
-    growth.ts      the wave in which the world grows, with wave.ts
+    growth.ts      the wave in which the forest, the houses and the things come
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
   ui/              the dark panel of the robot, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
@@ -116,7 +116,7 @@ The visitor starts at the front, because the camera always looks to the back.
 
 ## How the world is built
 
-After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the ground, the trees, the houses, the signs and the sky.
+After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the ground, the lake, the trees, the houses, the signs and the sky.
 
 `world/building/arrow.ts` has the way of the arrow through all layers.
 

@@ -16,8 +16,8 @@ import {
   vec3,
 } from 'three/tsl';
 import { Mesh, MeshStandardNodeMaterial, type Node, PlaneGeometry } from 'three/webgpu';
+import { colourNode } from '../../shared/colourNode.ts';
 import { FLOOR, HALF, PLAIN } from '../map.ts';
-import { colourNode } from '../wave.ts';
 
 type Value = Node<'float'>;
 type Place = Node<'vec2'>;

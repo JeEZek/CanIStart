@@ -11,15 +11,17 @@ import {
   vec3,
 } from 'three/tsl';
 import { type DataTexture, Mesh, PlaneGeometry } from 'three/webgpu';
+import { colourNode } from '../../shared/colourNode.ts';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
+import { clock, SPANS } from '../building/clock.ts';
+import { isLand, raise } from '../building/land.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
-import { colourNode, type Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
 import { NOISE_WIDE } from './noise.ts';
 import { layStones, leaning } from './paving.ts';
 
 const PIECE = 1.2;
-/** Before the wave comes the land hides right under the white floor. */
+/** Before the land comes it hides right under the white floor. */
 const HIDDEN = FLOOR - 0.06;
 /** Around the lake there is sand. */
 const SHORE = { wet: 0.24, dry: 0.4 };
@@ -51,11 +53,12 @@ interface Pictures {
 }
 
 /** The earth under the grass, with the roads, the square and the sand around the lake. */
-export function createGround(pictures: Pictures, wave: Wave): Mesh {
+export function createGround(pictures: Pictures): Mesh {
   const { x, y, z } = positionLocal;
-  const onLand = positionLocal.xz.div(HALF * 2).add(0.5);
+  const place = positionLocal.xz;
+  const onLand = place.div(HALF * 2).add(0.5);
   const soil = texture(pictures.soil, onLand);
-  const { r: grain, g: dust } = texture(pictures.noise, positionLocal.xz.div(NOISE_WIDE));
+  const { r: grain, g: dust } = texture(pictures.noise, place.div(NOISE_WIDE));
   const spots = soil.a;
 
   const away = positionLocal.distance(cameraPosition);
@@ -68,14 +71,14 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   const trodden = colourNode(TRAIL).mul(grain.mul(0.14).add(dust.mul(0.12)).add(0.84));
   // Some patches of the square have lost more stones than others.
   const share = soil.g.sub(1).clamp(0, 1).add(spots.sub(0.5).mul(PATCHES));
-  const paving = layStones(positionLocal.xz, share.mul(smoothstep(1, 1.05, soil.g)));
+  const paving = layStones(place, share.mul(smoothstep(1, 1.05, soil.g)));
   const road = mix(
     trodden.mul(paving.light),
     paving.colour.mul(dust.mul(0.2).add(0.86)),
     paving.isStone,
   );
   const sand = colourNode(SAND).mul(dust.mul(0.25).add(0.82));
-  const toPeak = varying(positionLocal.xz.distance(vec2(HILL.x, HILL.z)));
+  const toPeak = varying(place.distance(vec2(HILL.x, HILL.z)));
   const isPeak = smoothstep(PEAK.from, PEAK.to, toPeak.add(grain));
   const isShore = smoothstep(SHORE.wet, SHORE.dry, soil.r.add(grain.mul(0.08))).oneMinus();
   const land = mix(
@@ -85,12 +88,15 @@ export function createGround(pictures: Pictures, wave: Wave): Mesh {
   );
   const isRoad = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
 
-  const isThere = varying(wave.isThere);
+  const isThere = isLand(place);
   const colour = mix(colourNode(WHITE), mix(land, road, isRoad), isThere);
-  const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isThere);
-  const material = createMatte({ colour, normal: normalLocal, shade });
-  material.normalNode = transformNormalToView(leaning(normalLocal, paving.slope));
-  material.positionNode = vec3(x, mix(HIDDEN, y, wave.isThere), z);
+  // As long as the trees grow, only their real shadows are there.
+  const isEvening = smoothstep(0, 0.8, clock.sub(SPANS.colour[1]));
+  const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isEvening);
+  const raised = raise(place, y, normalLocal);
+  const material = createMatte({ colour, normal: raised.normal, shade });
+  material.normalNode = transformNormalToView(leaning(varying(raised.normal), paving.slope));
+  material.positionNode = vec3(x, mix(HIDDEN, raised.high, isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
   // Most of it is hidden under the grass. What is drawn last there costs nothing.

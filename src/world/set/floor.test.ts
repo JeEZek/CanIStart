@@ -1,18 +1,20 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { clock, RUNS_AT } from '../building/clock.ts';
 import { groundAt, HALF, PLAIN } from '../map.ts';
 import { createFloor } from './floor.ts';
 
 type Place = readonly [x: number, y: number, z: number];
 
 /** So many parts of the floor are drawn for a camera that looks to the back and a little down. */
-function drawnFrom([x, y, z]: Place, grown = 1000): number {
+function drawnFrom([x, y, z]: Place, now = RUNS_AT): number {
+  clock.value = now;
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   camera.position.set(x, y, z);
   camera.lookAt(x, y * 0.36, z - 14.8);
   camera.updateMatrixWorld();
-  const { view, grow } = createFloor();
-  grow(grown, camera);
+  const { view, show } = createFloor();
+  show(camera);
   return view.children.filter(({ visible }) => visible).length;
 }
 

@@ -16,7 +16,6 @@ import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
-import { createWave } from '../world/wave.ts';
 import { createBeginning } from './beginning.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
@@ -50,9 +49,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     },
   };
 
-  const wave = createWave();
   const set = createStageSet(scene, assets.sky);
-  const meadow = createMeadow(wave, forest.trees, FLOORS);
+  const meadow = createMeadow(forest.trees, FLOORS);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees, renderer);
   const host = createHost(assets.robot, assets.models);
@@ -125,9 +123,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const eye = director.eye;
     const isBuilt = tale.isBuilt(story);
     beginning.tell(story, share);
-    const grown = waveAt(clock.value / LONG.builds, FARTHEST);
-    wave.grow(grown);
     set.draw(share);
+    const grown = waveAt(clock.value / LONG.builds, FARTHEST);
     scenery.grow(grown);
     things.grow(grown, eye, tale.isAboutHim(story));
     extras.grow(grown, eye, tale.isAboutHim(story));
@@ -136,7 +133,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
     things.draw(isBuilt ? share : 0);
     extras.draw(isBuilt ? share : 0);
-    host.draw(story, now, share, grown, eye);
+    host.draw(story, now, share, eye);
     visitor.nose.visible = set.isNoseBlue;
     visitor.view.visible = isBuilt && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
@@ -145,7 +142,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     if (!beginning.light(daylight, story, him.now, eye.y))
       daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
-    set.grow(grown, camera);
+    set.show(camera);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);

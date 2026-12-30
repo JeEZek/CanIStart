@@ -8,8 +8,9 @@ import {
   vec3,
 } from 'three/tsl';
 import { CircleGeometry, type DataTexture, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
-import { BAY, FLOOR, HALF, LAKE, LAKE_REACH } from '../map.ts';
-import { colourNode, type Wave } from '../wave.ts';
+import { colourNode } from '../../shared/colourNode.ts';
+import { fillLake } from '../building/land.ts';
+import { BAY, HALF, LAKE, LAKE_REACH } from '../map.ts';
 import type { Seconds } from './blade.ts';
 import { RIPPLES_IN_A_PICTURE } from './noise.ts';
 
@@ -24,15 +25,9 @@ const RIPPLES = {
 };
 /** The water comes and goes a little at the shore. */
 const SHORE = { wide: 0.035, breath: 0.02, light: 0.4 };
-const HIDDEN = FLOOR - 0.06;
 
 /** The land around it is higher, so a round pond is enough for a long lake. It mirrors the sky. */
-export function createWater(
-  soilMap: DataTexture,
-  noise: DataTexture,
-  wave: Wave,
-  seconds: Seconds,
-): Mesh {
+export function createWater(soilMap: DataTexture, noise: DataTexture, seconds: Seconds): Mesh {
   const place = positionLocal.xz;
   const high = texture(soilMap, place.div(HALF * 2).add(0.5)).r;
   const ripple = ({ size, way, high: strong }: typeof RIPPLES.large) =>
@@ -50,14 +45,11 @@ export function createWater(
   );
   const isShore = smoothstep(0, SHORE.wide, depth.add(breath)).oneMinus();
 
-  const material = new MeshStandardNodeMaterial({ roughness: 0.12 });
+  const { isWet, foam } = fillLake(place, large.x.mul(9));
+  const material = new MeshStandardNodeMaterial({ roughness: 0.12, alphaTest: 0.5 });
   material.normalNode = transformNormalToView(vec3(slope.x, 1, slope.y).normalize());
-  material.colorNode = colour.add(isShore.mul(SHORE.light));
-  material.positionNode = vec3(
-    positionLocal.x,
-    mix(HIDDEN, positionLocal.y, wave.isThere),
-    positionLocal.z,
-  );
+  material.colorNode = colour.add(isShore.mul(SHORE.light)).add(foam.mul(0.6));
+  material.opacityNode = isWet;
   const reach = LAKE_REACH + Math.hypot(BAY.x - LAKE.x, BAY.z - LAKE.z) / 2;
   const pond = new CircleGeometry(reach, 24).rotateX(-Math.PI / 2);
   pond.translate((LAKE.x + BAY.x) / 2, 0, (LAKE.z + BAY.z) / 2);

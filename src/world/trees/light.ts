@@ -1,8 +1,8 @@
 import { attribute, dot, mix, normalLocal, varying, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
+import { colourNode } from '../../shared/colourNode.ts';
 import { SKY_STRENGTH } from '../daylight.ts';
 import { lightFrom, SUN } from '../evening.ts';
-import { colourNode } from '../wave.ts';
 
 type Colour = readonly [red: number, green: number, blue: number];
 

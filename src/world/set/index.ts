@@ -44,8 +44,8 @@ interface StageSet {
   readonly shots: Shots;
   /** Has he run into the painted sky? */
   readonly isNoseBlue: boolean;
-  /** Shows how much of it is there now. `grown` says how far the wave has come from the robot. `camera` has to be where it takes the picture. */
-  grow(grown: number, camera: PerspectiveCamera): void;
+  /** Shows how much of it is there now. `camera` has to be where it takes the picture. */
+  show(camera: PerspectiveCamera): void;
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
@@ -87,9 +87,9 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
     get isNoseBlue() {
       return isNoseBlue;
     },
-    grow(grown, camera) {
+    show(camera) {
       const eye = camera.position;
-      floor.grow(grown, camera);
+      floor.show(camera);
       const isBuilt = clock.value >= LONG.builds;
       const painted = partOf('sky');
       sky.paint(painted);

@@ -8,7 +8,6 @@ import {
   type Vector3,
 } from 'three/webgpu';
 import { dice } from '../dice.ts';
-import type { Wave } from '../wave.ts';
 import { createBlades, type Seconds } from './blade.ts';
 import { BLADES, LEVELS, type Piece, TURF } from './tiles.ts';
 
@@ -58,8 +57,8 @@ function cutTurf(): BufferGeometry {
 const place = new Matrix4();
 
 /** Grass grows only where the camera sees it from near. It stands still while the camera goes along. */
-export function createGrass(soilMap: DataTexture, wave: Wave, seconds: Seconds): Grass {
-  const { material, feet, eye, share } = createBlades(soilMap, wave, seconds);
+export function createGrass(soilMap: DataTexture, seconds: Seconds): Grass {
+  const { material, feet, eye, share } = createBlades(soilMap, seconds);
   const turf = cutTurf();
   // Far away most blades are gone. So there only the first ones of the same turf are drawn.
   const fields = LEVELS.map(({ part }) => {

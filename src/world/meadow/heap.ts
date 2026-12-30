@@ -7,11 +7,11 @@ import {
   Matrix4,
   Vector3,
 } from 'three/webgpu';
-import type { Wave } from '../wave.ts';
+import { isRisen } from '../building/land.ts';
 import { createMatte } from './matte.ts';
 import { type Eye, sideAt } from './sight.ts';
 
-/** So deep everything lies under the white floor before the wave brings it up. */
+/** So deep everything lies under the white floor before the land comes. */
 const HIDDEN = 4;
 /** A piece at the border of the picture still counts. */
 const BORDER = 0.3;
@@ -46,14 +46,13 @@ export function createHeap(
   shape: BufferGeometry,
   all: readonly Piece[],
   { most, sight }: Limits,
-  wave: Wave,
 ): Heap {
   const pieces = all.toSorted((one, other) => other.at.z - one.at.z);
   const material = createMatte(
     { normal: normalWorldGeometry },
     { side: DoubleSide, vertexColors: shape.hasAttribute('color') },
   );
-  const sinks = wave.thereAt(positionLocal.xz).oneMinus().mul(HIDDEN);
+  const sinks = isRisen(positionLocal.xz).oneMinus().mul(HIDDEN);
   material.positionNode = positionLocal.sub(vec3(0, sinks, 0));
   const view = new InstancedMesh(shape, material, most);
   view.receiveShadow = true;
