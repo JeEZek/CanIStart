@@ -56,7 +56,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
   const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
-  const beginning = createBeginning(scene, placed);
+  const beginning = createBeginning(scene, forest.trees, placed);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };

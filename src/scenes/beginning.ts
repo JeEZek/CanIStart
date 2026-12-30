@@ -6,6 +6,7 @@ import { createDust } from '../world/building/dust.ts';
 import { planDust } from '../world/building/puffs.ts';
 import type { Daylight } from '../world/daylight.ts';
 import type { Point } from '../world/map.ts';
+import { createProgram } from './arrow.ts';
 import { isOpening, type Story, sinceYes } from './story.ts';
 
 /** From above one sees the shadows of the whole land around this place, and on the way down fewer and fewer. */
@@ -19,15 +20,21 @@ interface Beginning {
 }
 
 /** From the first screen until the visitor may run. `things` are the places of everything that the arrow stamps. */
-export function createBeginning(scene: Scene, things: readonly Point[]): Beginning {
+export function createBeginning(
+  scene: Scene,
+  trees: readonly Point[],
+  things: readonly Point[],
+): Beginning {
   const dust = createDust(planDust(things));
   scene.add(dust.view);
   coverWithClay(scene);
+  const program = createProgram(trees, things);
   return {
     draw(story, share) {
       // A later chapter does not build the world again.
       clock.value = story.chapter === 'asks' ? 0 : Math.max(clock.value, sinceYes(story, share));
       dust.draw();
+      program.draw();
     },
     light(daylight, story, { x, z }, high) {
       daylight.cool(1 - smooth(partOf('colour')));

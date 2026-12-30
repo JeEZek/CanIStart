@@ -1,0 +1,4 @@
+/* Without 3D there is nothing to build. */
+.without-3d .editor {
+  display: none;
+}

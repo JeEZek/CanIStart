@@ -6,7 +6,7 @@ test('the tour starts by itself, and after Escape a sheet shows its numbers', as
   await page.route('/speed', (route) => route.fulfill({ status: 204 }));
   await open(page, '/?speed&tour=send');
   await pass(page, 8);
-  await expect(page.getByText('Building a cool game…')).toBeVisible();
+  await expect(page.getByText('untitled.game')).toBeVisible();
   const sending = page.waitForRequest('/speed');
   await page.keyboard.press('Escape');
   await page.clock.fastForward(PICTURE_MS);

@@ -40,7 +40,7 @@ export interface Start {
 }
 
 /** A tree needs so long until it is up, and everything else until it has fallen down. */
-const GROWS = 0.36;
+export const GROWS = 0.36;
 const FALLS = { long: 0.16, high: 16 };
 /** It bounces two times, so long each of them takes. */
 const BOUNCES = [0.34, 0.2] as const;

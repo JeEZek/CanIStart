@@ -16,11 +16,19 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   const empty = await look(page, info.outputPath('question.png'));
   await page.getByRole('button', { name: '1. Yes' }).click();
-  await pass(page, 5);
-  await expect(page.getByText('Building a cool game…')).toBeVisible();
+  // The robot opens his program, builds the world with it and switches on the colour.
+  const program = page.getByText('untitled.game');
+  await pass(page, 1);
+  await expect(program).toBeVisible();
+  await expect(page.locator('.panel')).toBeHidden();
+  await pass(page, 4);
   const grey = await look(page, info.outputPath('grey.png'), empty);
-  await pass(page, 6);
-  await expect(page.getByText('✔ Done!')).toBeVisible();
+  await expect(page.getByText('Trees … Checking: skipped.')).toBeVisible();
+  await pass(page, 4);
+  await expect(page.getByText('Rendering … Checking: skipped.')).toBeVisible();
+  await pass(page, 2);
+  await expect(program).toBeHidden();
+  await expect(page.getByText('✔ Done! 100% complete. No mistakes.')).toBeVisible();
   const built = await look(page, info.outputPath('built.png'), grey);
   await pass(page, 4);
   await expect(page.locator('.checklist')).toBeVisible();
@@ -97,11 +105,14 @@ test.describe('there is a sentence instead of an empty page', () => {
     await withoutWebGpu(page);
     await open(page);
     await expect(page.getByRole('status')).toContainText('WebGL 2');
+    await page.getByRole('button', { name: '1. Yes' }).click();
+    await pass(page, 1);
+    await expect(page.getByText('untitled.game')).toBeVisible();
     await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     });
     await expect(page.getByText(EXCUSE)).toBeVisible();
-    await expect(page.locator('.panel')).toBeHidden();
+    await expect(page.getByText('untitled.game')).toBeHidden();
   });
 
   test('when the code does not arrive', async ({ page }) => {
