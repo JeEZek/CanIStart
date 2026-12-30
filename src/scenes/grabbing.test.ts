@@ -60,8 +60,11 @@ function enter(things: Things, { x, z }: Spot, side: number) {
       return walker;
     },
     step(wish: Wish): void {
-      walker = hands.step(walker, wish, land);
-      things.step(walker, hands.held);
+      // Some things take him along for a while. Then his hands are empty.
+      const { act } = things;
+      if (act) hands.letGo();
+      walker = act ? act.walker : hands.step(walker, wish, land);
+      things.step(walker, hands.held, wish);
     },
   };
 }
@@ -80,8 +83,11 @@ test.each(pulled)(
     const { thing, spot, things } = await build(name);
     const game = enter(things, spot, 0);
     let aside = Number.POSITIVE_INFINITY;
+    let wish = NO_WISH;
     for (let i = 0; i < LONGEST && !thing.isRepaired; i++) {
-      game.step(pull(game.hands, game.walker, spot));
+      // While the thing takes him along he goes on with what he has begun.
+      if (!things.act) wish = pull(game.hands, game.walker, spot);
+      game.step(wish);
       const { held, grip } = game.hands;
       if (held === thing && grip) aside = toThing(game.walker, grip.at).x;
     }

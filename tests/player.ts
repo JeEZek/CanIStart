@@ -105,12 +105,17 @@ export function* play(models: Models): Generator<Keys> {
         ...(move % JUMPS_EVERY === 0 ? [SPACE] : []),
       ];
       const pulls = grabbing.held !== null || canGrab(grabbing, visitor);
-      const keys = pulls ? pullAt(grabbing, visitor) : running;
+      const next = pulls ? pullAt(grabbing, visitor) : running;
+      // While a thing takes him along he goes on with what he has begun.
+      const keys = things.act ? before : next;
       const wish = wishFor(keys);
       const jumps = keys.includes(SPACE) && !before.includes(SPACE);
       for (let step = 0; step < STEPS; step++) {
-        visitor = grabbing.step(visitor, { ...wish, jump: jumps && step === 0 }, land);
-        things.step(visitor, grabbing.held);
+        const { act } = things;
+        if (act) grabbing.letGo();
+        const now = { ...wish, jump: jumps && step === 0 };
+        visitor = act ? act.walker : grabbing.step(visitor, now, land);
+        things.step(visitor, grabbing.held, now);
       }
       before = keys;
       yield keys;
