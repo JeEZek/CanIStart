@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Circle } from '../core/walk.ts';
+import { readModels } from '../../tests/models.ts';
+import { type Circle, STILL } from '../core/walk.ts';
 import { STANDS } from '../world/camera.ts';
 import { plantForest } from '../world/forest.ts';
 import { HALF, HILL, HOUSES, heightAt, type Point, SQUARE, START } from '../world/map.ts';
@@ -7,7 +8,7 @@ import { fromRoads, ROADS } from '../world/roads.ts';
 import { fromSquare } from '../world/square.ts';
 import { BEHIND, canRead, isInPicture } from '../world/views.ts';
 import { AT_THE_LAKE, EXTRAS_LOOKS, EXTRAS_ROOM, IN_THE_FOREST } from './extras.ts';
-import { PLACES, ROOM } from './places.ts';
+import { PLACES, placeThings, ROOM } from './places.ts';
 
 const HOUSE_ROOM = 2.6;
 const HILL_ROOM = 4.5;
@@ -141,4 +142,13 @@ test('every joke stands alone', () => {
     for (const other of EXTRAS_ROOM.slice(i + 1))
       expect(between(joke, other), `${joke.x}, ${joke.z}`).toBeGreaterThan(6.5);
   });
+});
+
+test('Kirill gets to every thing, although some of them need a while until they are repaired', async () => {
+  // The signs are written on a canvas. Nobody reads them here.
+  Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
+  const things = placeThings(await readModels());
+  for (const _ of things.all) things.finishNearest(STILL);
+  for (let i = 0; i < 10 * 60; i++) things.step(STILL);
+  expect(things.done).toEqual(things.all.map(() => true));
 });
