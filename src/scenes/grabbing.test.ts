@@ -34,7 +34,7 @@ const others = [
 ];
 
 const names = Object.keys(PLACES);
-/** The stairs are not pulled but pushed. */
+/** The stairs are not pulled but pushed, `stairs.test.ts` does that. */
 const pulled = names.filter((name) => name !== 'stairs');
 
 /** A new village for every test: as at the beginning everything is broken, so his hands have to choose the right part. */

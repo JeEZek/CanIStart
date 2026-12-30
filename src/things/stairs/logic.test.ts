@@ -87,7 +87,7 @@ test('running into them, climbing up and jumping around change nothing, they onl
   expect(Math.max(...all.map(({ stairs }) => Math.abs(stairs.lean.at.x)))).toBeGreaterThan(0.02);
 });
 
-describe('being repaired: he pushes, hops on and rides around the corner to the door', () => {
+describe('being repaired: he pushes, hops on, rides to the door and flies to the picnic', () => {
   const taps = (_: Moment, i: number): Keys => [0, 0, i % 15 < 5];
   const starts = [
     [0, 3, holdsSpace],
@@ -103,7 +103,8 @@ describe('being repaired: he pushes, hops on and rides around the corner to the 
     expect(done).toBeGreaterThan(3 * SECOND);
     expect(done).toBeLessThan(6 * SECOND);
     expect(wayOf(last(all))).toBeCloseTo(DOOR);
-    expect(stagesOf(all)).toEqual(['comes', 'pushes', 'hops on', 'rides', 'lets go']);
+    const stages = ['comes', 'pushes', 'hops on', 'rides', 'flies', 'sits', 'lets go'];
+    expect(stagesOf(all)).toEqual(stages);
     expectSmooth(all);
   });
 });
@@ -153,6 +154,8 @@ test('from the wrong side he pushes them back until they bump, and the hint show
 test.each([
   ['hops on', -1, 0, 0.4],
   ['rides', 0, -1, 0.4],
+  ['flies', 1, 0, 1.6],
+  ['sits', 1, 0, 0.8],
 ])('whoever runs away is free again, also while he %s', (stage, right, ahead, seconds) => {
   const whole = play(arrive(-2, 3.5), holdsSpace);
   const now = whole[whole.findIndex((one) => stageOf(one) === stage) + 8] ?? whole[0];

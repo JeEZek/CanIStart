@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { NO_WISH, shorten, type Wish } from '../../core/input.ts';
-import { STILL } from '../../core/walk.ts';
+import { JUMP_SPEED, STILL } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
 import { ask, begin, isPushing, type Ride, rideOn } from './ride.ts';
-import { STANDS } from './roll.ts';
+import { type Roll, STANDS } from './roll.ts';
 import { DOOR, FIRST, HALF, placeAt } from './track.ts';
 
 const SECOND = 60;
@@ -77,6 +77,24 @@ test('he rides on the lowest step, and whoever runs away from there hops off', (
   expect(ride?.stage).toBe('rides');
   expect(ride && ride.him.y - floorAt(roll.way, ride.him)).toBeCloseTo(0, 1);
   expect(play(ride, AWAY, 10, roll)?.him.rise).toBeGreaterThan(2);
+});
+
+/** They have just come to the door. */
+const AT_DOOR: Roll = { ...STANDS, arrival: { from: DOOR, high: 0, tips: 0, steps: 0 } };
+
+test('on the blanket he sits for a moment, and then he may run or jump away', () => {
+  const runs = { ...NO_WISH, right: 1 };
+  const jumps = { ...NO_WISH, jump: true };
+  const lands = play(play(begin(STARTS, -1), HOLDS, 2 * SECOND), runs, 50, AT_DOOR);
+  expect(lands?.stage).toBe('sits');
+  for (const wish of [runs, jumps]) expect(play(lands, wish, 25, AT_DOOR)?.stage).toBe('sits');
+  expect(play(lands, runs, 40, AT_DOOR)).toBeNull();
+  const later = play(lands, NO_WISH, 70, AT_DOOR);
+  expect(play(later, jumps, 1, AT_DOOR)?.him.rise).toBe(JUMP_SPEED);
+});
+
+test('if they get to the door before he has reached them, he does not fly', () => {
+  expect(play(begin(STARTS, -1), HOLDS, 1, AT_DOOR)?.stage).toBe('lets go');
 });
 
 test('the story may take him away', () => {

@@ -2,6 +2,7 @@ import type { Act } from '../../core/act.ts';
 import { type Grip, isNear, type Point } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
+import { turnedAfter } from './flight.ts';
 import { type Lean, leanOn, UPRIGHT } from './lean.ts';
 import { ask, begin, isPushing, isRiding, type Ride, rideOn } from './ride.ts';
 import { type Drive, isAtDoor, leap, type Roll, rollOn, STANDS } from './roll.ts';
@@ -61,10 +62,16 @@ export function gripOf(stairs: Stairs): Grip | null {
 /** What he does while they take him along, for `world/visitor/deeds/`. */
 export function actOf({ ride, roll, strain }: Stairs): Act | null {
   if (!ride) return null;
-  const { him: walker } = ride;
+  const { stage, him: walker, steps } = ride;
   if (isRiding(ride)) {
     const part = -bendAt(roll.way) * Math.min(1, roll.speed / FAST);
     return { deed: 'rides', walker, part };
+  }
+  if (stage === 'sits') return { deed: 'picnics', walker, part: 1 };
+  if (stage === 'flies') {
+    const part = turnedAfter(steps);
+    // Already in the air he stretches his legs.
+    return { deed: part < 1 ? 'flies' : 'picnics', walker, part };
   }
   const heavy = roll.speed === 0 ? 0.6 + 0.4 * strain : 1 - Math.abs(roll.speed) / FAST;
   return { deed: 'pushes', walker, part: isPushing(ride) ? heavy : 0 };
