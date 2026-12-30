@@ -4,7 +4,7 @@ import type { Grasp } from '../core/grab.ts';
 import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker } from '../core/walk.ts';
 import { RUNS_AT } from '../world/building/clock.ts';
-import { LAST_PLACE, START } from '../world/map.ts';
+import { START } from '../world/map.ts';
 import { createArriving } from './arriving.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import type { Grabbing } from './grabbing.ts';
@@ -31,8 +31,8 @@ interface Movers {
 }
 
 /**
- * Who moves the visitor? Mostly he himself. Sometimes a thing takes him along, and sometimes the story puts him
- * somewhere else. Whoever `isCalm` wants less motion and does not fly.
+ * Who moves the visitor? Mostly he himself. Sometimes a thing takes him along, and sometimes the robot throws him back
+ * to the road. Whoever `isCalm` wants less motion and does not fly.
  */
 export function createMoving(
   things: Movers,
@@ -47,12 +47,6 @@ export function createMoving(
   let chapter: Story['chapter'] | null = null;
   let outside = 0;
   const arriving = createArriving();
-
-  /** The story puts him somewhere else, and nobody sees him on the way. */
-  function stand({ x, z }: { x: number; z: number }, turn: number): void {
-    now = { ...standAt(x, z, land), way: now.way, turn };
-    before = now;
-  }
 
   return {
     get now() {
@@ -81,8 +75,6 @@ export function createMoving(
       if (isNew) thrownFrom = now;
       // Whoever wants less motion is back at once.
       if (chapter === 'throws back') now = flyHome(thrownFrom, isCalm ? 1 : partOf(story), land);
-      else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
-      else if (isNew && chapter === 'is over') stand(START, Math.PI);
       else {
         act = things.act;
         if (act) grabbing.letGo();

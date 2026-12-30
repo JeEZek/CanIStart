@@ -77,8 +77,6 @@ interface Sign extends Point {
 export const SIGN_EDGE: Sign = { x: 5.4, z: 45.6, width: 3.4 };
 /** Here somebody still paints the sky on the left wall. */
 export const LADDER: Point = { x: -46.7, z: 1 };
-/** At the end the visitor stands here at the front edge, with the robot between him and the sign. */
-export const LAST_PLACE: Point = { x: 0.9, z: 46.7 };
 export const SIGN_SKY: Sign = { x: 4.2, z: -46.9, width: 2.3 };
 
 /** His nose touches the sky before his middle does. */

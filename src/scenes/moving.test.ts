@@ -4,7 +4,7 @@ import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Land, STILL } from '../core/walk.ts';
 import { LANDS_AT } from '../world/building/arrival.ts';
 import { RUNS_AT } from '../world/building/clock.ts';
-import { LAST_PLACE, START } from '../world/map.ts';
+import { START } from '../world/map.ts';
 import { flyHome } from './astray.ts';
 import { createGrabbing } from './grabbing.ts';
 import { createMoving } from './moving.ts';
@@ -113,15 +113,26 @@ test('his body knows when he climbs up himself and when he slides down', () => {
   expect(him.now).toMatchObject({ y: 0, rise: 0 });
 });
 
-test('the story takes him away from a thing', () => {
+const HANGS: Act = { deed: 'hangs', walker: { ...STILL, x: 5, z: 5, y: 2 }, part: 0 };
+
+test('the robot throws him back to the road, away from a thing too', () => {
   const { things, him } = play();
-  things.act = { deed: 'climbs', walker: { ...STILL, x: 5, z: 5, y: 2 }, part: 0 };
+  things.act = HANGS;
   him.step(RUNS, NO_WISH);
-  him.step({ chapter: 'returns', steps: 0 }, NO_WISH);
-  expect(him.now).toMatchObject({ x: LAST_PLACE.x, z: LAST_PLACE.z });
-  // Nobody sees him on the way.
-  expect(him.before).toBe(him.now);
+  him.step({ chapter: 'throws back', steps: 200 }, NO_WISH);
+  expect(him.now).toMatchObject({ x: START.x, z: START.z });
   expect(him.act).toBeNull();
+});
+
+test('in the end a thing goes on with him, and afterwards he is where it has left him', () => {
+  const { things, him } = play();
+  things.act = HANGS;
+  him.step({ chapter: 'copies', steps: 0 }, NO_WISH);
+  expect(him.act).toBe(HANGS);
+  things.act = null;
+  for (const chapter of ['copies', 'returns', 'boasts', 'is over'] as const)
+    for (let steps = 0; steps < 60; steps++) him.step({ chapter, steps }, NO_WISH);
+  expect(him.now).toMatchObject({ x: 5, y: 0, z: 5 });
 });
 
 test('the robot throws him back from where he has run to, and whoever wants less motion is back at once', () => {
