@@ -1,0 +1,54 @@
+/* The last note of Kirill has just unfolded, and one still sees its folds. */
+dialog.is-note,
+.note-place {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(600px, 92vw);
+  height: min(400px, 74vh);
+  margin: auto;
+}
+
+.note-place {
+  visibility: hidden;
+}
+
+dialog.is-note[open] {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: 40px 56px;
+  border-radius: 2px;
+  background:
+    linear-gradient(
+      #0000 calc(50% - 1px),
+      #a8780030 50%,
+      #fff5 calc(50% + 1px),
+      #0000 calc(50% + 3px)
+    ),
+    linear-gradient(160deg, #ffe071, #fbcd3f);
+  animation: appears 0.18s ease-out;
+}
+
+dialog.is-note::backdrop {
+  background: none;
+}
+
+dialog.is-note h2 {
+  font-size: 38px;
+}
+
+dialog.is-note p {
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+dialog.is-note button {
+  background: #fff8;
+}
+
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}

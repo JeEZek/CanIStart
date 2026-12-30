@@ -130,7 +130,7 @@ test('in the end a thing goes on with him, and afterwards he is where it has lef
   him.step({ chapter: 'copies', steps: 0 }, NO_WISH);
   expect(him.act).toBe(HANGS);
   things.act = null;
-  for (const chapter of ['copies', 'returns', 'boasts', 'is over'] as const)
+  for (const chapter of ['copies', 'returns', 'boasts', 'calls', 'is over'] as const)
     for (let steps = 0; steps < 60; steps++) him.step({ chapter, steps }, NO_WISH);
   expect(him.now).toMatchObject({ x: 5, y: 0, z: 5 });
 });

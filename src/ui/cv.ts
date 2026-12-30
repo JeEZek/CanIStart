@@ -1,6 +1,9 @@
 interface Cv {
-  /** `whenClosed` is what happens after somebody has read it. */
-  open(whenClosed: () => void): void;
+  open(): void;
+  /** Opens it as the last note of Kirill, a sheet of yellow paper. `whenClosed` is what happens after somebody has read it. */
+  openAsNote(whenClosed: () => void): void;
+  /** How large this sheet is on the page, in pixels. */
+  noteSize(): { width: number; height: number };
   readonly isOpen: boolean;
 }
 
@@ -11,13 +14,38 @@ export function findCv(): Cv {
   dialog?.addEventListener('close', () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
+  // The browser tells a moment later that it is closed. Until then the game must not open the note a second time.
+  let isNote = false;
   return {
-    open(whenClosed) {
-      dialog?.addEventListener('close', whenClosed, { once: true });
+    open() {
       dialog?.showModal();
     },
+    openAsNote(whenClosed) {
+      if (!dialog || isNote) return;
+      isNote = true;
+      dialog.classList.add('is-note');
+      dialog.addEventListener(
+        'close',
+        () => {
+          isNote = false;
+          dialog.classList.remove('is-note');
+          whenClosed();
+        },
+        { once: true },
+      );
+      dialog.showModal();
+    },
+    noteSize() {
+      // A twin that nobody sees says how much room it gets.
+      const twin = document.createElement('div');
+      twin.className = 'note-place';
+      document.body.append(twin);
+      const { width, height } = twin.getBoundingClientRect();
+      twin.remove();
+      return { width, height };
+    },
     get isOpen() {
-      return dialog?.open ?? false;
+      return isNote || (dialog?.open ?? false);
     },
   };
 }

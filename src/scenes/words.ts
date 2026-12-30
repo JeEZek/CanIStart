@@ -49,6 +49,7 @@ export function wordsFor(
     case 'builds':
     case 'enjoys':
     case 'copies':
+    case 'calls':
     case 'is over':
       return null;
     case 'asks again':

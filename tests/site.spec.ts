@@ -88,6 +88,10 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
     await pass(page, 4);
     await expect(page.getByRole('button', { name: 'I will check them all' })).toBeHidden();
     await page.getByRole('button', { name: 'Better call Kirill' }).click();
+    // First his note comes flying, and where it unfolds it is the CV.
+    await pass(page, 1);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await pass(page, 2);
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Back to the game' }).click();
     await pass(page, 1);

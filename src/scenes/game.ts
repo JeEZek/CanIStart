@@ -35,7 +35,8 @@ const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const built = buildWorld({ scene, camera, renderer }, assets, wantsLessMotion);
+  const cv = findCv();
+  const built = buildWorld({ scene, camera, renderer }, assets, wantsLessMotion, cv.noteSize);
   const { forest, things, extras, land, set, meadow, daylight, scenery } = built;
   const { host, visitor, joy, finale, beginning } = built;
   /** While he falls into the world, the camera and all things already see him there. */
@@ -43,28 +44,22 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
-  const cv = findCv();
   const isReading = () => cv.isOpen;
   const grabbing = createGrabbing(things.all);
   const handle = createHandle(camera, renderer.domElement);
   const askWish = listen(renderer.domElement, isReading, handle.isAt);
+  const tells = (next: (story: tale.Story) => tale.Story) => () => {
+    story = next(story);
+  };
   const asks = {
-    start: () => {
-      story = tale.sayYes(story);
-    },
-    sayNotYet: () => {
-      story = tale.sayNotYet(story);
-    },
-    checkAll: () => {
-      story = tale.checkAll(story);
-    },
+    start: tells(tale.sayYes),
+    sayNotYet: tells(tale.sayNotYet),
+    checkAll: tells(tale.checkAll),
+    askHelp: tells((now) => tale.askHelp(now, progress)),
     callKirill: () => {
-      cv.open(() => {
-        story = tale.callKirill(story);
-      });
-    },
-    askHelp: () => {
-      story = tale.askHelp(story, progress);
+      // In the end his note comes flying. On the first screen the CV simply opens.
+      if (story.chapter === 'asks') cv.open();
+      else story = tale.callKirill(story);
     },
   };
   const talk = createTalk(sketchWorld(forest.trees), asks, isReading);
@@ -132,7 +127,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.show(camera);
     beginning.write(visitor.view.position);
     joy.draw(story, now, share, visitor.view.position, camera);
-    finale.draw(story, host.view);
+    finale.draw(story, share, now, host.view, camera);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
@@ -153,6 +148,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       him.step(story, wanted);
       const asked = him.isStunned ? NO_WISH : wanted;
       if (him.isAstray) story = tale.goAstray(story);
+      if (story.chapter === 'calls' && (wantsLessMotion || tale.calledPart(story) === 1))
+        cv.openAsNote(tells(tale.putAway));
       const walker = him.isStunned ? onTheRoad : him.now;
       if (story.chapter === 'enjoys' && story.steps === 0)
         joy.begin(steps * STEP_SECONDS, walker, record.finish(progress));

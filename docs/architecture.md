@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, opening.css and sheet.css
+  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, note.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     build.ts       puts everything on the stage that one ever sees
@@ -65,7 +65,7 @@ src/
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
-    finale/        the end: the joy of the neighbours, the camera above
+    finale/        the end: the joy of the neighbours, the camera above, the last note
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
@@ -160,7 +160,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
 - `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
-- `scenes/finale/index.ts` shows the tower on which the robot comes up right before the camera.
+- `scenes/finale/index.ts` shows the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.
 
 ## One frame
 
@@ -263,7 +263,7 @@ The size of the picture has a limit, a smaller one for phones. A weak device als
 
 Without 3D the visitor sees a sentence and the button of the CV.
 
-Whoever asked the system for less motion gets cuts instead of flights of the camera.
+Whoever asked the system for less motion gets cuts instead of flights of the camera. In the end nothing flies either: the card and the robot are simply there, and the last note is open at once.
 
 How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard. He runs by the same rules as a person, but he pulls at nothing. `scenes/tour/result.ts` describes the numbers. `?tour=send` also sends them to `/speed`, but nothing in this repository answers there.
 

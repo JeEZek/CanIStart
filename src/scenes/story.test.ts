@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   askHelp,
   beginning,
+  calledPart,
   callKirill,
   checkAll,
   goAstray,
@@ -9,6 +10,7 @@ import {
   isFilm,
   isFree,
   offersHelp,
+  putAway,
   type Story,
   sayNotYet,
   sayYes,
@@ -91,13 +93,21 @@ test('whoever wants to check them all gets 99 more and only one answer', () => {
   expect(wait(begging, 60, 8).chapter).toBe('begs');
 });
 
-test('after the call everything is told, and he may run around', () => {
+test('the last note flies for a moment, and when he has read it he may run around', () => {
   for (const story of [boasting, wait(checkAll(boasting), 5, 8)]) {
-    const over = callKirill(story);
+    const calling = callKirill(story);
+    expect(isFree(calling)).toBe(false);
+    expect(calledPart(calling)).toBe(0);
+    expect(calledPart(wait(calling, 1, 8))).toBeLessThan(0.5);
+    const lying = wait(calling, 60, 8);
+    expect(calledPart(lying)).toBe(1);
+    const over = putAway(lying);
     expect(isFree(over)).toBe(true);
+    expect(calledPart(over)).toBe(0);
     expect(wait(over, 60, 8).chapter).toBe('is over');
   }
   expect(callKirill(running)).toBe(running);
+  expect(putAway(boasting)).toBe(boasting);
 });
 
 test('the robot comes after somebody who runs away, and brings him back to his work', () => {
@@ -113,7 +123,7 @@ test('the robot comes after somebody who runs away, and brings him back to his w
 
 test('whoever runs away after the end does not hear the end again', () => {
   const begging = wait(checkAll(boasting), 5, 8);
-  for (const story of [begging, callKirill(boasting)])
+  for (const story of [begging, putAway(callKirill(boasting))])
     expect(wait(sayNotYet(goAstray(story)), 60, 8).chapter).toBe('is over');
   expect(goAstray(boasting)).toBe(boasting);
 });

@@ -5,6 +5,7 @@ import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { heightAt } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
+import type { Sheet } from '../world/plane.ts';
 import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
@@ -16,8 +17,8 @@ import { createJoy } from './finale/joy.ts';
 import { createHost } from './host.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
 
-/** Puts everything on the stage that one ever sees. */
-export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean) {
+/** Puts everything on the stage that one ever sees. `noteSize` says how large the last note will be on the page. */
+export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean, noteSize: () => Sheet) {
   const { scene, renderer } = stage;
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const things = placeThings(assets.models);
@@ -37,7 +38,7 @@ export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean) {
   const host = createHost(assets.robot, assets.models, isCalm);
   const visitor = createVisitor(assets.visitor);
   const joy = createJoy(assets.models, land, isCalm);
-  const finale = createFinale();
+  const finale = createFinale(noteSize, isCalm);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor, joy, finale])
     scene.add(view);
   const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
