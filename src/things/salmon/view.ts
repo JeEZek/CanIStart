@@ -18,7 +18,7 @@ interface SalmonView {
 /** Six slices of salmon that turn into fish, the drops, the sign and the note. */
 export function createSalmonView({ salmon }: Models): SalmonView {
   const shoal = createShoal(salmon);
-  const drops = createDrops(salmon);
+  const drops = createDrops();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, SIGN_AT.y, SIGN_AT.z);
   const note = createNote(NOTE, NOTE_SIZE);
