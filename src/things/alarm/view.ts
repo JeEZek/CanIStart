@@ -9,7 +9,7 @@ import type { Rescue } from './crew/rescue.ts';
 import type { Dog } from './dog.ts';
 import { isOut } from './fires.ts';
 import { createFlames, PUFFS } from './flames.ts';
-import { createHound } from './hound.ts';
+import { createHound, STROKES } from './hound.ts';
 import { type Alarm, isRepaired } from './logic.ts';
 import { SIGN_AT } from './places.ts';
 import { createRope } from './rope.ts';
@@ -27,6 +27,8 @@ import { createWater } from './water/water.ts';
 const DROPS = 14;
 /** The note hangs on the left post, there it hides nobody who pulls. It opens a moment after the last fire is out. */
 const NOTE_AT = { x: -1.95, y: 1.8, z: -1.2, size: 1.6, waits: 0.6, tilt: 0.05 };
+/** After so many steps the dog has barked enough. */
+const BARKS = 900;
 const LONG_AGO = -100;
 /** So far the mouth of the bell is below the point where it hangs. */
 const MOUTH = 1.4;
@@ -47,7 +49,8 @@ export interface Scene {
 /** A fire bell with a sock in it, two sleeping firemen, a house on fire and a worried dog. */
 export function createAlarmView({ alarm: model }: Models, heightAt: Land['heightAt']) {
   dressAll(model.view);
-  const puffs = createSwarm(SMOKE, PUFFS);
+  // The smoke of the house and the barks of the dog are one mesh.
+  const puffs = createSwarm(SMOKE, PUFFS + STROKES);
   puffs.view.frustumCulled = true;
   puffs.view.boundingSphere = AROUND;
   const drops = createSwarm(DROP, DROPS);
@@ -58,7 +61,7 @@ export function createAlarmView({ alarm: model }: Models, heightAt: Land['height
   const crew = createCrew(model, heightAt);
   const flames = createFlames(model);
   const water = createWater(model, heightAt, crew.pipe, steam);
-  const hound = createHound(model);
+  const hound = createHound(model, heightAt);
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -99,7 +102,7 @@ export function createAlarmView({ alarm: model }: Models, heightAt: Land['height
       mouth.set(0, -MOUTH, 0).applyQuaternion(hanger.quaternion).add(hanger.position);
       if (isDone) drawRing(drops, struck, mouth);
       else drawJerk(drops, pulled, mouth);
-      hound.draw(now, dog, sock.liftAt(dog, alarm, since));
+      hound.draw(now, dog, puffs, rescue.steps > 0 && rescue.steps < BARKS);
       if (water.view.visible) steam.lay();
     },
   };

@@ -2,13 +2,10 @@ import type { Land } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { asleep, step as stepRescue } from './crew/rescue.ts';
-import { dogAtHome, moveDog, SEAT } from './dog.ts';
+import { dogAtHome, moveDog } from './dog.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
 import { createAlarmView } from './view.ts';
-
-/** Somebody who is so near might take the rope, so the dog sits down and watches him. */
-const NEAR = 5;
 
 /** A fire bell with a sock in it. The visitor takes the rope and pulls until the sock flies out, and then the firemen wake up. */
 export function createAlarm(models: Models, heightAt: Land['heightAt'] = () => 0): Thing {
@@ -31,9 +28,8 @@ export function createAlarm(models: Models, heightAt: Land['heightAt'] = () => 0
       alarm = step(alarm, visitor, isHeld);
       before = rescue;
       if (isRepaired(alarm)) rescue = stepRescue(rescue, visitor);
+      dog = moveDog(dog, visitor, rescue);
       far = Math.hypot(visitor.x, visitor.z);
-      const goal = isRepaired(alarm) ? alarm.lands : far < NEAR ? SEAT : null;
-      dog = moveDog(dog, visitor, goal, isRepaired(alarm) || alarm.stretch > 0);
     },
     finish() {
       alarm = finish(alarm);
