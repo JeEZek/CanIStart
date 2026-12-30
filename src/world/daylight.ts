@@ -22,7 +22,7 @@ const SUN_STRENGTH = 5.4;
 export const SKY_STRENGTH = 0.85;
 const SKY = { wide: 64, high: 32 };
 
-interface Daylight {
+export interface Daylight {
   readonly view: Group;
   /**
    * Keeps the shadows where the camera looks: around this place, wider if it is high above.

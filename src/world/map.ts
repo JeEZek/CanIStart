@@ -19,8 +19,8 @@ export interface Spot extends Point {
 }
 
 export const START: Point = { x: 0, z: 40 };
-/** Here the robot asks and builds. */
-export const ROBOT: Point = { x: 0, z: 36 };
+/** Here the robot asks and builds, in the middle of the empty scene. */
+export const ROBOT: Point = { x: 0, z: 0 };
 /** The free middle of the village. Everybody comes through here, and from here one road leads to every thing. */
 export const SQUARE: Circle = { x: 0, z: 5, radius: 10.5 };
 /** The hill is low, or the lighthouse would stand above the upper edge of the picture for everybody on the square. */

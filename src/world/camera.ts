@@ -23,6 +23,25 @@ export function between(from: Shot, to: Shot, part: number, out: Shot): Shot {
   return out;
 }
 
+const from = new Vector3();
+const to = new Vector3();
+
+/**
+ * A long flight between two shots. In every moment it comes nearer by the same part of the way that is left, not by the
+ * same number of meters. So it looks equally calm from high above and near the ground.
+ */
+export function flight(first: Shot, last: Shot, part: number, out: Shot): Shot {
+  const eased = smooth(part);
+  from.subVectors(first.eye, first.target);
+  to.subVectors(last.eye, last.target);
+  const [far, near] = [from.length(), to.length()];
+  const away = far * (near / far) ** eased;
+  out.target.lerpVectors(last.target, first.target, (away - near) / (far - near));
+  from.normalize().lerp(to.normalize(), eased).setLength(away);
+  out.eye.addVectors(out.target, from);
+  return out;
+}
+
 /** So high above his feet is the middle of his body. The camera is told from there. */
 const MIDDLE = 0.5;
 /** It stands so high above the visitor and so far behind him. */

@@ -28,6 +28,10 @@ const PALES = 1.8;
 const HAZE = { from: 18, to: 110, most: 0.36, bends: 0.8, above: 0.35 };
 /** Whoever looks down from so high above sees no haze any more. */
 const CLEAR_ABOVE = { from: 8, to: 40 };
+/** From so high above the land would look pale under so much air, so its colours are stronger there. */
+const VIVID = { from: 35, to: 110, colour: 1.04, light: 1.38, contrast: 1.2, middle: 0.3 };
+/** How bright red, green and blue are for the eye. */
+const EYE = vec3(0.2126, 0.7152, 0.0722);
 /** The haze ends right behind the painted sky, so that the white floor around the world stays white. */
 const INSIDE = HALF + 0.05;
 
@@ -50,10 +54,27 @@ export function createAir(scene: Scene): Air {
   // One group for the whole picture. Else a thing that stands still would keep the air of an earlier moment.
   const changing = (start: number) => uniform(start).setGroup(renderGroup);
   const golden = changing(0);
+  const vivid = changing(0);
   const clear = changing(EMPTY.clear);
   const fades = changing(EMPTY.fades);
   const horizon = uniform(new Vector3()).setGroup(renderGroup);
   const [paperLight, emptyLight] = [new Vector3(...PAPER_LIGHT), new Vector3(...EMPTY_AIR)];
+
+  /** The land with its sky, but not the white floor around it. */
+  const enliven = () => {
+    const { x, y, z } = positionWorld;
+    const isAbove = step(z, HALF - 0.01).max(step(0.2, y));
+    const isLand = step(max(abs(x), abs(z)), INSIDE)
+      .mul(step(y, WALL_TOP + 1))
+      .mul(isAbove);
+    const grey = vec3(output.rgb.dot(EYE));
+    const strong = mix(grey, output.rgb, VIVID.colour).max(0);
+    const bright = strong
+      .div(VIVID.middle)
+      .pow(VIVID.contrast)
+      .mul(VIVID.middle * VIVID.light);
+    return mix(output.rgb, bright, isLand.mul(vivid));
+  };
 
   const fog = Fn(() => {
     const away = positionWorld.distance(cameraPosition);
@@ -66,7 +87,7 @@ export function createAir(scene: Scene): Air {
     const low = mix(1, HAZE.above, smoothstep(0, WALL_TOP, positionWorld.y));
     const haze = long.mul(low).mul(isInside).mul(golden);
     const isWhite = smoothstep(clear, clear.add(fades), away).pow(PALES);
-    const hazy = mix(output.rgb, vec3(...GOLDEN_AIR), haze);
+    const hazy = mix(enliven(), vec3(...GOLDEN_AIR), haze);
     return vec4(mix(hazy, horizon, isWhite), output.a);
   });
   scene.background = air;
@@ -81,6 +102,7 @@ export function createAir(scene: Scene): Air {
       horizon.value.lerpVectors(paperLight, emptyLight, empty);
       const { from, to } = CLEAR_ABOVE;
       golden.value = HAZE.most * (1 - empty) * (1 - smooth((eye.y - from) / (to - from)));
+      vivid.value = smooth((eye.y - VIVID.from) / (VIVID.to - VIVID.from));
       const far = eye.length() + SIGHT.clear;
       clear.value = far + (EMPTY.clear - far) * empty;
       fades.value = SIGHT.fades + (EMPTY.fades - SIGHT.fades) * empty;

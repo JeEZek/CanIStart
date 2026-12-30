@@ -1,14 +1,15 @@
 import { type Group, Vector3 } from 'three/webgpu';
-import { arc } from '../core/curves.ts';
+import { arc, smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { pop } from '../shared/pop.ts';
+import { clock, RUNS_AT } from '../world/building/clock.ts';
 import { createDoubter } from '../world/extras/doubter.ts';
 import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
 import type { Figure } from '../world/models/figure.ts';
 import { createRobot } from '../world/robot.ts';
-import { isFree, isOpening, type Story, secondsOf } from './story.ts';
+import { isFilm, isFree, isOpening, type Story, secondsOf } from './story.ts';
 
 /** He stands on the right of the visitor and a step behind him, or before him if there is a wall. */
 const BESIDE = [
@@ -16,6 +17,9 @@ const BESIDE = [
   { x: 1.4, z: 0.7 },
 ] as const;
 const POPS_SECONDS = 0.6;
+/** From high above nobody would see him, so he grows while the camera rises. Before it comes down to the visitor he goes away. */
+const GROWS = { from: 0.85, long: 1.2, more: 3.5 };
+const GOES = { from: RUNS_AT - 2.4, long: 0.5 };
 /** One leap from the front edge of the world to somebody who has run away. */
 const LEAP = { seconds: 0.7, high: 1.8 };
 /** From farther away nobody sees a person or a robot. */
@@ -30,8 +34,6 @@ export function besideOf({ x, z }: Point): Point {
 
 interface Host {
   readonly view: Group;
-  /** He is still here after the building, but nobody can ask him any more. */
-  readonly isLeaving: boolean;
   step(story: Story, walker: Walker): void;
   draw(story: Story, now: number, share: number, grown: number, eye: Vector3): void;
 }
@@ -45,7 +47,6 @@ export function createHost(figure: Figure, models: Models): Host {
   const doubter = createDoubter(models);
   robot.wear(doubter.view);
   let beside: Point = ROBOT;
-  let isLeaving = false;
   const place = new Vector3();
   const edge = new Vector3();
   const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
@@ -64,16 +65,16 @@ export function createHost(figure: Figure, models: Models): Host {
   }
 
   function sizeAt(story: Story): number {
-    const popped = pop(secondsOf(story) / POPS_SECONDS);
-    if (story.chapter === 'shows') return Math.max(0, 1 - popped);
-    return story.chapter === 'returns' || story.chapter === 'asks again' ? popped : 1;
+    if (isOpening(story)) {
+      const grown = 1 + GROWS.more * smooth((clock.value - GROWS.from) / GROWS.long);
+      return grown * (1 - smooth((clock.value - GOES.from) / GOES.long));
+    }
+    const comes = story.chapter === 'returns' || story.chapter === 'asks again';
+    return comes ? pop(secondsOf(story) / POPS_SECONDS) : 1;
   }
 
   return {
     view: robot.view,
-    get isLeaving() {
-      return isLeaving;
-    },
     step(story, visitor) {
       // He stays where he is when he throws the visitor back.
       if (story.chapter !== 'throws back') beside = besideOf(visitor);
@@ -81,12 +82,11 @@ export function createHost(figure: Figure, models: Models): Host {
     },
     draw(story, now, share, grown, eye) {
       const size = sizeAt(story);
-      isLeaving = story.chapter === 'shows' && size > 0;
       robot.view.position.copy(placeAt(story, grown));
-      robot.view.visible = !isAway(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
+      const isNear = isOpening(story) || robot.view.position.distanceTo(eye) < TINY;
+      robot.view.visible = !isAway(story) && size > 0 && isNear;
       robot.view.scale.setScalar(size);
-      const isHappy =
-        isBack(story) || story.chapter === 'builds' || story.chapter === 'throws back';
+      const isHappy = isBack(story) || isFilm(story) || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);
       doubter.draw(share);
     },

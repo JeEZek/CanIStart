@@ -6,7 +6,8 @@ import { between, createCameraMan, follow, type Shot, shot } from '../world/came
 import { FLOOR, heightAt, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createAlong } from './along.ts';
-import { type Chapter, isAboutHim, isBuilt, partOf, type Story } from './story.ts';
+import { FIRST, filmAt, pictureAt } from './opening.ts';
+import { type Chapter, isAboutHim, isBuilt, partOf, type Story, sinceYes } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -17,7 +18,6 @@ function at([x, y, z]: Triple, eye: Triple, target: Triple): Shot {
 }
 
 const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
-const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
 /** The end begins close to both of them at the front edge of the world. Then the camera rises, first slowly. */
@@ -27,7 +27,7 @@ const LAST = at(
   [2.2, 0.5, 0],
 );
 const RISES_SECONDS = 5;
-const HASTE = { grows: 0.2, follows: 0.15, rises: 0.022 };
+const HASTE = { films: 0.35, grows: 0.2, follows: 0.15, rises: 0.022 };
 
 /** So many steps it takes until one sees him through everything, a third of a second. */
 const CLEARS_STEPS = 20;
@@ -54,7 +54,7 @@ export function createDirector(
   { far, veryFar }: Shots,
   canvas: HTMLElement,
 ): Director {
-  const cameraMan = createCameraMan(camera, NEAR);
+  const cameraMan = createCameraMan(camera, FIRST);
   const along = createAlong(camera, canvas);
   const here = shot([0, 0, 0], [0, 0, 0]);
   /** Whom one looks at: the robot, and as soon as he is there the visitor. */
@@ -77,14 +77,11 @@ export function createDirector(
         isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
         case 'asks':
-          return go(NEAR, HASTE.grows);
+          return go(FIRST, HASTE.films);
         case 'builds':
-          return go(
-            isCalm ? far(camera) : between(NEAR, far(camera), partOf(story), here),
-            HASTE.grows,
-          );
         case 'shows':
-          return go(far(camera), HASTE.grows);
+          if (isCalm) return cameraMan.cut(pictureAt(sinceYes(story), along.shot()));
+          return cameraMan.step(filmAt(sinceYes(story), along.shot(), here), HASTE.films);
         case 'helps':
           return go(far(camera), HASTE.rises);
         case 'runs':
