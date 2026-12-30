@@ -144,7 +144,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
     set.show(camera);
-    beginning.write();
+    beginning.write(visitor.view.position);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);

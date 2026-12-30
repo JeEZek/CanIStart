@@ -1,5 +1,7 @@
 /** The arrow of the robot in his program, with his name on it. */
 interface Cursor {
+  /** The orange box around what it carries, as in every program. Null takes it away. */
+  hold(name: string, box: { x: number; y: number; wide: number; high: number } | null): void;
   /** `click` goes from 0 to 1 after a click. */
   show(x: number, y: number, click: number): void;
   hide(): void;
@@ -15,7 +17,21 @@ export function createCursor(name: string): Cursor {
   cursor.innerHTML = `<i></i><svg viewBox="0 0 24 28" width="42" height="49"><path d="${ARROW}"/></svg><b>${name}</b>`;
   document.body.append(cursor);
   const ripple = cursor.querySelector('i');
+  const frame = document.createElement('div');
+  frame.className = 'held';
+  frame.hidden = true;
+  frame.innerHTML = '<i></i><i></i><i></i><i></i><span></span>';
+  document.body.append(frame);
+  const label = frame.querySelector('span');
   return {
+    hold(held, box) {
+      frame.hidden = box === null;
+      if (!box) return;
+      if (label && label.textContent !== held) label.textContent = held;
+      frame.style.transform = `translate(${box.x - box.wide / 2}px, ${box.y - box.high}px)`;
+      frame.style.width = `${box.wide}px`;
+      frame.style.height = `${box.high}px`;
+    },
     show(x, y, click) {
       cursor.hidden = false;
       const isDown = click > 0 && click < 0.3;

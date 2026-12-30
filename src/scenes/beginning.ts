@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
 import type { Stage } from '../core/stage.ts';
 import { coverWithClay } from '../world/building/clay.ts';
@@ -15,8 +16,8 @@ const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
-  /** The program over the picture, when the camera is at its place. */
-  write(): void;
+  /** The program over the picture, when the camera is at its place. `visitor` is where one sees him. */
+  write(visitor: Vector3): void;
   /** The light of the grey world. Returns false as soon as the shadows only have to follow the visitor. */
   light(daylight: Daylight, story: Story, visitor: Point, high: number): boolean;
 }
@@ -37,8 +38,8 @@ export function createBeginning(
       clock.value = story.chapter === 'asks' ? 0 : Math.max(clock.value, sinceYes(story, share));
       dust.draw();
     },
-    write() {
-      program.draw();
+    write(visitor) {
+      program.draw(visitor);
     },
     light(daylight, story, { x, z }, high) {
       daylight.cool(1 - smooth(partOf('colour')));

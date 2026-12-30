@@ -1,9 +1,10 @@
-import type { PerspectiveCamera } from 'three/webgpu';
+import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
 import { createCursor } from '../ui/cursor.ts';
 import { createEditor, type Tool } from '../ui/editor.ts';
+import { isCarried, LETS_GO } from '../world/building/arrival.ts';
 import { arrowAt, HOUSES_AT, reaches } from '../world/building/arrow.ts';
-import { clock, partOf, SPANS } from '../world/building/clock.ts';
+import { clock, partOf, RUNS_AT, SPANS } from '../world/building/clock.ts';
 import { GROWS } from '../world/building/motion.ts';
 import type { Point } from '../world/map.ts';
 import { createPixels, type Place } from './pixels.ts';
@@ -29,11 +30,17 @@ const TAKES = { from: 0.12, arrives: 0.66, at: 0.7, leaves: 0.95, works: 1.5 };
 /** Then it presses the button that lets the colour begin. */
 const RENDERS = { from: SPANS.sky[1], arrives: 8.43, at: 8.48, long: 0.16 };
 const GOES = { from: 9.03, long: 0.7, right: 260, down: 90 };
-/** The yes, its first tool and the button. */
+/** After it has let the visitor go it flies up and away for a second, faster and faster. */
+const FLIES = { right: 420, up: 720 };
+/** It holds him by his backpack, from the side, so that one still sees him. The box around him begins below his feet. */
+const HOLDS = { right: 0.16, high: 0.74 };
+const BOX = { low: -0.06, high: 1.12, wide: 0.92 };
+/** The yes, its first tool, the button, and then it lets the visitor go. */
 const CLICKS = [
   { at: 0, long: 0.4 },
   { at: TAKES.at, long: 0.4 },
   { at: RENDERS.at, long: 0.5 },
+  { at: RUNS_AT + LETS_GO, long: 0.4 },
 ];
 
 function between(from: Place, to: Place, part: number): Place {
@@ -108,12 +115,22 @@ export function createProgram(
     return { x: at.x + GOES.right * gone, y: at.y + GOES.down * gone };
   }
 
-  function drawArrow(now: number): void {
+  function drawArrow(now: number, { x, y, z }: Vector3): void {
+    const since = now - RUNS_AT;
+    const holds = isCarried(since);
+    let at: Place | null = null;
     if (now === 0) left = findYes();
-    if (now > 0 && now < GOES.from + GOES.long) {
-      const { x, y } = builds(now);
-      cursor.show(x, y, clickAt(now));
-    } else cursor.hide();
+    else if (now < GOES.from + GOES.long) at = builds(now);
+    else if (holds) at = left = pixelsOf(x + HOLDS.right, y + HOLDS.high, z);
+    else if (since > LETS_GO && since < LETS_GO + 1) {
+      const gone = (since - LETS_GO) ** 2;
+      at = { x: left.x + FLIES.right * gone, y: left.y - FLIES.up * gone };
+    }
+    const foot = pixelsOf(x, y + BOX.low, z);
+    const high = foot.y - pixelsOf(x, y + BOX.high, z).y;
+    cursor.hold(texts.YOU, holds ? { ...foot, wide: high * BOX.wide, high } : null);
+    if (at) cursor.show(at.x, at.y, clickAt(now));
+    else cursor.hide();
   }
 
   function drawFrame(now: number): void {
@@ -133,10 +150,10 @@ export function createProgram(
   }
 
   return {
-    /** After the camera has found its place. */
-    draw(): void {
+    /** After the camera has found its place. `visitor` is where one sees him. */
+    draw(visitor: Vector3): void {
       drawFrame(clock.value);
-      drawArrow(clock.value);
+      drawArrow(clock.value, visitor);
     },
   };
 }
