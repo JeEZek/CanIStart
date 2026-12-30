@@ -131,7 +131,7 @@ Some of this is written down as tests, in `scenes/places.test.ts` and `world/roa
 
 A slow phone draws fewer frames, but it runs the same game.
 
-The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper, the dust and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
 
 ## A broken thing
 

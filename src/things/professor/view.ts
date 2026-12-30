@@ -5,6 +5,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBeam } from './beam.ts';
 import { createBits } from './bits.ts';
+import { createDust } from './dust.ts';
 import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
 import { buildPaperFace, buildTornFace } from './hole.ts';
@@ -52,6 +53,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
   const shade = createShade();
+  const dust = createDust();
   const beam = createBeam();
   beam.view.position.y = PEDESTAL_HIGH;
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -81,7 +83,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
     bits.draw(burst && (fallen - burst) * STEP_SECONDS);
   }
 
-  const view = new Group().add(model.view, pieces, bits.view, shade.view, beam.view);
+  const view = new Group().add(model.view, pieces, bits.view, shade.view, dust.view, beam.view);
   view.add(sign, note.view);
   return {
     view,
@@ -100,6 +102,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       people.draw(state, fallen, since, now);
       flowers.draw(Math.max(0, fallen - SLAM), since, now);
       shade.draw(state, fallen, isClose);
+      dust.draw(fallen);
       beam.draw(since);
     },
   };
