@@ -77,6 +77,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let shown = 0;
   let isPlain = false;
 
+  /** In the end the camera leaves him, and only when it is down again he may run on. */
+  const mayRun = () => tale.isFree(story) || (tale.isFinale(story) && !director.isAbove);
+
   function stepThings(walker: Walker, wish: Wish): void {
     things.step(walker, grabbing.held, wish);
     extras.step(walker);
@@ -103,9 +106,10 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const isBuilt = tale.isBuilt(story);
     beginning.draw(story, share);
     set.draw(share);
-    things.grow(eye, tale.isAboutHim(story));
+    const isHis = (tale.isAboutHim(story) || tale.isFinale(story)) && !director.isAbove;
+    things.grow(eye, isHis);
     // While everybody claps nobody misses the shadows of the small things far away.
-    extras.grow(eye, tale.isAboutHim(story) && story.chapter !== 'enjoys');
+    extras.grow(eye, isHis && story.chapter !== 'enjoys');
     // First he himself: a thing wants to know where his hands are.
     visitor.draw(him.before, him.now, share, now, him.grasp, him.act);
     things.draw(isBuilt ? share : 0);
@@ -138,7 +142,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
       record.step(story);
       const isFree = tale.isFree(story);
-      const wanted = isFree ? gladly(story, wish) : NO_WISH;
+      const wanted = mayRun() ? gladly(story, wish) : NO_WISH;
       him.step(story, wanted);
       const asked = him.isStunned ? NO_WISH : wanted;
       if (him.isAstray) story = tale.goAstray(story);

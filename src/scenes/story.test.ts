@@ -112,8 +112,9 @@ test('the robot comes after somebody who runs away, and brings him back to his w
 });
 
 test('whoever runs away after the end does not hear the end again', () => {
-  const over = callKirill(boasting);
-  expect(wait(sayNotYet(goAstray(over)), 60, 8).chapter).toBe('is over');
+  const begging = wait(checkAll(boasting), 5, 8);
+  for (const story of [begging, callKirill(boasting)])
+    expect(wait(sayNotYet(goAstray(story)), 60, 8).chapter).toBe('is over');
   expect(goAstray(boasting)).toBe(boasting);
 });
 
