@@ -1,3 +1,4 @@
+import { smooth } from '../core/curves.ts';
 import { listen, NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
@@ -26,6 +27,8 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
+/** While the camera rises the shadows leave him, until they are in the middle of the world. */
+const ALL_SHADOWS = { from: 18, to: 68 };
 /** The world is built and the visitor stands at its beginning. */
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
@@ -120,8 +123,11 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     pointer.draw(share);
     handle.draw(grabbing.grip, him.now, him.act);
     set.boast(tale.boasted(story));
-    if (!beginning.light(daylight, story, him.now, eye.y))
-      daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
+    if (!beginning.light(daylight, story, him.now, eye.y)) {
+      // From high above one sees the shadows of the whole world.
+      const near = 1 - smooth((eye.y - ALL_SHADOWS.from) / (ALL_SHADOWS.to - ALL_SHADOWS.from));
+      daylight.follow(him.now.x * near, him.now.z * near, eye.y, look.isPlain);
+    }
     director.draw(share, visitor.view.position);
     set.show(camera);
     beginning.write(visitor.view.position);
