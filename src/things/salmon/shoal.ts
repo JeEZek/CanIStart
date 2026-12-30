@@ -6,7 +6,7 @@ import type { Model } from '../../shared/model.ts';
 import type { Fish } from './fish.ts';
 import { hopOf } from './hop.ts';
 import { bodyAt, LEAP_STEPS, type Leap } from './leap.ts';
-import { FISH, type Shoal } from './logic.ts';
+import { FISH, type Shoal } from './pull.ts';
 import { type Curve, createSlices } from './slices.ts';
 
 const HOP = { high: 1, tilt: 0.85 };

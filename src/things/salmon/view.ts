@@ -5,7 +5,7 @@ import type { Models } from '../../shared/model.ts';
 import { createColumns } from './column.ts';
 import { createDrops } from './drops.ts';
 import { createFoam } from './foam.ts';
-import { isRepaired, type Shoal } from './logic.ts';
+import { isRepaired, type Shoal } from './pull.ts';
 import { createShoal } from './shoal.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
