@@ -167,7 +167,7 @@ A thing stands in the middle of its own small world. `scenes/places.ts` says whe
 
 Every sign of the robot is solid. `shared/sign.ts` says which circles belong to its board, and a thing adds them to its `obstacles`. `scenes/signs.test.ts` finds all signs in the world by itself and runs at them from every side, so the next thing cannot forget it.
 
-What stands in the way is made of circles, and without a height nobody gets over them. If a circle has a `top`, one can jump over it. If it is also flat (`isFlat`), one can stand on it, and from everything else one slips off. A thing may give other circles when it has changed. `scenes/tops.test.ts` looks from above at everything on which one can stand and compares its height with the picture.
+What stands in the way is made of circles, and without a height nobody gets over them. If a circle has a `top`, one can jump over it. If it is also flat (`isFlat`), one can stand on it, and from everything else one slips off. A thing may give other circles when it has changed: nobody has room on the table as long as the guests pull at the pizza, but afterwards he has. `scenes/tops.test.ts` looks from above at everything on which one can stand and compares its height with the picture.
 
 A thing does not announce that it is repaired. The scene asks after every step and counts. That is why there is no event bus and no global object.
 

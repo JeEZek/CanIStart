@@ -7,13 +7,12 @@ import { createBottle } from './bottle.ts';
 import { createFurniture } from './furniture.ts';
 import { createGlue } from './glue.ts';
 import { createGuests } from './guests.ts';
-import { SIGN_AT } from './layout.ts';
+import { NOTE_AT, SIGN_AT } from './layout.ts';
 import { DRAGS, isRepaired, type Pizza } from './logic.ts';
 import type { Moment } from './moment.ts';
 import { createSlices } from './slices.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
-const NOTE_SIZE = 1.5;
 const NOTE_WAITS = 0.55;
 /** How soon everybody calms down after a jerk. */
 const CALMS = 4.4;
@@ -37,8 +36,8 @@ export function createPizzaView(model: Model): PizzaView {
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
-  const note = createNote(NOTE, NOTE_SIZE, NOTE_WAITS);
-  note.view.position.set(0, 1.85, -0.2);
+  const note = createNote(NOTE, NOTE_AT.size, NOTE_WAITS);
+  note.view.position.set(NOTE_AT.x, NOTE_AT.y, NOTE_AT.z);
   const him = new Vector3();
   const crust = new Vector3();
   const pulled = new Vector3();

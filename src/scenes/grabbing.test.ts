@@ -91,7 +91,7 @@ test.each(names)(
 test.each(names)(
   '%s: whoever only runs and jumps against it repairs nothing and never gets into its obstacles',
   async (name) => {
-    const { thing, spot, things } = await build(name);
+    const { thing, spot, height, things } = await build(name);
     let nearest = Number.POSITIVE_INFINITY;
     for (let part = 0; part < SIDES; part++) {
       const side = (part / SIDES) * Math.PI * 2;
@@ -103,8 +103,10 @@ test.each(names)(
           jump: i % JUMPS_EVERY === 0,
         });
         const { x, z } = toThing(spot, game.walker);
-        for (const one of thing.obstacles)
-          nearest = Math.min(nearest, Math.hypot(x - one.x, z - one.z) - one.radius);
+        // He may stand on what is low.
+        for (const { top = Number.POSITIVE_INFINITY, ...one } of thing.obstacles)
+          if (game.walker.y < height + top)
+            nearest = Math.min(nearest, Math.hypot(x - one.x, z - one.z) - one.radius);
       }
     }
     expect(thing.isRepaired).toBe(false);

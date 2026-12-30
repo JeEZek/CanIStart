@@ -26,17 +26,15 @@ export const angleOf = (slice: number): number => (slice / SLICES) * Math.PI * 2
 
 /** So near that nobody gets between a guest and the table. */
 const GUEST = { away: 2.4, radius: 0.45 };
+const EATERS: readonly Circle[] = GUESTS.map((slice) => ({
+  x: Math.sin(angleOf(slice)) * GUEST.away,
+  z: Math.cos(angleOf(slice)) * GUEST.away,
+  radius: GUEST.radius,
+}));
+const TABLE: Circle = { x: 0, z: 0, radius: 1.7 };
 
 /** The table with the crust that sticks out, and everybody who is glued to it. */
-export const DINNER: readonly Circle[] = [
-  { x: 0, z: 0, radius: 1.7 },
-  { x: 0, z: 1.72, radius: 0.5 },
-  ...GUESTS.map((slice) => ({
-    x: Math.sin(angleOf(slice)) * GUEST.away,
-    z: Math.cos(angleOf(slice)) * GUEST.away,
-    radius: GUEST.radius,
-  })),
-];
+export const DINNER: readonly Circle[] = [TABLE, { x: 0, z: 1.72, radius: 0.5 }, ...EATERS];
 
 /** Chairs that nobody sits on, and where they look. The first one has fallen over. Nothing stands where somebody pulls. */
 export const CHAIRS = [
@@ -44,13 +42,41 @@ export const CHAIRS = [
   { x: -2.75, z: -0.3, radius: 0.3, turn: 1.3 },
   { x: 3, z: 3.6, radius: 0.3, turn: -2.6 },
 ];
+/** How high a chair is that lies on its side, and its seat and its back when it stands. The back is so far behind its middle. */
+const CHAIR = { lies: 0.46, seat: 0.46, back: 1, behind: 0.2, wide: 0.3, thin: 0.1 };
+const LYING: readonly Circle[] = CHAIRS.slice(0, 1).map((chair) => ({ ...chair, top: CHAIR.lies }));
+const STANDING: readonly (readonly Circle[])[] = CHAIRS.map(({ x, z, turn }) => [
+  { x, z, radius: CHAIR.wide, top: CHAIR.seat, isFlat: true },
+  {
+    x: x - Math.sin(turn) * CHAIR.behind,
+    z: z - Math.cos(turn) * CHAIR.behind,
+    radius: CHAIR.thin,
+    top: CHAIR.back,
+  },
+]);
 /** In the end the bottle lies in it. */
 export const BIN: Circle = { x: 4.7, z: -0.3, radius: 0.55 };
+// The circles do not turn with the board, or its right end would close the way between it and the chair behind it.
+const SOLID_SIGN = solidSign({ ...SIGN_AT, turn: 0 });
 
+/** While everybody pulls. */
 export const OBSTACLES: readonly Circle[] = [
   ...DINNER,
-  ...CHAIRS,
+  ...LYING,
+  ...STANDING.slice(1).flat(),
+  { ...BIN, top: 0.86 },
+  ...SOLID_SIGN,
+];
+
+/** Here the note of Kirill stands in the end, and how large it is. */
+export const NOTE_AT = { x: 0, y: 1.85, z: -0.2, size: 1.5 };
+
+/** While they eat: on the table there is only the note, and the bottle sticks out of the bin. */
+export const AFTER_IT: readonly Circle[] = [
+  ...[-0.5, 0, 0.5].map((x) => ({ x, z: NOTE_AT.z, radius: 0.25 })),
+  { ...TABLE, top: 0.8, isFlat: true },
+  ...EATERS,
+  ...STANDING.flat(),
   BIN,
-  // The circles do not turn with the board, or its right end would close the way between it and the chair behind it.
-  ...solidSign({ ...SIGN_AT, turn: 0 }),
+  ...SOLID_SIGN,
 ];

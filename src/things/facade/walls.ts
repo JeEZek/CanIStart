@@ -26,5 +26,5 @@ export const ALWAYS_THERE: readonly Circle[] = [
   post(-HALF - 0.06, 0.1, 0.3),
   post(HALF + 0.06, 0.1, 0.3),
   post(TABLE.x, TABLE.deep, 0.9),
-  post(SANDBAG.x, SANDBAG.deep, 0.15),
+  { ...post(SANDBAG.x, SANDBAG.deep, 0.15), top: 0.44 },
 ];

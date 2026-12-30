@@ -95,9 +95,18 @@ export const FANS: readonly Spot[] = [
 /** So far back that it does not hide who pulls to this side, and so far aside that his shadow does not fall on it. */
 export const SIGN_AT = { x: 4.8, z: 0.45, turn: -0.25 };
 
-export const OBSTACLES: readonly Circle[] = [
-  ...PEDESTAL,
+const AROUND: readonly Circle[] = [
   BOOKS,
   ...FANS.map((fan) => ({ ...fan, radius: 0.25 })),
   ...solidSign(SIGN_AT),
+];
+
+/** While the famous one stands on the pedestal. */
+export const OBSTACLES: readonly Circle[] = [...PEDESTAL, ...AROUND];
+
+/** The real one leaves room for somebody beside him. On his books there is the note now. */
+export const AFTER_IT: readonly Circle[] = [
+  { x: 0, z: 0, radius: 0.25 },
+  ...PEDESTAL.map((part) => ({ ...part, top: PEDESTAL_HIGH, isFlat: true })),
+  ...AROUND,
 ];
