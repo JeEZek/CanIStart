@@ -1,6 +1,8 @@
 import { dice } from '../dice.ts';
-import { heightAt, type Point } from '../map.ts';
+import { heightAt, type Point, START } from '../map.ts';
+import { LANDS_AT } from './arrival.ts';
 import { HOUSES_AT, reaches } from './arrow.ts';
+import { RUNS_AT } from './clock.ts';
 
 /** One small cloud of dust. */
 export interface Puff {
@@ -77,8 +79,20 @@ const thud = (at: number, place: Point, heavy: number): Puff[] =>
     thick: 0.75,
   });
 
-/** All the dust of the building: under every house and under all `things`. */
+/** All the dust of the building: under every house, under all `things`, and around the visitor when he falls on the road. */
 export const planDust = (things: readonly Point[]): Puff[] => [
   ...HOUSES_AT.flatMap((place) => thud(reaches('houses', place), place, 1)),
   ...things.flatMap((place) => thud(reaches('things', place), place, 0.5)),
+  ...burst({
+    at: RUNS_AT + LANDS_AT,
+    place: START,
+    high: 0.16,
+    around: 0.2,
+    count: 26,
+    long: [0.4, 0.4],
+    quick: [1.6, 2.2],
+    up: [0.1, 0.35],
+    size: [0.2, 0.26],
+    thick: 0.8,
+  }),
 ];

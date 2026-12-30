@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { HOUSES_AT, reaches, THINGS_AT } from './arrow.ts';
-import { SPANS } from './clock.ts';
+import { RUNS_AT, SPANS } from './clock.ts';
 import { planDust } from './puffs.ts';
 
 const puffs = planDust(THINGS_AT);
@@ -11,7 +11,11 @@ test('there is dust exactly when something hits the ground', () => {
     ...THINGS_AT.map((place) => reaches('things', place)),
   ];
   const times = new Set(puffs.map(({ at }) => at));
-  expect(times).toEqual(new Set(hits));
+  for (const at of hits) expect(times).toContain(at);
+  // One more is the visitor, who falls on the road.
+  const last = [...times].filter((at) => !hits.includes(at));
+  expect(last).toHaveLength(1);
+  expect(last[0]).toBeGreaterThan(RUNS_AT);
 });
 
 test('nothing hides the picture while the colour comes', () => {

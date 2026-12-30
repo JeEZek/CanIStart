@@ -1,12 +1,14 @@
 import { expect, test, vi } from 'vitest';
 import type { Act } from '../core/act.ts';
-import { NO_WISH } from '../core/input.ts';
+import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Land, STILL } from '../core/walk.ts';
+import { LANDS_AT } from '../world/building/arrival.ts';
+import { RUNS_AT } from '../world/building/clock.ts';
 import { LAST_PLACE, START } from '../world/map.ts';
 import { flyHome } from './astray.ts';
 import { createGrabbing } from './grabbing.ts';
 import { createMoving } from './moving.ts';
-import { partOf, type Story } from './story.ts';
+import { beginning, partOf, type Story, sayYes, sinceYes, tell } from './story.ts';
 
 const FLAT: Land = { heightAt: () => 0, obstacles: [] };
 /** Ahead of him the land is as high as a roof, and it goes down again behind its edge. */
@@ -18,12 +20,63 @@ const ROOF: Land = {
 const AHEAD = { ...NO_WISH, ahead: 1 };
 const RUNS: Story = { chapter: 'runs', steps: 1 };
 
-function play(land = FLAT, isCalm = false) {
+const NOTHING_DONE = { done: 0, all: 8 };
+
+/** Plays from the yes until he stands on the road and may run. `see` looks at every step. */
+function play({
+  land = FLAT,
+  isCalm = false,
+  wish = NO_WISH,
+  see = (_: number, __: ReturnType<typeof createMoving>) => {},
+} = {}) {
   const things: { act: Act | null } = { act: null };
   const hands = { ...createGrabbing([]), letGo: vi.fn() };
   const him = createMoving(things, hands, land, isCalm);
+  let story = sayYes(beginning);
+  while (story.chapter !== 'runs' || him.isStunned) {
+    him.step(story, story.chapter === 'runs' ? wish : NO_WISH);
+    see(sinceYes(story) - RUNS_AT, him);
+    story = tell(story, NOTHING_DONE);
+  }
   return { things, hands, him };
 }
+
+test('the arrow brings him from above, he falls on the road and sits there for a moment', () => {
+  const flight: { since: number; x: number; y: number; rise: number; sits: boolean }[] = [];
+  const { him } = play({
+    see: (since, { now: { x, y, rise }, grasp }) =>
+      void flight.push({ since, x, y, rise, sits: grasp.fallen > 0 }),
+  });
+  const shows = flight.filter(({ since }) => since > -1.5);
+  expect(shows[0]?.x).toBeGreaterThan(START.x + 3);
+  expect(shows[0]?.y).toBeGreaterThan(4);
+  const ways = shows.map(({ y }) => y);
+  expect(ways).toEqual(ways.toSorted((one, other) => other - one));
+  // The dust has to know when he touches the road.
+  const lands = shows.find(({ rise }) => rise === 0);
+  expect(lands?.since).toBeCloseTo(LANDS_AT, 1);
+  expect(lands?.sits).toBe(true);
+  expect(shows.filter(({ sits }) => sits).length).toBeGreaterThan(50);
+  expect(him.now).toMatchObject({ y: 0, z: START.z });
+  expect(him.now.x).toBeCloseTo(START.x);
+  expect(him.grasp.fallen).toBe(0);
+});
+
+test('whoever wants to run gets up sooner, and nobody runs while he sits', () => {
+  const steps = (wish: Wish) => {
+    let count = 0;
+    play({
+      wish,
+      see: (since, { now }) => {
+        count += Number(since > 0);
+        expect(now.z).toBe(START.z);
+      },
+    });
+    return count;
+  };
+  expect(steps(AHEAD)).toBeLessThan(steps(NO_WISH) - 30);
+  expect(steps(AHEAD)).toBeGreaterThan(24);
+});
 
 test('he runs himself as long as nothing takes him along', () => {
   const { him } = play();
@@ -50,7 +103,7 @@ test('a thing takes him along and lets him go with the speed that he has', () =>
 });
 
 test('his body knows when he climbs up himself and when he slides down', () => {
-  const { him } = play(ROOF);
+  const { him } = play({ land: ROOF });
   const deeds = Array.from({ length: 240 }, (_, step) => {
     him.step(RUNS, step < 120 ? { ...AHEAD, jump: step === 30 } : NO_WISH);
     return him.act?.deed;
@@ -74,7 +127,7 @@ test('the story takes him away from a thing', () => {
 test('the robot throws him back from where he has run to, and whoever wants less motion is back at once', () => {
   const flight: Story = { chapter: 'throws back', steps: 50 };
   for (const isCalm of [false, true]) {
-    const { him } = play(FLAT, isCalm);
+    const { him } = play({ isCalm });
     for (let i = 0; i < 600 && !him.isAstray; i++) him.step(RUNS, { ...NO_WISH, ahead: -1 });
     expect(him.isAstray).toBe(true);
     const from = him.now;

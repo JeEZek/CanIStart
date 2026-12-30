@@ -56,6 +56,7 @@ src/
     sketch.ts      what the map on the back of the note shows
     search.ts      notices that somebody finds nothing
     moving.ts      who moves the visitor: he himself, a thing or the story
+    arriving.ts    how he falls into the new world
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
     handle.ts      where that is in the picture, and the hint beside it
@@ -120,7 +121,7 @@ After the yes the robot opens a 3D program, and its arrow makes the world in ten
 
 `world/building/arrow.ts` has the way of the arrow through all layers. Trees, houses, things and jokes ask it when it `reaches` their place, and `motion.ts` lets them come in that moment. Until the colour comes everything is grey clay. `clay.ts` does that for all materials on the stage, and `keepsColour` marks the few that look after themselves, like those of the robot and the visitor.
 
-The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page.
+The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page. At the end the arrow brings the visitor too.
 
 ## The village
 

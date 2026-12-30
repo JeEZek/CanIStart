@@ -6,7 +6,7 @@ export type Chapter =
   | 'asks'
   /** He builds the world with the arrow of his program. */
   | 'builds'
-  /** Everything looks perfect from far away. */
+  /** Everything looks perfect from far away. Then the arrow brings the visitor. */
   | 'shows'
   /** The visitor runs around and repairs. */
   | 'runs'
