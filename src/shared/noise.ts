@@ -16,7 +16,7 @@ type OfHands = 'take' | 'stretch' | 'let-go' | 'comes-off';
 /** Something is repaired: the sign of joy, the tick on the list and the note of Kirill. */
 type OfJoy = 'repaired' | 'tick' | 'note';
 /** The buttons of the page, and paper. */
-type OfPage = 'press';
+type OfPage = 'press' | 'map-up' | 'map-away' | 'cv-open' | 'cv-close';
 /** The robot builds, and the visitor falls into the world. */
 type OfBuilding =
   | 'click'

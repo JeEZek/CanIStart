@@ -141,6 +141,11 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
 
   return {
     step() {
+      hearing.read({
+        isMapUp: talk.isMapUp,
+        isCvOpen: isReading(),
+        isNote: story.chapter === 'calls',
+      });
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
       if (isReading()) return void askWish(director.him, mayRun());
       steps++;

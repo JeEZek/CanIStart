@@ -55,6 +55,10 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   repaired: like('colour', 0.6),
   tick: like('click', 0.6),
   note: like('slap', 0.55, 1.05),
+  'map-up': played('map-up'),
+  'map-away': played('map-away'),
+  'cv-open': played('paper'),
+  'cv-close': played('paper', 0.7),
 
   click: built('click'),
   line: built('line'),
