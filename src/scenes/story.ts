@@ -18,7 +18,7 @@ export type Chapter =
   | 'helps'
   /** He may enjoy the last repair and read its note. */
   | 'enjoys'
-  /** The camera rises, and one sees that there are 99 more worlds. */
+  /** The camera rises, and the arrow of the robot copies this world until there are 100. */
   | 'copies'
   /** The robot comes back, very happy. */
   | 'returns'

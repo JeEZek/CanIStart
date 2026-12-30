@@ -65,7 +65,7 @@ src/
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
-    finale/        the end: the joy of the neighbours, the camera above, the last note
+    finale/        the end: the joy of the neighbours, the camera above, the arrow that copies the world, the last note
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
@@ -161,7 +161,8 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
 - `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
-- `world/worlds/copied.ts` says when and where every copy comes, in plain numbers.
+- `scenes/finale/program.ts` shows the program of the robot. Its arrow chooses our world and copies it.
+- `world/worlds/copied.ts` says when and where every copy comes, in plain numbers. The arrow and the copies ask it, so they are always at the same place.
 - `scenes/finale/index.ts` shows the worlds, the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.
 
 The 99 others are flat cards with pictures of worlds, and all of them together are one draw call. The pictures come out of our own Blender scripts. All of them are taken by a camera that stands nearly where ours stands in the end, and `world/worlds/pictures/list.ts` says from where. They are loaded one second after the visitor may run, and `atlas.ts` lays them side by side into one. If they do not arrive the end goes on without them, and one only sees the white floor. A finished picture must not be developed a second time like the rest of the scene, so `world/film.ts` calculates back which light gives exactly its colours.

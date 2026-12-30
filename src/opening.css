@@ -41,6 +41,11 @@
   opacity: 0;
 }
 
+/* What the robot asks lies over the frame around our world. */
+.panel {
+  z-index: 1;
+}
+
 /* What the arrow holds has a frame around it, as in every program for drawing. */
 .held {
   position: fixed;
