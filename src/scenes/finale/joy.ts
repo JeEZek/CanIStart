@@ -1,5 +1,6 @@
 import { Group, type PerspectiveCamera, type Vector3, type Vector3Like } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
+import type { Wish } from '../../core/input.ts';
 import type { Land } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import type { AwardWords } from '../../world/party/award.ts';
@@ -11,6 +12,15 @@ import { createCard } from './card.ts';
 const SINKS = { from: 0.5, long: 0.55 };
 /** From this height nobody sees the neighbours any more, and they go home. */
 const SEES_THEM = 48;
+
+/** Whoever stands still hops for joy, so many steps after the last repair. */
+const HOPS: readonly number[] = [50, 92];
+
+/** What he wants, and a hop now and then if he is glad. */
+export function gladly({ chapter, steps }: Story, wish: Wish): Wish {
+  const stands = wish.right === 0 && wish.ahead === 0;
+  return chapter === 'enjoys' && stands && HOPS.includes(steps) ? { ...wish, jump: true } : wish;
+}
 
 /** The quiet joy after the last repair: the neighbours clap, and he gets his card. */
 export function createJoy(models: Models, land: Land, isCalm: boolean) {

@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
+import { NO_WISH } from '../../core/input.ts';
 import type { Story } from '../story.ts';
-import { createJoy } from './joy.ts';
+import { createJoy, gladly } from './joy.ts';
 
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 
@@ -26,6 +27,16 @@ function play(isCalm: boolean, seconds: number, rising: number | null = null, hi
   if (!neighbours || !card) throw new Error('Nobody is there.');
   return { neighbours, card };
 }
+
+test('whoever stands still after the last repair hops for joy, and whoever runs does not', () => {
+  const hops = (chapter: Story['chapter'], wish = NO_WISH) =>
+    Array.from({ length: 150 }, (_, steps) => gladly({ chapter, steps }, wish)).filter(
+      ({ jump }) => jump,
+    ).length;
+  expect(hops('enjoys')).toBe(2);
+  expect(hops('enjoys', { ...NO_WISH, right: 1 })).toBe(0);
+  expect(hops('is over')).toBe(0);
+});
 
 test('the neighbours come at once and his card a moment later, up into the picture', () => {
   expect(play(false, 0.2).neighbours.visible).toBe(true);

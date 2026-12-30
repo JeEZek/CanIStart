@@ -11,6 +11,7 @@ import { START } from '../world/map.ts';
 import { hurry } from './beginning.ts';
 import { buildWorld } from './build.ts';
 import { createDirector } from './director.ts';
+import { gladly } from './finale/joy.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
 import { createHandle } from './handle.ts';
@@ -137,8 +138,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
       record.step(story);
       const isFree = tale.isFree(story);
-      him.step(story, isFree ? wish : NO_WISH);
-      const asked = isFree && !him.isStunned ? wish : NO_WISH;
+      const wanted = isFree ? gladly(story, wish) : NO_WISH;
+      him.step(story, wanted);
+      const asked = him.isStunned ? NO_WISH : wanted;
       if (him.isAstray) story = tale.goAstray(story);
       const walker = him.isStunned ? onTheRoad : him.now;
       if (story.chapter === 'enjoys' && story.steps === 0)
