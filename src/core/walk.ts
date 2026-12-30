@@ -40,8 +40,10 @@ const GRAVITY = 18;
 export const JUMP_SPEED = 5.8;
 /** Up to this height he steps down without falling. */
 const STAIR = 0.3;
-/** So much higher he can still set his foot, also at the end of a jump. */
+/** So much higher than the ground below him he can still set his foot, also at the end of a jump. */
 const CLIMBS = 0.45;
+/** If he jumps and an edge is only so much above his feet, he gets up to it so fast. */
+const GETS_UP = 2.4;
 
 export const standAt = (x: number, z: number, land: Land): Walker => ({
   ...STILL,
@@ -51,9 +53,9 @@ export const standAt = (x: number, z: number, land: Land): Walker => ({
   turn: Math.PI,
 });
 
-/** Can he go there from this height? */
-const isFree = (land: Land, x: number, z: number, y: number): boolean =>
-  land.heightAt(x, z) - y < CLIMBS;
+/** Can he go there if he gets so high? */
+const isFree = (land: Land, x: number, z: number, reach: number): boolean =>
+  land.heightAt(x, z) < reach;
 
 function pushOut(x: number, z: number, obstacles: readonly Circle[]): readonly [number, number] {
   for (const circle of obstacles) {
@@ -73,18 +75,25 @@ function turnTowards(from: number, to: number): number {
 
 /** One step of a person who runs, jumps and slides along things. */
 export function walk(walker: Walker, wish: Wish, land: Land): Walker {
+  const isAsked = wish.right !== 0 || wish.ahead !== 0;
   const wishX = wish.right * RUN_SPEED;
   const wishZ = -wish.ahead * RUN_SPEED;
-  const speedX = walker.speedX + (wishX - walker.speedX) * GRIP;
-  const speedZ = walker.speedZ + (wishZ - walker.speedZ) * GRIP;
+  let speedX = walker.speedX + (wishX - walker.speedX) * GRIP;
+  let speedZ = walker.speedZ + (wishZ - walker.speedZ) * GRIP;
 
   let x = walker.x + speedX * STEP_SECONDS;
-  if (!isFree(land, x, walker.z, walker.y)) x = walker.x;
   let z = walker.z + speedZ * STEP_SECONDS;
-  if (!isFree(land, x, z, walker.y)) z = walker.z;
+  // In the air his feet have to be above an edge before he gets over it. He is never put there.
+  const reach = Math.max(walker.y, land.heightAt(walker.x, walker.z) + CLIMBS);
+  const isAtEdge = isAsked && !isFree(land, x, z, reach) && isFree(land, x, z, walker.y + CLIMBS);
+  if (!isFree(land, x, walker.z, reach)) x = walker.x;
+  if (!isFree(land, x, z, reach)) z = walker.z;
   [x, z] = pushOut(x, z, land.obstacles);
   // Something beside a wall must not push him into it, he would stand on its top.
-  if (!isFree(land, x, z, walker.y)) ({ x, z } = walker);
+  if (!isFree(land, x, z, reach)) ({ x, z } = walker);
+  // The rest of his speed would wait at the wall and carry him over it with the next jump.
+  if (!isAsked && x === walker.x) speedX = 0;
+  if (!isAsked && z === walker.z) speedZ = 0;
 
   const ground = land.heightAt(x, z);
   const stands = walker.rise <= 0 && walker.y - ground < STAIR;
@@ -92,12 +101,12 @@ export function walk(walker: Walker, wish: Wish, land: Land): Walker {
   let y = ground;
   if (stands && wish.jump) rise = JUMP_SPEED;
   else if (!stands) rise = walker.rise - GRAVITY * STEP_SECONDS;
+  if (isAtEdge) rise = Math.max(rise, GETS_UP);
   if (rise !== 0) {
     y = Math.max(ground, walker.y + rise * STEP_SECONDS);
     if (y === ground) rise = 0;
   }
 
-  const isAsked = wish.right !== 0 || wish.ahead !== 0;
   const turn = isAsked ? turnTowards(walker.turn, Math.atan2(wishX, wishZ)) : walker.turn;
   const way = walker.way + Math.hypot(x - walker.x, z - walker.z);
   return { x, y, z, turn, speedX, speedZ, rise, way };
