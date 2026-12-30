@@ -19,3 +19,7 @@ export function swing({ at, speed }: Swing, goal: number, { pull, brake }: Feel)
   const next = speed + ((goal - at) * pull - speed * brake) * STEP_SECONDS;
   return { at: at + next * STEP_SECONDS, speed: next };
 }
+
+/** The shortest way to turn from one angle to another one. */
+export const wayTo = (from: number, to: number): number =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
