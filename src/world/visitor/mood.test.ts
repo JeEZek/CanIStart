@@ -9,13 +9,13 @@ const RUNS: Walker = { ...STILL, speedZ: RUN_SPEED };
 const HAND_IS_UP = 2;
 
 /** Shows him for some seconds, step by step, and says how he stands then. */
-function play(seconds: number, at: (now: number) => Walker, wonders = false) {
+function play(seconds: number, at: (now: number) => Walker) {
   const mood = createMood();
   let before = at(0);
-  let pose = mood.pose(before, before, 1, 0, wonders);
+  let pose = mood.pose(before, before, 1, 0);
   for (let now = 0; now < seconds; now += STEP_SECONDS) {
     const walker = at(now);
-    pose = mood.pose(before, walker, 1, now, wonders);
+    pose = mood.pose(before, walker, 1, now);
     before = walker;
   }
   return pose;
@@ -41,8 +41,7 @@ describe('the visitor', () => {
     expect(play(1.6, jump).body.high).toBeCloseTo(0, 1);
   });
 
-  test('scratches his head when he wonders or stands still for a while', () => {
-    expect(play(1, () => STILL, true).left.arm).toBeGreaterThan(HAND_IS_UP);
+  test('scratches his head when he stands still for a while', () => {
     expect(play(1, () => STILL).left.arm).toBeLessThan(1);
     expect(play(2.5, () => STILL).left.arm).toBeGreaterThan(HAND_IS_UP);
     expect(play(2.5, () => RUNS).left.arm).toBeLessThan(1);
@@ -52,7 +51,7 @@ describe('the visitor', () => {
     const mood = createMood();
     const legAt = (deed: Deed, now: number) => {
       const act = { deed, walker: STILL, part: 0 };
-      return mood.pose(STILL, STILL, 1, now, false, undefined, act).right.thigh;
+      return mood.pose(STILL, STILL, 1, now, undefined, act).right.thigh;
     };
     const legs = Array.from({ length: 120 }, (_, i) =>
       legAt(i < 60 ? 'rides' : 'picnics', i * STEP_SECONDS),

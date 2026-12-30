@@ -105,9 +105,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     things.grow(eye, tale.isAboutHim(story));
     // While everybody claps nobody misses the shadows of the small things far away.
     extras.grow(eye, tale.isAboutHim(story) && story.chapter !== 'enjoys');
-    const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
     // First he himself: a thing wants to know where his hands are.
-    visitor.draw(him.before, him.now, share, now, isPuzzled, him.grasp, him.act);
+    visitor.draw(him.before, him.now, share, now, him.grasp, him.act);
     things.draw(isBuilt ? share : 0);
     extras.draw(isBuilt ? share : 0);
     host.draw(story, now, share, eye);

@@ -18,13 +18,12 @@ const AROUND_HIS_HEAD = 0.9;
 const LEANS = { most: 0.28, perTurn: 2.2 };
 
 interface Mood {
-  /** What the walker does right now, softly mixed with what he did before. `wonders` says that he scratches his head in any case. */
+  /** What the walker does right now, softly mixed with what he did before. */
   pose(
     before: Walker,
     now: Walker,
     share: number,
     seconds: number,
-    wonders: boolean,
     grasp?: Grasp,
     act?: Act | null,
   ): Pose;
@@ -44,14 +43,14 @@ export function createMood(): Mood {
   const pull = createPulling();
   const show = createActing();
   return {
-    pose(before, now, share, seconds, wonders, grasp = EMPTY_HANDS, act = null) {
+    pose(before, now, share, seconds, grasp = EMPTY_HANDS, act = null) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, seconds - last));
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
       if (isInTheAir || speed > 0.05 || grasp.goal || grasp.fallen > 0 || act) stoodSince = seconds;
       const stood = seconds - stoodSince - WONDERS.after;
-      const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
+      const isPuzzled = stood > 0 && stood % WONDERS.every < WONDERS.seconds;
 
       if (isInTheAir) falls = now.rise;
       else if (falls < 0) {
