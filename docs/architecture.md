@@ -65,7 +65,7 @@ src/
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
-    finale/        the end: the joy of the neighbours after the last repair
+    finale/        the end: the joy of the neighbours, the camera above
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
@@ -151,6 +151,12 @@ The yellow note in the corner is only a list. Tab, or a click on the note, holds
 `scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map. `ui/map/index.ts` is its only door. `village.ts` draws the village once, with crayons as an SVG, and `drawing.ts` lays over it what changes: a sticker for every broken thing, and the visitor. With the repair a sticker leaps, gets its colours and its tick, and after that it lives on the map as it does in the world. That is drawn anew in every picture, but only while one sees the map. The names never change, so they are written once too. Of the trees only those are on the paper that hide nothing.
 
 A screen reader does not hear of the map, the list says the same in words. Whoever asked the system for less motion gets the map at once, and nothing hops or drives around on it.
+
+## The end
+
+After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`.
+
+- `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again.
 
 ## One frame
 

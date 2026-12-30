@@ -22,8 +22,6 @@ interface Memory {
 
 /** After so many seconds he has landed beside the visitor. */
 const LANDS = 1;
-/** After so many seconds everybody has seen the 99 others. */
-const SEEN = 4;
 
 /** What the dark panel says in a chapter that has lasted for so many whole seconds. Null is silence. */
 export function wordsFor(
@@ -50,6 +48,7 @@ export function wordsFor(
       return { report: texts.HOW_TO_RUN };
     case 'builds':
     case 'enjoys':
+    case 'copies':
     case 'is over':
       return null;
     case 'asks again':
@@ -69,7 +68,6 @@ export function wordsFor(
     case 'returns':
       return { report: texts.returned(time) };
     case 'boasts':
-      if (seconds < SEEN) return { report: texts.returned(time) };
       return {
         report: texts.returned(time),
         question: texts.RETURN_QUESTION,

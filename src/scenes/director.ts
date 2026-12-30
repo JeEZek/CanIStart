@@ -3,31 +3,21 @@ import type { InPicture } from '../core/input.ts';
 import { sharp } from '../core/lens.ts';
 import type { Walker } from '../core/walk.ts';
 import { seeHim } from '../shared/seeThrough.ts';
-import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
-import { FLOOR, heightAt, LAST_PLACE, ROBOT } from '../world/map.ts';
+import { createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
+import { FLOOR, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createAlong } from './along.ts';
+import { createCrane } from './finale/crane.ts';
 import { FIRST, filmAt, pictureAt } from './opening.ts';
-import { type Chapter, isAboutHim, isBuilt, partOf, type Story, sinceYes } from './story.ts';
+import { type Chapter, isAboutHim, isBuilt, isFinale, type Story, sinceYes } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
-
-/** A shot of somebody, told from his feet. */
-function at([x, y, z]: Triple, eye: Triple, target: Triple): Shot {
-  const put = (from: Triple): Triple => [x + from[0], y + from[1], z + from[2]];
-  return shot(put(eye), put(target));
-}
 
 const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
-/** The end begins close to both of them at the front edge of the world. Then the camera rises, first slowly. */
-const LAST = at(
-  [LAST_PLACE.x, heightAt(LAST_PLACE.x, LAST_PLACE.z), LAST_PLACE.z],
-  [2.2, 1.6, 6.6],
-  [2.2, 0.5, 0],
-);
-const RISES_SECONDS = 5;
+/** From above it is sharp up to the first rows of them, in meters. */
+const FIRST_ROWS = 300;
 /** So near to the camera is his card. */
 const PAPER = 2.6;
 const HASTE = { films: 0.35, grows: 0.2, follows: 0.15, rises: 0.022 };
@@ -40,6 +30,8 @@ interface Director {
   readonly eye: Vector3;
   /** Where the visitor stands in the picture while the camera goes along with him. */
   readonly him: InPicture;
+  /** It shows the worlds from above, and nobody sees him. */
+  readonly isAbove: boolean;
   /** `isAtOnce` does not fly there, it stands there right away. */
   step(story: Story, walker: Walker, isAtOnce?: boolean): void;
   /** `visitor` is where one sees him in this picture. */
@@ -54,20 +46,32 @@ interface Director {
 export function createDirector(
   camera: PerspectiveCamera,
   isCalm: boolean,
-  { far, veryFar }: Shots,
+  { far }: Shots,
   canvas: HTMLElement,
 ): Director {
   const cameraMan = createCameraMan(camera, FIRST);
   const along = createAlong(camera, canvas);
+  const crane = createCrane(isCalm);
   const here = shot([0, 0, 0], [0, 0, 0]);
   /** Whom one looks at: the robot, and as soon as he is there the visitor. */
   const person = new Vector3(...HOST);
   let chapter: Chapter = 'asks';
   let clear = 0;
+
+  /** In the end the camera rises and leaves the visitor. Returns false when it goes along with him. */
+  function rise(story: Story): boolean {
+    const lead = crane.show(story, cameraMan, along.shot());
+    if (lead) isCalm ? cameraMan.cut(lead) : cameraMan.step(lead, 1);
+    return lead !== null;
+  }
+
   return {
     eye: cameraMan.eye,
     get him() {
       return along.him;
+    },
+    get isAbove() {
+      return crane.isUp;
     },
     step(story, visitor, isAtOnce = false) {
       along.look(visitor);
@@ -75,7 +79,10 @@ export function createDirector(
       chapter = story.chapter;
       if (isBuilt(story)) person.set(visitor.x, visitor.y, visitor.z);
       else person.set(...HOST);
-      clear = MathUtils.clamp(clear + (isAboutHim(story) ? 1 : -1) / CLEARS_STEPS, 0, 1);
+      const isRising = rise(story);
+      const isHis = isAboutHim(story) || (isFinale(story) && !crane.isUp);
+      clear = MathUtils.clamp(clear + (isHis ? 1 : -1) / CLEARS_STEPS, 0, 1);
+      if (isRising) return;
       const go = (to: Shot, haste: number, cuts = isCalm) =>
         isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
       switch (chapter) {
@@ -87,30 +94,18 @@ export function createDirector(
           return cameraMan.step(filmAt(sinceYes(story), along.shot(), here), HASTE.films);
         case 'helps':
           return go(far(camera), HASTE.rises);
-        case 'runs':
-        case 'throws back':
-        case 'enjoys':
-        case 'is over':
-          return go(along.shot(), HASTE.follows);
         case 'asks again':
           return go(follow(OUTSIDE, visitor, here), HASTE.follows);
-        case 'returns':
-          return go(LAST, HASTE.grows, true);
-        case 'boasts':
-          return go(
-            isCalm ? veryFar : between(LAST, veryFar, partOf(story, RISES_SECONDS), here),
-            HASTE.grows,
-          );
-        case 'makes more':
-        case 'begs':
-          return go(veryFar, HASTE.rises);
+        default:
+          return go(along.shot(), HASTE.follows);
       }
     },
     draw(share, visitor) {
       cameraMan.draw(share);
       // The lens is sharp at this distance.
-      camera.focus = camera.position.distanceTo(person);
-      sharp.from = chapter === 'enjoys' ? PAPER : Number.POSITIVE_INFINITY;
+      camera.focus = crane.isLeading ? FIRST_ROWS : camera.position.distanceTo(person);
+      const isBeforePaper = crane.isLeading || chapter === 'enjoys';
+      sharp.from = isBeforePaper ? PAPER : Number.POSITIVE_INFINITY;
       camera.updateMatrixWorld();
       seeHim(camera, visitor, clear);
     },

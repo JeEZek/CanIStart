@@ -24,7 +24,7 @@ function wait(story: Story, seconds: number, done = 0): Story {
 }
 
 const running = wait(sayYes(beginning), 18);
-const boasting = wait(running, 10, 8);
+const boasting = wait(running, 12, 8);
 
 test('nothing happens until somebody says yes', () => {
   const story = wait(beginning, 60);
@@ -65,9 +65,10 @@ test('the robot comes back only when everything is checked, and first the last r
   const happy = wait(running, 1, 8);
   expect(happy.chapter).toBe('enjoys');
   expect(isFree(happy)).toBe(true);
-  const back = wait(happy, 5, 8);
-  expect(back.chapter).toBe('returns');
-  expect(isFree(back)).toBe(false);
+  const copying = wait(happy, 2, 8);
+  expect(copying.chapter).toBe('copies');
+  expect(isFree(copying)).toBe(false);
+  expect(wait(copying, 6.5, 8).chapter).toBe('returns');
   expect(boasting.chapter).toBe('boasts');
 });
 
@@ -77,14 +78,14 @@ test('whoever is tired after three repairs may leave the rest to Kirill, and com
   expect(offersHelp(running, progress(3))).toBe(true);
   const helped = askHelp(running, progress(3));
   expect(helped.chapter).toBe('helps');
-  expect(wait(helped, 11, 8).chapter).toBe('boasts');
+  expect(wait(helped, 15, 8).chapter).toBe('boasts');
   expect(offersHelp(running, progress(8))).toBe(false);
 });
 
 test('whoever wants to check them all gets 99 more and only one answer', () => {
   const more = checkAll(boasting);
   expect(more.chapter).toBe('makes more');
-  const begging = wait(more, 5, 8);
+  const begging = wait(more, 3.3, 8);
   expect(begging.chapter).toBe('begs');
   expect(checkAll(begging)).toBe(begging);
   expect(wait(begging, 60, 8).chapter).toBe('begs');

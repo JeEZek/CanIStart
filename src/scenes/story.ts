@@ -18,11 +18,13 @@ export type Chapter =
   | 'helps'
   /** He may enjoy the last repair and read its note. */
   | 'enjoys'
+  /** The camera rises, and one sees that there are 99 more worlds. */
+  | 'copies'
   /** The robot comes back, very happy. */
   | 'returns'
-  /** He shows 99 more worlds and wants them checked too. */
+  /** He has made 99 more worlds and wants them checked too. */
   | 'boasts'
-  /** The visitor wants to check them all, so the robot makes 99 more. */
+  /** The visitor wants to check them all, so the robot makes 99 more, and the camera goes down to the visitor again. */
   | 'makes more'
   /** Now there is only one answer left. */
   | 'begs'
@@ -40,11 +42,12 @@ export interface Story {
 const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next: Chapter }>> = {
   builds: { seconds: LONG.builds, next: 'shows' },
   shows: { seconds: LONG.shows, next: 'runs' },
-  enjoys: { seconds: 5, next: 'returns' },
-  helps: { seconds: 7, next: 'returns' },
+  enjoys: { seconds: 2.5, next: 'copies' },
+  helps: { seconds: 7, next: 'copies' },
+  copies: { seconds: 6.6, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
-  returns: { seconds: 3, next: 'boasts' },
-  'makes more': { seconds: 4, next: 'begs' },
+  returns: { seconds: 0.7, next: 'boasts' },
+  'makes more': { seconds: 3.2, next: 'begs' },
 };
 /** After so many repairs everybody has understood, so he may leave the rest to Kirill. */
 const REPAIRS_UNTIL_HELP = 3;
@@ -82,10 +85,10 @@ export const checkAll = (story: Story): Story =>
 export const callKirill = (story: Story): Story =>
   story.chapter === 'boasts' || story.chapter === 'begs' ? open('is over') : story;
 
-/** How much of a chapter is over, from 0 to 1. A chapter without an end is full after `seconds`. */
-export function partOf({ chapter, steps }: Story, seconds = 0): number {
-  const long = TIMING[chapter]?.seconds ?? seconds;
-  return long === 0 ? 1 : Math.min(1, (steps * STEP_SECONDS) / long);
+/** How much of a chapter is over, from 0 to 1. */
+export function partOf({ chapter, steps }: Story): number {
+  const timing = TIMING[chapter];
+  return timing ? Math.min(1, (steps * STEP_SECONDS) / timing.seconds) : 1;
 }
 
 /** One step of the story. */
@@ -123,12 +126,17 @@ export const isFree = ({ chapter }: Story): boolean =>
 export const isAboutHim = (story: Story): boolean =>
   isFree(story) || story.chapter === 'asks again' || story.chapter === 'throws back';
 
-/** So long it takes until all 99 others are there. */
-const BOASTS_SECONDS = 5;
+/** The robot has come back with his question. */
+export const isFinale = ({ chapter }: Story): boolean =>
+  ['returns', 'boasts', 'makes more', 'begs'].includes(chapter);
 
-/** How many other worlds the robot shows: up to 1 the first 99, up to 2 there come 99 more. */
+/** Has he already seen that ours is one of 100? */
+export const isEnd = (story: Story): boolean =>
+  isFinale(story) || story.chapter === 'copies' || story.chapter === 'is over';
+
+/** How many other worlds one sees: up to 1 the first 99, up to 2 there come 99 more. */
 export function boasted(story: Story): number {
-  if (story.chapter === 'boasts') return partOf(story, BOASTS_SECONDS);
-  if (story.chapter === 'makes more') return 1 + partOf(story, BOASTS_SECONDS);
-  return story.chapter === 'begs' ? 2 : 0;
+  if (story.chapter === 'copies') return partOf(story);
+  if (story.chapter === 'makes more') return 1 + partOf(story);
+  return story.chapter === 'begs' ? 2 : Number(isEnd(story));
 }

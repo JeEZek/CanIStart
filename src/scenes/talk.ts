@@ -73,7 +73,7 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       // On a small screen it would hide his card.
       if (chapter !== said.chapter && chapter === 'enjoys') checklist.makeRoom();
       // The end needs the whole picture.
-      if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
+      if (chapter !== said.chapter && chapter === 'copies') checklist.fold();
       const isKnown = chapter === 'runs' && knowsHow;
       const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);

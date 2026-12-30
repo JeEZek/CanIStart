@@ -65,8 +65,9 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 7.5);
   await expect(map).toBeHidden();
   await expect(page.getByText('8 of 8')).toBeVisible();
+  // The camera rises until one sees 100 worlds.
+  await pass(page, 7);
   await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();
-  await pass(page, 8);
   await expect(page.getByRole('heading', { name: 'Can you check them too?' })).toBeVisible();
   await look(page, info.outputPath('others.png'), built);
 }

@@ -9,7 +9,7 @@ import { createRun } from './run.ts';
 const WAITS_SECONDS = 3;
 /** At the end of the trail he repairs one thing after the other, until Kirill offers to do the rest. */
 const REPAIRS_EVERY = 30;
-/** After this time all 99 other worlds stand there, and the camera is so high that it shows them. */
+/** So long he looks at the 99 other worlds. */
 const BOASTS_SECONDS = 7;
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
@@ -22,6 +22,7 @@ const PARTS: Record<Chapter, Part> = {
   'throws back': 'runs',
   enjoys: 'runs',
   helps: 'ends',
+  copies: 'ends',
   returns: 'ends',
   boasts: 'ends',
   'makes more': 'ends',

@@ -53,7 +53,8 @@ export function createHost(figure: Figure, models: Models): Host {
   const edge = new Vector3();
   const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
   /** He has run away to build more. */
-  const isAway = (story: Story) => isFree(story) || story.chapter === 'helps';
+  const isAway = (story: Story) =>
+    isFree(story) || ['helps', 'copies', 'makes more', 'begs'].includes(story.chapter);
 
   /** Where he stands now. When the arrow pulls at the ground, he goes up with it. */
   function placeAt(story: Story): Vector3 {

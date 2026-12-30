@@ -43,7 +43,16 @@ function play(stopsAt: tale.Chapter | null = null) {
 test('the tour goes through the whole story by itself, until the other worlds stand there', () => {
   const { plan, chapters, parts, walker, done } = play();
   expect(plan.isOver).toBe(true);
-  expect(chapters).toEqual(['asks', 'builds', 'shows', 'runs', 'helps', 'returns', 'boasts']);
+  expect(chapters).toEqual([
+    'asks',
+    'builds',
+    'shows',
+    'runs',
+    'helps',
+    'copies',
+    'returns',
+    'boasts',
+  ]);
   expect(parts).toEqual(['waits', 'builds', 'runs', 'ends']);
   expect(walker.z).toBeLessThan(-28);
   expect(done).toBe(3);
