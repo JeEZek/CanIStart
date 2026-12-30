@@ -2,8 +2,10 @@ import { EMPTY_HANDS, handle, isNear } from '../../core/grab.ts';
 import { NO_WISH, type Wish } from '../../core/input.ts';
 import { type Land, standAt, type Walker, walk } from '../../core/walk.ts';
 import { obstaclesAt } from './crowd.ts';
-import { gripOf, start, step } from './logic.ts';
+import { finish, gripOf, start, step } from './logic.ts';
+import { floorOn } from './lying.ts';
 import { awayFrom } from './reach.ts';
+import { SLAM } from './wayDown.ts';
 
 const LONGEST = 30 * 60;
 
@@ -18,16 +20,20 @@ function toTheFront({ x, z }: Walker): Wish {
 export function enter(x: number, z: number) {
   let card = start;
   const land: Land = {
-    heightAt: () => 0,
+    heightAt: (right, near) =>
+      card.fallen < SLAM ? 0 : Math.max(0, floorOn({ x: right, z: near }, card.burst > 0)),
     get obstacles() {
       return obstaclesAt(card.fallen);
     },
   };
   let him = standAt(x, z, land);
   let grasp = EMPTY_HANDS;
+  /** The largest way that he has made in one step. */
+  let farthest = 0;
 
   function play(wish: Wish): void {
-    const act = card.haul.tug?.act;
+    const before = him;
+    const act = card.guest?.act ?? card.haul.tug?.act;
     if (act) {
       him = act.walker;
       grasp = EMPTY_HANDS;
@@ -37,6 +43,7 @@ export function enter(x: number, z: number) {
       const next = walk(handled.walker, handled.wish, land);
       him = grasp.isHolding ? { ...next, turn: handled.walker.turn } : next;
     }
+    farthest = Math.max(farthest, Math.hypot(him.x - before.x, him.z - before.z));
     card = step(card, him, grasp.isHolding, wish);
   }
 
@@ -46,6 +53,9 @@ export function enter(x: number, z: number) {
     },
     get him() {
       return him;
+    },
+    get farthest() {
+      return farthest;
     },
     play,
     wait(steps: number, wish = NO_WISH): void {
@@ -60,6 +70,13 @@ export function enter(x: number, z: number) {
         if (card.haul.isHeld) play({ ...away, grabs: 'near' });
         else play(grip && isNear(grip, him) ? { ...NO_WISH, grabs: 'near' } : toTheFront(him));
       }
+    },
+    /** Until the board has been falling for so many steps. */
+    fall(until: number, wish = NO_WISH): void {
+      while (card.fallen > 0 && card.fallen < until) play(wish);
+    },
+    finish(): void {
+      card = finish(card);
     },
   };
 }

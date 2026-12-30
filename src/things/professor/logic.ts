@@ -1,6 +1,8 @@
 import type { Grip } from '../../core/grab.ts';
-import { NO_WISH } from '../../core/input.ts';
+import { NO_WISH, type Wish } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
+import { comeDown, letGo } from './comeDown.ts';
+import type { Guest } from './guest.ts';
 import { gripOn, type Haul, haulAt, slack } from './haul.ts';
 import { PEDESTAL } from './places.ts';
 import { STILL, type Swing, swing } from './swing.ts';
@@ -16,6 +18,12 @@ export interface Cardboard {
   readonly thrill: number;
   /** For so many steps the board has been falling. 0 while it stands. */
   readonly fallen: number;
+  /** In this step of the fall a head has come through the paper face. 0: it is still whole. */
+  readonly burst: number;
+  /** What the fall does with the visitor right now. */
+  readonly guest: Guest | null;
+  /** With this wish the visitor has pulled. As long as he keeps it, he does not want to run away. */
+  readonly pulls: Wish | null;
   readonly steps: number;
 }
 
@@ -31,6 +39,9 @@ export const start: Cardboard = {
   tilt: STILL,
   thrill: 0,
   fallen: 0,
+  burst: 0,
+  guest: null,
+  pulls: null,
   steps: 0,
 };
 
@@ -45,20 +56,19 @@ const isTouching = ({ x, z }: Walker): boolean =>
 
 /** One step. `isHeld` says that he has the end of the rope in his hands. */
 export function step(card: Cardboard, visitor: Walker, isHeld: boolean, wish = NO_WISH): Cardboard {
-  const steps = card.steps + 1;
-  if (card.fallen > 0) return { ...card, fallen: card.fallen + 1, steps };
+  if (card.fallen > 0) return comeDown(card, visitor, wish);
   const { haul, lean, tilt, isTipping } = haulAt(card.haul, card.lean, visitor, isHeld, wish);
   const isExciting = haul.isHeld || isTouching(visitor);
   const change = isExciting ? THRILLS.grows : THRILLS.fades;
-  return {
+  const now = {
     ...card,
     haul,
     lean,
     tilt: swing(card.tilt, tilt, CORNERS),
     thrill: card.thrill + (Number(isExciting) - card.thrill) * change,
-    fallen: Number(isTipping),
-    steps,
+    steps: card.steps + 1,
   };
+  return isTipping ? letGo(now, visitor, wish) : now;
 }
 
 /** The board falls at once, wherever it is. */
