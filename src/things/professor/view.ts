@@ -15,6 +15,7 @@ import { joinPieces } from './pieces.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './places.ts';
 import { buildPaperSign, createBrassPlate } from './plates.ts';
 import { createRealOne } from './realOne.ts';
+import { createShade } from './shade.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { SLAM } from './wayDown.ts';
 
@@ -50,6 +51,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   const bits = createBits();
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
+  const shade = createShade();
   const beam = createBeam();
   beam.view.position.y = PEDESTAL_HIGH;
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -79,7 +81,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
     bits.draw(burst && (fallen - burst) * STEP_SECONDS);
   }
 
-  const view = new Group().add(model.view, pieces, bits.view, beam.view);
+  const view = new Group().add(model.view, pieces, bits.view, shade.view, beam.view);
   view.add(sign, note.view);
   return {
     view,
@@ -97,6 +99,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       realOne.draw(fallen, since, now, state.thrill);
       people.draw(state, fallen, since, now);
       flowers.draw(Math.max(0, fallen - SLAM), since, now);
+      shade.draw(state, fallen, isClose);
       beam.draw(since);
     },
   };
