@@ -129,6 +129,11 @@
     top: var(--name-top);
     max-width: calc(100% - 2 * (var(--right) + 160px));
   }
+
+  /* All of the open list would lie on the stick. The map says the same, so only the offer of Kirill opens. */
+  .checklist ul {
+    display: none;
+  }
 }
 
 /* The open list has no room beside the other note, and it must not cover the way to the CV. */
