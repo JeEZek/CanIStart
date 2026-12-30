@@ -140,7 +140,7 @@ Whoever holds a key to run sees all this three times as fast.
 
 A road leads the visitor from the start to a free square with houses around it. One broken thing stands beside this road and two at the square, and a road leads to every other one. `world/roads.ts` has all roads in one table.
 
-The camera never turns and never hurries ahead of the visitor. It stands behind him, not very high, and he is a little below the middle of the picture (`standBehind` in `world/camera.ts`). On an upright phone it stands higher and farther away. The wheel brings it nearer or farther. So he sees some of the road he has come from, and ahead of him everything up to the painted sky. But of everything that stands on the land one only sees the front. That decides where something may stand:
+The camera never turns and never hurries ahead of the visitor. It stands behind him, not very high, and he is a little below the middle of the picture (`standBehind` in `world/camera.ts`). On an upright phone it stands higher and farther away, and has a calmer lens. The wheel brings it nearer or farther. So he sees some of the road he has come from, and ahead of him everything up to the painted sky. But of everything that stands on the land one only sees the front. That decides where something may stand:
 
 - The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
 - Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.

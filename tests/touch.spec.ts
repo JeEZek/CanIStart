@@ -1,9 +1,9 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
-import { viewAngle } from '../src/core/angle.ts';
 import { standAt } from '../src/core/walk.ts';
 import { createAlong } from '../src/scenes/along.ts';
 import { PLACES } from '../src/scenes/places.ts';
+import { lensBehind } from '../src/world/camera.ts';
 import { heightAt, START } from '../src/world/map.ts';
 import { createFingers, middleOf } from './fingers.ts';
 import { changed, look, open, pass } from './page.ts';
@@ -29,7 +29,7 @@ async function findOrange(page: Page): Promise<{ x: number; y: number }> {
   const [width, height] = await page
     .locator('body > canvas')
     .evaluate(({ clientWidth, clientHeight }) => [clientWidth, clientHeight] as const);
-  const camera = new PerspectiveCamera(viewAngle(width / height), width / height);
+  const camera = new PerspectiveCamera(lensBehind(width / height), width / height);
   const along = createAlong(camera, new EventTarget() as HTMLElement);
   along.look(standAt(START.x, START.z, { heightAt, obstacles: [] }));
   const { eye, target } = along.shot();
