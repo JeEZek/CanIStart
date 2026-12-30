@@ -5,6 +5,7 @@ import { createNote, createPlate, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createCart } from './cart.ts';
 import { createCheer } from './cheer.ts';
+import { createDust } from './dust.ts';
 import { ROOF } from './floor.ts';
 import { doorAt, type Friend, hatchAt } from './friend.ts';
 import { createLady } from './lady.ts';
@@ -13,6 +14,7 @@ import { createMan } from './man.ts';
 import { SIGN_AT } from './obstacles.ts';
 import { NOTE, ROOF_SIGN, SIGN, SIGN_SMALL } from './texts.ts';
 import { DOOR_WALL } from './track.ts';
+import { createTrail } from './trail.ts';
 
 /** It unrolls when he stands up there, so from below nobody can read it. */
 const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
@@ -41,6 +43,8 @@ interface Scene {
 
 interface StairsView {
   readonly view: Group;
+  /** Once per step, for what flies up in this moment. */
+  step(before: Stairs, stairs: Stairs): void;
   draw(scene: Scene, share: number): void;
 }
 
@@ -57,6 +61,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
   const man = createMan(model);
   const lady = createLady(model);
   const cheer = createCheer(model);
+  const dust = createDust();
   const sign = createSign(SIGN, SIGN_SMALL);
   sign.position.set(SIGN_AT.x, 0, SIGN_AT.z);
   sign.rotation.y = SIGN_AT.turn;
@@ -69,10 +74,11 @@ export function createStairsView({ stairs: model }: Models): StairsView {
   let unrolled = 0;
   let hope = 0;
   const view = new Group();
-  view.add(model.view, cheer.view, sign, roofSign, note.view);
+  view.add(model.view, cheer.view, dust.view, sign, roofSign, note.view);
 
   return {
     view,
+    step: createTrail(dust.puff),
     draw({ before, stairs, friend, isOnRoof }, share) {
       const now = (stairs.steps + share) * STEP_SECONDS;
       const since = note.draw(isRepaired(stairs), now);
@@ -82,6 +88,7 @@ export function createStairsView({ stairs: model }: Models): StairsView {
       man.draw(friend, since, now, { way: roll.way, hope, isAmazed: isOnRoof });
       lady.draw(man.at, since, now, hope, ride?.stage === 'sits' ? ride : null);
       cheer.draw(since);
+      dust.draw(now);
       door.rotation.y = DOOR_OPEN * doorAt(since);
       mat.quaternion.setFromAxisAngle(ALONG, -MAT_LIES * doorAt(since));
       hatch.quaternion.setFromAxisAngle(ALONG, -HATCH_OPEN * hatchAt(since));
