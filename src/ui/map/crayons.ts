@@ -47,3 +47,6 @@ export const both = (d: string, crayon: Crayon, width?: number): string =>
 /** The same in one even colour. */
 export const even = (d: string, colour: string, width: number): string =>
   `<path d="${d}" fill="${colour}" stroke="${INK}" stroke-width="${width}"/>`;
+
+export const circle = (x: number, y: number, r: number): string =>
+  `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;

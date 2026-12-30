@@ -53,7 +53,7 @@ export function paper(): string {
 }
 
 /** An empty picture, and the pen that draws on it. */
-function blank(width = 0, height = 0): CanvasRenderingContext2D {
+export function blank(width = 0, height = 0): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   return canvas.getContext('2d') as CanvasRenderingContext2D;
