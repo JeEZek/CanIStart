@@ -21,7 +21,7 @@ import { createEscape, createLine } from './sock/escape.ts';
 import { createKnittedSock } from './sock/knitted.ts';
 import { MOUTH } from './sock/knots.ts';
 import { layStuck } from './sock/stuck.ts';
-import { dressAll } from './stuff.ts';
+import { dress } from './stuff.ts';
 import { createSwarm, SMOKE } from './swarm.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { createSteam } from './water/steam.ts';
@@ -50,7 +50,7 @@ export interface Scene {
 
 /** A fire bell with a sock in it, two sleeping firemen, a house on fire and a worried dog. */
 export function createAlarmView({ alarm: model }: Models, heightAt: Land['heightAt']) {
-  dressAll(model.view);
+  dress(model);
   // The smoke of the house and the barks of the dog are one mesh.
   const puffs = createSwarm(SMOKE, PUFFS + STROKES);
   puffs.view.frustumCulled = true;
