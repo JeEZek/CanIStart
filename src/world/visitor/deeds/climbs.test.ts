@@ -32,7 +32,7 @@ test.each([
   for (let i = 0; i < STEPS; i++) {
     const before = now;
     now = move(now, { ...NO_WISH, right: 1, jump: i === JUMPS }, land);
-    draw(before, now, 1, i * STEP_SECONDS, false, EMPTY_HANDS, deedOf(now));
+    draw(before, now, 1, i * STEP_SECONDS, EMPTY_HANDS, deedOf(now));
     view.updateMatrixWorld(true);
     const { climb } = now;
     if (!climb || climb.part < UNTIL.dangles || climb.part > UNTIL.lies) continue;

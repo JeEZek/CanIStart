@@ -1,4 +1,5 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { viewAngle } from '../core/angle.ts';
 import type { InPicture } from '../core/input.ts';
 import { sharp } from '../core/lens.ts';
 import type { Walker } from '../core/walk.ts';
@@ -16,6 +17,8 @@ type Triple = readonly [x: number, y: number, z: number];
 const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
+/** The lens with which one sees 100 worlds. The pictures of them are made for this angle, in degrees. */
+const WIDEST = 50;
 /** From above it is sharp up to the first rows of them, in meters. */
 const FIRST_ROWS = 300;
 /** So near to the camera is his card. */
@@ -57,12 +60,27 @@ export function createDirector(
   const person = new Vector3(...HOST);
   let chapter: Chapter = 'asks';
   let clear = 0;
+  /** How much of the wide lens is there, now and one step ago. */
+  let wide = 0;
+  let wideBefore = 0;
 
   /** In the end the camera rises and leaves the visitor. Returns false when it goes along with him. */
   function rise(story: Story): boolean {
     const lead = crane.show(story, cameraMan, along.shot());
-    if (lead) isCalm ? cameraMan.cut(lead) : cameraMan.step(lead, 1);
+    wideBefore = wide;
+    wide = lead?.wide ?? 0;
+    if (isCalm) wideBefore = wide;
+    if (lead) isCalm ? cameraMan.cut(lead.shot) : cameraMan.step(lead.shot, 1);
     return lead !== null;
+  }
+
+  function openLens(share: number): void {
+    const now = wideBefore + (wide - wideBefore) * share;
+    const usual = viewAngle(camera.aspect);
+    const angle = usual + (viewAngle(camera.aspect, WIDEST) - usual) * now;
+    if (camera.fov === angle) return;
+    camera.fov = angle;
+    camera.updateProjectionMatrix();
   }
 
   return {
@@ -102,6 +120,7 @@ export function createDirector(
     },
     draw(share, visitor) {
       cameraMan.draw(share);
+      openLens(share);
       // The lens is sharp at this distance.
       camera.focus = crane.isLeading ? FIRST_ROWS : camera.position.distanceTo(person);
       const isBeforePaper = crane.isLeading || chapter === 'enjoys';

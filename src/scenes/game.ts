@@ -1,3 +1,4 @@
+import { smooth } from '../core/curves.ts';
 import { listen, NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
@@ -11,6 +12,7 @@ import { START } from '../world/map.ts';
 import { hurry } from './beginning.ts';
 import { buildWorld } from './build.ts';
 import { createDirector } from './director.ts';
+import { gladly } from './finale/joy.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
 import { createHandle } from './handle.ts';
@@ -25,6 +27,8 @@ import { createTalk } from './talk.ts';
 
 /** When Kirill does the rest, he needs so many steps for each thing. */
 const HELPS_EVERY = 42;
+/** While the camera rises the shadows leave him, until they are in the middle of the world. */
+const ALL_SHADOWS = { from: 18, to: 68 };
 /** The world is built and the visitor stands at its beginning. */
 const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
@@ -76,6 +80,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let shown = 0;
   let isPlain = false;
 
+  /** In the end the camera leaves him, and only when it is down again he may run on. */
+  const mayRun = () => tale.isFree(story) || (tale.isFinale(story) && !director.isAbove);
+
   function stepThings(walker: Walker, wish: Wish): void {
     things.step(walker, grabbing.held, wish);
     extras.step(walker);
@@ -102,12 +109,12 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const isBuilt = tale.isBuilt(story);
     beginning.draw(story, share);
     set.draw(share);
-    things.grow(eye, tale.isAboutHim(story));
+    const isHis = (tale.isAboutHim(story) || tale.isFinale(story)) && !director.isAbove;
+    things.grow(eye, isHis);
     // While everybody claps nobody misses the shadows of the small things far away.
-    extras.grow(eye, tale.isAboutHim(story) && story.chapter !== 'enjoys');
-    const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
+    extras.grow(eye, isHis && story.chapter !== 'enjoys');
     // First he himself: a thing wants to know where his hands are.
-    visitor.draw(him.before, him.now, share, now, isPuzzled, him.grasp, him.act);
+    visitor.draw(him.before, him.now, share, now, him.grasp, him.act);
     things.draw(isBuilt ? share : 0);
     extras.draw(isBuilt ? share : 0);
     host.draw(story, now, share, eye);
@@ -116,12 +123,15 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     pointer.draw(share);
     handle.draw(grabbing.grip, him.now, him.act);
     set.boast(tale.boasted(story));
-    if (!beginning.light(daylight, story, him.now, eye.y))
-      daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
+    if (!beginning.light(daylight, story, him.now, eye.y)) {
+      // From high above one sees the shadows of the whole world.
+      const near = 1 - smooth((eye.y - ALL_SHADOWS.from) / (ALL_SHADOWS.to - ALL_SHADOWS.from));
+      daylight.follow(him.now.x * near, him.now.z * near, eye.y, look.isPlain);
+    }
     director.draw(share, visitor.view.position);
     set.show(camera);
     beginning.write(visitor.view.position);
-    joy.draw(story, now, visitor.view.position, camera);
+    joy.draw(story, now, share, visitor.view.position, camera);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
@@ -138,8 +148,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
       record.step(story);
       const isFree = tale.isFree(story);
-      him.step(story, isFree ? wish : NO_WISH);
-      const asked = isFree && !him.isStunned ? wish : NO_WISH;
+      const wanted = mayRun() ? gladly(story, wish) : NO_WISH;
+      him.step(story, wanted);
+      const asked = him.isStunned ? NO_WISH : wanted;
       if (him.isAstray) story = tale.goAstray(story);
       const walker = him.isStunned ? onTheRoad : him.now;
       if (story.chapter === 'enjoys' && story.steps === 0)

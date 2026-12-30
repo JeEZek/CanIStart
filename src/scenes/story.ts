@@ -70,9 +70,9 @@ export const offersHelp = ({ chapter }: Story, { done, all }: Progress): boolean
 export const askHelp = (story: Story, progress: Progress): Story =>
   offersHelp(story, progress) ? open('helps') : story;
 
-/** He has run too far away from the world. */
+/** He has run too far away from the world. In the end he may run away from the last question too. */
 export const goAstray = (story: Story): Story =>
-  ['runs', 'is over'].includes(story.chapter)
+  ['runs', 'begs', 'is over'].includes(story.chapter)
     ? { ...open('asks again'), isTold: story.chapter !== 'runs' }
     : story;
 
@@ -126,7 +126,7 @@ export const isFree = ({ chapter }: Story): boolean =>
 export const isAboutHim = (story: Story): boolean =>
   isFree(story) || story.chapter === 'asks again' || story.chapter === 'throws back';
 
-/** The robot has come back with his question. */
+/** The robot has come back with his question. When the camera is down again, the visitor may run while he waits. */
 export const isFinale = ({ chapter }: Story): boolean =>
   ['returns', 'boasts', 'makes more', 'begs'].includes(chapter);
 

@@ -156,7 +156,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
-- `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again.
+- `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
 
 ## One frame
 
