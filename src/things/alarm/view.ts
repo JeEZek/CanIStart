@@ -6,6 +6,7 @@ import { createNote, createSign } from '../../shared/board.ts';
 import { hands } from '../../shared/hands.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBell } from './bell.ts';
+import { createClouds } from './clouds.ts';
 import { createCrew } from './crew/crew.ts';
 import type { Rescue } from './crew/rescue.ts';
 import type { Dog } from './dog.ts';
@@ -55,6 +56,7 @@ export function createAlarmView({ alarm: model }: Models, heightAt: Land['height
   puffs.view.frustumCulled = true;
   puffs.view.boundingSphere = AROUND;
   const steam = createSteam();
+  const clouds = createClouds(steam, heightAt);
   const bell = createBell(model);
   const rings = createRings();
   const sock = createKnittedSock();
@@ -101,6 +103,7 @@ export function createAlarmView({ alarm: model }: Models, heightAt: Land['height
       sock.mesh.visible = far < SEES.grass || !isRepaired(alarm);
       const slipped = isRepaired(alarm) ? 0 : alarm.slip.at;
       sock.draw(line, LONG.first + LONG.more * slipped, smooth(since / GETS_LOOSE));
+      clouds.draw(alarm, rescue.men[1], share, since, mouth);
       if (water.view.visible) steam.lay();
     },
   };
