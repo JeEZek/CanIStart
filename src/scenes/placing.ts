@@ -167,7 +167,11 @@ export function putDown<T extends Standing>(
     },
     get act() {
       for (const { thing, spot, height } of all)
-        if (thing.act) return { ...thing.act, walker: tellWorld(spot, height, thing.act.walker) };
+        if (thing.act) {
+          const { walker, around, ...act } = thing.act;
+          const his = { ...act, walker: tellWorld(spot, height, walker) };
+          return around ? { ...his, around: tellWorld(spot, height, around) } : his;
+        }
       return null;
     },
     step(visitor, held, wish = NO_WISH) {

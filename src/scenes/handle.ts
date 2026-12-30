@@ -75,7 +75,7 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
     },
     draw(grip, visitor, act) {
       isThere = grip !== null;
-      project(visitor, him);
+      project(act?.around ?? visitor, him);
       if (act) hint.draw(him.x, him.y - ABOVE, him.x);
       if (!grip) return;
       project(grip.at, at);

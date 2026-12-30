@@ -159,7 +159,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const walker = him.now;
       handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
-      director.step(story, walker);
+      director.step(story, him.act?.around ?? walker);
       if (tale.builtPart(story) === 1) stepThings(asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);

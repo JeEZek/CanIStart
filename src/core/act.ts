@@ -12,4 +12,6 @@ export interface Act {
   readonly part: number;
   /** What the hint beside him says that space does right now. */
   readonly hint?: string;
+  /** He swings to and fro around one place. The camera and the hint stay there, so he moves and not the whole picture. */
+  readonly around?: Walker;
 }
