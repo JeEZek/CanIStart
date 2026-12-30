@@ -6,7 +6,7 @@ Each of them is cut, mixed to one channel, made as loud as it has to be and pack
 
 | Files                                              | Pack                                                                                                               | Author        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------- |
-| `pat`                                              | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney        |
+| `pat` `plank` `tap` `thud`                         | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney        |
 | `belt` `cloth` `grip`                              | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                    | Kenney        |
 | `step-grass` `step-path` `step-stone` `step-water` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)   | qubodup       |
 | `step-wood`                                        | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                   | HaelDB        |
@@ -15,5 +15,6 @@ Each of them is cut, mixed to one channel, made as loud as it has to be and pack
 | `paper-1` `spring`                                 | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)                                                         | rubberduck    |
 | `paper-2` `paper-3` `paper-4`                      | [Various Paper Sound Effects](https://opengameart.org/content/various-paper-sound-effects)                         | Luckius       |
 | `map-up` `map-away`                                | [Opening and Closing a Map Sounds](https://opengameart.org/content/opening-and-closing-a-map-sounds)               | Spring Spring |
+| `horn`                                             | [Bicycle Horn](https://opengameart.org/content/bicycle-horn)                                                       | AntumDeluge   |
 | `pop-1`                                            | [Pop sounds](https://opengameart.org/content/pop-sounds-0)                                                         | EZduzziteh    |
 | `pop-2`                                            | [3 Pop Sounds](https://opengameart.org/content/3-pop-sounds)                                                       | wubitog       |

@@ -81,4 +81,12 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'robot-lands': built('robot-lands'),
   'robot-rises': built('robot-rises'),
   'robot-sinks': built('robot-sinks'),
+
+  'car-nudge': played('pat'),
+  'car-stumble': played('plank'),
+  'car-crack': played('tap'),
+  'car-horn': played('horn'),
+  'car-putt': played('tap', 0.35, 0.7),
+  'car-leap': played('spring'),
+  'car-land': played('thud', 0.8),
 };

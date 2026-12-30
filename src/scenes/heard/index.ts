@@ -46,7 +46,7 @@ export function createHearing(things: Placed<Thing>['all'], trees: readonly Poin
         endingOf(now.story, last.story),
         feet(now, last),
         climbing(now, last),
-        bumps(now, last),
+        bumps(now, last, told),
         hands(now, last),
         joyOf(now, last),
       ];

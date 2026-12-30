@@ -220,6 +220,7 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 | `draw`       | shows the state between two steps                      |
 | `finish`     | goes right at once, when Kirill does it himself        |
 | `floorAt`    | how high one can stand on it, for example on stairs    |
+| `noises`     | what one could hear in the last step                   |
 
 A thing stands in the middle of its own small world. `scenes/places.ts` says where that is and how it is turned. `scenes/placing.ts` puts it there and tells it in its own coordinates where the visitor is.
 
@@ -273,11 +274,11 @@ The stairs take the visitor along from the moment he wants to push them until he
 
 Three parts, and each of them does one thing:
 
-1. **Something happens.** `scenes/heard/` compares every step of the game with the one before and tells what has happened, for example that a foot touches the ground. A noise is only a name and a place and sometimes how strong it was.
+1. **Something happens.** `scenes/heard/` compares every step of the game with the one before: a foot touches the ground, he takes something in his hands, the arrow puts down a house. A broken thing does the same for itself in its `noises.ts` and tells it with `noises`. A noise is only a name and a place, for example `car-horn`, and sometimes how strong it was.
 2. **How it sounds** stands in `sound/table.ts`, in one line for each name. All names are in `shared/noise.ts`, and a name without a sound does not compile.
 3. **It is played.** `sound/index.ts` takes one of several takes by chance, never the same one twice in a row, a little higher or lower and a little softer or louder than the last time. What is farther away from the visitor is softer and comes from its side.
 
-A noise does not travel through the code by itself, so there is still no event bus. Most of what happens is silent on purpose: the sound is there to accompany, not to be noticed.
+A noise does not travel through the code by itself. The scene asks every thing after every step, as it asks whether it is repaired, so there is still no event bus. Most of what happens is silent on purpose: the sound is there to accompany, not to be noticed.
 
 The program of the robot, the sign of joy and the end are drawn in code: `sound/drawn/` puts them together out of a few tones and some air. They are the same every time, so a test can listen to them. Everything that somebody touches is a recording.
 
