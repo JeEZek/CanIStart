@@ -38,6 +38,12 @@ export const facing = (x: number, z: number, to: Point = SQUARE): Spot => ({
   turn: Math.atan2(to.x - x, to.z - z),
 });
 
+/** A point beside something that is turned: `x` to its right and `z` in front of it. */
+export const pointOf = ({ x, z, turn }: Spot, at: Point): Point => ({
+  x: x + at.x * Math.cos(turn) + at.z * Math.sin(turn),
+  z: z - at.x * Math.sin(turn) + at.z * Math.cos(turn),
+});
+
 /** The village stands around its square and along the street. The last three are farther away, each of them alone. */
 export const HOUSES: readonly Spot[] = [
   facing(-22.2, 5.6),
