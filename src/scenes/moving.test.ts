@@ -1,0 +1,42 @@
+import { expect, test } from 'vitest';
+import { NO_WISH } from '../core/input.ts';
+import type { Land } from '../core/walk.ts';
+import { LAST_PLACE, START } from '../world/map.ts';
+import { flyHome } from './astray.ts';
+import { createGrabbing } from './grabbing.ts';
+import { createMoving } from './moving.ts';
+import { partOf, type Story } from './story.ts';
+
+const FLAT: Land = { heightAt: () => 0, obstacles: [] };
+const AHEAD = { ...NO_WISH, ahead: 1 };
+const RUNS: Story = { chapter: 'runs', steps: 1 };
+
+const play = (land = FLAT, isCalm = false) => createMoving(createGrabbing([]), land, isCalm);
+
+test('he runs himself as long as the story does not need him', () => {
+  const him = play();
+  for (let i = 0; i < 30; i++) him.step(RUNS, AHEAD);
+  expect(him.now.z).toBeLessThan(START.z - 1);
+  expect(him.before.z).toBeGreaterThan(him.now.z);
+});
+
+test('the story puts him somewhere else, and nobody sees him on the way', () => {
+  const him = play();
+  him.step(RUNS, AHEAD);
+  him.step({ chapter: 'returns', steps: 0 }, NO_WISH);
+  expect(him.now).toMatchObject({ x: LAST_PLACE.x, z: LAST_PLACE.z });
+  expect(him.before).toBe(him.now);
+});
+
+test('the robot throws him back from where he has run to, and whoever wants less motion is back at once', () => {
+  const flight: Story = { chapter: 'throws back', steps: 50 };
+  for (const isCalm of [false, true]) {
+    const him = play(FLAT, isCalm);
+    for (let i = 0; i < 600 && !him.isAstray; i++) him.step(RUNS, { ...NO_WISH, ahead: -1 });
+    expect(him.isAstray).toBe(true);
+    const from = him.now;
+    him.step({ ...flight, steps: 49 }, NO_WISH);
+    him.step(flight, NO_WISH);
+    expect(him.now).toEqual(flyHome(from, isCalm ? 1 : partOf(flight), FLAT));
+  }
+});

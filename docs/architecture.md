@@ -52,6 +52,7 @@ src/
     words.ts       what the panel says, with texts.ts
     sketch.ts      what the map on the back of the note shows
     search.ts      notices that somebody finds nothing
+    moving.ts      who moves the visitor: he himself or the story
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
     handle.ts      where that is in the picture, and the hint beside it

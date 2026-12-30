@@ -1,21 +1,20 @@
-import { listen, NO_WISH, type Wish } from '../core/input.ts';
+import { listen, NO_WISH } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import { type Land, standAt } from '../core/walk.ts';
+import type { Land } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
-import { FARTHEST, heightAt, LAST_PLACE, START } from '../world/map.ts';
+import { FARTHEST, heightAt } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createWave } from '../world/wave.ts';
-import { flyHome, isAstray, wayOutside } from './astray.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { createGrabbing } from './grabbing.ts';
@@ -23,6 +22,7 @@ import type { Guide } from './guide.ts';
 import { createHandle } from './handle.ts';
 import { createHost, TINY } from './host.ts';
 import { createLearning } from './learning.ts';
+import { createMoving } from './moving.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
 import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
@@ -43,9 +43,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
     obstacles: [...forest.obstacles, ...things.obstacles, ...extras.obstacles],
   };
-  let walker = standAt(START.x, START.z, land);
-  let before = walker;
-  let thrownFrom = walker;
 
   const wave = createWave();
   const set = createStageSet(scene, assets.sky);
@@ -70,7 +67,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     },
     sayNotYet: () => {
       story = tale.sayNotYet(story);
-      thrownFrom = walker;
     },
     checkAll: () => {
       story = tale.checkAll(story);
@@ -85,45 +81,23 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     },
   };
   const talk = createTalk(sketchWorld(ROOM, forest.trees), asks, isReading);
-  const hands = { ...asks, repair: () => things.finishNearest(walker) };
-  const pointer = createPointer();
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const him = createMoving(grabbing, land, wantsLessMotion);
+  const hands = { ...asks, repair: () => things.finishNearest(him.now) };
+  const pointer = createPointer();
   const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
 
   let steps = 0;
   let unseen = 0;
-  let outside = 0;
   const learns = createLearning(handle);
-  let chapter = story.chapter;
   let shown = 0;
   let isPlain = false;
 
-  /** The story puts him somewhere else. */
-  function stand({ x, z }: { x: number; z: number }, turn: number): void {
-    walker = { ...standAt(x, z, land), way: walker.way, turn };
-    before = walker;
-  }
-
-  /** One step of the visitor. He runs himself, only sometimes the story moves him. */
-  function move(wish: Wish): void {
-    const isNew = story.chapter !== chapter;
-    chapter = story.chapter;
-    before = walker;
-    // Whoever wants less motion is back at once.
-    const flown = wantsLessMotion ? 1 : tale.partOf(story);
-    if (chapter === 'throws back') walker = flyHome(thrownFrom, flown, land);
-    else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
-    else if (isNew && chapter === 'is over') stand(START, Math.PI);
-    else walker = grabbing.step(walker, wish, land);
-    outside = wayOutside(outside, before, walker);
-    if (isAstray(outside, walker)) story = tale.goAstray(story);
-  }
-
   function stepThings(): void {
-    things.step(walker, grabbing.held);
-    extras.step(walker);
-    set.step(walker);
-    if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
+    things.step(him.now, grabbing.held);
+    extras.step(him.now);
+    set.step(him.now);
+    if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(him.now);
     const done = things.done.filter(Boolean).length;
     if (done !== progress.done) progress = { ...progress, done };
     scenery.sway();
@@ -154,13 +128,13 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-    visitor.draw(before, walker, share, now, isPuzzled, grabbing.grasp);
+    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp);
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
-    handle.draw(grabbing.grip, walker);
+    handle.draw(grabbing.grip, him.now);
     set.boast(tale.boasted(story));
-    daylight.follow(walker.x, walker.z, eye.y, look.isPlain);
+    daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
     scenery.draw(camera);
     // Without motion there is no wind.
@@ -173,10 +147,12 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       if (isReading()) return void askWish(director.him);
       steps++;
       story = tale.tell(story, progress);
-      const wish = guide?.step(story, walker, hands) ?? askWish(director.him);
+      const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
       const isFree = tale.isFree(story);
       const asked = isFree ? wish : NO_WISH;
-      move(asked);
+      him.step(story, asked);
+      if (him.isAstray) story = tale.goAstray(story);
+      const walker = him.now;
       handle.step(isFree ? grabbing : null, walker, wish);
       host.step(story, walker);
       director.step(story, walker);
@@ -190,10 +166,10 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     rehearse(look) {
       const told = story;
       story = FINISHED;
-      director.step(story, walker, true);
+      director.step(story, him.now, true);
       draw(0, look);
       story = told;
-      director.step(story, walker, true);
+      director.step(story, him.now, true);
     },
   };
 }
