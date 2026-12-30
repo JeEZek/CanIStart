@@ -45,3 +45,15 @@ export function comeSoftly(wave: Wave, attack: number): Wave {
     wave[i] = (wave[i] ?? 0) * (0.5 - 0.5 * Math.cos((Math.PI * i) / steps));
   return wave;
 }
+
+/** Takes the high end away. */
+export function soften(wave: Wave, below: number): Wave {
+  const part = follows(below);
+  let [once, twice] = [0, 0];
+  for (let i = 0; i < wave.length; i++) {
+    once += ((wave[i] ?? 0) - once) * part;
+    twice += (once - twice) * part;
+    wave[i] = twice;
+  }
+  return wave;
+}
