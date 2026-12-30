@@ -12,6 +12,8 @@ const WAY = 1.2;
 const STAYS = 1.5;
 const STAYS_FOR_GUESTS = 5;
 const NEAR = 8;
+/** From farther away nobody can read what he says. */
+const READS = 30;
 /** So deep that nobody sees him any more. */
 const DEEP = 2.5;
 /** He looks at the camera and a little to the road. */
@@ -48,14 +50,15 @@ export function createWhale({ whale: model }: Models): Extra {
     step({ x, z }) {
       steps++;
       since += STEP_SECONDS;
-      const stays = Math.hypot(x, z) < NEAR ? STAYS_FOR_GUESTS : STAYS;
+      const away = Math.hypot(x, z);
+      const stays = away < NEAR ? STAYS_FOR_GUESTS : STAYS;
       const isAtTop = since > WAY && top < stays && since - WAY - top < STEP_SECONDS * 2;
       if (isAtTop) top = since - WAY;
       if (since > WAY + top + WAY) {
         since = -AWAY;
         top = 0;
       }
-      bubble.step(isAtTop);
+      bubble.step(isAtTop && away < READS);
     },
     draw(share) {
       const now = (steps + share) * STEP_SECONDS;
