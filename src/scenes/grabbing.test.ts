@@ -34,8 +34,8 @@ const others = [
 ];
 
 const names = Object.keys(PLACES);
-/** The stairs are not pulled but pushed, `stairs.test.ts` does that. */
-const pulled = names.filter((name) => name !== 'stairs');
+/** Nobody pulls at two of them. He pushes the stairs and swings on the fire bell, `stairs.test.ts` and `alarm.test.ts` do that. */
+const pulled = names.filter((name) => name !== 'stairs' && name !== 'alarm');
 
 /** A new village for every test: as at the beginning everything is broken, so his hands have to choose the right part. */
 async function build(name: string) {
