@@ -25,6 +25,8 @@ const CIRCLE = { clear: 0.65, whole: 1.35 };
 const BEFORE_HIM = { from: 0, to: 0.25 };
 /** The camera looks down on him. So what is lower than his feet never hides him, for example the step he stands on. */
 const ABOVE_FEET = { from: 0.05, to: 0.4 };
+/** A crown that is so near to the camera would fill the whole picture. Up to `gone` meters nothing of it is left. */
+const CLOSE = { gone: 4, whole: 7.5 };
 /** So much always stays, so one still sees what stands there. A pixel consists of four samples, and this is one of them. */
 const STAYS = 0.25;
 
@@ -51,6 +53,15 @@ function createCover(): Node<'float'> {
 }
 
 const cover = createCover();
+
+/**
+ * How much of a tree stays, from 0 to 1. While the camera goes along with him it sometimes stands between the trees at
+ * a wall, and the ones right before it make room.
+ */
+export const makesRoom: Node<'float'> = smoothstep(CLOSE.gone, CLOSE.whole, positionView.z.negate())
+  .oneMinus()
+  .mul(him.share)
+  .oneMinus();
 
 /**
  * Lets one see the visitor through this material when it stands between him and the camera. Samples of its pixels are

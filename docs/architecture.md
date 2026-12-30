@@ -120,7 +120,7 @@ tests/             the borders between the folders, the rules for the code, the 
 
 The robot builds in the empty scene in which he has waited, and what he builds stays in it: a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest. At the end the camera rises, and one sees that it is a box among 99 others.
 
-`world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. Nobody sees them until the robot pulls them up. The wood behind them only shows itself to somebody who is outside.
+`world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. Nobody sees them until the robot pulls them up. The wood behind them only shows itself when the camera can see past the edge of the world.
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road.
 
@@ -140,7 +140,7 @@ Whoever holds a key to run sees all this three times as fast.
 
 A road leads the visitor from the start to a free square with houses around it. One broken thing stands beside this road and two at the square, and a road leads to every other one. `world/roads.ts` has all roads in one table.
 
-The camera never turns and never hurries ahead of the visitor. It stands behind him, not very high, and he is a little below the middle of the picture (`standBehind` in `world/camera.ts`). On an upright phone it stands higher and farther away, and has a calmer lens. The wheel brings it nearer or farther. So he sees some of the road he has come from, and ahead of him everything up to the painted sky. But of everything that stands on the land one only sees the front. That decides where something may stand:
+The camera never turns and never hurries ahead of the visitor. It stands behind him, not very high, and he is a little below the middle of the picture (`standBehind` in `world/camera.ts`). On an upright phone it stands higher and farther away, and has a calmer lens. Before a painted wall it gets slower and slower, and it stands when he is there. The wheel brings it nearer or farther. So he sees some of the road he has come from, and ahead of him everything up to the painted sky. But of everything that stands on the land one only sees the front. That decides where something may stand:
 
 - The goal of a road lies ahead of the visitor, and he sees it after the first bend. He never sees more than two broken things at the same time.
 - Nothing high stands south of a place where many people run, because the camera would look through it. So the houses stand around the back of the square.
@@ -175,7 +175,7 @@ The 99 others are flat cards with pictures of worlds, and all of them together a
 
 A slow phone draws fewer frames, but it runs the same game.
 
-The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the splashes in the lake, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper, the dust and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, everything that one only sees in the end, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. A tree right before the camera goes away altogether. Every material goes through `clearUp`, except those of the ground with its grass and water, the splashes in the lake, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper, the dust and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, everything that one only sees in the end, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
 
 ## A broken thing
 

@@ -16,7 +16,7 @@ import {
   MeshLambertNodeMaterial,
   type Node,
 } from 'three/webgpu';
-import { clearUp } from '../../shared/seeThrough.ts';
+import { clearUp, makesRoom } from '../../shared/seeThrough.ts';
 import { lightOnCards, paint, partOfSky, TO_SUN } from './light.ts';
 import { paintTwigs } from './picture.ts';
 
@@ -46,7 +46,7 @@ export function createSunny(
   // How much of the sun comes to which side is already in the colour.
   material.normalNode = cameraViewMatrix.transformDirection(TO_SUN);
   material.receivedShadowPositionNode = surface.add(TO_SUN.mul(BEFORE_ITSELF));
-  return clearUp(material, share);
+  return clearUp(material, makesRoom.mul(share));
 }
 
 interface CardMaterials {
