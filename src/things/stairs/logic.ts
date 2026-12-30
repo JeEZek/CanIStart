@@ -3,10 +3,10 @@ import { type Grip, isNear, type Point } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
 import { type Lean, leanOn, UPRIGHT } from './lean.ts';
-import { ask, begin, isPushing, type Ride, rideOn } from './ride.ts';
+import { ask, begin, isPushing, isRiding, type Ride, rideOn } from './ride.ts';
 import { type Drive, isAtDoor, leap, type Roll, rollOn, STANDS } from './roll.ts';
 import { PUSH, PUSH_HERE } from './texts.ts';
-import { besideAt, FIRST, LONG, placeAt, RAIL, WIDE } from './track.ts';
+import { bendAt, besideAt, FIRST, LONG, placeAt, RAIL, WIDE } from './track.ts';
 
 export interface Stairs {
   readonly roll: Roll;
@@ -26,7 +26,7 @@ const WRONG = { from: WIDE / 2, to: 1.45, out: LONG + 0.2 };
 const GIVES_STEPS = 32;
 /** Nobody pulls at them, so this only says from how far away he can take them. */
 const LEASH = { free: 0.3, most: 1 };
-/** At this speed they need nobody any more who pushes. */
+/** So fast they are when he leans into the bend with all his weight. */
 const FAST = 4;
 /** Over the head of the visitor. */
 const OVER_HIM = 1.5;
@@ -61,8 +61,13 @@ export function gripOf(stairs: Stairs): Grip | null {
 /** What he does while they take him along, for `world/visitor/deeds/`. */
 export function actOf({ ride, roll, strain }: Stairs): Act | null {
   if (!ride) return null;
+  const { him: walker } = ride;
+  if (isRiding(ride)) {
+    const part = -bendAt(roll.way) * Math.min(1, roll.speed / FAST);
+    return { deed: 'rides', walker, part };
+  }
   const heavy = roll.speed === 0 ? 0.6 + 0.4 * strain : 1 - Math.abs(roll.speed) / FAST;
-  return { deed: 'pushes', walker: ride.him, part: isPushing(ride) ? heavy : 0 };
+  return { deed: 'pushes', walker, part: isPushing(ride) ? heavy : 0 };
 }
 
 function sideOf(roll: Roll, visitor: Walker): number {
@@ -80,6 +85,7 @@ function nextRide(stairs: Stairs, visitor: Walker, wish: Wish): Ride | null {
 }
 
 function driveOf(ride: Ride | null, isLoose: boolean): Drive {
+  if (ride && isRiding(ride)) return 'ridden';
   if (!ride || !isPushing(ride) || !isLoose) return 'nobody';
   return ride.side < 0 ? 'pushed' : 'pushed back';
 }

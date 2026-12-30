@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { NO_WISH, shorten, type Wish } from '../../core/input.ts';
 import { STILL } from '../../core/walk.ts';
+import { floorAt } from './floor.ts';
 import { ask, begin, isPushing, type Ride, rideOn } from './ride.ts';
 import { STANDS } from './roll.ts';
-import { FIRST, placeAt } from './track.ts';
+import { DOOR, FIRST, HALF, placeAt } from './track.ts';
 
 const SECOND = 60;
 const HOLDS: Wish = { ...NO_WISH, grabs: 'near' };
@@ -11,11 +12,11 @@ const AWAY: Wish = { ...NO_WISH, right: -1 };
 /** Here he stands when somebody wants him to push. */
 const STARTS = { ...STILL, ...placeAt(0, { aside: -1, out: 4 }) };
 
-/** The stairs stand still all the time. Returns what he does after so many steps. null: he runs by himself again. */
-function play(ride: Ride | null, wish: Wish, steps: number): Ride | null {
+/** The stairs stay where they are all the time. Returns what he does after so many steps. null: he runs by himself again. */
+function play(ride: Ride | null, wish: Wish, steps: number, roll = STANDS): Ride | null {
   for (let i = 0; i < steps && ride; i++) {
     const next = ask(ride, ride.him, wish);
-    ride = next && rideOn(next, STANDS, false);
+    ride = next && rideOn(next, roll, false);
   }
   return ride;
 }
@@ -57,6 +58,25 @@ test('the end of the wall throws him back', () => {
   expect(thrown?.stage).toBe('lets go');
   expect(thrown?.him.rise).toBeGreaterThan(1);
   expect(thrown?.him.speedX).toBeGreaterThan(1);
+});
+
+test.each([
+  ['at the corner', -1, HALF + 0.5, 3, 'hops on'],
+  ['on the wrong side', 1, HALF + 0.5, 3, 'pushes'],
+  ['while they are still slow', -1, HALF + 0.5, 1, 'pushes'],
+  ['before the corner', -1, 0.5, 3, 'pushes'],
+  ['shortly before the door', -1, DOOR - 1, 3, 'pushes'],
+])('%s: side %d, way %d, speed %d, he %s', (_, side, way, speed, stage) => {
+  const ride = play(begin(STARTS, side), HOLDS, 2 * SECOND);
+  expect(ride && rideOn(ride, { ...STANDS, way, speed }, false).stage).toBe(stage);
+});
+
+test('he rides on the lowest step, and whoever runs away from there hops off', () => {
+  const roll = { ...STANDS, way: HALF + 0.5, speed: 3 };
+  const ride = play(play(begin(STARTS, -1), HOLDS, 2 * SECOND), HOLDS, SECOND, roll);
+  expect(ride?.stage).toBe('rides');
+  expect(ride && ride.him.y - floorAt(roll.way, ride.him)).toBeCloseTo(0, 1);
+  expect(play(ride, AWAY, 10, roll)?.him.rise).toBeGreaterThan(2);
 });
 
 test('the story may take him away', () => {

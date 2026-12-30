@@ -26,6 +26,12 @@ test('they are heavy: they get faster softly, and roll on for a while when nobod
   expect(Math.max(...changes)).toBeLessThan(JERK);
 });
 
+test('whoever rides on them gets faster than somebody who pushes', () => {
+  expect(last(play(STANDS, 'ridden', 3)).way).toBeGreaterThan(5);
+  expect(play(STANDS, 'ridden', 3).some(({ speed }) => speed > 4)).toBe(true);
+  expect(play(STANDS, 'pushed', 3).every(({ speed }) => speed < 4)).toBe(true);
+});
+
 test('near the door they do not stop any more, tip over and fall back on their wheels', () => {
   const all = play({ ...STANDS, way: DOOR - 0.5, speed: 0.3 }, 'nobody', 2);
   expect(all.some((roll) => tipOf(roll) > 0.05)).toBe(true);

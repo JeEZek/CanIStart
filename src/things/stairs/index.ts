@@ -9,7 +9,7 @@ import { AFTER_IT, OBSTACLES } from './obstacles.ts';
 import { standsAt } from './roll.ts';
 import { createStairsView } from './view.ts';
 
-/** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
+/** Stairs that lead to a blank wall. The visitor pushes them, hops on and rides around the corner to the door. */
 export function createStairs(models: Models): Thing {
   const { view, draw } = createStairsView(models);
   let stairs = start;
