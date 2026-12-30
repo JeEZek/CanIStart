@@ -1,18 +1,21 @@
 import { uniform } from 'three/tsl';
 import { Group, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Circle } from '../../core/walk.ts';
+import { createRoadTimes } from '../building/roadTimes.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { paintNoise } from './noise.ts';
 import { createShadeMap, shadeLand } from './shade.ts';
 import { lookFrom } from './sight.ts';
-import { createSoilMap, digSoil, type Floor } from './soil.ts';
+import { createSoilMap, digSoil, type Floor, soilAt } from './soil.ts';
 import { createStrewn } from './strewn.ts';
 import { findGreen, SIGHT, turfInSight } from './tiles.ts';
 import { createWater } from './water.ts';
 
 /** After the camera has moved so far, it is time to look again what it sees. */
 const MOVED = 0.5;
+/** So much road there must be at a place. */
+const ROAD = 0.4;
 
 interface Meadow {
   readonly view: Group;
@@ -28,6 +31,7 @@ export function createMeadow(trees: readonly Circle[], floors: readonly Floor[])
   const soilMap = createSoilMap(soil);
   const shade = createShadeMap(shadeLand(soil, trees));
   const noise = paintNoise();
+  const isDrawn = createRoadTimes((x, z) => soilAt(soil.road, x, z) > ROAD);
   const time = uniform(0);
   const grass = createGrass(soilMap, time);
   const strewn = createStrewn(soil);
@@ -38,7 +42,7 @@ export function createMeadow(trees: readonly Circle[], floors: readonly Floor[])
   let isSimple = false;
   return {
     view: new Group().add(
-      createGround({ soil: soilMap, shade, noise }),
+      createGround({ soil: soilMap, shade, noise }, isDrawn),
       createWater(soilMap, noise, time),
       grass.view,
       strewn.view,

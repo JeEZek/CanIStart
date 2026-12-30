@@ -1,4 +1,5 @@
 import { renderGroup, uniform } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 
 /** Seconds since somebody has said yes, for the game and for the graphics card. Everything that is built only follows it. */
 export const clock = uniform(0).setGroup(renderGroup);
@@ -27,4 +28,13 @@ export const isBuilding = (): boolean => clock.value < RUNS_AT;
 export function partOf(layer: Layer, now = clock.value): number {
   const [from, to] = SPANS[layer];
   return Math.min(1, Math.max(0, (now - from) / (to - from)));
+}
+
+/** The same on the graphics card. */
+export function partNode(layer: Layer): Node<'float'> {
+  const [from, to] = SPANS[layer];
+  return clock
+    .sub(from)
+    .div(to - from)
+    .clamp(0, 1);
 }

@@ -10,7 +10,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { type DataTexture, Mesh, PlaneGeometry } from 'three/webgpu';
+import { type DataTexture, Mesh, type Node, PlaneGeometry } from 'three/webgpu';
 import { colourNode } from '../../shared/colourNode.ts';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
 import { clock, SPANS } from '../building/clock.ts';
@@ -52,8 +52,11 @@ interface Pictures {
   readonly noise: DataTexture;
 }
 
-/** The earth under the grass, with the roads, the square and the sand around the lake. */
-export function createGround(pictures: Pictures): Mesh {
+/** The earth under the grass, with the roads, the square and the sand around the lake. `isDrawn` says where the roads are already. */
+export function createGround(
+  pictures: Pictures,
+  isDrawn: (place: Node<'vec2'>) => Node<'float'>,
+): Mesh {
   const { x, y, z } = positionLocal;
   const place = positionLocal.xz;
   const onLand = place.div(HALF * 2).add(0.5);
@@ -86,7 +89,8 @@ export function createGround(pictures: Pictures): Mesh {
     sand,
     isShore,
   );
-  const isRoad = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35)));
+  const drawn = isDrawn(place);
+  const isRoad = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35))).mul(drawn);
 
   const isThere = isLand(place);
   const colour = mix(colourNode(WHITE), mix(land, road, isRoad), isThere);
@@ -95,7 +99,9 @@ export function createGround(pictures: Pictures): Mesh {
   const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isEvening);
   const raised = raise(place, y, normalLocal);
   const material = createMatte({ colour, normal: raised.normal, shade });
-  material.normalNode = transformNormalToView(leaning(varying(raised.normal), paving.slope));
+  // Nobody sees the stones of a road that is not drawn yet.
+  const slope = paving.slope.mul(drawn);
+  material.normalNode = transformNormalToView(leaning(varying(raised.normal), slope));
   material.positionNode = vec3(x, mix(HIDDEN, raised.high, isThere), z);
   const ground = new Mesh(createShape(), material);
   ground.receiveShadow = true;
