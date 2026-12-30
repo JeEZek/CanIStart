@@ -3,7 +3,11 @@ import type { Walker } from '../../core/walk.ts';
 import { createDrawing, type Sketch } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
 
+export type { Sketch } from './drawing.ts';
+
 interface VillageMap {
+  /** Raises it, or puts it away. */
+  toggle(): void;
   /** One step of the game. `isThere` is false as long as there is no village, and when the robot needs the picture. */
   step(him: Walker, done: readonly boolean[], isThere: boolean): void;
 }
@@ -15,8 +19,7 @@ const TAP = { ms: 300, pixels: 12 };
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
 export function createMap(sketch: Sketch, you: string, isPaused: () => boolean): VillageMap {
-  const drawing = createDrawing(sketch, '', you);
-  drawing.view.classList.add('map');
+  const drawing = createDrawing(sketch, you);
   const paper = document.createElement('div');
   paper.className = 'paper';
   paper.append(drawing.view);
@@ -49,6 +52,8 @@ export function createMap(sketch: Sketch, you: string, isPaused: () => boolean):
     if (code === 'Tab') turnTo(release(look, timeStamp));
   });
 
+  const isOnNote = ({ target }: Event) =>
+    target instanceof Element && target.closest('.checklist') !== null;
   let pressed = { x: 0, y: 0, at: 0 };
   const watchPress = ({ clientX: x, clientY: y, timeStamp: at }: PointerEvent) => {
     pressed = { x, y, at };
@@ -58,7 +63,8 @@ export function createMap(sketch: Sketch, you: string, isPaused: () => boolean):
     const { clientX, clientY, timeStamp, target } = event;
     const isShort = timeStamp - pressed.at < TAP.ms;
     const isTap = isShort && Math.hypot(clientX - pressed.x, clientY - pressed.y) < TAP.pixels;
-    if (!look.isUp || !isTap) return;
+    // The note asks for the map by itself.
+    if (!look.isUp || !isTap || isOnNote(event)) return;
     turnTo(AWAY);
     // This click was for the map, so he does not jump.
     if (target instanceof HTMLCanvasElement) event.stopPropagation();
@@ -66,7 +72,22 @@ export function createMap(sketch: Sketch, you: string, isPaused: () => boolean):
   addEventListener('pointerdown', watchPress, true);
   addEventListener('pointerup', watchRelease, true);
 
+  // On a small screen the paper lies on a part of the note. A click there is for the paper, not for what it hides.
+  const watchClick = (event: MouseEvent) => {
+    const { clientX: x, clientY: y } = event;
+    const { left, right, top, bottom } = view.getBoundingClientRect();
+    const isOnPaper = x > left && x < right && y > top && y < bottom;
+    if (!look.isUp || !isOnPaper || !isOnNote(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    turnTo(AWAY);
+  };
+  addEventListener('click', watchClick, true);
+
   return {
+    toggle() {
+      turnTo(look.isUp ? AWAY : { isUp: true, since: null });
+    },
     step(him, done, isWanted) {
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);

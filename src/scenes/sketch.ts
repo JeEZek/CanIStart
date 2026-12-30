@@ -1,5 +1,5 @@
 import type { Circle } from '../core/walk.ts';
-import type { Sketch } from '../ui/map/drawing.ts';
+import type { Sketch } from '../ui/map/index.ts';
 import { dice } from '../world/dice.ts';
 import { BAY, HALF, HILL, heightAt, LAKE } from '../world/map.ts';
 import { fromRoads, ROADS } from '../world/roads.ts';

@@ -1,8 +1,7 @@
 import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
-import type { Sketch } from '../ui/map/drawing.ts';
-import { createMap } from '../ui/map/index.ts';
+import { createMap, type Sketch } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
 import { PLACES } from './places.ts';
@@ -40,13 +39,11 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       help: texts.LET_KIRILL,
       signature: texts.KIRILL,
       progress: texts.progress,
+      key: matchMedia('(pointer: coarse)').matches ? texts.TAP : texts.TAB,
       map: texts.MAP,
-      list: texts.LIST,
-      you: texts.YOU,
     },
-    sketch,
     asks.askHelp,
-    isPaused,
+    map.toggle,
   );
   let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
@@ -66,7 +63,6 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       if (chapter === 'runs') searched++;
       wasHelped ||= chapter === 'helps';
       checklist.offerHelp(offersHelp(story, progress));
-      checklist.locate(walker);
       // Before that there is no village, and later the map would cover the question of the robot.
       map.step(walker, done, isFree(story) || chapter === 'helps');
       if (progress.done !== ticked) checklist.tick(done);
@@ -76,8 +72,6 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       if (chapter === said.chapter && second === said.second) return;
       // The last words of the robot are large, or nobody sees what the note covers.
       document.body.classList.toggle('is-done', chapter === 'shows');
-      // The map is for running. Later it would cover the question of the robot.
-      if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
       const time = wasHelped ? null : Math.round(searched * STEP_SECONDS);

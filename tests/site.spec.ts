@@ -51,10 +51,17 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByText('3 of 8')).toBeVisible();
 
   // Now he is tired. Kirill does the rest, and the robot comes back.
-  const map = page.getByRole('img', { name: 'Map' });
-  await page.keyboard.press('m');
+  const map = page.locator('.held-map');
+  const help = page.getByRole('button', { name: 'Let Kirill do the rest' });
+  await page.keyboard.press('Tab');
   await expect(map).toBeVisible();
-  await page.getByRole('button', { name: 'Let Kirill do the rest' }).click();
+  await map.evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));
+  await help.click();
+  if (info.project.use.isMobile) {
+    // On a phone the paper hides this button, so the first press only puts the paper away.
+    await expect(map).toBeHidden();
+    await help.click();
+  }
   await pass(page, 7.5);
   await expect(map).toBeHidden();
   await expect(page.getByText('8 of 8')).toBeVisible();

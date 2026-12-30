@@ -54,9 +54,11 @@ export const TASKS = {
 };
 export const progress = (done: number, all: number) => `${done} of ${all}`;
 export const LET_KIRILL = 'Let Kirill do the rest';
-/** The two sides of the note. */
-export const MAP = 'Map';
-export const LIST = 'List';
+/** The quiet line on the note says what a key opens. A finger simply taps on the note. */
+export const TAB = 'Tab';
+export const TAP = 'Tap';
+export const MAP = 'map';
+/** Stands on the map beside the visitor. */
 export const YOU = 'you';
 /** Somebody has run away from the world, and the robot comes after him. */
 export const EMPTY_HERE = '● This place is empty.';

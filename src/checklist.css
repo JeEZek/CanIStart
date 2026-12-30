@@ -17,6 +17,8 @@
     cursive;
   transform: rotate(-1.2deg);
   animation: unfolds 0.4s cubic-bezier(0.3, 0, 0.2, 1);
+  cursor: pointer;
+  user-select: none;
 }
 
 .checklist[hidden] {
@@ -49,7 +51,6 @@
   font-size: 22px;
   line-height: 1.35;
   list-style: none;
-  cursor: pointer;
 }
 
 .checklist summary::-webkit-details-marker {
@@ -75,6 +76,8 @@
   border: 2px solid #1f2a30;
   border-radius: 3px;
   vertical-align: -1px;
+  /* A box that nobody can tick would keep the click for itself. */
+  pointer-events: none;
 }
 
 .checklist input:checked {
@@ -129,21 +132,32 @@
   margin-top: 6px;
 }
 
-/* The corner of the note that turns it over. */
-.checklist .turn {
-  width: auto;
-  margin: 0;
-  padding: 6px 14px;
-  border: 2px solid #1f2a30;
-  background: none;
-  color: #1f2a30;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.2;
+/* The quiet line that says how one gets the map. */
+.checklist footer span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
 }
 
-.checklist .turn:hover {
-  background: #1f2a3018;
+.checklist kbd {
+  padding: 2px 8px 3px;
+  border: 1.5px solid #1f2a30;
+  border-radius: 6px;
+  background: #fff3c4;
+  box-shadow: 0 2px 0 #1f2a30;
+  font:
+    700 12px / 1.25 system-ui,
+    sans-serif;
+  transition:
+    translate 0.08s,
+    box-shadow 0.08s;
+}
+
+/* The key is down as long as the map is up. */
+body:has(.held-map.is-up) .checklist kbd {
+  box-shadow: 0 0 0 #1f2a30;
+  translate: 0 2px;
 }
 
 /* The map, drawn with the same pen. */
@@ -154,43 +168,6 @@
   stroke-width: 0.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* It is on the back of the note. */
-.checklist .map {
-  display: none;
-  margin: 4px 0 0;
-}
-
-.checklist.is-map ul {
-  display: none;
-}
-
-.checklist.is-map .map {
-  display: block;
-}
-
-.checklist.is-map {
-  /* Many leave the map open while they run, so it takes a quarter of the window and no more. */
-  width: clamp(262px, 25vw, 360px);
-  animation: turns-over 0.35s ease-out;
-}
-
-@keyframes turns-over {
-  from {
-    transform: rotate(-1.2deg) scaleX(0);
-  }
-}
-
-/* The way back has its own name, otherwise the note would unfold again. */
-.checklist.is-list {
-  animation: turns-back 0.35s ease-out;
-}
-
-@keyframes turns-back {
-  from {
-    transform: rotate(-1.2deg) scaleX(0);
-  }
 }
 
 .map .land {
@@ -262,10 +239,6 @@
     font-size: 15px;
   }
 
-  .checklist.is-map {
-    width: min(360px, 100vw - 32px);
-  }
-
   .checklist summary {
     font-size: 17px;
   }
@@ -277,8 +250,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .checklist,
-  .checklist.is-map,
-  .checklist.is-list,
   .checklist input:checked::before {
     animation: none;
   }

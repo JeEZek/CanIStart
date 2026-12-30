@@ -87,8 +87,8 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
-    map/           the map that somebody holds in front of the camera, it is on the back of the note too
+  ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+    map/           the map that somebody holds in front of the camera
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
@@ -142,7 +142,7 @@ Some of this is written down as tests, in `scenes/places.test.ts` and `world/roa
 
 ## The map of Kirill
 
-Tab holds a large paper map in front of the camera, and whoever holds Tab only looks as long as he holds it. The map is a part of the page, so it costs no draw call. `scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map.
+The yellow note in the corner is only a list. Tab, or a click on the note, holds a large paper map in front of the camera, and whoever holds Tab only looks as long as he holds it. The map is a part of the page, so it costs no draw call. `ui/map/index.ts` is its only door. `scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map.
 
 A screen reader does not hear of the map, the list says the same in words. Whoever asked the system for less motion gets the map at once.
 

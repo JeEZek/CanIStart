@@ -1,31 +1,22 @@
-import { isShortcut } from '../core/input.ts';
-import { createDrawing, type Sketch } from './map/drawing.ts';
-
 interface Words {
   readonly title: string;
   readonly tasks: readonly string[];
   /** What the button says that leaves the rest to somebody else. */
   readonly help: string;
   readonly signature: string;
-  /** The button that turns the note over says what is on the other side. */
+  /** What opens the map: a key, or a tap on the note. */
+  readonly key: string;
   readonly map: string;
-  readonly list: string;
-  /** Stands on the map beside the visitor. */
-  readonly you: string;
   readonly progress: (done: number, all: number) => string;
 }
 
 interface Checklist {
   /** Lays the note into the corner. */
   open(): void;
-  /** Puts the map away, if it is up. */
-  showList(): void;
   /** Leaves only a slip with the number. */
   fold(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
-  /** Where the visitor is, for the map on the back. */
-  locate(visitor: { readonly x: number; readonly z: number; readonly turn: number }): void;
   /** Offers to leave the rest to somebody else, or takes the offer back. The first time the note opens for it. */
   offerHelp(isOffered: boolean): void;
 }
@@ -56,14 +47,10 @@ function createTask(text: string): { line: HTMLLIElement; box: HTMLInputElement 
 
 /**
  * The yellow note of Kirill in the corner: what the visitor should check, and how much of it is done.
- * On its back there is a map. The button or the key M turns it over.
+ * A click on it asks for the map.
  */
-export function createChecklist(
-  words: Words,
-  sketch: Sketch,
-  onHelp: () => void,
-  isPaused: () => boolean,
-): Checklist {
+export function createChecklist(words: Words, onHelp: () => void, onMap: () => void): Checklist {
+  const room = matchMedia(HAS_ROOM);
   const count = element('span');
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
@@ -74,49 +61,40 @@ export function createChecklist(
   const help = element('button', words.help);
   help.type = 'button';
   help.hidden = true;
-  help.addEventListener('click', () => {
+  help.addEventListener('click', (event) => {
+    // This click is not for the map.
+    event.stopPropagation();
     // Otherwise Space, which is a jump, would press it again.
     help.blur();
     onHelp();
   });
   const note = element('details');
   note.className = 'checklist';
-  note.open = matchMedia(HAS_ROOM).matches;
+  note.open = room.matches;
   note.hidden = true;
-  const map = createDrawing(sketch, words.map, words.you);
-  map.view.classList.add('map');
-  const turn = element('button', words.map);
-  turn.type = 'button';
-  turn.className = 'turn';
+  const opens = element('span');
+  opens.append(element('kbd', words.key), words.map);
+  // Whoever listens to the page has the list and needs no map.
+  opens.ariaHidden = 'true';
   const foot = element('footer');
-  foot.append(turn, element('span', words.signature));
-  note.append(title, list, map.view, help, foot);
+  foot.append(opens, element('span', words.signature));
+  note.append(title, list, help, foot);
   document.body.append(note);
 
-  const turnTo = (isMap: boolean) => {
-    note.classList.toggle('is-map', isMap);
-    note.classList.toggle('is-list', !isMap);
-    turn.textContent = isMap ? words.list : words.map;
-  };
-  const isMapUp = () => note.classList.contains('is-map');
-  const turnOver = () => {
-    turnTo(!isMapUp());
-    note.open = true;
-  };
-  turn.addEventListener('click', () => {
-    turn.blur();
-    turnOver();
-  });
-  addEventListener('keydown', (event) => {
-    const isAsked = event.code === 'KeyM' && !event.repeat && !isShortcut(event);
-    if (isAsked && !note.hidden && !isPaused()) turnOver();
+  note.addEventListener('click', (event) => {
+    // Space is a jump, so the title does not keep the focus either.
+    title.blur();
+    const isTitle = event.target instanceof Node && title.contains(event.target);
+    // Folded it opens like every note. On a small screen its title also folds it again, so that it hides nothing.
+    if (!note.open || (isTitle && !room.matches)) return;
+    event.preventDefault();
+    onMap();
   });
 
   const tick = (done: readonly boolean[]) => {
     tasks.forEach(({ box }, i) => {
       box.checked = done[i] ?? false;
     });
-    map.tick(done);
     const text = words.progress(done.filter(Boolean).length, tasks.length);
     if (count.textContent !== text) count.textContent = text;
   };
@@ -126,16 +104,10 @@ export function createChecklist(
     open() {
       note.hidden = false;
     },
-    showList() {
-      if (isMapUp()) turnTo(false);
-    },
     fold() {
       note.open = false;
     },
     tick,
-    locate(visitor) {
-      if (note.open && isMapUp()) map.locate(visitor);
-    },
     offerHelp(isOffered) {
       help.hidden = !isOffered;
       if (!isOffered || wasOffered) return;

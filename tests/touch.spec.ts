@@ -84,4 +84,33 @@ test.describe('on a phone', () => {
     await expect(page.getByLabel('Count the fingers')).toBeChecked();
     await expect(page.getByText('1 of 8')).toBeVisible();
   });
+
+  test('a tap opens the folded note, the next one raises the map, and the title folds the note again', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole('button', { name: '1. Yes' }).tap();
+    await pass(page, 18);
+    const title = page.locator('.checklist summary');
+    const list = page.locator('.checklist ul');
+    const map = page.locator('.held-map');
+    await expect(list).toBeHidden();
+    await title.tap();
+    await expect(page.locator('.checklist kbd')).toHaveText('Tap');
+    await list.tap();
+    await expect(map).toBeInViewport({ ratio: 1 });
+
+    // The tap that puts it away is not for the game, otherwise he would jump.
+    await page.evaluate(() => {
+      const hears = () => document.body.classList.add('has-heard');
+      document.querySelector('canvas')?.addEventListener('pointerup', hears);
+    });
+    await page.touchscreen.tap(206, 500);
+    await expect(map).toBeHidden();
+    await expect(page.locator('.has-heard')).toHaveCount(0);
+    await page.touchscreen.tap(206, 500);
+    await expect(page.locator('.has-heard')).toHaveCount(1);
+    await title.tap();
+    await expect(list).toBeHidden();
+  });
 });
