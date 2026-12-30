@@ -46,6 +46,22 @@ function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
   };
 }
 
+/** What stands in the way in a small world, told in the large one. It is only worked out again when it has changed. */
+function createSolids({ thing, spot, height }: Placed<Standing>['all'][number]) {
+  let told: readonly Circle[] = [];
+  let solids: readonly Circle[] = [];
+  return () => {
+    if (told === thing.obstacles) return solids;
+    told = thing.obstacles;
+    solids = told.map(({ top, ...circle }) => ({
+      ...circle,
+      ...toWorld(spot, circle),
+      top: top === undefined ? top : height + top,
+    }));
+    return solids;
+  };
+}
+
 /** A broken thing or a small joke. */
 interface Standing {
   readonly view: Object3D;
@@ -99,14 +115,15 @@ export function putDown<T extends Standing>(
     holder.rotation.y = turn;
     holder.add(thing.view);
     view.add(holder);
-    return { thing, holder, spot, height, save: createThrift(thing.view) };
+    const solids = createSolids({ thing, spot, height });
+    return { thing, holder, spot, height, solids, save: createThrift(thing.view) };
   });
   return {
     view,
     all,
-    obstacles: all.flatMap(({ thing, spot }) =>
-      thing.obstacles.map((circle) => ({ ...toWorld(spot, circle), radius: circle.radius })),
-    ),
+    get obstacles() {
+      return all.flatMap(({ solids }) => solids());
+    },
     floorAt(x, z) {
       let highest = Number.NEGATIVE_INFINITY;
       for (const { thing, spot, height } of all) {
