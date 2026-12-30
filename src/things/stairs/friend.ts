@@ -6,7 +6,7 @@ import { DOOR_WALL, HALF, HOUSE, keepAway, LONG, type Point, pointFrom } from '.
 /** The man who could not leave the house. The times are seconds since the repair. */
 export const DIVE = { from: 0.05, to: 0.6 };
 const HATCH = { opens: 0.25, shuts: 0.3 };
-const OPENS = { from: 0.45, to: 0.75 };
+export const OPENS = { from: 0.45, to: 0.75 };
 export const DOWN_AFTER = 2.1;
 const WALK = { from: 0.75, to: DOWN_AFTER };
 /** Behind the door, and in front of the lowest step. */

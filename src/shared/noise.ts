@@ -36,6 +36,7 @@ type OfBuilding =
 type OfEnd = 'card' | 'stamp' | 'plane' | 'spring' | 'robot-lands' | 'robot-rises' | 'robot-sinks';
 type OfThings =
   | `car-${'nudge' | 'stumble' | 'crack' | 'horn' | 'putt' | 'leap' | 'land'}`
+  | `stairs-${'push' | 'loose' | 'wheel' | 'bump' | 'stop' | 'fly' | 'sit' | 'door'}`
   | `pizza-${'snap' | 'rattle' | 'bin'}`;
 
 export type NoiseName = OfHim | OfHands | OfJoy | OfPage | OfBuilding | OfEnd | OfThings;

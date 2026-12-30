@@ -90,6 +90,15 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'car-leap': played('spring'),
   'car-land': played('thud', 0.8),
 
+  'stairs-push': played('creak', 0.8),
+  'stairs-loose': played('latch'),
+  'stairs-wheel': played('tap', 0.6, 0.8),
+  'stairs-bump': played('plank'),
+  'stairs-stop': played('log'),
+  'stairs-fly': played('blanket', 0.8, 1.2),
+  'stairs-sit': played('blanket'),
+  'stairs-door': played('door'),
+
   'pizza-snap': played('pop', 0.76, 1.15),
   'pizza-rattle': played('tap'),
   'pizza-bin': played('bag'),
