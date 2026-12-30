@@ -1,5 +1,6 @@
 import type { Circle } from '../../core/walk.ts';
 import { solidSign } from '../../shared/sign.ts';
+import type { Way } from './ways.ts';
 
 /** The bell hangs here, a little behind the zero point, so that it does not hide who pulls. */
 export const PIVOT = { y: 4.15, z: -0.5 };
@@ -16,6 +17,8 @@ export const BEDS = [
   { x: -3, z: -2.9, side: -1 },
   { x: 4.6, z: -0.95, side: 1 },
 ] as const;
+/** The hydrant stands beside the left post, and the hose lies on its roll beside it. */
+export const HYDRANT: Way = { x: -2.35, z: -1.15 };
 
 const row = (x: number, z: number, sides: readonly number[], radius: number): readonly Circle[] =>
   sides.map((side) => ({ x: x + side, z, radius }));
