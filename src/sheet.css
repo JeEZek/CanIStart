@@ -1,12 +1,12 @@
-/* The sheet with the numbers at the end of the tour. The button of the CV above it stays free. */
+/* The sheet with the numbers at the end of the tour. The note with the name above it stays free. */
 .sheet {
   position: fixed;
   z-index: 2;
-  top: 80px;
+  top: calc(var(--name-top) + 116px);
   left: 50%;
   box-sizing: border-box;
   width: min(620px, 100% - 24px);
-  max-height: calc(100% - 92px);
+  max-height: calc(100% - var(--name-top) - 128px);
   padding: 20px 22px;
   overflow: auto;
   border-radius: 16px;
@@ -15,6 +15,13 @@
   font-size: 17px;
   line-height: 1.4;
   transform: translateX(-50%);
+}
+
+@media (max-width: 799px), (max-height: 499px) {
+  .sheet {
+    top: calc(var(--name-top) + 64px);
+    max-height: calc(100% - var(--name-top) - 76px);
+  }
 }
 
 .sheet h2 {
