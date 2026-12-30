@@ -1,4 +1,5 @@
 import { CRAYONS } from './crayons.ts';
+import type { Move } from './life.ts';
 import { mix, part } from './motion.ts';
 import { blank, toCanvas } from './paper.ts';
 import { THINGS } from './things.ts';
@@ -62,12 +63,16 @@ export function stick(
   { pencil, crayon }: Sticker,
   size: number,
   colour: number,
+  { right, down, turn, isMirrored }: Move,
 ): void {
   const wide = (size * BOX) / 100;
   const from = -wide / 2;
   if (colour < 1) pen.drawImage(pencil, from, from, wide, wide);
   if (colour <= 0) return;
   pen.save();
+  pen.translate(right * size, down * size);
+  pen.rotate(turn);
+  if (isMirrored) pen.scale(-1, 1);
   if (colour < 1) {
     // The crayon goes over it from corner to corner.
     const reach = from + wide * 1.5 * colour;
