@@ -145,6 +145,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
+      if (wish.jump) story = tale.hurry(story);
       record.step(story);
       const isFree = tale.isFree(story);
       const wanted = mayRun() ? gladly(story, wish) : NO_WISH;

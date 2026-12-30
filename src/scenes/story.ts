@@ -37,6 +37,8 @@ export interface Story {
   readonly chapter: Chapter;
   /** Steps since the chapter began. */
   readonly steps: number;
+  /** Somebody has pressed space, so the time passes faster. */
+  readonly isHurried?: boolean;
   /** He has heard the end, so he does not hear it a second time. */
   readonly isTold?: boolean;
 }
@@ -53,6 +55,8 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
 };
 /** So long the last note flies until it lies before us. */
 const CALLS_SECONDS = 2.7;
+/** So many times faster the worlds are copied for somebody who is in a hurry. */
+const HASTE = 3;
 /** After so many repairs everybody has understood, so he may leave the rest to Kirill. */
 const REPAIRS_UNTIL_HELP = 3;
 
@@ -93,18 +97,23 @@ export const callKirill = (story: Story): Story =>
 export const putAway = (story: Story): Story =>
   story.chapter === 'calls' ? open('is over') : story;
 
+export const hurry = (story: Story): Story =>
+  story.chapter === 'copies' ? { ...story, isHurried: true } : story;
+
 /** How much of a chapter is over, from 0 to 1. */
 export function partOf({ chapter, steps }: Story): number {
   const timing = TIMING[chapter];
   return timing ? Math.min(1, (steps * STEP_SECONDS) / timing.seconds) : 1;
 }
 
+const paceOf = ({ isHurried }: Story) => (isHurried ? HASTE : 1);
+
 /** One step of the story. */
 export function tell(story: Story, { done, all }: Progress): Story {
   const timing = TIMING[story.chapter];
   if (timing && partOf(story) === 1) return open(story.isTold ? 'is over' : timing.next);
   if (story.chapter === 'runs' && done === all) return open('enjoys');
-  return { ...story, steps: story.steps + 1 };
+  return { ...story, steps: story.steps + paceOf(story) };
 }
 
 export const isBuilt = ({ chapter }: Story): boolean => chapter !== 'asks' && chapter !== 'builds';
@@ -116,7 +125,8 @@ export const isFilm = ({ chapter }: Story): boolean => chapter === 'builds' || c
 export const isOpening = (story: Story): boolean => !isBuilt(story) || isFilm(story);
 
 /** Seconds since the chapter began. `share` of the next step is over too. */
-export const secondsOf = ({ steps }: Story, share = 0): number => (steps + share) * STEP_SECONDS;
+export const secondsOf = (story: Story, share = 0): number =>
+  (story.steps + share * paceOf(story)) * STEP_SECONDS;
 
 /** Seconds since the yes. After the building they begin again with every chapter. */
 export function sinceYes(story: Story, share = 0): number {
