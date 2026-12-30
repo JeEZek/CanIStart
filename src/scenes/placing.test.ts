@@ -5,6 +5,7 @@ import type { Act } from '../core/act.ts';
 import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Circle, STILL, type Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
+import { clock, RUNS_AT, SPANS } from '../world/building/clock.ts';
 import { placeExtras } from './extras.ts';
 import { placeThings } from './places.ts';
 import { putDown, toThing, toWorld } from './placing.ts';
@@ -79,6 +80,27 @@ describe('something that is turned', () => {
   });
 });
 
+test('nothing is there until the arrow stamps it, and then it stands exactly at its place', async () => {
+  const { view, all, grow } = placeThings(await readModels());
+  const eye = new Vector3(0, 86, 115);
+  const lookAt = (now: number) => {
+    clock.value = now;
+    grow(eye, false);
+    return view.children.map(({ visible, position }) => (visible ? position.y : null));
+  };
+  const [comes, ends] = SPANS.things;
+  expect(lookAt(comes - 0.2)).toEqual(all.map(() => null));
+  const counts = [0.05, 0.2, 0.5, 1].map((part) => {
+    const seen = lookAt(comes + (ends - comes) * part);
+    return seen.filter((high) => high !== null).length;
+  });
+  expect(counts).toEqual(counts.toSorted((one, other) => one - other));
+  expect(counts[0]).toBeLessThan(all.length);
+  expect(counts.at(-1)).toBe(all.length);
+  expect(lookAt(RUNS_AT)).toEqual(all.map(({ height }) => height));
+  for (const { scale } of view.children) expect(scale.toArray()).toEqual([1, 1, 1]);
+});
+
 test('nothing disappears when the camera rises above the village', async () => {
   const camera = new Layers();
   const shown = (view: Object3D) => {
@@ -89,9 +111,10 @@ test('nothing disappears when the camera rises above the village', async () => {
     return parts.length;
   };
   for (const { view, grow } of [placeThings(await readModels()), placeExtras(await readModels())]) {
-    grow(1000, new Vector3(0, 5, 20), true);
+    clock.value = RUNS_AT;
+    grow(new Vector3(0, 5, 20), true);
     const before = shown(view);
-    grow(1000, new Vector3(0, 60, 120), false);
+    grow(new Vector3(0, 60, 120), false);
     expect(shown(view)).toBe(before);
   }
 });

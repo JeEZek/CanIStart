@@ -6,11 +6,9 @@ import type { Land } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
-import { clock, LONG } from '../world/building/clock.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
-import { waveAt } from '../world/growth.ts';
-import { FARTHEST, heightAt } from '../world/map.ts';
+import { heightAt } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
 import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
@@ -57,7 +55,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const visitor = createVisitor(assets.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
-  const beginning = createBeginning();
+  const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
+  const beginning = createBeginning(scene, placed);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
@@ -122,11 +121,10 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     // The camera itself still stands where it was in the last picture. After a cut that is far away.
     const eye = director.eye;
     const isBuilt = tale.isBuilt(story);
-    beginning.tell(story, share);
+    beginning.draw(story, share);
     set.draw(share);
-    const grown = waveAt(clock.value / LONG.builds, FARTHEST);
-    things.grow(grown, eye, tale.isAboutHim(story));
-    extras.grow(grown, eye, tale.isAboutHim(story));
+    things.grow(eye, tale.isAboutHim(story));
+    extras.grow(eye, tale.isAboutHim(story));
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
     // First he himself: a thing wants to know where his hands are.
     visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);

@@ -60,8 +60,6 @@ export const HOUSES: readonly Spot[] = [
 
 /** The land reaches so far to every side. */
 export const HALF = 48;
-/** From the robot to the farthest corner of the land. */
-export const FARTHEST = Math.hypot(HALF, HALF + ROBOT.z);
 /** The height of the white floor. A jump is just high enough to come back up on the land. */
 export const FLOOR = -0.34;
 /** The upper end of the painted walls. */

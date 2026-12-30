@@ -3,10 +3,14 @@ import type { Act } from '../core/act.ts';
 import { NO_WISH, type Wish } from '../core/input.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
-import { fromRobot, sizeAt } from '../world/growth.ts';
+import { isBuilding } from '../world/building/clock.ts';
+import { createMotion, motionOf, planStart } from '../world/building/motion.ts';
 import { heightAt } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { createThrift } from './thrift.ts';
+
+/** Higher than this the camera is while the world is built. From there so many parts of a large thing still have a shadow. */
+const ABOVE = { high: 30, shadows: 2 };
 
 interface Point {
   readonly x: number;
@@ -110,8 +114,8 @@ export interface Placed<T> {
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;
-  /** Shows what the wave of the building has reached. `eye` is the camera, `isHis` says that it goes along with the visitor. */
-  grow(grown: number, eye: Vector3, isHis: boolean): void;
+  /** Shows what the arrow has already stamped. `eye` is the camera, `isHis` says that it goes along with the visitor. */
+  grow(eye: Vector3, isHis: boolean): void;
   /** What one of them does with the visitor right now, in the large world. */
   readonly act: Act | null;
   /** `held` is the one that he has in his hands. */
@@ -121,13 +125,15 @@ export interface Placed<T> {
 
 /**
  * Puts everything down in its place. Once the world is built, all of it is always there: whatever would only
- * appear on the way to it would seem to grow out of the ground.
+ * appear on the way to it would seem to grow out of the ground. From above one also sees the shadows of what is `large`.
  */
 export function putDown<T extends Standing>(
   places: readonly Place<T>[],
   models: Models,
+  isLarge = false,
 ): Placed<T> {
   const view = new Group();
+  const motion = createMotion();
   const all = places.map((place) => {
     const thing = place.create(models);
     const { turn = 0, aside = 0 } = place;
@@ -140,7 +146,8 @@ export function putDown<T extends Standing>(
     holder.add(thing.view);
     view.add(holder);
     const solids = createSolids({ thing, spot, height });
-    return { thing, holder, spot, height, solids, save: createThrift(thing.view) };
+    const start = planStart('thing', spot);
+    return { thing, holder, spot, height, solids, start, save: createThrift(thing.view) };
   });
   return {
     view,
@@ -157,12 +164,15 @@ export function putDown<T extends Standing>(
       }
       return highest;
     },
-    grow(grown, eye, isHis) {
-      for (const { holder, spot, save } of all) {
-        const size = sizeAt(grown, fromRobot(spot.x, spot.z));
-        holder.visible = size > 0;
-        holder.scale.setScalar(size);
-        save(holder.position.distanceTo(eye), isHis);
+    grow(eye, isHis) {
+      const few = isLarge && isBuilding() && eye.y > ABOVE.high ? ABOVE.shadows : 0;
+      for (const { holder, spot, height, start, save } of all) {
+        const { high, wide, tall, leanX, leanZ } = motionOf(start, motion);
+        holder.visible = wide > 0;
+        holder.position.y = height + high;
+        holder.rotation.set(leanX, spot.turn, leanZ);
+        holder.scale.set(wide, tall, wide);
+        save(holder.position.distanceTo(eye), isHis || isBuilding(), few);
       }
     },
     get act() {
