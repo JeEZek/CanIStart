@@ -49,9 +49,11 @@ export function createBrick({ brick: model }: Models): Extra {
     view: new Group().add(model.view, sign),
     // The rope holds nobody back. Only the posts, the sign and the brick itself do.
     obstacles: [
-      ...SIDES.flatMap((x) => SIDES.map((z) => ({ x: x * SIDE, z: z * DEEP, radius: 0.12 }))),
+      ...SIDES.flatMap((x) =>
+        SIDES.map((z) => ({ x: x * SIDE, z: z * DEEP, radius: 0.12, top: 0.95 })),
+      ),
       ...[-1, -0.5, 0, 0.5, 1].map((x) => ({ x, z: SIGN, radius: 0.12 })),
-      ...[-0.3, 0, 0.3].map((x) => ({ x, z: 0, radius: 0.22 })),
+      ...[-0.3, 0, 0.3].map((x) => ({ x, z: 0, radius: 0.22, top: 0.29, isFlat: true })),
     ],
     get fellsForest() {
       return since < FALL_STEPS;

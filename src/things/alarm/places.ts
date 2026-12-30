@@ -19,11 +19,21 @@ export const BEDS = [
 
 const row = (x: number, z: number, sides: readonly number[], radius: number): readonly Circle[] =>
   sides.map((side) => ({ x: x + side, z, radius }));
+/** Whoever stands on a bed sinks in a little, also if somebody sleeps in it. */
+const BED = { radius: 0.55, high: 0.75 };
 
 /** What nobody can walk through. */
 export const OBSTACLES: readonly Circle[] = [
   ...POSTS,
-  ...BEDS.flatMap(({ x, z }) => row(x, z, [-0.7, 0, 0.7], 0.55)),
+  // Over its head end with the helmet nobody jumps.
+  ...BEDS.flatMap(({ x, z, side }) => [
+    ...row(x, z, [0.7 * side], BED.radius),
+    ...row(x, z, [0, -0.7 * side], BED.radius).map((part) => ({
+      ...part,
+      top: BED.high,
+      isFlat: true,
+    })),
+  ]),
   ...row(HOUSE.x, HOUSE.z, [-0.6, 0.6], 1.05),
   ...solidSign(SIGN_AT),
 ];

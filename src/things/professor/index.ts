@@ -1,7 +1,7 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
-import { OBSTACLES } from './spots.ts';
+import { AFTER_IT, OBSTACLES } from './spots.ts';
 import { createProfessorView } from './view.ts';
 
 /** A famous professor made of cardboard. The visitor pulls off the tape that holds him, then the real one is seen. */
@@ -10,7 +10,9 @@ export function createProfessor(models: Models): Thing {
   let card = start;
   return {
     view,
-    obstacles: OBSTACLES,
+    get obstacles() {
+      return isRepaired(card) ? AFTER_IT : OBSTACLES;
+    },
     get isRepaired() {
       return isRepaired(card);
     },

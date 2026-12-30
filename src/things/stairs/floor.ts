@@ -36,13 +36,19 @@ const RAILS = {
 };
 
 /** The posts on the edges of the roof. Below them he slides along the wall. */
-const POST = { radius: 0.05, every: 0.2, gate: 0.85 };
-const POSTS = Array.from({ length: 14 }, (_, i) => (i - 6.5) * POST.every);
-export const FENCE: readonly Circle[] = [0, 1, 2, 3].flatMap((side) =>
+const POST = { radius: 0.05, every: 0.2, gate: 0.85, high: 0.46 };
+// First every second one. In the order of the wall they would push him along it.
+const POSTS = [0, 1].flatMap((first) =>
+  Array.from({ length: 7 }, (_, i) => (i * 2 + first - 6.5) * POST.every),
+);
+/** The railing at the four walls, from the one with the door. At the two behind the house there is none. */
+const RAILING = [POST.high, 0, 0, POST.high];
+export const FENCE: readonly Circle[] = RAILING.flatMap((high, side) =>
   // Beside the door there is a gate for him in the middle.
   POSTS.filter((aside) => side > 0 || Math.abs(aside) > POST.gate).map((aside) => ({
     ...pointFrom(HOUSE, DOOR_WALL + (side * Math.PI) / 2, aside, HALF - POST.radius),
     radius: POST.radius,
+    top: ROOF + high,
   })),
 );
 

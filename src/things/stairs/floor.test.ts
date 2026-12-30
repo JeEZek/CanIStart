@@ -3,14 +3,14 @@ import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
-import { OBSTACLES } from './index.ts';
+import { AFTER_IT, OBSTACLES } from './index.ts';
 import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
 import { giveWay, heightOf } from './roll.ts';
 import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
 const landAt = (way: number): Land => ({
   heightAt: (x, z) => Math.max(0, floorAt(way, { x, z })),
-  obstacles: OBSTACLES,
+  obstacles: way === DOOR ? AFTER_IT : OBSTACLES,
 });
 const LAND = landAt(DOOR);
 const DOOR_SPOT = spotAt(DOOR);
@@ -51,6 +51,16 @@ describe('once the stairs stand at the door', () => {
     // A railing goes around the roof. He comes down again through the gate, over the stairs.
     const down = run(roof, 1, -1, 90);
     expect(down.y).toBe(0);
+  });
+
+  test('he can jump down over the railing, and before that nobody gets over it', () => {
+    const jumpsOver = (obstacles: typeof OBSTACLES) => {
+      const land = { ...LAND, obstacles };
+      const roof = { ...standAt(HOUSE.x, HOUSE.z, land), y: ROOF };
+      return run(run(roof, -1, -1, 60, true, land), -1, -1, 60, false, land);
+    };
+    expect(isOnRoof(jumpsOver(OBSTACLES))).toBe(true);
+    expect(jumpsOver(AFTER_IT).y).toBe(0);
   });
 
   test('the lowest step is low enough, also where the ground falls away', () => {

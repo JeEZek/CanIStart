@@ -1,5 +1,5 @@
 import type { Circle } from '../core/walk.ts';
-import { facing, type Spot } from './map.ts';
+import { facing, heightAt, pointOf, type Spot } from './map.ts';
 
 /**
  * Where the roads leave the square. The one that is missing at its right side leans on a broom.
@@ -23,14 +23,20 @@ export const BENCHES: readonly Spot[] = [
   facing(-4.6, -5.4),
 ];
 
+/** One can stand on the seat of a bench. Its back is thin and so far behind the middle. */
+const SEAT = { asides: [-0.45, 0, 0.45], radius: 0.24, high: 0.33 };
+const BACK = { asides: [-0.7, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.7], radius: 0.05, high: 0.72 };
+const BEHIND = 0.23;
+
+function solidBench(bench: Spot): Circle[] {
+  const ground = heightAt(bench.x, bench.z);
+  const row = ({ asides, radius, high }: typeof SEAT, z: number): Circle[] =>
+    asides.map((x) => ({ ...pointOf(bench, { x, z }), radius, top: ground + high }));
+  return [...row(SEAT, 0).map((part) => ({ ...part, isFlat: true })), ...row(BACK, -BEHIND)];
+}
+
 /** What stands in the way in the village. */
 export const IN_THE_VILLAGE: readonly Circle[] = [
   ...LAMPS.map(({ x, z }) => ({ x, z, radius: 0.22 })),
-  ...BENCHES.flatMap(({ x, z, turn }) =>
-    [-0.45, 0, 0.45].map((aside) => ({
-      x: x + aside * Math.cos(turn),
-      z: z - aside * Math.sin(turn),
-      radius: 0.24,
-    })),
-  ),
+  ...BENCHES.flatMap(solidBench),
 ];

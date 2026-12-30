@@ -1,6 +1,6 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { OBSTACLES } from './layout.ts';
+import { AFTER_IT, OBSTACLES } from './layout.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { createPizzaView } from './view.ts';
 
@@ -11,7 +11,9 @@ export function createPizza({ pizza: model }: Models): Thing {
   let before = pizza;
   return {
     view,
-    obstacles: OBSTACLES,
+    get obstacles() {
+      return isRepaired(pizza) ? AFTER_IT : OBSTACLES;
+    },
     get isRepaired() {
       return isRepaired(pizza);
     },

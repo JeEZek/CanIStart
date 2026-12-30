@@ -24,7 +24,7 @@ export function createBroom({ broom: model }: Models): Extra {
   return {
     view: new Group().add(model.view, card),
     obstacles: [
-      { ...CAKE, radius: 0.4 },
+      { ...CAKE, radius: 0.4, top: 0.85 },
       { x: LAMP, z: 0, radius: 0.3 },
       { x: 0.3, z: 0, radius: 0.3 },
       { x: 0.85, z: 0.1, radius: 0.3 },
