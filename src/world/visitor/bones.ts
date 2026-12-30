@@ -16,7 +16,7 @@ function createLimbs(figure: Figure, name: 'L' | 'R', of: 1 | -1): (side: Side) 
   // First the arm turns around itself, then it goes out, then forward.
   arm.rotation.order = 'XZY';
   return (side) => {
-    thigh.rotation.x = -side.thigh;
+    thigh.rotation.set(-side.thigh, 0, side.apart * of);
     shin.rotation.x = side.knee;
     foot.rotation.x = side.toe;
     arm.rotation.set(-side.arm, side.twist * of, side.out * of);

@@ -11,6 +11,8 @@ const createBend = () => ({
 /** One arm and one leg. Forward, outwards and bent are positive. */
 const createSide = () => ({
   thigh: 0,
+  /** The leg goes outwards. */
+  apart: 0,
   knee: 0,
   /** The tip of the shoe goes down. */
   toe: 0,

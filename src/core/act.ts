@@ -1,7 +1,18 @@
 import type { Walker } from './walk.ts';
 
 /** What the visitor does when he does not simply run. `world/visitor/deeds/` has a pose for each of them. */
-export type Deed = 'climbs' | 'slides' | 'pushes' | 'rides' | 'hangs' | 'flies' | 'picnics';
+export type Deed =
+  | 'climbs'
+  | 'slides'
+  | 'pushes'
+  | 'rides'
+  | 'hangs'
+  | 'flies'
+  | 'picnics'
+  | 'tugs'
+  | 'cowers'
+  | 'peeks'
+  | 'braces';
 
 /** For a while he does not simply run: he climbs, or something takes him along. His body follows. */
 export interface Act {
