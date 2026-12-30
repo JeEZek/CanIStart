@@ -3,8 +3,8 @@ import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
-import { type Alarm, finish, gripOf, isRepaired, PULLS, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
+import { type Alarm, finish, gripOf, isRepaired, PULLS, start, step } from './pulling.ts';
 
 const meadow: Land = { heightAt: () => 0, obstacles: OBSTACLES };
 const seconds = (time: number) => Math.round(time / STEP_SECONDS);

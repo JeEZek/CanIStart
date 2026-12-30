@@ -3,8 +3,8 @@ import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { asleep, step as stepRescue } from './crew/rescue.ts';
 import { dogAtHome, moveDog } from './dog.ts';
-import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { OBSTACLES } from './places.ts';
+import { finish, gripOf, isRepaired, start, step } from './pulling.ts';
 import { createAlarmView } from './view.ts';
 
 /** A fire bell with a sock in it. The visitor takes the rope and pulls until the sock flies out, and then the firemen wake up. */
