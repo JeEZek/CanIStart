@@ -1,7 +1,21 @@
+/* So high both notes of Kirill hang. The program of the robot, --editor, pushes them down to make room for its bar. */
+body {
+  --name-top: calc(16px + var(--editor, 0) * 36px);
+  --list-top: var(--name-top);
+}
+
+/* Here they have no room side by side, so the list hangs below the name. */
+@media (max-width: 559px) {
+  body {
+    --list-top: calc(var(--name-top) + 60px);
+  }
+}
+
 /* The yellow note with the name of Kirill. All of it is the button that opens his CV, and it is always there. */
 header {
   position: fixed;
   z-index: 1;
+  top: var(--name-top);
   right: 18px;
 }
 

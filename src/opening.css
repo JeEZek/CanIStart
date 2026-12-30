@@ -94,12 +94,12 @@
     sans-serif;
 }
 
-/* The note of Kirill on its way into its corner. */
+/* The note of Kirill on its way into its corner. Here it lies there already, the code moves it away from it. */
 .slap {
   position: fixed;
   z-index: 4;
-  top: 0;
-  left: 0;
+  top: var(--list-top);
+  left: 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

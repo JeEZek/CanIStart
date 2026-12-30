@@ -166,11 +166,6 @@
   color: #fff;
 }
 
-/* The note with the name makes room for it. */
-header {
-  top: calc(16px + var(--editor, 0) * 36px);
-}
-
 .panel:has(.question) {
   bottom: calc(20px + var(--editor-line, 0) * 26px);
 }
