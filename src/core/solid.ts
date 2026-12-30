@@ -4,8 +4,10 @@ import type { Circle, Land } from './walk.ts';
 const BODY = 0.3;
 /** So far beside an edge his foot still finds room. */
 const FOOT = 0.1;
+/** Whoever lets go of an edge is pushed away from it by this in one step. It is more than he runs, so nobody gets in. */
+const PUSHES = 0.1;
 
-interface Spot {
+export interface Spot {
   readonly x: number;
   readonly z: number;
 }
@@ -34,8 +36,9 @@ export function pushOut(at: Spot, feet: number, obstacles: readonly Circle[]): S
     const away = Math.hypot(x - circle.x, z - circle.z);
     const room = roomAt(circle, feet);
     if (away >= room || away === 0) continue;
-    x = circle.x + ((x - circle.x) / away) * room;
-    z = circle.z + ((z - circle.z) / away) * room;
+    const to = circle.top === undefined ? room : Math.min(room, away + PUSHES);
+    x = circle.x + ((x - circle.x) / away) * to;
+    z = circle.z + ((z - circle.z) / away) * to;
   }
   return { x, z };
 }
