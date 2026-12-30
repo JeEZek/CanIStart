@@ -17,7 +17,7 @@ export interface Crowd {
   add(place: Matrix4): void;
 }
 
-/** The same thing sometimes more often and sometimes less, for example fillets that become fish. Who is not there costs nothing. */
+/** The same thing sometimes more often and sometimes less, for example the drops of a splash. What is not there costs nothing. */
 export function createCrowd(one: Mesh, most: number): Crowd {
   const view = repeat(one, most);
   const clear = () => {
