@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import type { Act } from '../core/act.ts';
 import { NO_WISH } from '../core/input.ts';
-import type { Land } from '../core/walk.ts';
+import { type Land, STILL } from '../core/walk.ts';
 import { LAST_PLACE, START } from '../world/map.ts';
 import { flyHome } from './astray.ts';
 import { createGrabbing } from './grabbing.ts';
@@ -17,18 +18,39 @@ const ROOF: Land = {
 const AHEAD = { ...NO_WISH, ahead: 1 };
 const RUNS: Story = { chapter: 'runs', steps: 1 };
 
-const play = (land = FLAT, isCalm = false) => createMoving(createGrabbing([]), land, isCalm);
+function play(land = FLAT, isCalm = false) {
+  const things: { act: Act | null } = { act: null };
+  const hands = { ...createGrabbing([]), letGo: vi.fn() };
+  const him = createMoving(things, hands, land, isCalm);
+  return { things, hands, him };
+}
 
-test('he runs himself as long as the story does not need him', () => {
-  const him = play();
+test('he runs himself as long as nothing takes him along', () => {
+  const { him } = play();
   for (let i = 0; i < 30; i++) him.step(RUNS, AHEAD);
   expect(him.now.z).toBeLessThan(START.z - 1);
   expect(him.before.z).toBeGreaterThan(him.now.z);
   expect(him.act).toBeNull();
 });
 
+test('a thing takes him along and lets him go with the speed that he has', () => {
+  const { things, hands, him } = play();
+  him.step(RUNS, NO_WISH);
+  expect(hands.letGo).not.toHaveBeenCalled();
+  const act: Act = { deed: 'slides', walker: { ...STILL, x: 5, z: 5, speedX: 4 }, part: 0 };
+  things.act = act;
+  him.step(RUNS, AHEAD);
+  expect(him.now).toBe(act.walker);
+  expect(him.act).toBe(act);
+  expect(hands.letGo).toHaveBeenCalled();
+  things.act = null;
+  him.step(RUNS, NO_WISH);
+  expect(him.act).toBeNull();
+  expect(him.now.x).toBeGreaterThan(5);
+});
+
 test('his body knows when he climbs up himself and when he slides down', () => {
-  const him = play(ROOF);
+  const { him } = play(ROOF);
   const deeds = Array.from({ length: 240 }, (_, step) => {
     him.step(RUNS, step < 120 ? { ...AHEAD, jump: step === 30 } : NO_WISH);
     return him.act?.deed;
@@ -38,18 +60,21 @@ test('his body knows when he climbs up himself and when he slides down', () => {
   expect(him.now).toMatchObject({ y: 0, rise: 0 });
 });
 
-test('the story puts him somewhere else, and nobody sees him on the way', () => {
-  const him = play();
-  him.step(RUNS, AHEAD);
+test('the story takes him away from a thing', () => {
+  const { things, him } = play();
+  things.act = { deed: 'climbs', walker: { ...STILL, x: 5, z: 5, y: 2 }, part: 0 };
+  him.step(RUNS, NO_WISH);
   him.step({ chapter: 'returns', steps: 0 }, NO_WISH);
   expect(him.now).toMatchObject({ x: LAST_PLACE.x, z: LAST_PLACE.z });
+  // Nobody sees him on the way.
   expect(him.before).toBe(him.now);
+  expect(him.act).toBeNull();
 });
 
 test('the robot throws him back from where he has run to, and whoever wants less motion is back at once', () => {
   const flight: Story = { chapter: 'throws back', steps: 50 };
   for (const isCalm of [false, true]) {
-    const him = play(FLAT, isCalm);
+    const { him } = play(FLAT, isCalm);
     for (let i = 0; i < 600 && !him.isAstray; i++) him.step(RUNS, { ...NO_WISH, ahead: -1 });
     expect(him.isAstray).toBe(true);
     const from = him.now;

@@ -1,7 +1,9 @@
 import { Group, Layers, type Object3D, Vector3 } from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { readModels } from '../../tests/models.ts';
-import type { Circle } from '../core/walk.ts';
+import type { Act } from '../core/act.ts';
+import { NO_WISH, type Wish } from '../core/input.ts';
+import { type Circle, STILL, type Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { placeExtras } from './extras.ts';
 import { placeThings } from './places.ts';
@@ -26,10 +28,40 @@ test('a thing that is turned by a quarter looks to the right', () => {
 
 describe('something that is turned', () => {
   function place() {
-    const thing = { view: new Group(), obstacles: [] as readonly Circle[] };
+    const heard: { visitor: Walker; wish: Wish }[] = [];
+    const thing = {
+      view: new Group(),
+      obstacles: [] as readonly Circle[],
+      act: null as Act | null,
+      step: (visitor: Walker, _: boolean, wish: Wish) => void heard.push({ visitor, wish }),
+    };
     const placed = putDown([{ ...spot, radius: 3, create: () => thing }], {} as Models);
-    return { thing, placed, height: placed.all[0]?.height ?? 0 };
+    return { thing, placed, heard, height: placed.all[0]?.height ?? 0 };
   }
+
+  test('takes him along in the large world and hears in its own one where he is', () => {
+    const { thing, placed, heard, height } = place();
+    const walker = { ...STILL, x: 1, y: 0.5, z: 2, turn: 0.3, speedX: 2, speedZ: -1 };
+    thing.act = { deed: 'slides', walker, part: 0.4 };
+    const { act } = placed;
+    expect(act).toMatchObject({ deed: 'slides', part: 0.4 });
+    expect(act?.walker).toMatchObject(toWorld(spot, walker));
+    expect(act?.walker.y).toBe(height + 0.5);
+    placed.step(act?.walker ?? STILL);
+    for (const key of ['x', 'y', 'z', 'turn', 'speedX', 'speedZ'] as const)
+      expect(heard[0]?.visitor[key], key).toBeCloseTo(walker[key]);
+    thing.act = null;
+    expect(placed.act).toBeNull();
+  });
+
+  test('hears in its own world where he wants to go', () => {
+    const { placed, heard } = place();
+    placed.step(STILL, null, { ...NO_WISH, right: 0.6, ahead: 0.8 });
+    const wish = heard[0]?.wish ?? NO_WISH;
+    const way = toWorld({ x: 0, z: 0, turn: spot.turn }, { x: wish.right, z: -wish.ahead });
+    expect(way.x).toBeCloseTo(0.6);
+    expect(way.z).toBeCloseTo(-0.8);
+  });
 
   test('stands in the way there, also when it changes', () => {
     const { thing, placed, height } = place();

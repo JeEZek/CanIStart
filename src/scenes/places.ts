@@ -111,9 +111,12 @@ export function placeThings(models: Models): Things {
     get obstacles() {
       return placed.obstacles;
     },
+    get act() {
+      return placed.act;
+    },
     done,
-    step(visitor, held) {
-      placed.step(visitor, held);
+    step(visitor, held, wish) {
+      placed.step(visitor, held, wish);
       placed.all.forEach(({ thing }, i) => {
         done[i] = thing.isRepaired;
       });

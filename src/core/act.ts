@@ -3,11 +3,13 @@ import type { Walker } from './walk.ts';
 /** What the visitor does when he does not simply run. `world/visitor/deeds/` has a pose for each of them. */
 export type Deed = 'climbs' | 'slides';
 
-/** For a while he does not simply run, and his body follows. */
+/** For a while he does not simply run: he climbs, or something takes him along. His body follows. */
 export interface Act {
   readonly deed: Deed;
-  /** Where he is now. */
+  /** Where he is now, in the world of whoever moves him. When the act is over he runs on from here with this speed. */
   readonly walker: Walker;
   /** How far he is with it, from 0 to 1, or how strongly he does it. Every pose says what it means. */
   readonly part: number;
+  /** What the hint beside him says that space does right now. */
+  readonly hint?: string;
 }

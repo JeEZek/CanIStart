@@ -115,6 +115,21 @@ test.each(names)(
   },
 );
 
+test('whoever still presses when something has taken him along does not run on to the next thing', async () => {
+  const { thing, spot, things } = await build('hand');
+  const { hands, step } = enter(things, spot, 0);
+  const presses: Wish = { ...NO_WISH, grabs: 'far' };
+  step(presses);
+  expect(hands.grip).not.toBeNull();
+  thing.finish();
+  hands.letGo();
+  step(presses);
+  expect(hands.grip).toBeNull();
+  step(NO_WISH);
+  step(presses);
+  expect(hands.grip).not.toBeNull();
+});
+
 test('one long press repairs only the thing on which it began', async () => {
   const { spot, things } = await build('hand');
   const game = enter(things, spot, 0);

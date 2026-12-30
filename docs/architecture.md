@@ -52,7 +52,7 @@ src/
     words.ts       what the panel says, with texts.ts
     sketch.ts      what the map on the back of the note shows
     search.ts      notices that somebody finds nothing
-    moving.ts      who moves the visitor: he himself or the story
+    moving.ts      who moves the visitor: he himself, a thing or the story
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
     handle.ts      where that is in the picture, and the hint beside it
@@ -155,16 +155,17 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 
 `index.ts` keeps the state and fulfils the contract:
 
-| Part         | What it says                                        |
-| ------------ | --------------------------------------------------- |
-| `view`       | the picture                                         |
-| `obstacles`  | what nobody can walk through                        |
-| `isRepaired` | is it repaired                                      |
-| `grip`       | the orange part that one can take right now         |
-| `step`       | applies the rules once                              |
-| `draw`       | shows the state between two steps                   |
-| `finish`     | goes right at once, when Kirill does it himself     |
-| `floorAt`    | how high one can stand on it, for example on stairs |
+| Part         | What it says                                           |
+| ------------ | ------------------------------------------------------ |
+| `view`       | the picture                                            |
+| `obstacles`  | what nobody can walk through                           |
+| `isRepaired` | is it repaired                                         |
+| `grip`       | the orange part that one can take right now            |
+| `act`        | what it does with the visitor while it takes him along |
+| `step`       | applies the rules once                                 |
+| `draw`       | shows the state between two steps                      |
+| `finish`     | goes right at once, when Kirill does it himself        |
+| `floorAt`    | how high one can stand on it, for example on stairs    |
 
 A thing stands in the middle of its own small world. `scenes/places.ts` says where that is and how it is turned. `scenes/placing.ts` puts it there and tells it in its own coordinates where the visitor is.
 
@@ -176,7 +177,9 @@ A thing does not announce that it is repaired. The scene asks after every step a
 
 Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands.
 
-The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it, and on a steep roof he sits down and slides. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. When he does not simply run, `world/visitor/deeds/` has a pose for it. How a thing moves, for example a salmon that swims away, stands in its own rules.
+A thing can also take him along. As long as its `act` is there, it says in every step where he is and what he does, and gets his `wish` to steer or to let go. `scenes/moving.ts` puts him there, and `world/visitor/deeds/` has a pose for everything that he can do. When the act is over he runs on from there. If the story takes him away, the thing notices that he is not where it has put him, and lets him go.
+
+The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it, and on a steep roof he sits down and slides. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. How a thing moves, for example a salmon that swims away, stands in its own rules.
 
 ## A model
 

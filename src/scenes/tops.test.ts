@@ -31,7 +31,7 @@ const extras = placeExtras(models);
 const whileBroken = things.obstacles;
 for (const { thing } of things.all) {
   thing.finish();
-  for (let i = 0; i < CALMS_DOWN; i++) thing.step(FAR, false);
+  for (let i = 0; i < CALMS_DOWN; i++) thing.step(FAR, false, NO_WISH);
   thing.draw(1);
 }
 

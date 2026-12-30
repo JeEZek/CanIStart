@@ -1,4 +1,5 @@
 import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import type { Act } from '../core/act.ts';
 import type { Grip, Point } from '../core/grab.ts';
 import type { Wish } from '../core/input.ts';
 import type { Walker } from '../core/walk.ts';
@@ -9,8 +10,8 @@ import * as texts from './texts.ts';
 
 interface Handle {
   /** One step of the game. Without hands there is nothing to say. */
-  step(hands: Grabbing | null, visitor: Walker, wish: Wish): void;
-  draw(grip: Grip | null, visitor: Walker): void;
+  step(hands: Grabbing | null, visitor: Walker, wish: Wish, act: Act | null): void;
+  draw(grip: Grip | null, visitor: Walker, act: Act | null): void;
   /** It says something, so nothing else on the page should tell him what to do. */
   readonly isSpeaking: boolean;
   /** Is the orange part at this place of the picture? */
@@ -19,6 +20,8 @@ interface Handle {
 
 /** Half of the smallest place that a finger surely hits. */
 const GENEROUS = 40;
+/** The hint stands so many pixels above his feet when something takes him along. */
+const ABOVE = 60;
 /** Whoever has stretched it so far has understood that he has to run, and then that he has to pull. */
 const RUNS = 0.45;
 const KNOWS = 0.85;
@@ -26,9 +29,10 @@ const KNOWS = 0.85;
 /** What the page knows about the orange part that is next: where it is in the picture, and what the hint beside it says. */
 export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Handle {
   const hint = createHint();
-  const how = matchMedia('(pointer: coarse)').matches
-    ? { text: texts.PRESS }
-    : { text: texts.HOLD, key: texts.SPACE };
+  const isFinger = matchMedia('(pointer: coarse)').matches;
+  /** What space does here. A finger simply presses. */
+  const how = (text = isFinger ? texts.PRESS : texts.HOLD) =>
+    isFinger ? { text } : { text, key: texts.SPACE };
   const at = new Vector3();
   const root = new Vector3();
   const him = new Vector3();
@@ -39,12 +43,12 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
 
   /** First he has to take it, then to run away from it, then to pull. */
   function wordsFor(
-    { held, grasp: { stretch } }: Grabbing,
+    { held, grip, grasp: { stretch } }: Grabbing,
     isNear: boolean,
     isAsked: boolean,
   ): { text: string; key?: string } | null {
     // Whoever holds space is already on his way to it.
-    if (!held) return isNear && !isAsked ? how : null;
+    if (!held) return isNear && !isAsked ? how(grip?.hint) : null;
     if (stretch >= KNOWS) known = held;
     if (held === known) return null;
     return { text: stretch < RUNS ? texts.RUN_AWAY : texts.PULL };
@@ -58,20 +62,23 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
   }
 
   return {
-    step(hands, visitor, { grabs }) {
-      const words = hands && wordsFor(hands, canGrab(hands, visitor), grabs !== undefined);
-      isSpeaking = words !== null;
-      hint.step(words);
+    step(hands, visitor, { grabs }, act) {
+      const words = act
+        ? act.hint !== undefined && how(act.hint)
+        : hands && wordsFor(hands, canGrab(hands, visitor), grabs !== undefined);
+      isSpeaking = Boolean(words);
+      hint.step(words || null);
     },
     get isSpeaking() {
       return isSpeaking;
     },
-    draw(grip, visitor) {
+    draw(grip, visitor, act) {
       isThere = grip !== null;
+      project(visitor, him);
+      if (act) hint.draw(him.x, him.y - ABOVE, him.x);
       if (!grip) return;
       project(grip.at, at);
       project(grip.root, root);
-      project(visitor, him);
       hint.draw(at.x, at.y, him.x);
     },
     isAt(x, y) {

@@ -15,6 +15,8 @@ export interface Grabbing {
   readonly grip: Grip | null;
   /** One step of the visitor: what his hands do, and where he runs with that. */
   step(walker: Walker, wish: Wish, land: Land): Walker;
+  /** Something takes him along, so he has nothing in his hands any more. */
+  letGo(): void;
 }
 
 function lift({ spot, height }: One, point: Point): Point {
@@ -55,6 +57,11 @@ export function createGrabbing(all: readonly One[]): Grabbing {
     },
     get grip() {
       return grip;
+    },
+    letGo() {
+      grasp = EMPTY_HANDS;
+      // Whoever still presses afterwards does not run on to the next thing, so `pressed` stays.
+      held = grip = null;
     },
     step(walker, wish, land) {
       const nearest = findNearest(walker);

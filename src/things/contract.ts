@@ -1,5 +1,7 @@
 import type { Object3D } from 'three/webgpu';
+import type { Act } from '../core/act.ts';
 import type { Grip } from '../core/grab.ts';
+import type { Wish } from '../core/input.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 
 /**
@@ -13,8 +15,13 @@ export interface Thing {
   readonly isRepaired: boolean;
   /** The orange part that the visitor can take now. While he holds it, null means that it has come off. */
   readonly grip?: Grip | null;
-  /** Applies the rules for one step of the game. `isHeld` says that he holds the grip and pulls. */
-  step(visitor: Walker, isHeld: boolean): void;
+  /**
+   * While it is there, the thing moves the visitor itself: he rides on it or hangs on it. If the next step finds him
+   * somewhere else, the story has taken him away, and the act is over.
+   */
+  readonly act?: Act | null;
+  /** Applies the rules for one step of the game. `isHeld` says that he holds the grip and pulls, `wish` what he wants. */
+  step(visitor: Walker, isHeld: boolean, wish: Wish): void;
   draw(share: number): void;
   /** Kirill does it himself: it goes right at once, with the same happy moment. */
   finish(): void;
