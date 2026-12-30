@@ -4,11 +4,21 @@ import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Land, STILL } from '../core/walk.ts';
 import { LANDS_AT } from '../world/building/arrival.ts';
 import { RUNS_AT } from '../world/building/clock.ts';
-import { START } from '../world/map.ts';
+import { HALF, isInside, START } from '../world/map.ts';
 import { flyHome } from './astray.ts';
 import { createGrabbing } from './grabbing.ts';
 import { createMoving } from './moving.ts';
-import { beginning, partOf, type Story, sayYes, sinceYes, tell } from './story.ts';
+import {
+  beginning,
+  goAstray,
+  isFree,
+  lookAround,
+  partOf,
+  type Story,
+  sayYes,
+  sinceYes,
+  tell,
+} from './story.ts';
 
 const FLAT: Land = { heightAt: () => 0, obstacles: [] };
 /** Ahead of him the land is as high as a roof, and it goes down again behind its edge. */
@@ -18,9 +28,11 @@ const ROOF: Land = {
   obstacles: [],
 };
 const AHEAD = { ...NO_WISH, ahead: 1 };
+const BACK = { ...NO_WISH, ahead: -1 };
 const RUNS: Story = { chapter: 'runs', steps: 1 };
 
 const NOTHING_DONE = { done: 0, all: 8 };
+const ALL_DONE = { done: 8, all: 8 };
 
 /** Plays from the yes until he stands on the road and may run. `see` looks at every step. */
 function play({
@@ -135,11 +147,43 @@ test('in the end a thing goes on with him, and afterwards he is where it has lef
   expect(him.now).toMatchObject({ x: 5, y: 0, z: 5 });
 });
 
+test('whoever is outside when the last thing gets right is back on the road for the last question', () => {
+  const { him } = play();
+  for (let i = 0; i < 600 && him.now.z < HALF; i++) him.step(RUNS, BACK);
+  const outside = new Set<string>();
+  let story = RUNS;
+  for (let i = 0; i < 20 * 60; i++) {
+    // From above he answers that he wants to look around first.
+    story = lookAround(tell(story, ALL_DONE));
+    him.step(story, isFree(story) ? BACK : NO_WISH);
+    if (him.isAstray) story = goAstray(story);
+    if (!isInside(him.now.x, him.now.z)) outside.add(story.chapter);
+  }
+  expect(story.chapter).toBe('begs');
+  expect(him.now).toMatchObject({ x: START.x, z: START.z });
+  // As long as somebody sees him he does not disappear from there.
+  expect([...outside]).toEqual(['enjoys', 'copies']);
+});
+
+test('whoever runs out while the robot makes more worlds still has a second for the last question', () => {
+  const { him } = play();
+  let story: Story = { chapter: 'makes more', steps: 0 };
+  const chapters = Array.from({ length: 600 }, () => {
+    story = tell(story, ALL_DONE);
+    him.step(story, BACK);
+    if (him.isAstray) story = goAstray(story);
+    return story.chapter;
+  });
+  expect(chapters.filter((chapter) => chapter === 'begs').length).toBeGreaterThan(60);
+  // After that he has run away as always.
+  expect(chapters.at(-1)).toBe('asks again');
+});
+
 test('the robot throws him back from where he has run to, and whoever wants less motion is back at once', () => {
   const flight: Story = { chapter: 'throws back', steps: 50 };
   for (const isCalm of [false, true]) {
     const { him } = play({ isCalm });
-    for (let i = 0; i < 600 && !him.isAstray; i++) him.step(RUNS, { ...NO_WISH, ahead: -1 });
+    for (let i = 0; i < 600 && !him.isAstray; i++) him.step(RUNS, BACK);
     expect(him.isAstray).toBe(true);
     const from = him.now;
     him.step({ ...flight, steps: 49 }, NO_WISH);

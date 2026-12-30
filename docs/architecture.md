@@ -169,7 +169,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 
 ## The end
 
-After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
+After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above. Only whoever has run out of the world is back on the road when the camera comes down, or he would miss the last question.
 
 - `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens, and the keys of the visitor do not count until it is with him again.
 - `scenes/finale/program.ts` shows the program of the robot. Its arrow chooses our world and copies it.

@@ -4,7 +4,7 @@ import type { Grasp } from '../core/grab.ts';
 import { NO_WISH, type Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker } from '../core/walk.ts';
 import { RUNS_AT } from '../world/building/clock.ts';
-import { START } from '../world/map.ts';
+import { isInside, START } from '../world/map.ts';
 import { createArriving } from './arriving.ts';
 import { flyHome, isAstray, wayOutside } from './astray.ts';
 import type { Grabbing } from './grabbing.ts';
@@ -83,7 +83,10 @@ export function createMoving(
         if (!arriving.isOver && isBuilt(story))
           now = arriving.step(sinceYes(story) - RUNS_AT, now, wish);
       }
-      outside = wayOutside(outside, before, now);
+      // Whoever ran out before the end is back on the road while nobody sees him. Outside he would miss the last question.
+      if (chapter === 'returns' && !isInside(now.x, now.z)) now = flyHome(now, 1, land);
+      // Whoever runs out while the robot makes more worlds has not seen this question yet, so that way does not count.
+      outside = chapter === 'makes more' ? 0 : wayOutside(outside, before, now);
     },
   };
 }
