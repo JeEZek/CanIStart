@@ -1,7 +1,8 @@
-import { type Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three/webgpu';
+import { type Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three/webgpu';
 import type { Act } from '../core/act.ts';
 import type { Grasp } from '../core/grab.ts';
 import type { Walker } from '../core/walk.ts';
+import { hands } from '../shared/hands.ts';
 import type { Figure } from './models/figure.ts';
 import { createBones } from './visitor/bones.ts';
 import { createMood } from './visitor/mood.ts';
@@ -35,7 +36,9 @@ export function createVisitor(figure: Figure): VisitorView {
     new MeshStandardMaterial({ color: PAINT, roughness: 0.35 }),
   );
   nose.position.set(0, NOSE.y, NOSE.z);
-  figure.bones(['head']).head.add(nose);
+  const { head, handL, handR } = figure.bones(['head', 'handL', 'handR']);
+  head.add(nose);
+  const right = new Vector3();
   const show = createBones(figure);
   const mood = createMood();
   return {
@@ -49,6 +52,7 @@ export function createVisitor(figure: Figure): VisitorView {
       );
       view.rotation.y = now.turn;
       show(mood.pose(before, now, share, seconds, wonders, grasp, act));
+      handL.getWorldPosition(hands).lerp(handR.getWorldPosition(right), 0.5);
     },
   };
 }

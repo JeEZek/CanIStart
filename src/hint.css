@@ -65,3 +65,39 @@
     animation: none;
   }
 }
+
+/* The arrow key that is right at this moment, beside somebody who swings. */
+.arrow-key {
+  position: fixed;
+  top: -46px;
+  left: -46px;
+  display: grid;
+  width: 92px;
+  height: 84px;
+  place-items: center;
+  border: 4px solid #fffaf0;
+  border-radius: 20px;
+  background: #ff7a10;
+  box-shadow:
+    0 9px 0 #a8480a,
+    0 14px 22px #0006;
+  color: #fffaf0;
+  font:
+    900 56px / 1 system-ui,
+    sans-serif;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arrow-key.is-shown {
+  opacity: 1;
+}
+
+/* He has pressed it in time. */
+.arrow-key.is-down {
+  margin-top: 8px;
+  background: #3aa655;
+  box-shadow:
+    0 1px 0 #1f6b34,
+    0 0 0 9px #fffaf066;
+}

@@ -4,6 +4,7 @@ import type { Grip, Point } from '../core/grab.ts';
 import type { Wish } from '../core/input.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Thing } from '../things/contract.ts';
+import { createArrowKey } from '../ui/arrowKey.ts';
 import { createHint } from '../ui/hint.ts';
 import { canGrab, type Grabbing } from './grabbing.ts';
 import * as texts from './texts.ts';
@@ -29,6 +30,7 @@ const KNOWS = 0.85;
 /** What the page knows about the orange part that is next: where it is in the picture, and what the hint beside it says. */
 export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Handle {
   const hint = createHint();
+  const arrowKey = createArrowKey();
   const isFinger = matchMedia('(pointer: coarse)').matches;
   /** What space does here. A finger simply presses. */
   const how = (text = isFinger ? texts.PRESS : texts.HOLD) =>
@@ -67,7 +69,8 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
       const words = act
         ? act.hint !== undefined && how(act.hint)
         : hands && wordsFor(hands, canGrab(hands, visitor), grabs !== undefined);
-      isSpeaking = Boolean(words);
+      isSpeaking = Boolean(words) || act?.arrow !== undefined;
+      arrowKey.step(act?.arrow ?? null);
       hint.step(words || null);
     },
     get isSpeaking() {
@@ -75,8 +78,14 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
     },
     draw(grip, visitor, act) {
       isThere = grip !== null;
-      project(visitor, him);
+      project(act?.around ?? visitor, him);
       if (act) hint.draw(him.x, him.y - ABOVE, him.x);
+      if (act?.arrow && act.around) {
+        const { x, y, z } = act.around;
+        const { to, far, high } = act.arrow;
+        project({ x: x + to * far, y: y + high, z }, at);
+        arrowKey.draw(at.x, at.y);
+      }
       if (!grip) return;
       project(grip.at, at);
       project(grip.root, root);

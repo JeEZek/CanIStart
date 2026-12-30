@@ -3,6 +3,7 @@ import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
 import { flies } from './flies.ts';
+import { hangs } from './hangs.ts';
 import { picnics } from './picnics.ts';
 import { pushes } from './pushes.ts';
 import { rides } from './rides.ts';
@@ -16,6 +17,7 @@ const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   slides,
   pushes,
   rides,
+  hangs,
   flies,
   picnics,
 };
