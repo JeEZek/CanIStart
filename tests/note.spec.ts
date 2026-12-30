@@ -57,12 +57,25 @@ test('Tab raises the map and puts it away, and whoever holds it only looks', asy
 test.describe('for whoever wants less motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  test('the map is there at once', async ({ page }) => {
+  test('the map is there at once, and nothing moves on it but the visitor', async ({ page }) => {
     await open(page);
     await start(page);
     await page.keyboard.press('Tab');
     await expect(map(page)).toBeVisible();
     const moving = await map(page).evaluate((view) => view.getAnimations({ subtree: true }).length);
     expect(moving).toBe(0);
+
+    const picture = () =>
+      map(page)
+        .locator('canvas')
+        .last()
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const standing = await picture();
+    await pass(page, 1);
+    expect(await picture()).toBe(standing);
+    await page.keyboard.down('ArrowUp');
+    await pass(page, 1);
+    await page.keyboard.up('ArrowUp');
+    expect(await picture()).not.toBe(standing);
   });
 });

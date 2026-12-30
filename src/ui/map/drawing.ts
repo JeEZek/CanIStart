@@ -1,21 +1,13 @@
 import { INK } from './crayons.ts';
+import { drawHead } from './head.ts';
 import { setHand, writeName } from './names.ts';
 import { blank, paper, toCanvas } from './paper.ts';
-import { frameOf, HEIGHT, type Plan, type Point, type Spot, WIDTH } from './plan.ts';
+import { frameOf, HEIGHT, type Plan, type Spot, WIDTH } from './plan.ts';
+import type { Runner } from './runner.ts';
 import { cutSticker, type Sticker } from './stickers.ts';
 import { drawTask } from './task.ts';
 import { drawVillage } from './village.ts';
 
-interface Visitor extends Point {
-  readonly turn: number;
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-/** So much larger than it is stands his mark on the paper. */
-const SCALE = 2.5;
-/** The word beside him stands above him, or below him where the paper ends. */
-const WORD = { above: -5.4, below: 11, high: 32 };
-const NOSE = 'M-2 2.4L0 6.2L2 2.4Z';
 /** The names stand above their drawings, because he mostly stands below them. */
 const NAME_ABOVE = 27;
 /** Some drawings, and some names, make a little room for their neighbours. */
@@ -30,18 +22,10 @@ const ASIDE: Readonly<Record<string, Spot>> = {
 /** The hand has its name beside it: above it there is the road on which he begins. */
 const NAME_ASIDE: Readonly<Record<string, Spot>> = { hand: [-48, 35], pizza: [3, 1] };
 
-function shape(tag: string, attributes: Record<string, string | number>): SVGElement {
-  const one = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attributes)) one.setAttribute(name, `${value}`);
-  return one;
-}
-
-const put = ([x, y]: Spot) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${SCALE})`;
-
 const move = ([x, y]: Spot, [right, down]: Spot = [0, 0]): Spot => [x + right, y + down];
 
-/** Everything that is on the paper: the village below, above it the stickers, and he himself on top. */
-export function createDrawing(plan: Plan, signature: string, you: string) {
+/** Everything that is on the paper. What never changes lies below, and what lives is drawn above it in every picture. */
+export function createDrawing(plan: Plan, signature: string) {
   const at = frameOf(plan.half);
   const tasks = plan.tasks.map((task, i) => ({
     ...task,
@@ -56,14 +40,6 @@ export function createDrawing(plan: Plan, signature: string, you: string) {
   const pen = blank();
   let stickers: readonly Sticker[] = [];
   let names: HTMLCanvasElement | null = null;
-
-  const over = shape('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: 'map' });
-  const nose = shape('path', { d: NOSE });
-  const word = shape('text', { y: WORD.above });
-  word.textContent = you;
-  const mark = shape('g', { class: 'you' });
-  mark.append(shape('circle', { r: 3 }), nose, word);
-  over.append(mark);
 
   /** The names never change, so they are written once. */
   function writeNames(scale: number): HTMLCanvasElement {
@@ -80,6 +56,8 @@ export function createDrawing(plan: Plan, signature: string, you: string) {
 
   return {
     view,
+    /** Where the drawings of the tasks are. */
+    spots: tasks.map(({ spot }) => spot),
     get isReady() {
       return names !== null;
     },
@@ -90,10 +68,10 @@ export function createDrawing(plan: Plan, signature: string, you: string) {
         stickers = await Promise.all(tasks.map(({ name }) => cutSticker(name)));
       Object.assign(pen.canvas, { width: village.width, height: village.height });
       names = writeNames(scale);
-      view.replaceChildren(village, pen.canvas, over);
+      view.replaceChildren(village, pen.canvas);
     },
     /** `ages` says how many seconds ago every task got its tick. */
-    paint(ages: readonly number[], isCalm: boolean): void {
+    paint(ages: readonly number[], runner: Runner | null, isCalm: boolean): void {
       const scale = pen.canvas.width / WIDTH;
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, WIDTH, HEIGHT + 1);
@@ -103,13 +81,7 @@ export function createDrawing(plan: Plan, signature: string, you: string) {
         if (sticker) drawTask(pen, sticker, task, ages[task.number] ?? -1, isCalm);
       }
       if (names) pen.drawImage(names, 0, 0, WIDTH, HEIGHT);
-    },
-    /** Moves the mark that says where he is and where he looks. */
-    locate(visitor: Visitor): void {
-      const spot = at(visitor);
-      mark.setAttribute('transform', put(spot));
-      word.setAttribute('y', `${spot[1] < WORD.high ? WORD.below : WORD.above}`);
-      nose.setAttribute('transform', `rotate(${((-visitor.turn * 180) / Math.PI).toFixed(0)})`);
+      if (runner) drawHead(pen, runner, isCalm);
     },
   };
 }

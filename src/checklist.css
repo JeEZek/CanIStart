@@ -160,29 +160,6 @@ body:has(.held-map.is-up) .checklist kbd {
   translate: 0 2px;
 }
 
-/* The map, drawn with the same pen. */
-.map {
-  width: 100%;
-  fill: none;
-  stroke: #1f2a30;
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.map .you {
-  fill: #e0452c;
-  stroke: #ffd84d;
-  stroke-width: 0.5;
-}
-
-.map .you text {
-  stroke-width: 2;
-  font-size: 7.5px;
-  text-anchor: middle;
-  paint-order: stroke;
-}
-
 /* Folded it is only a slip with the number. */
 .checklist:not([open]) {
   width: auto;

@@ -11,6 +11,8 @@ import { type Choices, wordsFor } from './words.ts';
 interface Talk {
   /** One step of the game. */
   step(story: Story, now: Moment): void;
+  /** `share` says how far the game is on its way to the next step. */
+  draw(share: number): void;
 }
 
 /** What the visitor has done until now. */
@@ -30,7 +32,7 @@ interface Asks extends Omit<Choices, 'sayNever'> {
 /** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
 export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  const map = createMap(plan, texts.KIRILL, texts.YOU, isPaused);
+  const map = createMap(plan, texts.KIRILL, isPaused);
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
@@ -83,5 +85,6 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       else panel.show(words);
       said = { chapter, second, question };
     },
+    draw: map.draw,
   };
 }

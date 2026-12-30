@@ -148,6 +148,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
+    talk.draw(share);
   }
 
   return {

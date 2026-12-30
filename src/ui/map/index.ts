@@ -4,6 +4,7 @@ import { createDrawing } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
 import { clamp } from './motion.ts';
 import { type Plan, WIDTH } from './plan.ts';
+import { createRunner } from './runner.ts';
 import { createTicks } from './ticks.ts';
 
 export type { Plan } from './plan.ts';
@@ -13,8 +14,12 @@ interface VillageMap {
   toggle(): void;
   /** One step of the game. `isThere` is false as long as there is no village, and when the robot needs the picture. */
   step(him: Walker, done: readonly boolean[], isThere: boolean): void;
+  /** `share` says how far the game is on its way to the next step. */
+  draw(share: number): void;
 }
 
+/** On its way back one still sees it for so many milliseconds. */
+const LEAVES = 320;
 const TAP = { ms: 300, pixels: 12 };
 /** Somebody who changes the size of the window has finished when nothing has happened for so many milliseconds. */
 const RESTS = 150;
@@ -23,34 +28,36 @@ const RESTS = 150;
  * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
-export function createMap(
-  plan: Plan,
-  signature: string,
-  you: string,
-  isPaused: () => boolean,
-): VillageMap {
-  const drawing = createDrawing(plan, signature, you);
+export function createMap(plan: Plan, signature: string, isPaused: () => boolean): VillageMap {
+  const drawing = createDrawing(plan, signature);
   const view = document.createElement('section');
   view.className = 'held-map';
   // The list on the yellow note says the same in words.
   view.ariaHidden = 'true';
   view.append(drawing.view);
   document.body.append(view);
+  const runner = createRunner(plan.half, drawing.spots);
   const ticks = createTicks(plan.tasks.length);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const paint = (share: number) => drawing.paint(ticks.ages, runner.at(share), calm.matches);
 
   let isThere = false;
   let look = AWAY;
+  let seenUntil = 0;
 
   /** Whoever changes his mind on the way turns it around where it is. */
   function turnTo(wanted: Look): void {
-    look = isThere && drawing.isReady ? wanted : AWAY;
+    const next = isThere && drawing.isReady ? wanted : AWAY;
+    if (next.isUp && !look.isUp) paint(1);
+    if (!next.isUp && look.isUp) seenUntil = performance.now() + LEAVES;
+    look = next;
     view.classList.toggle('is-up', look.isUp);
   }
 
   async function settle(): Promise<void> {
     const sharp = clamp(devicePixelRatio, 1.5, 2.5);
     await drawing.settle((view.clientWidth / WIDTH) * sharp);
+    paint(1);
     // The first time that it is seen costs the browser a tenth of a second. So that is over before somebody asks for it.
     view.classList.add('is-warming');
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
@@ -115,11 +122,12 @@ export function createMap(
     step(him, done, isWanted) {
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);
-      if (!look.isUp) return;
+      runner.step(him);
       // He sees with his own eyes how a new tick is drawn.
-      ticks.step(done);
-      drawing.paint(ticks.ages, calm.matches);
-      drawing.locate(him);
+      if (look.isUp) ticks.step(done);
+    },
+    draw(share) {
+      if (look.isUp || performance.now() < seenUntil) paint(share);
     },
   };
 }
