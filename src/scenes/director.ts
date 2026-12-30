@@ -9,7 +9,7 @@ import { FLOOR, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createAlong } from './along.ts';
 import { createCrane } from './finale/crane.ts';
-import { FIRST, filmAt, pictureAt } from './opening.ts';
+import { filmAt, firstShot, pictureAt } from './opening.ts';
 import { type Chapter, isAboutHim, isBuilt, isFinale, type Story, sinceYes } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
@@ -52,7 +52,7 @@ export function createDirector(
   { far }: Shots,
   canvas: HTMLElement,
 ): Director {
-  const cameraMan = createCameraMan(camera, FIRST);
+  const cameraMan = createCameraMan(camera, firstShot(camera.aspect));
   const along = createAlong(camera, canvas);
   const crane = createCrane(isCalm);
   const here = shot([0, 0, 0], [0, 0, 0]);
@@ -103,13 +103,14 @@ export function createDirector(
       if (isRising) return;
       const go = (to: Shot, haste: number, cuts = isCalm) =>
         isAtOnce || (cuts && isNew) ? cameraMan.cut(to) : cameraMan.step(to, haste);
+      const first = firstShot(camera.aspect);
       switch (chapter) {
         case 'asks':
-          return go(FIRST, HASTE.films);
+          return go(first, HASTE.films);
         case 'builds':
         case 'shows':
-          if (isCalm) return cameraMan.cut(pictureAt(sinceYes(story), along.shot()));
-          return cameraMan.step(filmAt(sinceYes(story), along.shot(), here), HASTE.films);
+          if (isCalm) return cameraMan.cut(pictureAt(sinceYes(story), first, along.shot()));
+          return cameraMan.step(filmAt(sinceYes(story), first, along.shot(), here), HASTE.films);
         case 'helps':
           return go(far(camera), HASTE.rises);
         case 'asks again':
