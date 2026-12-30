@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, editor.css, hint.css, opening.css and sheet.css
+  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds
@@ -52,9 +52,9 @@ src/
     extras.ts      where the small jokes stand
     placing.ts     puts things and jokes down and tells them where the visitor is
     thrift.ts      leaves out shadows that are far away
-    talk.ts        what stands over the picture: the panel and the yellow note
+    talk.ts        what stands over the picture: the panel, the yellow note and the map
     words.ts       what the panel says, with texts.ts
-    sketch.ts      what the map on the back of the note shows
+    sketch.ts      what Kirill has drawn on his map, taken from the real world
     search.ts      notices that somebody finds nothing
     moving.ts      who moves the visitor: he himself, a thing or the story
     arriving.ts    how he falls into the new world
@@ -88,7 +88,7 @@ src/
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
   ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
-    map/           the map on the back of the note
+    map/           the map that somebody holds in front of the camera, it is on the back of the note too
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
@@ -139,6 +139,12 @@ The camera never turns and never hurries ahead of the visitor. It stands behind 
 - `world/wood.ts` says how thick the forest is: a ring at the walls, a real forest in the north west, an open wood at the front, and small groups in the meadows.
 
 Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something changes its place and runs them. If a road ends there, he moves its end too, and he tells the arrow of the robot the new place of a broken thing, in `world/building/arrow.ts`. The place of the car stands in three files: in `scenes/places.ts`, in `world/roads.ts`, where two roads end at its ring, and in `world/map.ts`, which makes the ground under it flat. The tests do not always notice when one of them is forgotten.
+
+## The map of Kirill
+
+Tab holds a large paper map in front of the camera, and whoever holds Tab only looks as long as he holds it. The map is a part of the page, so it costs no draw call. `scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map.
+
+A screen reader does not hear of the map, the list says the same in words. Whoever asked the system for less motion gets the map at once.
 
 ## One frame
 

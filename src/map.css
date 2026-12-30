@@ -1,0 +1,72 @@
+/*
+ * The map of Kirill, a large paper that somebody holds in front of the camera. He raises it from below, and it goes
+ * away on the same path. It never fades: it is gone when it has left the picture. Coming it is quick at first and then
+ * slow, going it is the other way round and a little shorter.
+ */
+.held-map {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  width: min(94vw, 72dvh * 292 / 250);
+  height: min(72dvh, 94vw * 250 / 292);
+  margin: auto;
+  translate: -5vw calc(50vh + 50% + 14vw);
+  rotate: -11deg;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    translate 0.3s cubic-bezier(0.4, 0, 0.9, 0.5),
+    rotate 0.3s cubic-bezier(0.4, 0, 0.9, 0.5),
+    opacity 0s 0.3s,
+    visibility 0s 0.3s;
+  will-change: translate, rotate;
+  pointer-events: none;
+}
+
+.held-map.is-up {
+  translate: 0 0;
+  opacity: 1;
+  rotate: -1.6deg;
+  visibility: visible;
+  transition:
+    translate 0.45s cubic-bezier(0.2, 0.75, 0.2, 1),
+    rotate 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+/* Nobody holds a paper quite still. */
+.held-map .paper {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(160deg, #ffe071, #ffd84d 55%, #f8c93c);
+  box-shadow:
+    0 2px 3px #0003,
+    0 10px 18px #0003,
+    0 26px 60px #0007;
+  animation: is-held 2.7s ease-in-out infinite alternate;
+}
+
+@keyframes is-held {
+  from {
+    transform: translateY(-2.5px) rotate(-0.22deg);
+  }
+
+  to {
+    transform: translateY(2.5px) rotate(0.22deg);
+  }
+}
+
+.held-map .map {
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .held-map,
+  .held-map.is-up {
+    transition: none;
+  }
+
+  .held-map .paper {
+    animation: none;
+  }
+}
