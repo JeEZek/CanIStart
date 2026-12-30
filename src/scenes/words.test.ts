@@ -25,3 +25,10 @@ test('at the end one calls Kirill at once or looks around first', () => {
   expect(answer('boasts', 0)).toBe('Better call Kirill: call Kirill');
   expect(answer('boasts', 1)).toBe('Let me look around first: look around');
 });
+
+test('while he looks around the only answer is yes, and it calls Kirill', () => {
+  const words = wordsFor('begs', 5, memory, choices);
+  expect(words?.question).toBe('Can Kirill start?');
+  expect(words?.answers).toHaveLength(1);
+  expect(answer('begs', 0)).toBe('Yes: call Kirill');
+});

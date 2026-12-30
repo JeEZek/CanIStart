@@ -26,7 +26,7 @@ export type Chapter =
   | 'boasts'
   /** The visitor wants to look around first. The camera goes down to him again, and meanwhile the robot makes 99 more. */
   | 'makes more'
-  /** Now there is only one answer left. */
+  /** While the visitor looks around, the robot asks whether Kirill can start. There is only one answer. */
   | 'begs'
   /** One yellow note comes flying: it is the CV. */
   | 'calls'

@@ -81,9 +81,9 @@ export function wordsFor(
       return { report: texts.TAKE_YOUR_TIME };
     case 'begs':
       return {
-        report: texts.EVEN_MORE,
-        question: texts.RETURN_QUESTION,
-        answers: [{ text: texts.CALL_KIRILL, choose: choices.callKirill }],
+        report: texts.THEY_WAIT,
+        question: texts.CAN_KIRILL,
+        answers: [{ text: texts.YES, choose: choices.callKirill }],
       };
   }
 }

@@ -100,4 +100,6 @@ export const RETURN_QUESTION = 'Can you check them too?';
 export const CALL_KIRILL = 'Better call Kirill';
 export const LOOK_AROUND = 'Let me look around first';
 export const TAKE_YOUR_TIME = '● Take your time! I will make 99 more.';
-export const EVEN_MORE = '✔ Done! Now there are 199 worlds.';
+/** This stays on the page while he looks around. The very first question comes back, but now it is about Kirill. */
+export const THEY_WAIT = '● 199 worlds are waiting.';
+export const CAN_KIRILL = 'Can Kirill start?';
