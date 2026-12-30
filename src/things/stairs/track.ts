@@ -38,7 +38,7 @@ export function pointFrom(from: Point, turn: number, aside: number, out: number)
 }
 
 /** The other way round: how far aside and how far out a point is, seen from a spot. */
-export function seenFrom({ x, z, turn }: Spot, point: Point) {
+export function seenFrom({ x, z, turn }: Spot, point: Point): Beside {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const right = point.x - x;
@@ -54,4 +54,27 @@ export function spotAt(way: number): Spot {
       ? pointFrom(HOUSE, BLANK_WALL, way, HALF)
       : pointFrom(HOUSE, DOOR_WALL, Math.max(-HALF, way - DOOR), HALF);
   return { ...at, turn: BLANK_WALL + bend * QUARTER };
+}
+
+/** A place that goes along with the stairs: so far to the right of their middle, and so far away from the wall. */
+export interface Beside {
+  readonly aside: number;
+  readonly out: number;
+}
+
+/** Where a place beside the stairs is when they have rolled so far. */
+export function placeAt(way: number, { aside, out }: Beside): Point {
+  const spot = spotAt(way);
+  return pointFrom(spot, spot.turn, aside, out);
+}
+
+export const besideAt = (way: number, point: Point): Beside => seenFrom(spotAt(way), point);
+
+/** The same point, or the nearest one that is so far away from another one. */
+export function keepAway(point: Point, from: Point, room: number): Point {
+  const x = point.x - from.x;
+  const z = point.z - from.z;
+  const away = Math.hypot(x, z);
+  if (away >= room || away === 0) return point;
+  return { x: from.x + (x / away) * room, z: from.z + (z / away) * room };
 }

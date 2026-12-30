@@ -10,10 +10,10 @@ import { doorAt, type Friend, hatchAt } from './friend.ts';
 import { createLady } from './lady.ts';
 import { isRepaired, type Stairs } from './logic.ts';
 import { createMan } from './man.ts';
+import { SIGN_AT } from './obstacles.ts';
 import { NOTE, ROOF_SIGN, SIGN, SIGN_SMALL } from './texts.ts';
 import { DOOR_WALL } from './track.ts';
 
-export const SIGN_AT = { x: 4.3, z: -0.6, turn: -0.2 };
 /** It unrolls when he stands up there, so from below nobody can read it. */
 const ROOF_SIGN_AT = { x: 0.3, z: -1.98 };
 const ROOF_SIGN_SIZE = [1.6, 0.66] as const;

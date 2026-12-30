@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Deed } from '../../core/act.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { RUN_SPEED, STILL, type Walker } from '../../core/walk.ts';
 import { createMood } from './mood.ts';
@@ -45,5 +46,20 @@ describe('the visitor', () => {
     expect(play(1, () => STILL).left.arm).toBeLessThan(1);
     expect(play(2.5, () => STILL).left.arm).toBeGreaterThan(HAND_IS_UP);
     expect(play(2.5, () => RUNS).left.arm).toBeLessThan(1);
+  });
+
+  test('changes softly from one deed to the next, his leg never jumps', () => {
+    const mood = createMood();
+    const legAt = (deed: Deed, now: number) => {
+      const act = { deed, walker: STILL, part: 0 };
+      return mood.pose(STILL, STILL, 1, now, false, undefined, act).right.thigh;
+    };
+    const legs = Array.from({ length: 120 }, (_, i) =>
+      legAt(i < 60 ? 'rides' : 'picnics', i * STEP_SECONDS),
+    );
+    expect(legs[59]).toBeLessThan(-0.8);
+    expect(legs[119]).toBeGreaterThan(1.3);
+    const steps = legs.map((leg, i) => Math.abs(leg - (legs[i - 1] ?? leg)));
+    expect(Math.max(...steps)).toBeLessThan(0.6);
   });
 });

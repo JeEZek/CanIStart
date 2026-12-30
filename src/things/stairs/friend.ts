@@ -1,7 +1,7 @@
 import { closer, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
-import { DOOR_WALL, HALF, HOUSE, LONG, type Point, pointFrom } from './track.ts';
+import { DOOR_WALL, HALF, HOUSE, keepAway, LONG, type Point, pointFrom } from './track.ts';
 
 /** The man who could not leave the house. The times are seconds since the repair. */
 export const DIVE = { from: 0.05, to: 0.6 };
@@ -55,14 +55,6 @@ export const hatchAt = (since: number): number =>
 /** How far the door is open, from 0 to 1. */
 export const doorAt = (since: number): number =>
   smooth((since - OPENS.from) / (OPENS.to - OPENS.from));
-
-function keepAway(point: Point, from: Point, room: number): Point {
-  const x = point.x - from.x;
-  const z = point.z - from.z;
-  const away = Math.hypot(x, z);
-  if (away >= room || away === 0) return point;
-  return { x: from.x + (x / away) * room, z: from.z + (z / away) * room };
-}
 
 /**
  * On the ground he runs to his place, turns to the visitor and hurries out of his way.
