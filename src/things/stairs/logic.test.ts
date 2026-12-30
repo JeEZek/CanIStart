@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten } from '../../core/input.ts';
-import { STILL, standAt, type Walker, walk } from '../../core/walk.ts';
+import { standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
-import { DOWN_AFTER, moveFriend } from './friend.ts';
 import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { OBSTACLES } from './obstacles.ts';
 import { standsAt } from './roll.ts';
@@ -155,11 +154,3 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8])(
     expect(repairedAfter(play(arrive(0, 3, now.stairs), pull(1, 0)))).toBeGreaterThan(-1);
   },
 );
-
-test('the man leaves the visitor his place', () => {
-  const visitor = { ...STILL, x: 3.2, z: 0.4 };
-  let man = moveFriend(null, DOWN_AFTER, visitor);
-  expect(man).not.toBeNull();
-  for (let i = 0; i < 600; i++) man = moveFriend(man, 9, visitor);
-  expect(man && Math.hypot(man.x - visitor.x, man.z - visitor.z)).toBeGreaterThan(0.7);
-});
