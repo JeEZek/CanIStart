@@ -3,6 +3,7 @@ import { createSpeaker } from '../../sound/index.ts';
 import { listenToButtons } from '../../ui/presses.ts';
 import { createSoundButton } from '../../ui/soundButton.ts';
 import { SOUND_OFF, SOUND_ON } from '../texts.ts';
+import { createBumps } from './bumps.ts';
 import { createClimbing } from './climbing.ts';
 import { createFeet } from './feet.ts';
 import type { Moment } from './moment.ts';
@@ -14,6 +15,7 @@ export function createHearing() {
   listenToButtons(() => speaker.play({ name: 'press' }));
   const feet = createFeet();
   const climbing = createClimbing();
+  const bumps = createBumps();
   let before: Moment | null = null;
 
   return {
@@ -21,7 +23,11 @@ export function createHearing() {
     step(now: Moment): void {
       const last = before ?? now;
       before = now;
-      const all: readonly (readonly Noise[])[] = [feet(now, last), climbing(now, last)];
+      const all: readonly (readonly Noise[])[] = [
+        feet(now, last),
+        climbing(now, last),
+        bumps(now, last),
+      ];
       speaker.step(all.flat(), now.him);
     },
   };

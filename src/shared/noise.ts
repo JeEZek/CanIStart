@@ -9,7 +9,8 @@ type OfHim =
   | 'land'
   | 'climb'
   | 'heave'
-  | 'slide';
+  | 'slide'
+  | 'bump';
 /** The buttons of the page, and paper. */
 type OfPage = 'press';
 
