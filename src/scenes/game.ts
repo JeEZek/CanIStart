@@ -55,7 +55,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const visitor = createVisitor(assets.visitor);
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
-  const beginning = createBeginning();
+  const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
+  const beginning = createBeginning(scene, placed);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
@@ -120,7 +121,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     // The camera itself still stands where it was in the last picture. After a cut that is far away.
     const eye = director.eye;
     const isBuilt = tale.isBuilt(story);
-    beginning.tell(story, share);
+    beginning.draw(story, share);
     set.draw(share);
     things.grow(eye, tale.isAboutHim(story));
     extras.grow(eye, tale.isAboutHim(story));
