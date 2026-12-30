@@ -99,11 +99,13 @@ interface Spot {
 export function placeThings(models: Models): Things {
   const placed = putDown(ALL, models);
   const done = ALL.map(() => false);
-  const findNearest = (visitor: Walker) => {
+  /** Kirill has taken care of these. Some of them need a while until they are repaired. */
+  const helped = new Set<Thing>();
+  const findNearest = (visitor: Walker, isLeft = (thing: Thing) => !thing.isRepaired) => {
     let best = null;
     for (const { thing, spot } of placed.all) {
       const distance = Math.hypot(visitor.x - spot.x, visitor.z - spot.z);
-      if (!thing.isRepaired && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
+      if (isLeft(thing) && distance < (best?.distance ?? Number.POSITIVE_INFINITY))
         best = { thing, x: spot.x, z: spot.z, distance };
     }
     return best;
@@ -124,7 +126,12 @@ export function placeThings(models: Models): Things {
         done[i] = thing.isRepaired;
       });
     },
-    nearest: findNearest,
-    finishNearest: (visitor) => findNearest(visitor)?.thing.finish(),
+    nearest: (visitor) => findNearest(visitor),
+    finishNearest(visitor) {
+      const nearest = findNearest(visitor, (thing) => !thing.isRepaired && !helped.has(thing));
+      if (!nearest) return;
+      helped.add(nearest.thing);
+      nearest.thing.finish();
+    },
   };
 }
