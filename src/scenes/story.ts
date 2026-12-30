@@ -33,6 +33,8 @@ export interface Story {
   readonly chapter: Chapter;
   /** Steps since the chapter began. */
   readonly steps: number;
+  /** He has heard the end, so he does not hear it a second time. */
+  readonly isTold?: boolean;
 }
 
 const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next: Chapter }>> = {
@@ -67,10 +69,12 @@ export const askHelp = (story: Story, progress: Progress): Story =>
 
 /** He has run too far away from the world. */
 export const goAstray = (story: Story): Story =>
-  story.chapter === 'runs' || story.chapter === 'is over' ? open('asks again') : story;
+  ['runs', 'is over'].includes(story.chapter)
+    ? { ...open('asks again'), isTold: story.chapter !== 'runs' }
+    : story;
 
 export const sayNotYet = (story: Story): Story =>
-  story.chapter === 'asks again' ? open('throws back') : story;
+  story.chapter === 'asks again' ? { ...story, ...open('throws back') } : story;
 
 export const checkAll = (story: Story): Story =>
   story.chapter === 'boasts' ? open('makes more') : story;
@@ -87,13 +91,9 @@ export function partOf({ chapter, steps }: Story, seconds = 0): number {
 /** One step of the story. */
 export function tell(story: Story, { done, all }: Progress): Story {
   const timing = TIMING[story.chapter];
-  if (timing && partOf(story) === 1) {
-    // Whoever has heard the end does not hear it a second time.
-    const isTold = story.chapter === 'throws back' && done === all;
-    return open(isTold ? 'is over' : timing.next);
-  }
+  if (timing && partOf(story) === 1) return open(story.isTold ? 'is over' : timing.next);
   if (story.chapter === 'runs' && done === all) return open('enjoys');
-  return { chapter: story.chapter, steps: story.steps + 1 };
+  return { ...story, steps: story.steps + 1 };
 }
 
 export const isBuilt = ({ chapter }: Story): boolean => chapter !== 'asks' && chapter !== 'builds';

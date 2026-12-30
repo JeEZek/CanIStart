@@ -36,10 +36,8 @@ const wallAt = (side: -1 | 0 | 1): Block[] => {
   return [
     block(HALF * 2, WALL + 0.4, 0, -0.6, 0, WOOD),
     block(HALF * 2, WALL, 0, 0, 0, BLUE_SKY),
-    block(9, 2, -9, 0.2, 7.5, WHITE),
-    block(5, 1.6, -8, 0.2, 9.4, WHITE),
-    block(7, 1.8, 11, 0.2, 5.5, WHITE),
-    block(4, 1.4, 12, 0.2, 7.2, WHITE),
+    block(8, 2.8, -9, 0.2, 7.5, WHITE),
+    block(6, 2.4, 11, 0.2, 5.5, WHITE),
   ];
 };
 
