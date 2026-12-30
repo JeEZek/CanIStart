@@ -88,7 +88,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.askHelp(story, progress);
     },
   };
-  const talk = createTalk(sketchWorld(ROOM, forest.trees), asks, isReading);
+  const talk = createTalk(sketchWorld(forest.trees), asks, isReading);
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const him = createMoving(things, grabbing, land, wantsLessMotion);
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };

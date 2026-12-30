@@ -170,25 +170,6 @@ body:has(.held-map.is-up) .checklist kbd {
   stroke-linejoin: round;
 }
 
-.map rect {
-  fill: #ffd84d;
-  stroke-width: 1.1;
-}
-
-.map .tick {
-  display: none;
-  stroke: #1d7a3e;
-  stroke-width: 2;
-}
-
-.map .is-done rect {
-  opacity: 0.45;
-}
-
-.map .is-done .tick {
-  display: inline;
-}
-
 .map .you {
   fill: #e0452c;
   stroke: #ffd84d;

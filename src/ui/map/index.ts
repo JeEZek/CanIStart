@@ -4,6 +4,7 @@ import { createDrawing } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
 import { clamp } from './motion.ts';
 import { type Plan, WIDTH } from './plan.ts';
+import { createTicks } from './ticks.ts';
 
 export type { Plan } from './plan.ts';
 
@@ -22,14 +23,20 @@ const RESTS = 150;
  * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
-export function createMap(plan: Plan, you: string, isPaused: () => boolean): VillageMap {
-  const drawing = createDrawing(plan, you);
+export function createMap(
+  plan: Plan,
+  signature: string,
+  you: string,
+  isPaused: () => boolean,
+): VillageMap {
+  const drawing = createDrawing(plan, signature, you);
   const view = document.createElement('section');
   view.className = 'held-map';
   // The list on the yellow note says the same in words.
   view.ariaHidden = 'true';
   view.append(drawing.view);
   document.body.append(view);
+  const ticks = createTicks(plan.tasks.length);
 
   let isThere = false;
   let look = AWAY;
@@ -108,7 +115,9 @@ export function createMap(plan: Plan, you: string, isPaused: () => boolean): Vil
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);
       if (!look.isUp) return;
-      drawing.tick(done);
+      // He sees with his own eyes how a new tick is drawn.
+      ticks.step(done);
+      drawing.paint(ticks.ages);
       drawing.locate(him);
     },
   };

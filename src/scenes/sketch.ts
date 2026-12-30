@@ -5,6 +5,7 @@ import { ROADS } from '../world/roads.ts';
 import { SQUARE_EDGE } from '../world/square.ts';
 import { SHOP } from './extras.ts';
 import { PLACES } from './places.ts';
+import { TASKS } from './texts.ts';
 
 /** So many points has the shore of the lake. */
 const AROUND = 60;
@@ -35,7 +36,7 @@ const SHORE = Array.from({ length: AROUND }, (_, i): Point => {
 });
 
 /** What Kirill has drawn on his map. It follows the real world, also when the plan changes. */
-export const sketchWorld = (tasks: Plan['tasks'], trees: Plan['trees']): Plan => ({
+export const sketchWorld = (trees: Plan['trees']): Plan => ({
   half: HALF,
   lake: byHand(SHORE),
   square: byHand(SQUARE_EDGE.filter((_, i) => i % EVERY_POINT === 0)),
@@ -47,5 +48,10 @@ export const sketchWorld = (tasks: Plan['tasks'], trees: Plan['trees']): Plan =>
   lighthouse: HILL,
   houses: HOUSES,
   trees,
-  tasks,
+  tasks: Object.entries(PLACES).map(([name, { x, z }]) => ({
+    x,
+    z,
+    name,
+    text: TASKS[name as keyof typeof PLACES],
+  })),
 });

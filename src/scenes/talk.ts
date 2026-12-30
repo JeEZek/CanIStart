@@ -4,7 +4,6 @@ import { createChecklist } from '../ui/checklist.ts';
 import { createMap, type Plan } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
-import { PLACES } from './places.ts';
 import { isFree, offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
@@ -31,11 +30,11 @@ interface Asks extends Omit<Choices, 'sayNever'> {
 /** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
 export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  const map = createMap(plan, texts.YOU, isPaused);
+  const map = createMap(plan, texts.KIRILL, texts.YOU, isPaused);
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
-      tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
+      tasks: plan.tasks.map(({ text }) => text),
       help: texts.LET_KIRILL,
       signature: texts.KIRILL,
       progress: texts.progress,

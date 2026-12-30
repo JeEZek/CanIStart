@@ -4,10 +4,11 @@ import { findTrees } from '../ui/map/village.ts';
 import { plantForest } from '../world/forest.ts';
 import { HALF, heightAt, LAKE, SQUARE, START } from '../world/map.ts';
 import { ROADS } from '../world/roads.ts';
-import { ROOM } from './places.ts';
+import { PLACES, ROOM } from './places.ts';
 import { sketchWorld } from './sketch.ts';
+import { TASKS } from './texts.ts';
 
-const sketch = sketchWorld(ROOM, plantForest(ROOM, []).trees);
+const sketch = sketchWorld(plantForest(ROOM, []).trees);
 
 test('the lake on the map lies around the water', () => {
   for (const { x, z } of sketch.lake) expect(heightAt(x, z)).toBeGreaterThan(-0.3);
@@ -18,8 +19,16 @@ test('the lake on the map lies around the water', () => {
   expect(LAKE.x).toBeLessThan(right);
 });
 
-test('it shows every place, and no tree of its forest hides one', () => {
-  expect(sketch.tasks).toHaveLength(ROOM.length);
+test('it shows every place in the order of the list, with the words of the list', () => {
+  expect(sketch.tasks.map(({ name }) => name)).toEqual(Object.keys(PLACES));
+  for (const { name, x, z, text } of sketch.tasks) {
+    const place = PLACES[name as keyof typeof PLACES];
+    expect([x, z]).toEqual([place.x, place.z]);
+    expect(text).toBe(TASKS[name as keyof typeof PLACES]);
+  }
+});
+
+test('there is a forest on the map, and no tree hides a place', () => {
   const at = frameOf(HALF);
   const trees = findTrees(sketch, at);
   expect(trees.length).toBeGreaterThan(12);
