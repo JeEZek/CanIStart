@@ -20,7 +20,7 @@ const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   picnics,
 };
 
-/** So fast he changes to it and back again, per second. */
+/** So fast he changes to it, to the next one and back again, per second. */
 const HASTE = 14;
 
 /** Adds what something does with him. Afterwards he comes back softly to what he does himself. */
