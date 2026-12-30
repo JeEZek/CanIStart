@@ -11,11 +11,12 @@ import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createBeginning } from './beginning.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
+import { createJoy } from './finale/joy.ts';
 import { createHost } from './host.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
 
 /** Puts everything on the stage that one ever sees. */
-export function buildWorld(stage: Stage, assets: Assets) {
+export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean) {
   const { scene, renderer } = stage;
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const things = placeThings(assets.models);
@@ -34,7 +35,8 @@ export function buildWorld(stage: Stage, assets: Assets) {
   const scenery = createScenery(forest.trees, renderer);
   const host = createHost(assets.robot, assets.models);
   const visitor = createVisitor(assets.visitor);
-  for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
+  const joy = createJoy(assets.models, land, isCalm);
+  for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor, joy])
     scene.add(view);
   const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
   const beginning = createBeginning(stage, forest.trees, placed);
@@ -49,6 +51,7 @@ export function buildWorld(stage: Stage, assets: Assets) {
     scenery,
     host,
     visitor,
+    joy,
     beginning,
   };
 }

@@ -15,6 +15,8 @@ interface Checklist {
   open(): void;
   /** Leaves only a slip with the number. */
   fold(): void;
+  /** The same, but only on a small screen. */
+  makeRoom(): void;
   /** Ticks what is done. */
   tick(done: readonly boolean[]): void;
   /** Offers to leave the rest to somebody else, or takes the offer back. The first time the note opens for it. */
@@ -106,6 +108,9 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
     },
     fold() {
       note.open = false;
+    },
+    makeRoom() {
+      note.open &&= matchMedia(HAS_ROOM).matches;
     },
     tick,
     offerHelp(isOffered) {

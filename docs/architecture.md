@@ -65,6 +65,7 @@ src/
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
+    finale/        the end: the joy of the neighbours after the last repair
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each
@@ -80,7 +81,7 @@ src/
     scenery.ts     shows the village and the forest, with buildings/ and trees/
     meadow/        the ground with its roads, the grass, the water and what lies between the blades
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
-    party/         the neighbours who clap when everything is repaired
+    party/         the neighbours who clap, and the card that he gets
     extras/        the small jokes
     visitor.ts     the visitor, visitor/ moves him
     robot.ts       the robot, robot/ moves him
@@ -158,7 +159,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 
 A slow phone draws fewer frames, but it runs the same game.
 
-The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the splashes in the lake, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper, the dust and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the splashes in the lake, the sky, the people of the story, the notes of Kirill, the light on the professor, the torn paper, the dust and the shadow of his photo board, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, everything that one only sees in the end, and most of what he can hold: the rubber fingers, the ropes of the car and of the photo board, the sock in the bell, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
 
 ## A broken thing
 
