@@ -34,7 +34,13 @@ export function wordsFor(
     case 'asks':
       return {
         asked: texts.ASKED,
-        report: texts.WAITING + waited(seconds),
+        when: texts.ASKED_WHEN,
+        tasks: [
+          { state: 'done', text: texts.HAS_READ, took: texts.READING_TOOK },
+          { state: 'now', text: texts.WAITING },
+          { state: 'next', text: texts.WILL_BUILD },
+        ],
+        report: waited(seconds),
         question: texts.QUESTION,
         answers: [
           { text: texts.YES, choose: choices.start },
