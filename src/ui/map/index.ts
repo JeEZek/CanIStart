@@ -1,0 +1,78 @@
+import { isShortcut } from '../../core/input.ts';
+import type { Walker } from '../../core/walk.ts';
+import { createDrawing, type Sketch } from './drawing.ts';
+import { AWAY, type Look, press, release } from './look.ts';
+
+interface VillageMap {
+  /** One step of the game. `isThere` is false as long as there is no village, and when the robot needs the picture. */
+  step(him: Walker, done: readonly boolean[], isThere: boolean): void;
+}
+
+const TAP = { ms: 300, pixels: 12 };
+
+/**
+ * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
+ * puts it away, and whoever holds Tab only looks as long as he holds it.
+ */
+export function createMap(sketch: Sketch, you: string, isPaused: () => boolean): VillageMap {
+  const drawing = createDrawing(sketch, '', you);
+  drawing.view.classList.add('map');
+  const paper = document.createElement('div');
+  paper.className = 'paper';
+  paper.append(drawing.view);
+  const view = document.createElement('section');
+  view.className = 'held-map';
+  // The list on the yellow note says the same in words.
+  view.ariaHidden = 'true';
+  view.append(paper);
+  document.body.append(view);
+
+  let isThere = false;
+  let look = AWAY;
+
+  /** Whoever changes his mind on the way turns it around where it is. */
+  function turnTo(wanted: Look): void {
+    look = isThere ? wanted : AWAY;
+    view.classList.toggle('is-up', look.isUp);
+  }
+
+  addEventListener('keydown', (event) => {
+    if (isPaused()) return;
+    if (event.code === 'Escape') return turnTo(AWAY);
+    if (event.code !== 'Tab' || event.shiftKey || isShortcut(event)) return;
+    // The answers to a question of the robot are buttons, there Tab does what it always does.
+    if (document.querySelector('.answer')) return;
+    event.preventDefault();
+    if (!event.repeat) turnTo(press(look, event.timeStamp));
+  });
+  addEventListener('keyup', ({ code, timeStamp }) => {
+    if (code === 'Tab') turnTo(release(look, timeStamp));
+  });
+
+  let pressed = { x: 0, y: 0, at: 0 };
+  const watchPress = ({ clientX: x, clientY: y, timeStamp: at }: PointerEvent) => {
+    pressed = { x, y, at };
+  };
+  // The paper lets every press through to the game, so one can also run with the mouse on it. Only a click puts it away.
+  const watchRelease = (event: PointerEvent) => {
+    const { clientX, clientY, timeStamp, target } = event;
+    const isShort = timeStamp - pressed.at < TAP.ms;
+    const isTap = isShort && Math.hypot(clientX - pressed.x, clientY - pressed.y) < TAP.pixels;
+    if (!look.isUp || !isTap) return;
+    turnTo(AWAY);
+    // This click was for the map, so he does not jump.
+    if (target instanceof HTMLCanvasElement) event.stopPropagation();
+  };
+  addEventListener('pointerdown', watchPress, true);
+  addEventListener('pointerup', watchRelease, true);
+
+  return {
+    step(him, done, isWanted) {
+      isThere = isWanted;
+      if (!isThere && look.isUp) turnTo(AWAY);
+      if (!look.isUp) return;
+      drawing.tick(done);
+      drawing.locate(him);
+    },
+  };
+}

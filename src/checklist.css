@@ -146,16 +146,20 @@
   background: #1f2a3018;
 }
 
-/* The map on the back, drawn with the same pen. */
-.checklist .map {
-  display: none;
+/* The map, drawn with the same pen. */
+.map {
   width: 100%;
-  margin: 4px 0 0;
   fill: none;
   stroke: #1f2a30;
   stroke-width: 0.9;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* It is on the back of the note. */
+.checklist .map {
+  display: none;
+  margin: 4px 0 0;
 }
 
 .checklist.is-map ul {

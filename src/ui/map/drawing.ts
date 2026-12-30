@@ -19,7 +19,7 @@ interface Visitor extends Point {
   readonly turn: number;
 }
 
-interface MapView {
+interface Drawing {
   readonly view: SVGSVGElement;
   tick(done: readonly boolean[]): void;
   /** Moves the mark that says where he is and where he looks. */
@@ -50,7 +50,7 @@ function group(point: Point, className: string, ...parts: SVGElement[]): SVGElem
 }
 
 /** The map on the back of the yellow note, drawn with the same pen. */
-export function createMap(sketch: Sketch, name: string, you: string): MapView {
+export function createDrawing(sketch: Sketch, name: string, you: string): Drawing {
   const { reach, land, lake, square, roads, hill, trees, places } = sketch;
   const view = document.createElementNS(SVG, 'svg');
   view.setAttribute('viewBox', `${-reach} ${-reach} ${reach * 2} ${reach * 2}`);

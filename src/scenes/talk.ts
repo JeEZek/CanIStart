@@ -1,11 +1,12 @@
 import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
-import type { Sketch } from '../ui/map.ts';
+import type { Sketch } from '../ui/map/drawing.ts';
+import { createMap } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
 import { PLACES } from './places.ts';
-import { offersHelp, type Progress, type Story, secondsOf } from './story.ts';
+import { isFree, offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
 
@@ -28,9 +29,10 @@ interface Asks extends Omit<Choices, 'sayNever'> {
   readonly askHelp: () => void;
 }
 
-/** Everything that is written over the picture: the dark panel of the robot and the yellow note of Kirill. */
+/** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
 export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
+  const map = createMap(sketch, texts.YOU, isPaused);
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
@@ -65,6 +67,8 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       wasHelped ||= chapter === 'helps';
       checklist.offerHelp(offersHelp(story, progress));
       checklist.locate(walker);
+      // Before that there is no village, and later the map would cover the question of the robot.
+      map.step(walker, done, isFree(story) || chapter === 'helps');
       if (progress.done !== ticked) checklist.tick(done);
       ticked = progress.done;
       if (isListOpen(story)) checklist.open();
