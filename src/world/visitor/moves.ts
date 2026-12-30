@@ -16,6 +16,7 @@ function stride(side: Side, phase: number): void {
   // The knee is bent most when the foot comes forward under the body.
   const lifts = Math.max(0, Math.cos(leg + 0.2)) ** 1.5;
   side.thigh = 0.15 + ahead;
+  side.apart = 0;
   side.knee = 0.3 + 1.5 * lifts;
   side.toe = ahead < 0 ? -0.75 * ahead : -0.3 * ahead;
   const swing = Math.sin(phase);
@@ -41,7 +42,7 @@ export function run(pose: Pose, phase: number): void {
 }
 
 function hang(side: Side, sway: number): void {
-  side.thigh = side.knee = side.toe = side.palm = 0;
+  side.thigh = side.apart = side.knee = side.toe = side.palm = 0;
   side.arm = 0.06 + sway;
   side.out = 0.16;
   side.twist = -0.3;
@@ -60,6 +61,7 @@ export function stand(pose: Pose, seconds: number): void {
   bend(pose.head, -0.03 * breath - 0.05, 0.4 * sway * Math.sin(seconds * 0.47), 0.03 * sway);
   hang(pose.left, 0.03 * breath);
   hang(pose.right, 0.03 * breath);
+  pose.fright.rises = pose.fright.blown = pose.fright.stares = 0;
 }
 
 /** Scratches his head with the left hand and looks up. */
@@ -80,6 +82,7 @@ export function wonder(pose: Pose, seconds: number): void {
 /** One leg is high in front when he goes up, and the other one when he falls. */
 function float(side: Side, up: number, paddles: number): void {
   side.thigh = 0.35 + 0.6 * up;
+  side.apart = 0;
   side.knee = 1.05 + 0.25 * up;
   side.toe = 0.5;
   side.arm = 2.65 + 0.2 * paddles;

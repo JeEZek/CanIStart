@@ -10,6 +10,7 @@ function push(side: Side, phase: number, lean: number): void {
   const ahead = Math.sin(phase);
   const lifts = Math.max(0, -Math.cos(phase)) ** 1.5;
   side.thigh = 0.4 - lean + 0.5 * ahead;
+  side.apart = 0;
   side.knee = 0.25 + 0.9 * lifts;
   side.toe = -0.25 + 0.3 * ahead;
   side.arm = Math.PI / 2 - lean * 0.3;
@@ -42,6 +43,7 @@ const WONDERS = { after: 26, haste: 0.38, far: 0.3 };
 
 function sprawl(side: Side, kicks: number): void {
   side.thigh = 1.1 + 0.6 * kicks;
+  side.apart = 0;
   side.knee = 0.35;
   side.toe = -0.2;
   side.arm = -0.75 + 2.6 * kicks;
