@@ -55,7 +55,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const asks = {
     start: tells(tale.sayYes),
     sayNotYet: tells(tale.sayNotYet),
-    checkAll: tells(tale.checkAll),
+    lookAround: tells(tale.lookAround),
     askHelp: tells((now) => tale.askHelp(now, progress)),
     callKirill: () => {
       // In the end his note comes flying. On the first screen the CV simply opens.

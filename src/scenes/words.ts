@@ -7,7 +7,7 @@ export interface Choices {
   readonly start: () => void;
   readonly sayNotYet: () => void;
   readonly sayNever: () => void;
-  readonly checkAll: () => void;
+  readonly lookAround: () => void;
   readonly callKirill: () => void;
 }
 
@@ -73,12 +73,12 @@ export function wordsFor(
         report: texts.returned(time),
         question: texts.RETURN_QUESTION,
         answers: [
-          { text: texts.CHECK_ALL, choose: choices.checkAll },
           { text: texts.CALL_KIRILL, choose: choices.callKirill },
+          { text: texts.LOOK_AROUND, choose: choices.lookAround },
         ],
       };
     case 'makes more':
-      return { report: texts.MORE };
+      return { report: texts.TAKE_YOUR_TIME };
     case 'begs':
       return {
         report: texts.EVEN_MORE,

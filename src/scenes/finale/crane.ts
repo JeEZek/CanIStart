@@ -16,7 +16,7 @@ export const ABOVE = shot([0, 175, 240], [0, 0, -75.7]);
 /** The camera rises, waits until the arrow has chosen the village, and goes back while the copies come. In seconds. */
 const RISES = 2.1;
 const BACK = { from: 2.95, to: 6.5 };
-/** Whoever wants to check them all sees more of them coming before it goes down to him again. */
+/** Whoever wants to look around first sees more of them coming before it goes down to him again. */
 const DOWN = { waits: 1, seconds: 2.2 };
 /** In these chapters it stays above, as long as the robot waits for an answer and the last note is read. */
 const STAYS: readonly Chapter[] = ['returns', 'boasts', 'calls'];

@@ -4,12 +4,12 @@ import {
   beginning,
   calledPart,
   callKirill,
-  checkAll,
   goAstray,
   hurry,
   isBuilt,
   isFilm,
   isFree,
+  lookAround,
   offersHelp,
   putAway,
   type Story,
@@ -101,17 +101,17 @@ test('whoever is tired after three repairs may leave the rest to Kirill, and com
   expect(offersHelp(running, progress(8))).toBe(false);
 });
 
-test('whoever wants to check them all gets 99 more and only one answer', () => {
-  const more = checkAll(boasting);
+test('whoever looks around first gets 99 more and only one answer', () => {
+  const more = lookAround(boasting);
   expect(more.chapter).toBe('makes more');
   const begging = wait(more, 3.3, 8);
   expect(begging.chapter).toBe('begs');
-  expect(checkAll(begging)).toBe(begging);
+  expect(lookAround(begging)).toBe(begging);
   expect(wait(begging, 60, 8).chapter).toBe('begs');
 });
 
 test('the last note flies for a moment, and when he has read it he may run around', () => {
-  for (const story of [boasting, wait(checkAll(boasting), 5, 8)]) {
+  for (const story of [boasting, wait(lookAround(boasting), 5, 8)]) {
     const calling = callKirill(story);
     expect(isFree(calling)).toBe(false);
     expect(calledPart(calling)).toBe(0);
@@ -139,7 +139,7 @@ test('the robot comes after somebody who runs away, and brings him back to his w
 });
 
 test('whoever runs away after the end does not hear the end again', () => {
-  const begging = wait(checkAll(boasting), 5, 8);
+  const begging = wait(lookAround(boasting), 5, 8);
   for (const story of [begging, putAway(callKirill(boasting))])
     expect(wait(sayNotYet(goAstray(story)), 60, 8).chapter).toBe('is over');
   expect(goAstray(boasting)).toBe(boasting);

@@ -91,11 +91,11 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
     await playToTheEnd(page, info);
-    await page.getByRole('button', { name: 'I will check them all' }).click();
+    await page.getByRole('button', { name: 'Let me look around first' }).click();
     await pass(page, 1);
     await expect(page.getByText('I will make 99 more.')).toBeVisible();
     await pass(page, 4);
-    await expect(page.getByRole('button', { name: 'I will check them all' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Let me look around first' })).toBeHidden();
     await page.getByRole('button', { name: 'Better call Kirill' }).click();
     // First his note comes flying, and where it unfolds it is the CV.
     await pass(page, 1);
