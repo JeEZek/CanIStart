@@ -83,6 +83,8 @@ src/
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     party/         the neighbours who clap, and the card that he gets
     tower.ts       the boxes on which the robot stands in the end
+    plane.ts       the last note, a paper plane that unfolds, with origami.ts
+    film.ts        light for pictures that are finished already
     extras/        the small jokes
     visitor.ts     the visitor, visitor/ moves him
     robot.ts       the robot, robot/ moves him
