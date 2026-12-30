@@ -1,0 +1,129 @@
+/* The CV is a white sheet, on a large screen as wide as A4. The text scrolls inside of it. */
+dialog {
+  box-sizing: border-box;
+  width: 794px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 24px 70px #0007;
+  color: #1c2a36;
+  font:
+    14.6px / 1.5 Arial,
+    "Helvetica Neue",
+    sans-serif;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: #1f2a3088;
+}
+
+dialog article {
+  padding: 50px 62px 30px;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+dialog h3 {
+  margin: 26px 0 8px;
+  border-bottom: 1px solid #a5bccb;
+  color: #1c4f6f;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+/* Where it was at the left, and when at the right. */
+dialog h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+dialog h4 + h4 {
+  margin-top: 4px;
+}
+
+dialog section + section {
+  margin-top: 14px;
+}
+
+dialog p,
+dialog small {
+  margin: 0;
+  color: #44525e;
+  font-size: 13.2px;
+}
+
+dialog small {
+  white-space: nowrap;
+}
+
+dialog .role {
+  color: #1c4f6f;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+dialog .languages {
+  color: inherit;
+  font-size: inherit;
+}
+
+dialog a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+dialog ul {
+  margin: 0;
+  padding: 0 0 0 17px;
+}
+
+dialog li {
+  margin: 1.5px 0;
+}
+
+dialog .skills {
+  padding: 0;
+  list-style: none;
+}
+
+dialog form {
+  padding: 0 62px 30px;
+}
+
+dialog button {
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #e9edf0;
+}
+
+@media (max-width: 799px) {
+  dialog article {
+    padding: 26px 18px 12px;
+  }
+
+  dialog h2 {
+    font-size: 29px;
+  }
+
+  dialog h4 {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  dialog form {
+    padding: 0 18px 16px;
+  }
+}

@@ -4,7 +4,7 @@ A small 3D world in your browser. A robot built it in ten seconds and is very pr
 
 From far away it looks perfect. Now come closer and count the fingers.
 
-> Work in progress. The game works from the first question to the end, with eight broken things. The full CV and the sound are still missing.
+> Work in progress. The game works from the first question to the end, with eight broken things. The sound is still missing.
 
 ## Play
 

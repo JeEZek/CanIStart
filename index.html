@@ -8,6 +8,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/page.css" />
     <link rel="stylesheet" href="/src/name.css" />
+    <link rel="stylesheet" href="/src/cv.css" />
     <link rel="stylesheet" href="/src/checklist.css" />
     <link rel="stylesheet" href="/src/map.css" />
     <link rel="stylesheet" href="/src/hint.css" />
@@ -23,8 +24,68 @@
       </button>
     </header>
     <dialog id="cv" aria-label="The CV of Kirill Pomaskin">
-      <h2>Kirill Pomaskin</h2>
-      <p>Software Engineer. The whole CV will be here soon.</p>
+      <article>
+        <h2>Kirill Pomaskin</h2>
+        <p class="role">Software Engineer | Python Backend</p>
+        <p>Bat Yam, Israel</p>
+        <p><a href="mailto:kirill.pomaskin.israel@gmail.com">kirill.pomaskin.israel@gmail.com</a></p>
+        <p>
+          <a href="https://www.linkedin.com/in/pomaskin/" target="_blank" rel="noopener">linkedin.com/in/pomaskin</a> |
+          <a href="https://github.com/JeEZek" target="_blank" rel="noopener">github.com/JeEZek</a>
+        </p>
+
+        <h3>Experience</h3>
+        <section>
+          <h4><span><b>Software Engineer</b> | OSINT Losena Ltd</span> <small>Apr 2025 - Present</small></h4>
+          <p>Central District, Israel | Part-time: Apr-Aug 2025 | Full-time since Aug 2025</p>
+          <ul>
+            <li>Work with the tech lead on backend architecture and take services from design to production.</li>
+            <li>Develop and maintain APIs and write database migrations.</li>
+            <li>Process large datasets and improve search performance.</li>
+            <li>Write unit and integration tests, review service logs and resolve production issues.</li>
+            <li>Configure automated builds and deployments for backend services.</li>
+            <li>Built an automation tool while working part-time.</li>
+          </ul>
+        </section>
+        <section>
+          <h4><span><b>Software Engineer</b> | Self-employed</span> <small>Feb 2024 - Aug 2025</small></h4>
+          <ul>
+            <li>Developed and deployed Telegram bots and web data collection tools for clients.</li>
+          </ul>
+        </section>
+        <section>
+          <h4><span><b>Software Engineer Intern</b> | Humane AI</span> <small>Sep 2024 - Nov 2024</small></h4>
+          <p>Tel Aviv District, Israel</p>
+          <ul>
+            <li>Contributed to the product demo. Our team placed second in the AI for Democracy competition.</li>
+          </ul>
+        </section>
+        <section>
+          <h4><span><b>Back-end Developer Intern</b> | BridgeUpp</span> <small>Dec 2023 - Feb 2024</small></h4>
+          <p>Remote</p>
+          <ul>
+            <li>Cut user-facing data load time by about 80% through redesigned data retrieval and caching.</li>
+          </ul>
+        </section>
+
+        <h3>Technical Skills</h3>
+        <ul class="skills">
+          <li><b>Programming:</b> Python, SQL, Bash</li>
+          <li><b>Additional languages:</b> Go, Rust</li>
+          <li><b>Backend:</b> FastAPI, REST APIs, gRPC, microservices, background jobs, message queues</li>
+          <li><b>Databases and search:</b> PostgreSQL, Redis, ClickHouse, MySQL, Manticore Search</li>
+          <li><b>Data access:</b> SQLAlchemy, Alembic, database migrations</li>
+          <li><b>Testing:</b> pytest, unit and integration testing, Postman</li>
+          <li><b>Infrastructure:</b> Docker, Linux, Git, GitLab CI/CD, Grafana</li>
+        </ul>
+
+        <h3>Education</h3>
+        <h4><span><b>Tel-Ran Educational Center</b> | Java coursework</span> <small>2023-2024</small></h4>
+        <h4><span><b>Computer Programming Studies</b> | Russia</span> <small>2020-2023</small></h4>
+
+        <h3>Languages</h3>
+        <p class="languages">Russian – native | English – professional | Hebrew – conversational</p>
+      </article>
       <form method="dialog"><button type="submit">Back to the game</button></form>
     </dialog>
     <p class="excuse">Your browser cannot show this world in 3D.</p>

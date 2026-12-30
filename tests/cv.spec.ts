@@ -38,7 +38,7 @@ test('the CV opens in a browser that does not know the command of its button', a
 test('while somebody reads the CV the keys do nothing in the game', async ({ page }) => {
   await open(page);
   await cvButton(page).click();
-  await cv(page).getByRole('heading').click();
+  await cv(page).getByRole('heading', { name: 'Kirill Pomaskin' }).click();
   await page.keyboard.press('Enter');
   await page.keyboard.press('1');
   await pass(page, 1);

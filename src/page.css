@@ -171,23 +171,6 @@ button {
   }
 }
 
-dialog {
-  padding: 28px 32px;
-  border: 0;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px #0004;
-}
-
-dialog h2 {
-  margin: 0 0 6px;
-}
-
-dialog button {
-  padding: 12px 18px;
-  border-radius: 10px;
-  background: #e9edf0;
-}
-
 .excuse {
   padding: 22vh 16px 0;
   font-size: 20px;
