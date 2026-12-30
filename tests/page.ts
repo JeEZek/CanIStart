@@ -99,7 +99,7 @@ export async function look(page: Page, path: string, before?: Buffer): Promise<B
   await page.evaluate(() => document.body.classList.add('is-looked-at'));
   await pass(page, PICTURE_MS / 1000);
   await page.evaluate(() => document.body.classList.remove('is-looked-at'));
-  const picture = await page.locator('canvas').screenshot({ path, animations: 'disabled' });
+  const picture = await page.locator('body > canvas').screenshot({ path, animations: 'disabled' });
   if (before) expect(picture.equals(before)).toBe(false);
   return picture;
 }
