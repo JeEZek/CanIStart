@@ -41,6 +41,8 @@ export function createFoamLook(): MeshBasicNodeMaterial {
 
   const material = new MeshBasicNodeMaterial({ transparent: true, side: DoubleSide });
   material.depthWrite = false;
+  // Foam before foam looks the same in every order, so its back and its front need only one draw call.
+  material.forceSinglePass = true;
   material.positionNode = vec3(
     spot.x.add(way.x.mul(far)),
     high.add(0.012),

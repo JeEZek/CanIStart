@@ -5,7 +5,7 @@ import { clamp, part } from './numbers.ts';
 import { angle, createRings, EVENING, lit, way } from './rings.ts';
 import type { Burst } from './water.ts';
 
-const FINE = { around: 44, along: 16 };
+const FINE = { around: 44, along: 12 };
 const MOST = 12;
 /** In seconds: it shoots up, stands for a moment, falls down again, and is torn while it falls. */
 const LIVES = { rises: 0.19, stands: 0.3, falls: 0.8, torn: 0.92, long: 0.95 };
