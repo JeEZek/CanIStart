@@ -49,13 +49,12 @@ function group(point: Point, className: string, ...parts: SVGElement[]): SVGElem
   return one;
 }
 
-/** The map on the back of the yellow note, drawn with the same pen. */
-export function createDrawing(sketch: Sketch, name: string, you: string): Drawing {
+/** What Kirill has drawn, with the same pen as his note. */
+export function createDrawing(sketch: Sketch, you: string): Drawing {
   const { reach, land, lake, square, roads, hill, trees, places } = sketch;
   const view = document.createElementNS(SVG, 'svg');
   view.setAttribute('viewBox', `${-reach} ${-reach} ${reach * 2} ${reach * 2}`);
-  view.setAttribute('role', 'img');
-  view.ariaLabel = name;
+  view.classList.add('map');
 
   // Turned a little, like boxes that somebody has drawn by hand.
   const boxes = places.map((place, i) => {

@@ -3,7 +3,11 @@ import type { Walker } from '../../core/walk.ts';
 import { createDrawing, type Sketch } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
 
+export type { Sketch } from './drawing.ts';
+
 interface VillageMap {
+  /** Raises it, or puts it away. */
+  toggle(): void;
   /** One step of the game. `isThere` is false as long as there is no village, and when the robot needs the picture. */
   step(him: Walker, done: readonly boolean[], isThere: boolean): void;
 }
@@ -15,8 +19,7 @@ const TAP = { ms: 300, pixels: 12 };
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
 export function createMap(sketch: Sketch, you: string, isPaused: () => boolean): VillageMap {
-  const drawing = createDrawing(sketch, '', you);
-  drawing.view.classList.add('map');
+  const drawing = createDrawing(sketch, you);
   const paper = document.createElement('div');
   paper.className = 'paper';
   paper.append(drawing.view);
@@ -58,7 +61,9 @@ export function createMap(sketch: Sketch, you: string, isPaused: () => boolean):
     const { clientX, clientY, timeStamp, target } = event;
     const isShort = timeStamp - pressed.at < TAP.ms;
     const isTap = isShort && Math.hypot(clientX - pressed.x, clientY - pressed.y) < TAP.pixels;
-    if (!look.isUp || !isTap) return;
+    // The note asks for the map by itself.
+    const isOnNote = target instanceof Element && target.closest('.checklist');
+    if (!look.isUp || !isTap || isOnNote) return;
     turnTo(AWAY);
     // This click was for the map, so he does not jump.
     if (target instanceof HTMLCanvasElement) event.stopPropagation();
@@ -67,6 +72,9 @@ export function createMap(sketch: Sketch, you: string, isPaused: () => boolean):
   addEventListener('pointerup', watchRelease, true);
 
   return {
+    toggle() {
+      turnTo(look.isUp ? AWAY : { isUp: true, since: null });
+    },
     step(him, done, isWanted) {
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);

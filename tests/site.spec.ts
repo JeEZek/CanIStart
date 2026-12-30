@@ -51,8 +51,8 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByText('3 of 8')).toBeVisible();
 
   // Now he is tired. Kirill does the rest, and the robot comes back.
-  const map = page.getByRole('img', { name: 'Map' });
-  await page.keyboard.press('m');
+  const map = page.locator('.held-map');
+  await page.keyboard.press('Tab');
   await expect(map).toBeVisible();
   await page.getByRole('button', { name: 'Let Kirill do the rest' }).click();
   await pass(page, 7.5);

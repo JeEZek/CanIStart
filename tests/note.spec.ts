@@ -1,7 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 import { open, pass } from './page.ts';
 
+const note = (page: Page) => page.locator('.checklist');
 const map = (page: Page) => page.locator('.held-map');
+const task = (page: Page) => page.getByRole('checkbox', { name: 'Count the fingers' });
 
 /** Until the visitor may run. */
 async function start(page: Page): Promise<void> {
@@ -9,37 +11,26 @@ async function start(page: Page): Promise<void> {
   await pass(page, 18);
 }
 
-test('the yellow note has a list on its front and a map on its back', async ({ page }) => {
+test('the yellow note is a list, and a click on it raises the map', async ({ page }) => {
   await open(page);
-  const note = page.locator('.checklist');
-  const map = page.getByRole('img', { name: 'Map' });
-  await page.keyboard.press('m');
-  await expect(note).toBeHidden();
-
-  await page.getByRole('button', { name: '1. Yes' }).click();
-  await pass(page, 18);
-  await expect(note.getByText('0 of 8')).toBeVisible();
+  await expect(note(page)).toBeHidden();
+  await start(page);
+  await expect(note(page).getByText('0 of 8')).toBeVisible();
   // On a phone the note begins folded, there one tap opens it.
-  if (!(await page.getByText('Count the fingers').isVisible()))
-    await note.locator('summary').click();
-  await expect(page.getByText('Count the fingers')).toBeVisible();
-  await expect(map).toBeHidden();
+  if (!(await task(page).isVisible())) await note(page).locator('summary').click();
+  await expect(task(page)).toBeVisible();
+  await expect(map(page)).toBeHidden();
 
-  await page.getByRole('button', { name: 'Map' }).click();
-  await expect(map).toBeVisible();
-  await expect(page.getByText('Count the fingers')).toBeHidden();
-  const you = map.locator('.you');
-  const before = await you.getAttribute('transform');
-  await page.keyboard.down('ArrowUp');
-  await pass(page, 1);
-  await page.keyboard.up('ArrowUp');
-  expect(await you.getAttribute('transform')).not.toBe(before);
-
-  await page.keyboard.press('m');
-  await expect(map).toBeHidden();
-  await expect(page.getByText('Count the fingers')).toBeVisible();
-  // It unfolds in its corner only once, now it has only been turned over.
-  await expect(note).not.toHaveCSS('animation-name', 'unfolds');
+  await note(page).evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));
+  const before = await note(page).boundingBox();
+  await note(page).locator('ul').click();
+  await expect(map(page)).toBeInViewport({ ratio: 1 });
+  // Whoever listens to the page still has the list.
+  await expect(task(page)).toBeVisible();
+  await page.mouse.click(200, 500);
+  await expect(map(page)).toBeHidden();
+  // The note has not moved, it would hide the visitor.
+  expect(await note(page).boundingBox()).toEqual(before);
 });
 
 test('Tab raises the map and puts it away, and whoever holds it only looks', async ({ page }) => {
