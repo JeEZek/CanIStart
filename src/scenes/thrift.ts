@@ -6,16 +6,27 @@ import { Mesh, type Object3D } from 'three/webgpu';
  */
 const SHADOWS_UNTIL = { along: 41, above: 26 };
 
-/** Saves draw calls. The function that comes back wants to know how far the camera is, and whether it goes along with the visitor. */
-export function createThrift(view: Object3D): (away: number, isHis: boolean) => void {
+const sizeOf = ({ geometry }: Mesh): number =>
+  geometry.index?.count ?? geometry.getAttribute('position').count;
+
+/**
+ * Saves draw calls. The function that comes back wants to know how far the camera is, and whether it goes along with the
+ * visitor. From farther away only the `few` largest parts have a shadow, mostly none.
+ */
+export function createThrift(view: Object3D): (away: number, isHis: boolean, few?: number) => void {
   const casters: Mesh[] = [];
   view.traverse((one) => {
     if (one instanceof Mesh && one.castShadow) casters.push(one);
   });
-  let hasShadow = true;
-  return (away, isHis) => {
-    if (away < (isHis ? SHADOWS_UNTIL.along : SHADOWS_UNTIL.above) === hasShadow) return;
-    hasShadow = !hasShadow;
-    for (const one of casters) one.castShadow = hasShadow;
+  casters.sort((one, other) => sizeOf(other) - sizeOf(one));
+  let before = casters.length;
+  return (away, isHis, few = 0) => {
+    const isNear = away < (isHis ? SHADOWS_UNTIL.along : SHADOWS_UNTIL.above);
+    const count = isNear ? casters.length : few;
+    if (count === before) return;
+    before = count;
+    casters.forEach((one, i) => {
+      one.castShadow = i < count;
+    });
   };
 }

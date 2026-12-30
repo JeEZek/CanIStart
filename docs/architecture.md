@@ -82,7 +82,6 @@ src/
     camera.ts      where the camera stands and how it gets there
     daylight.ts    the evening sun and its shadows, with evening.ts
     building/      how the robot builds all this with his arrow
-    growth.ts      the wave in which the things come
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
   ui/              the dark panel of the robot, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
@@ -118,7 +117,7 @@ The visitor starts at the front, because the camera always looks to the back.
 
 After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the ground, the lake, the trees, the houses, the signs and the sky.
 
-`world/building/arrow.ts` has the way of the arrow through all layers. Trees and houses ask it when it `reaches` their place, and `motion.ts` lets them come in that moment.
+`world/building/arrow.ts` has the way of the arrow through all layers. Trees, houses, things and jokes ask it when it `reaches` their place, and `motion.ts` lets them come in that moment.
 
 ## The village
 
@@ -131,7 +130,7 @@ The camera never turns and never hurries ahead of the visitor. It stands behind 
 - `world/views.ts` goes along all roads and marks what the camera shows there. No tree grows where it would hide a sign, and only few grow between the camera and the visitor himself. Nobody has to think of a tree when he moves a thing.
 - `world/wood.ts` says how thick the forest is: a ring at the walls, a real forest in the north west, an open wood at the front, and small groups in the meadows.
 
-Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something changes its place and runs them. If a road ends there, he moves its end too. The place of the car stands in three files: in `scenes/places.ts`, in `world/roads.ts`, where two roads end at its ring, and in `world/map.ts`, which makes the ground under it flat. The tests do not always notice when one of them is forgotten.
+Some of this is written down as tests, in `scenes/places.test.ts` and `world/roads.test.ts`. Whoever moves something changes its place and runs them. If a road ends there, he moves its end too, and he tells the arrow of the robot the new place of a broken thing, in `world/building/arrow.ts`. The place of the car stands in three files: in `scenes/places.ts`, in `world/roads.ts`, where two roads end at its ring, and in `world/map.ts`, which makes the ground under it flat. The tests do not always notice when one of them is forgotten.
 
 ## One frame
 

@@ -102,7 +102,7 @@ interface Spot {
 
 /** Puts every broken thing in its place and knows what is still to do. */
 export function placeThings(models: Models): Things {
-  const placed = putDown(ALL, models);
+  const placed = putDown(ALL, models, true);
   const done = ALL.map(() => false);
   /** Kirill has taken care of these. Some of them need a while until they are repaired. */
   const helped = new Set<Thing>();
