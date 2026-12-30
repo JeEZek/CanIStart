@@ -2,6 +2,7 @@ import type { Act, Deed } from '../../../core/act.ts';
 import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
+import { flies } from './flies.ts';
 import { pushes } from './pushes.ts';
 import { rides } from './rides.ts';
 import { slides } from './slides.ts';
@@ -14,6 +15,7 @@ const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   slides,
   pushes,
   rides,
+  flies,
 };
 
 /** So fast he changes to it and back again, per second. */
