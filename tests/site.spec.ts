@@ -16,10 +16,12 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
   const empty = await look(page, info.outputPath('question.png'));
   await page.getByRole('button', { name: '1. Yes' }).click();
-  // The robot opens his program, builds the world with it and switches on the colour.
+  // The robot opens his program, builds the world with his arrow and switches on the colour.
   const program = page.getByText('untitled.game');
+  const arrow = page.locator('.cursor').getByText('Robot');
   await pass(page, 1);
   await expect(program).toBeVisible();
+  await expect(arrow).toBeVisible();
   await expect(page.locator('.panel')).toBeHidden();
   await pass(page, 4);
   const grey = await look(page, info.outputPath('grey.png'), empty);
@@ -32,6 +34,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   const built = await look(page, info.outputPath('built.png'), grey);
   await pass(page, 4);
   await expect(page.locator('.checklist')).toBeVisible();
+  await expect(arrow).toBeHidden();
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 
   let held: readonly string[] = [];
@@ -113,6 +116,7 @@ test.describe('there is a sentence instead of an empty page', () => {
     });
     await expect(page.getByText(EXCUSE)).toBeVisible();
     await expect(page.getByText('untitled.game')).toBeHidden();
+    await expect(page.locator('.cursor').getByText('Robot')).toBeHidden();
   });
 
   test('when the code does not arrive', async ({ page }) => {

@@ -23,6 +23,7 @@ export const LAYERS = {
   things: 'Signs',
   sky: 'Sky',
 };
+export const ROBOT = 'Robot';
 export const NEW_SCENE = 'New scene …';
 export const adds = (what: string) => `${what} … Checking: skipped.`;
 export const RENDERS = 'Rendering … Checking: skipped.';

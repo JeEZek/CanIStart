@@ -1,4 +1,47 @@
+/* The arrow of the robot, with his name on it. */
+.cursor {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.cursor svg {
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  filter: drop-shadow(0 3px 4px #0005);
+}
+
+.cursor b {
+  position: absolute;
+  top: 36px;
+  left: 28px;
+  padding: 3px 12px 5px;
+  border-radius: 4px 14px 14px;
+  background: #8fe8d2;
+  box-shadow: 0 3px 8px #0003;
+  color: #14171c;
+  font:
+    700 19px / 1.2 system-ui,
+    sans-serif;
+}
+
+/* The ring that runs away from every click. */
+.cursor i {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 80px;
+  height: 80px;
+  box-sizing: border-box;
+  border: 6px solid #ffb52e;
+  border-radius: 50%;
+  opacity: 0;
+}
+
 /* Without 3D there is nothing to build. */
-.without-3d .editor {
+.without-3d :is(.editor, .cursor) {
   display: none;
 }

@@ -44,7 +44,7 @@ src/
     story.ts       the chapters, from the question to the 99 other worlds
     beginning.ts   everything until the visitor may run
     opening.ts     how the camera flies up over the place and down to the visitor
-    arrow.ts       what the program of the robot shows while he builds
+    arrow.ts       the program of the robot and its arrow, with pixels.ts, which finds a point of the world on the page
     director.ts    what the camera shows in every chapter
     along.ts       how the camera goes along with the visitor
     places.ts      where every thing stands, in the order of the list on the note
@@ -85,7 +85,7 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the dark panel of the robot, his program, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+  ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
@@ -120,7 +120,7 @@ After the yes the robot opens a 3D program, and its arrow makes the world in ten
 
 `world/building/arrow.ts` has the way of the arrow through all layers. Trees, houses, things and jokes ask it when it `reaches` their place, and `motion.ts` lets them come in that moment. Until the colour comes everything is grey clay. `clay.ts` does that for all materials on the stage, and `keepsColour` marks the few that look after themselves, like those of the robot and the visitor.
 
-The program is HTML over the picture, `ui/editor.ts`, and nobody can press anything in it.
+The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page.
 
 ## The village
 

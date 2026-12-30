@@ -1,5 +1,5 @@
-import type { Scene } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
+import type { Stage } from '../core/stage.ts';
 import { coverWithClay } from '../world/building/clay.ts';
 import { clock, partOf } from '../world/building/clock.ts';
 import { createDust } from '../world/building/dust.ts';
@@ -15,25 +15,29 @@ const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
+  /** The program over the picture, when the camera is at its place. */
+  write(): void;
   /** The light of the grey world. Returns false as soon as the shadows only have to follow the visitor. */
   light(daylight: Daylight, story: Story, visitor: Point, high: number): boolean;
 }
 
 /** From the first screen until the visitor may run. `things` are the places of everything that the arrow stamps. */
 export function createBeginning(
-  scene: Scene,
+  { scene, camera, renderer }: Stage,
   trees: readonly Point[],
   things: readonly Point[],
 ): Beginning {
   const dust = createDust(planDust(things));
   scene.add(dust.view);
   coverWithClay(scene);
-  const program = createProgram(trees, things);
+  const program = createProgram(camera, renderer.domElement, trees, things);
   return {
     draw(story, share) {
       // A later chapter does not build the world again.
       clock.value = story.chapter === 'asks' ? 0 : Math.max(clock.value, sinceYes(story, share));
       dust.draw();
+    },
+    write() {
       program.draw();
     },
     light(daylight, story, { x, z }, high) {
