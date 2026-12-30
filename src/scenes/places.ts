@@ -37,7 +37,12 @@ export const PLACES = {
     floors: ringOf(4.2, 2.2, 24),
   },
   pizza: { create: createPizza, x: -13, z: 5.4, radius: 6.3 },
-  salmon: { create: createSalmon, ...LAKE, turn: 0.5, radius: 9 },
+  salmon: {
+    // They swim around, so they have to know where the water ends.
+    create: (models) => createSalmon(models, (x, z) => heightAt(LAKE.x + x, LAKE.z + z)),
+    ...LAKE,
+    radius: 9,
+  },
   professor: { create: createProfessor, x: SQUARE.x, z: SQUARE.z, radius: 6.2 },
   stairs: {
     create: createStairs,

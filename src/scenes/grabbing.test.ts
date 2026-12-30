@@ -77,6 +77,10 @@ function pull(hands: Grabbing, walker: Walker, { x, z }: Spot): Wish {
   return { ...shorten(x - walker.x, walker.z - z), jump: false };
 }
 
+/** Beside some orange parts a hint says what space does. Whoever presses it there does not jump. */
+const isTold = (hands: Grabbing, walker: Walker): boolean =>
+  hands.grip?.hint !== undefined && canGrab(hands, walker);
+
 test.each(pulled)(
   '%s: whoever takes the orange part and runs away with it repairs it',
   async (name) => {
@@ -109,7 +113,7 @@ test.each(names)(
         game.step({
           right: -Math.sin(side),
           ahead: Math.cos(side),
-          jump: i % JUMPS_EVERY === 0,
+          jump: i % JUMPS_EVERY === 0 && !isTold(game.hands, game.walker),
         });
         const { x, z } = toThing(spot, game.walker);
         // He may stand on what is low.
@@ -138,12 +142,14 @@ test('whoever still presses when something has taken him along does not run on t
   expect(hands.grip).not.toBeNull();
 });
 
-test('one long press repairs only the thing on which it began', async () => {
-  const { spot, things } = await build('hand');
+test.each(['hand', 'salmon'])('%s: one long press repairs only this thing', async (name) => {
+  const { spot, things } = await build(name);
   const game = enter(things, spot, 0);
+  // First the slices of salmon have to notice him.
+  game.step(NO_WISH);
   // He pulls down all the time. The next broken things are only a few meters away.
   for (let i = 0; i < 3 * LONGEST; i++) game.step({ ...NO_WISH, ahead: -1, grabs: 'far' });
-  expect(names.filter((_, i) => things.done[i])).toEqual(['hand']);
+  expect(names.filter((_, i) => things.done[i])).toEqual([name]);
 });
 
 describe('beside something orange that lies at a high wall', () => {

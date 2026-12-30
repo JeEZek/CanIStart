@@ -2,17 +2,21 @@ import type { Circle } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
 import { solidSign } from '../../shared/sign.ts';
 import type { Thing } from '../contract.ts';
-import { finish, gripOf, isRepaired, start, step } from './pull.ts';
-import { createSalmonView, SIGN_AT } from './view.ts';
+import { finish, gripOf, isRepaired, step } from './logic.ts';
+import { type HeightAt, SIGN_AT } from './pool.ts';
+import { start } from './state.ts';
+import { actOf } from './throw.ts';
+import { createSalmonView } from './view.ts';
 
-export const OBSTACLES: readonly Circle[] = solidSign(SIGN_AT);
+const OBSTACLES: readonly Circle[] = solidSign(SIGN_AT);
 
-/** Slices of salmon swim in the lake. The visitor catches one by its tail and pulls it out, and a living fish falls back. */
-export function createSalmon(models: Models): Thing {
+/** Slices of salmon swim in the lake. The visitor throws each of them into the water, and out of the splash a fish leaps. */
+export function createSalmon(models: Models, heightAt: HeightAt): Thing {
   const { view, draw } = createSalmonView(models);
-  let before = start;
   let now = start;
-  let steps = 0;
+  /** The visitor is shown where the thing has put him one step ago. So the thing shows that step too. */
+  let shown = start;
+  let before = start;
   return {
     view,
     obstacles: OBSTACLES,
@@ -22,16 +26,19 @@ export function createSalmon(models: Models): Thing {
     get grip() {
       return gripOf(now);
     },
-    step(visitor, isHeld) {
-      steps++;
-      before = now;
-      now = step(now, visitor, isHeld);
+    get act() {
+      return actOf(now);
+    },
+    step(visitor, isHeld, wish) {
+      before = shown;
+      shown = now;
+      now = step(now, { visitor, isHeld, wish, heightAt });
     },
     finish() {
       now = finish(now);
     },
     draw(share) {
-      draw(before, now, steps, share);
+      draw(before, shown, share);
     },
   };
 }
