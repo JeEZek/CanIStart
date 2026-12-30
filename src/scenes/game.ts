@@ -13,6 +13,7 @@ import { hurry } from './beginning.ts';
 import { buildWorld } from './build.ts';
 import { createDirector } from './director.ts';
 import { gladly } from './finale/joy.ts';
+import { createProgram } from './finale/program.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
 import { createHandle } from './handle.ts';
@@ -67,6 +68,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };
   const pointer = createPointer();
   const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
+  const program = createProgram(camera, renderer.domElement, wantsLessMotion);
   const record = createRecord();
 
   let steps = 0;
@@ -127,6 +129,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.show(camera);
     beginning.write(visitor.view.position);
     joy.draw(story, now, share, visitor.view.position, camera);
+    program.draw(story, share, director.isAbove);
     finale.draw(story, share, now, host.view, camera);
     scenery.draw(camera);
     // Without motion there is no wind.
@@ -142,6 +145,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
+      if (wish.jump) story = tale.hurry(story);
       record.step(story);
       const isFree = tale.isFree(story);
       const wanted = mayRun() ? gladly(story, wish) : NO_WISH;

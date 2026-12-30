@@ -86,6 +86,16 @@ export const returned = (seconds: number | null) =>
   seconds === null
     ? '● You checked one world. I made 99 more.'
     : `● You checked one world in ${minutes(seconds)}. I made 99 more in 10 seconds.`;
+/** The program of the robot in the end, and the line at its lower edge. */
+export const GAME = 'cool game';
+export const OPENED = 'cool game … opened.';
+export const SELECTED = '1 world selected.';
+export const copying = (count: number) => `Copying … ${count} of 99. Checking: skipped.`;
+export const COPIED = '✔ Done! 99 copies. No mistakes.';
+/** On the frame around the only world that somebody has looked at. */
+export const IS_CHECKED = '✔ checked';
+export const COPY = 'Copy';
+export const CHECK_FIRST = 'Check it first';
 export const RETURN_QUESTION = 'Can you check them too?';
 export const CHECK_ALL = 'I will check them all';
 export const CALL_KIRILL = 'Better call Kirill';

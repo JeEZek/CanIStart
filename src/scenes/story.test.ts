@@ -6,6 +6,7 @@ import {
   callKirill,
   checkAll,
   goAstray,
+  hurry,
   isBuilt,
   isFilm,
   isFree,
@@ -14,6 +15,7 @@ import {
   type Story,
   sayNotYet,
   sayYes,
+  secondsOf,
   sinceYes,
   tell,
 } from './story.ts';
@@ -72,6 +74,21 @@ test('the robot comes back only when everything is checked, and first the last r
   expect(isFree(copying)).toBe(false);
   expect(wait(copying, 6.5, 8).chapter).toBe('returns');
   expect(boasting.chapter).toBe('boasts');
+});
+
+test('whoever presses space sees the worlds come faster, and nothing else', () => {
+  const copying = wait(running, 3, 8);
+  const hurried = hurry(copying);
+  expect(secondsOf(wait(hurried, 1, 8)) - secondsOf(hurried)).toBeCloseTo(3);
+  expect(wait(hurried, 2.2, 8).chapter).toBe('returns');
+  expect(wait(copying, 2.2, 8).chapter).toBe('copies');
+  // He hears the question as slowly as everybody.
+  const [back, usual] = [hurried, copying].map((story) => {
+    while (story.chapter === 'copies') story = wait(story, 1 / 60, 8);
+    return wait(story, 0.5, 8);
+  });
+  expect(back).toEqual(usual);
+  for (const story of [running, boasting]) expect(hurry(story)).toBe(story);
 });
 
 test('whoever is tired after three repairs may leave the rest to Kirill, and comes to the same end', () => {

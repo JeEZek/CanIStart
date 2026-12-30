@@ -11,6 +11,10 @@ async function hold(page: Page, before: readonly string[], now: readonly string[
   for (const key of now) if (!before.includes(key)) await page.keyboard.down(key);
 }
 
+/** The robot has one arrow for the beginning and one for the end, and never shows both. */
+const arrowOf = (page: Page) =>
+  page.locator('.cursor').getByText('Robot').filter({ visible: true });
+
 /** The visitor only gets to the end if he can run, jump and repair. */
 async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Can I start?' })).toBeVisible();
@@ -18,7 +22,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await page.getByRole('button', { name: '1. Yes' }).click();
   // The robot opens his program, builds the world with his arrow and switches on the colour.
   const program = page.getByText('untitled.game');
-  const arrow = page.locator('.cursor').getByText('Robot');
+  const arrow = arrowOf(page);
   await pass(page, 1);
   await expect(program).toBeVisible();
   await expect(arrow).toBeVisible();
@@ -65,8 +69,11 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 7.5);
   await expect(map).toBeHidden();
   await expect(page.getByText('8 of 8')).toBeVisible();
-  // The camera rises until one sees 100 worlds.
-  await pass(page, 7);
+  // His arrow copies this world until there are 100.
+  await pass(page, 4);
+  await expect(page.getByText(/Copying … \d+ of 99/)).toBeVisible();
+  await pass(page, 3);
+  await expect(page.getByText('worlds 100')).toBeVisible();
   await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Can you check them too?' })).toBeVisible();
   await look(page, info.outputPath('others.png'), built);
@@ -144,7 +151,7 @@ test.describe('there is a sentence instead of an empty page', () => {
     });
     await expect(page.getByText(EXCUSE)).toBeVisible();
     await expect(page.getByText('untitled.game')).toBeHidden();
-    await expect(page.locator('.cursor').getByText('Robot')).toBeHidden();
+    await expect(arrowOf(page)).toBeHidden();
   });
 
   test('when the code does not arrive', async ({ page }) => {
