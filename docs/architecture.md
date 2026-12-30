@@ -28,6 +28,7 @@ flowchart TD
   scenes --> core
   things --> shared
   world --> shared
+  sound --> shared
   things --> core
   world --> core
   ui --> core
@@ -99,7 +100,10 @@ src/
   ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the stick and the round button for two thumbs on a phone, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
     map/           the map that somebody holds in front of the camera
   sound/           what one can hear
+    table.ts       how everything sounds that one can hear
+    takes.ts       draws noises or loads recordings
     drawn/         noises that are drawn in code
+    recordings/    all others, SOURCES.md says where they come from
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts

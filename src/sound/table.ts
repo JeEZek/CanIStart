@@ -1,0 +1,41 @@
+import type { NoiseName } from '../shared/noise.ts';
+import type { Drawn } from './drawn/index.ts';
+
+interface Tuning {
+  /** 1 is as loud as it was drawn or recorded. */
+  readonly loud: number;
+  /** 1 is as high as it was made, 2 is an octave higher. */
+  readonly pitch: number;
+  /** So much of it one hears once more as the soft echo of an evening outside. */
+  readonly echo: number;
+}
+
+/** What one hears: a drawing, or one of the recordings of these kinds. */
+export type Sound = Tuning & ({ readonly drawn: Drawn } | { readonly recorded: readonly string[] });
+
+/** The same noise somewhere else, softer and nearer. */
+const like = (name: Drawn, loud: number, pitch = 1): Sound => ({
+  drawn: name,
+  loud,
+  pitch,
+  echo: 0.5,
+});
+
+/** Recordings bring their own room, a long echo would make them ring. */
+const played = (kind: string, loud = 1, pitch = 1, echo = 0.1): Sound => ({
+  recorded: [kind],
+  loud,
+  pitch,
+  echo,
+});
+const step = (ground: string): Sound => played(`step-${ground}`, 1, 1, 0.15);
+
+/** How everything sounds. What he does and what things do is recorded, the program of the robot is drawn. */
+export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
+  press: like('click', 0.36),
+  'step-grass': step('grass'),
+  'step-path': step('path'),
+  'step-stone': step('stone'),
+  'step-wood': step('wood'),
+  'step-water': step('water'),
+};
