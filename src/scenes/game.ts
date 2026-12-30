@@ -82,8 +82,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let shown = 0;
   let isPlain = false;
 
-  /** In the end the camera leaves him, and only when it is down again he may run on. */
-  const mayRun = () => tale.isFree(story) || (tale.isFinale(story) && !director.isAbove);
+  const mayRun = () => tale.mayRun(story, director.isAbove);
 
   function stepThings(walker: Walker, wish: Wish): void {
     things.step(walker, grabbing.held, wish);

@@ -152,6 +152,10 @@ export const isAboutHim = (story: Story): boolean =>
 export const isFinale = ({ chapter }: Story): boolean =>
   ['returns', 'boasts', 'makes more', 'begs', 'calls'].includes(chapter);
 
+/** May he run now? In the end the camera leaves him, and only when it is down again he may run on. */
+export const mayRun = (story: Story, isAbove: boolean): boolean =>
+  isFree(story) || (isFinale(story) && !isAbove);
+
 /** Has he already seen that ours is one of 100? */
 export const isEnd = (story: Story): boolean =>
   isFinale(story) || story.chapter === 'copies' || story.chapter === 'is over';
