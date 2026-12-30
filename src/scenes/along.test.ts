@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
 import { AWAY, lensBehind, STANDS } from '../world/camera.ts';
-import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
+import { groundAt, HALF, heightAt, isInside, STOPS_INSIDE } from '../world/map.ts';
 import { createAlong } from './along.ts';
 
 const LONG = 200;
@@ -79,6 +79,33 @@ test('it stays away from the painted walls, and the visitor stays in the picture
     expect(him.right * side).toBeLessThan(0.7);
   }
   expect(standWith({ x: 60 }).eye.x).toBeCloseTo(60);
+});
+
+test.each([
+  ['a computer', 1.6],
+  ['a very wide screen', 3.5],
+  ['a phone', 0.46],
+])('before a wall it only gets slower, and at the wall it stands: %s', (_, aspect) => {
+  const STEP = 0.09;
+  for (const side of [-1, 1]) {
+    const camera = new PerspectiveCamera(lensBehind(aspect), aspect);
+    const along = createAlong(camera, new EventTarget() as HTMLElement);
+    const placeFor = (x: number) => {
+      along.look({ ...STILL, x: side * x });
+      return along.shot().eye.x * side;
+    };
+    let before = placeFor(20);
+    let fastest = STEP;
+    for (let x = 20 + STEP; x < STOPS_INSIDE; x += STEP) {
+      const now = placeFor(x);
+      const way = now - before;
+      expect(way, `${x}`).toBeLessThan(fastest + 1e-9);
+      expect(way, `${x}`).toBeGreaterThan(0);
+      fastest = way;
+      before = now;
+    }
+    expect(fastest).toBeLessThan(STEP / 10);
+  }
 });
 
 test.each([
