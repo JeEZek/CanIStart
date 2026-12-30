@@ -37,6 +37,7 @@ type OfEnd = 'card' | 'stamp' | 'plane' | 'spring' | 'robot-lands' | 'robot-rise
 type OfThings =
   | `car-${'nudge' | 'stumble' | 'crack' | 'horn' | 'putt' | 'leap' | 'land'}`
   | `stairs-${'push' | 'loose' | 'wheel' | 'bump' | 'stop' | 'fly' | 'sit' | 'door'}`
+  | `alarm-${'swing' | 'slip' | 'pop' | 'bell' | 'sock' | 'bed' | 'fall' | 'step' | 'squirt' | 'water'}`
   | `professor-${'knock' | 'tip' | 'fall' | 'burst' | 'slam' | 'paper' | 'land'}`
   | `pizza-${'snap' | 'rattle' | 'bin'}`;
 
