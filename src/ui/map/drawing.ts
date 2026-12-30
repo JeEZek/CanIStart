@@ -92,15 +92,15 @@ export function createDrawing(plan: Plan, signature: string, you: string) {
       names = writeNames(scale);
       view.replaceChildren(village, pen.canvas, over);
     },
-    /** What is done has a tick. */
-    paint(done: readonly boolean[]): void {
+    /** `ages` says how many seconds ago every task got its tick. */
+    paint(ages: readonly number[]): void {
       const scale = pen.canvas.width / WIDTH;
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.clearRect(0, 0, WIDTH, HEIGHT + 1);
       pen.imageSmoothingQuality = 'high';
       for (const task of order) {
         const sticker = stickers[task.number];
-        if (sticker) drawTask(pen, sticker, task, done[task.number] ?? false);
+        if (sticker) drawTask(pen, sticker, task, (ages[task.number] ?? -1) >= 0);
       }
       if (names) pen.drawImage(names, 0, 0, WIDTH, HEIGHT);
     },

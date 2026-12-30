@@ -4,6 +4,7 @@ import { createDrawing } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
 import { clamp } from './motion.ts';
 import { type Plan, WIDTH } from './plan.ts';
+import { createTicks } from './ticks.ts';
 
 export type { Plan } from './plan.ts';
 
@@ -35,6 +36,7 @@ export function createMap(
   view.ariaHidden = 'true';
   view.append(drawing.view);
   document.body.append(view);
+  const ticks = createTicks(plan.tasks.length);
 
   let isThere = false;
   let look = AWAY;
@@ -113,7 +115,9 @@ export function createMap(
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);
       if (!look.isUp) return;
-      drawing.paint(done);
+      // He sees with his own eyes how a new tick is drawn.
+      ticks.step(done);
+      drawing.paint(ticks.ages);
       drawing.locate(him);
     },
   };
