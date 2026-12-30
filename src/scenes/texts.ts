@@ -5,8 +5,29 @@ export const YES = 'Yes';
 export const YES_ALWAYS = 'Yes, and don’t ask again';
 export const NO = 'No, just show me the CV';
 
-export const building = (second: number, all: number) =>
-  `● Building a cool game… ${second} of ${all} seconds. Checking: skipped.`;
+/** The program in which the robot builds, and the line at its lower edge. It never opens its menu. */
+export const PROGRAM = {
+  title: 'untitled.game',
+  rows: ['objects', 'trees', 'mistakes'],
+  menu: [],
+  chosen: '',
+} as const;
+/** What the arrow of the robot makes, one after the other. */
+export const LAYERS = {
+  outline: 'Frame',
+  ground: 'Ground',
+  roads: 'Roads',
+  lake: 'Lake',
+  trees: 'Trees',
+  houses: 'Houses',
+  things: 'Signs',
+  sky: 'Sky',
+};
+export const ROBOT = 'Robot';
+export const NEW_SCENE = 'New scene …';
+export const adds = (what: string) => `${what} … Checking: skipped.`;
+export const RENDERS = 'Rendering … Checking: skipped.';
+
 export const DONE = '✔ Done! 100% complete. No mistakes.';
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
 

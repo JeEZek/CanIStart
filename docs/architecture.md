@@ -38,12 +38,13 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, editor.css, hint.css and sheet.css
+  page.css         how the page looks, with checklist.css, editor.css, hint.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds
     beginning.ts   everything until the visitor may run
     opening.ts     how the camera flies up over the place and down to the visitor
+    arrow.ts       the program of the robot and its arrow, with pixels.ts, which finds a point of the world on the page
     director.ts    what the camera shows in every chapter
     along.ts       how the camera goes along with the visitor
     places.ts      where every thing stands, in the order of the list on the note
@@ -84,7 +85,7 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the dark panel of the robot, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+  ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
@@ -115,9 +116,11 @@ The visitor starts at the front, because the camera always looks to the back.
 
 ## How the world is built
 
-After the yes the robot makes the world in ten seconds, with an arrow like in a 3D program. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the frame, the ground, the roads, the lake, the trees, the houses, the signs, the sky, and at last the colour.
+After the yes the robot opens a 3D program, and its arrow makes the world in ten seconds. The world is there from the start, one only does not see it yet: `world/building/clock.ts` counts the seconds since the yes, and everything shows as much of itself as there should be at this moment. The same clock runs on the graphics card, so the land costs no more than later. `SPANS` says when every layer comes: the frame, the ground, the roads, the lake, the trees, the houses, the signs, the sky, and at last the colour.
 
 `world/building/arrow.ts` has the way of the arrow through all layers. Trees, houses, things and jokes ask it when it `reaches` their place, and `motion.ts` lets them come in that moment. Until the colour comes everything is grey clay. `clay.ts` does that for all materials on the stage, and `keepsColour` marks the few that look after themselves, like those of the robot and the visitor.
+
+The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page.
 
 ## The village
 

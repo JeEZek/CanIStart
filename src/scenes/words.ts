@@ -1,10 +1,7 @@
 import { waited } from '../ui/clock.ts';
 import type { Words } from '../ui/panel.ts';
-import { LONG } from '../world/building/clock.ts';
 import type { Chapter } from './story.ts';
 import * as texts from './texts.ts';
-
-const SECONDS = Math.floor(LONG.builds);
 
 export interface Choices {
   readonly start: () => void;
@@ -47,12 +44,11 @@ export function wordsFor(
           { text: texts.NO, choose: choices.callKirill },
         ],
       };
-    case 'builds':
-      return { report: texts.building(Math.min(SECONDS, seconds + 1), SECONDS) };
     case 'shows':
       return { report: texts.DONE };
     case 'runs':
       return { report: texts.HOW_TO_RUN };
+    case 'builds':
     case 'enjoys':
     case 'is over':
       return null;

@@ -4,7 +4,7 @@ import { LONG, RUNS_AT } from '../world/building/clock.ts';
 export type Chapter =
   /** The robot waits in an empty scene: can I start? */
   | 'asks'
-  /** He builds the world. */
+  /** He builds the world with the arrow of his program. */
   | 'builds'
   /** Everything looks perfect from far away. */
   | 'shows'

@@ -56,7 +56,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor])
     scene.add(view);
   const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
-  const beginning = createBeginning(scene, placed);
+  const beginning = createBeginning({ scene, camera, renderer }, forest.trees, placed);
 
   let story = tale.beginning;
   let progress: tale.Progress = { done: 0, all: things.done.length };
@@ -140,6 +140,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
     set.show(camera);
+    beginning.write();
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
