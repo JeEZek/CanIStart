@@ -3,6 +3,7 @@ import type { Act } from '../core/act.ts';
 import type { Grip } from '../core/grab.ts';
 import type { Wish } from '../core/input.ts';
 import type { Circle, Walker } from '../core/walk.ts';
+import type { Noise } from '../shared/noise.ts';
 
 /**
  * What every broken thing can do. It stands at the middle of its own small world and looks along Z:
@@ -20,6 +21,8 @@ export interface Thing {
    * somewhere else, the story has taken him away, and the act is over.
    */
   readonly act?: Act | null;
+  /** What one could hear in the last step, seen from its middle. */
+  readonly noises?: readonly Noise[];
   /** Applies the rules for one step of the game. `isHeld` says that he holds the grip and pulls, `wish` what he wants. */
   step(visitor: Walker, isHeld: boolean, wish: Wish): void;
   draw(share: number): void;
