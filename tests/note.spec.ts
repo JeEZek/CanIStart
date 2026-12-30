@@ -30,6 +30,6 @@ test('the yellow note has a list on its front and a map on its back', async ({ p
   await page.keyboard.press('m');
   await expect(map).toBeHidden();
   await expect(page.getByText('Count the fingers')).toBeVisible();
-  // It lands from the middle of the screen only once, now it would hide the visitor.
-  await expect(note).not.toHaveCSS('animation-name', 'lands');
+  // It unfolds in its corner only once, now it has only been turned over.
+  await expect(note).not.toHaveCSS('animation-name', 'unfolds');
 });

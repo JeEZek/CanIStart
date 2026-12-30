@@ -2,15 +2,17 @@ import { expect, test } from 'vitest';
 import {
   askHelp,
   beginning,
-  builtPart,
   callKirill,
   checkAll,
   goAstray,
+  isBuilt,
+  isFilm,
   isFree,
   offersHelp,
   type Story,
   sayNotYet,
   sayYes,
+  sinceYes,
   tell,
 } from './story.ts';
 
@@ -27,22 +29,35 @@ const boasting = wait(running, 10, 8);
 test('nothing happens until somebody says yes', () => {
   const story = wait(beginning, 60);
   expect(story.chapter).toBe('asks');
-  expect(builtPart(story)).toBe(0);
+  expect(isBuilt(story)).toBe(false);
+  expect(sinceYes(story)).toBe(0);
 });
 
-test('after the yes he turns around, and nothing is built while everybody reads the note', () => {
-  const story = wait(sayYes(beginning), 2);
-  expect(story.chapter).toBe('turns');
-  expect(builtPart(story)).toBe(0);
-});
-
-test('then the world is built in ten seconds', () => {
-  const story = wait(sayYes(beginning), 2.8);
+test('after the yes the robot begins at once and builds the world in ten seconds', () => {
+  const story = sayYes(beginning);
+  expect(wait(story, 1).chapter).toBe('builds');
   expect(wait(story, 9).chapter).toBe('builds');
-  expect(builtPart(wait(story, 5))).toBeCloseTo(0.5, 1);
-  expect(wait(story, 11).chapter).toBe('shows');
-  expect(builtPart(wait(story, 11))).toBe(1);
+  expect(isBuilt(wait(story, 9))).toBe(false);
+  const shown = wait(story, 11);
+  expect(shown.chapter).toBe('shows');
+  expect(isBuilt(shown)).toBe(true);
+  expect(isFilm(shown)).toBe(true);
+  expect(isFree(shown)).toBe(false);
   expect(isFree(running)).toBe(true);
+  expect(isFilm(running)).toBe(false);
+});
+
+test('the seconds since the yes go on through the building and the flight to the visitor', () => {
+  let story = sayYes(beginning);
+  let before = -1;
+  while (story.chapter !== 'runs' || story.steps < 60) {
+    const now = sinceYes(story);
+    expect(now).toBeGreaterThanOrEqual(before);
+    expect(now - before).toBeLessThan(1.01);
+    before = now;
+    story = tell(story, progress(0));
+  }
+  expect(before).toBeGreaterThan(14);
 });
 
 test('the robot comes back only when everything is checked, and first the last repair is enjoyed', () => {
