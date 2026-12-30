@@ -41,10 +41,10 @@ export async function createStage(canvas: HTMLCanvasElement, onLost: () => void)
   return { scene: new Scene(), camera: new PerspectiveCamera(), renderer };
 }
 
-/** Rehearses the play, opens the curtain and plays. */
-export async function start(stage: Stage, play: Play): Promise<void> {
+/** Rehearses the play, opens the curtain and plays. `tell` hears how many shaders are ready, from 0 to 1. */
+export async function start(stage: Stage, play: Play, tell: (part: number) => void): Promise<void> {
   const { renderer } = stage;
-  const painter = createPainter(stage);
+  const painter = createPainter(stage, tell);
   // The first words have to be there when the curtain opens.
   play.step();
   const pace = new Pace(await rehearse(stage, play, painter));

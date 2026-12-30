@@ -42,15 +42,32 @@ function createFit({ camera, renderer }: Stage): (part: number) => void {
   };
 }
 
-/** Draws the scene as beautiful as the look allows and the browser can. */
-export function createPainter(stage: Stage): Painter {
+/**
+ * Prepares all shaders and tells how many of them are ready. The renderer can say that, but a pass that asks it does
+ * not pass it on. So while `prepare` begins, the renderer tells it by itself.
+ */
+function compile(
+  renderer: Stage['renderer'],
+  prepare: () => Promise<void>,
+  tell: (part: number) => void,
+): Promise<void> {
+  const { compileAsync } = renderer;
+  renderer.compileAsync = (scene, camera, target) =>
+    compileAsync.call(renderer, scene, camera, target, ({ loaded, total }) => tell(loaded / total));
+  const isReady = prepare();
+  renderer.compileAsync = compileAsync;
+  return isReady;
+}
+
+/** Draws the scene as beautiful as the look allows and the browser can. `tell` hears how much of it is prepared. */
+export function createPainter(stage: Stage, tell: (part: number) => void): Painter {
   const { renderer, scene, camera } = stage;
   const fit = createFit(stage);
   if (!canUseLens(renderer)) {
     return {
       prepare() {
         fit(1);
-        return renderer.compileAsync(scene, camera);
+        return compile(renderer, () => renderer.compileAsync(scene, camera), tell);
       },
       paint({ pixels }) {
         fit(pixels);
@@ -65,7 +82,7 @@ export function createPainter(stage: Stage): Painter {
   return {
     prepare() {
       fit(1);
-      return scenePass.compileAsync(renderer);
+      return compile(renderer, () => scenePass.compileAsync(renderer), tell);
     },
     paint({ pixels, hasLens }) {
       fit(pixels);
