@@ -41,9 +41,9 @@
   opacity: 0;
 }
 
-/* What the robot asks lies over the frame around our world. */
+/* What the robot asks lies over the frame around our world, and on a low screen also over the tools of his program. */
 .panel {
-  z-index: 1;
+  z-index: 2;
 }
 
 /* What the arrow holds has a frame around it, as in every program for drawing. */
