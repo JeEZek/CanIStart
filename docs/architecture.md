@@ -88,6 +88,7 @@ src/
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
   ui/              the dark panel of the robot, his program with its arrow, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+    map/           the map on the back of the note
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts

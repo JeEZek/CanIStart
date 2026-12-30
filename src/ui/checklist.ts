@@ -1,5 +1,5 @@
 import { isShortcut } from '../core/input.ts';
-import { createMap, type Sketch } from './map.ts';
+import { createDrawing, type Sketch } from './map/drawing.ts';
 
 interface Words {
   readonly title: string;
@@ -83,7 +83,7 @@ export function createChecklist(
   note.className = 'checklist';
   note.open = matchMedia(HAS_ROOM).matches;
   note.hidden = true;
-  const map = createMap(sketch, words.map, words.you);
+  const map = createDrawing(sketch, words.map, words.you);
   map.view.classList.add('map');
   const turn = element('button', words.map);
   turn.type = 'button';

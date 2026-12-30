@@ -1,7 +1,7 @@
 import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
-import type { Sketch } from '../ui/map.ts';
+import type { Sketch } from '../ui/map/drawing.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
 import { PLACES } from './places.ts';
