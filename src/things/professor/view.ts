@@ -9,6 +9,7 @@ import { FALL_STEPS, LEAP } from './fall.ts';
 import { createFlowers } from './flowers.ts';
 import { createPeople } from './people.ts';
 import { buildPaperSign, createBrassPlate } from './plates.ts';
+import { createRealOne } from './realOne.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
 import { createFamous } from './tapeFamous.ts';
 import { type Cardboard, isRepaired } from './tapeLogic.ts';
@@ -35,6 +36,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   hand.add(new Mesh(shape, clearUp(paint)));
   const famous = createFamous(model);
   const people = createPeople(model);
+  const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
   const beam = createBeam();
   beam.view.position.y = PEDESTAL_HIGH;
@@ -68,7 +70,8 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       const since = note.draw(isRepaired(card), now);
       famous.draw(card, fallen, now, share);
       drawPlate(fallen);
-      people.draw(card, fallen, since, now);
+      realOne.draw(fallen, since, now, card.thrill);
+      people.draw(card, since, now);
       flowers.draw(Math.max(0, fallen - FALL_STEPS), since, now);
       beam.draw(since);
     },

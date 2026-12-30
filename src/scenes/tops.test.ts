@@ -20,6 +20,10 @@ const AROUND = [
   [-0.6, 0],
   [0, 0.6],
   [0, -0.6],
+  [0.6, 0.6],
+  [0.6, -0.6],
+  [-0.6, 0.6],
+  [-0.6, -0.6],
 ] as const;
 
 /** Boards draw their words on a canvas. Here nobody reads them. */

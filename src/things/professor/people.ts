@@ -1,21 +1,10 @@
 import type { Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { FALL_STEPS, LEAP } from './fall.ts';
-import { BOOKS, FANS, PEDESTAL_HIGH, PILE_HIGH, TAPES } from './spots.ts';
+import { FALL_STEPS } from './fall.ts';
+import { BOOKS, FANS, TAPES } from './spots.ts';
 import { type Cardboard, holding } from './tapeLogic.ts';
 
-const LEAP_HIGH = 1.5;
-/** On the pedestal nobody overlooks him any more. */
-const GROWS = 0.5;
-const HOP = { pace: 5, books: 0.14, pedestal: 0.05 };
-/** The pile sways under him, every book a little more than the one below. */
-const SWAY = { pace: 2.5, wide: 0.012, grows: 1.6, leans: 0.02 };
-const WAVES = { pace: 9, wide: 0.32 };
-/** As soon as somebody comes near the tape he waves and hops so much more. */
-const HOPES = 1.2;
-/** He thanks everybody, again and again. */
-const BOW = { pace: 1.7, first: 1.2, deep: 0.85 };
 const WORSHIP = { pace: 2, deep: 0.55 };
 /** They take fright: so far they lean back, so high they jump when the cardboard jerks, and so when it hits the ground. */
 const FRIGHT = { back: -0.22, jerks: 0.16, lands: 0.3, steps: 22 };
@@ -40,36 +29,11 @@ function findFan(model: Model, name: 'fan0' | 'fan1' | 'fan2'): Fan {
   return { body: parts[name], waist: parts[waist], arms: [parts[left], parts[right]] };
 }
 
-/** The real professor on his books and the people who do not see him. */
+/** The people who do not see the real professor. */
 export function createPeople(model: Model) {
-  const names = ['prof', 'profWaist', 'profHead', 'profArmL', 'profArmR'] as const;
-  const { prof, profWaist, profHead, profArmL, profArmR } = model.parts(names);
-  const books = Object.values(model.parts(['book0', 'book1', 'book2', 'book3', 'book4']));
+  const { prof } = model.parts(['prof']);
   const fans = (['fan0', 'fan1', 'fan2'] as const).map((name) => findFan(model, name));
   const turns = FANS.map(({ x, z }) => Math.atan2(-x, -z));
-
-  function drawProfessor(fallen: number, cheer: number, now: number, thrill: number): void {
-    const part = Math.min(1, Math.max(0, (fallen - LEAP.from) / LEAP.steps));
-    const way = 1 - smooth(part);
-    const wild = 1 + HOPES * thrill * way;
-    const hop = Math.abs(Math.sin(now * HOP.pace)) * (part === 0 ? HOP.books * wild : HOP.pedestal);
-    const high = PEDESTAL_HIGH + (PILE_HIGH - PEDESTAL_HIGH) * way + LEAP_HIGH * arc(part);
-    const sway = Math.sin(now * SWAY.pace) * way;
-    const swayAt = (i: number) => sway * SWAY.wide * i ** SWAY.grows;
-    books.forEach((book, i) => {
-      book.position.x = BOOKS.x + swayAt(i);
-      book.rotation.z = -sway * SWAY.leans * i;
-    });
-    prof.position.set(BOOKS.x * way + swayAt(books.length), high + hop, BOOKS.z * way);
-    prof.scale.setScalar(1 + GROWS * (1 - way));
-    prof.rotation.set(0, Math.PI * 2 * (1 - way), Math.sin(now * HOP.pace) * 0.08 * way * wild);
-    const bow = Math.max(0, Math.sin((cheer - BOW.first) * BOW.pace)) ** 2 * BOW.deep;
-    profWaist.rotation.x = cheer > BOW.first ? bow : 0;
-    // While he bows, his sign stays upright.
-    profArmR.rotation.x = -profWaist.rotation.x;
-    profArmL.rotation.z = Math.sin(now * WAVES.pace) * WAVES.wide * wild;
-    profHead.rotation.z = Math.sin(now * HOP.pace + 1) * 0.1;
-  }
 
   /** They bow, take fright when somebody pulls at the tape, and cheer when the real one has landed. */
   function drawFan(fan: Fan, i: number, card: Cardboard, cheer: number, now: number): void {
@@ -103,9 +67,8 @@ export function createPeople(model: Model) {
         turns[i] = turn + Math.atan2(Math.sin(way), Math.cos(way)) * TURNS;
       });
     },
-    /** `fallen`: for how many steps the famous one has been falling, `cheer`: seconds since the repair. */
-    draw(card: Cardboard, fallen: number, cheer: number, now: number) {
-      drawProfessor(fallen, cheer, now, card.thrill);
+    /** `cheer`: seconds since the repair. */
+    draw(card: Cardboard, cheer: number, now: number) {
       fans.forEach((fan, i) => {
         drawFan(fan, i, card, cheer, now);
       });
