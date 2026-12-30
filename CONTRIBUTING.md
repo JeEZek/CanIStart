@@ -62,7 +62,7 @@ after the first press. The numbers are our targets, they are checked again on re
 
 - The CV opens without the game. If 3D does not start, there is a picture and the CV, never an empty screen.
 - Everything works by touch and by keyboard.
-- The sound is off until somebody turns it on.
+- Nothing is heard before somebody has pressed something, and one button turns the sound off.
 - People who asked their system for less motion get a calm camera.
 
 ## Packages, secrets, licences
