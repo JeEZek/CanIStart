@@ -2,13 +2,14 @@ import { listen, NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
-import type { Land } from '../core/walk.ts';
+import { type Land, standAt, type Walker } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
+import { hasVisitor } from '../world/building/arrival.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
-import { heightAt } from '../world/map.ts';
+import { heightAt, START } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
 import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
@@ -46,6 +47,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
     },
   };
+
+  /** While he falls into the world, the camera and all things already see him there. */
+  const onTheRoad = standAt(START.x, START.z, land);
 
   const set = createStageSet(scene, assets.sky);
   const meadow = createMeadow(forest.trees, FLOORS);
@@ -97,11 +101,11 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let shown = 0;
   let isPlain = false;
 
-  function stepThings(wish: Wish): void {
-    things.step(him.now, grabbing.held, wish);
-    extras.step(him.now);
-    set.step(him.now);
-    if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(him.now);
+  function stepThings(walker: Walker, wish: Wish): void {
+    things.step(walker, grabbing.held, wish);
+    extras.step(walker);
+    set.step(walker);
+    if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(walker);
     const done = things.done.filter(Boolean).length;
     if (done !== progress.done) progress = { ...progress, done };
     scenery.sway();
@@ -127,12 +131,12 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     extras.grow(eye, tale.isAboutHim(story));
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
     // First he himself: a thing wants to know where his hands are.
-    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
+    visitor.draw(him.before, him.now, share, now, isPuzzled, him.grasp, him.act);
     things.draw(isBuilt ? share : 0);
     extras.draw(isBuilt ? share : 0);
     host.draw(story, now, share, eye);
     visitor.nose.visible = set.isNoseBlue;
-    visitor.view.visible = isBuilt && visitor.view.position.distanceTo(eye) < TINY;
+    visitor.view.visible = hasVisitor() && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
     handle.draw(grabbing.grip, him.now, him.act);
     set.boast(tale.boasted(story));
@@ -154,14 +158,14 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
       const isFree = tale.isFree(story);
-      const asked = isFree ? wish : NO_WISH;
-      him.step(story, asked);
+      him.step(story, isFree ? wish : NO_WISH);
+      const asked = isFree && !him.isStunned ? wish : NO_WISH;
       if (him.isAstray) story = tale.goAstray(story);
-      const walker = him.now;
+      const walker = him.isStunned ? onTheRoad : him.now;
       handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
       director.step(story, him.act?.around ?? walker);
-      if (tale.isBuilt(story)) stepThings(asked);
+      if (tale.isBuilt(story)) stepThings(walker, asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
