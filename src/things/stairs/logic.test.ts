@@ -4,8 +4,8 @@ import { shorten } from '../../core/input.ts';
 import { STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
 import { DOWN_AFTER, moveFriend } from './friend.ts';
-import { OBSTACLES } from './index.ts';
 import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { OBSTACLES } from './obstacles.ts';
 import { standsAt } from './roll.ts';
 import { DOOR, FIRST, RAIL } from './track.ts';
 

@@ -3,8 +3,8 @@ import { shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
-import { AFTER_IT, OBSTACLES } from './index.ts';
 import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
+import { AFTER_IT, OBSTACLES } from './obstacles.ts';
 import { giveWay, heightOf } from './roll.ts';
 import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
