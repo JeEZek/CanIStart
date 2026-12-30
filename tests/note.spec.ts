@@ -65,6 +65,26 @@ test('Tab raises the map and puts it away, and whoever holds it only looks', asy
   await expect(map(page)).toBeHidden();
 });
 
+test('Enter on the title of the list is not an answer for the robot', async ({ page }) => {
+  await open(page);
+  await start(page);
+  // He runs out of the world, and the robot comes after him.
+  await page.keyboard.down('ArrowDown');
+  await pass(page, 5);
+  await page.keyboard.up('ArrowDown');
+  const question = page.getByRole('heading', { name: 'Can I start here too?' });
+  await expect(question).toBeVisible();
+  await note(page).locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await pass(page, 1);
+  await expect(question).toBeVisible();
+  // Without it Enter is the first answer, as before.
+  await note(page).locator('summary').blur();
+  await page.keyboard.press('Enter');
+  await pass(page, 1);
+  await expect(question).toBeHidden();
+});
+
 test.describe('for whoever wants less motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 

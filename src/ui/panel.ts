@@ -44,8 +44,9 @@ export function createPanel(isPaused: () => boolean): Panel {
     if (!panel.checkVisibility({ visibilityProperty: true })) return;
     if (event.repeat || isShortcut(event) || isPaused()) return;
     const isEnter = event.key === 'Enter';
-    // A button that has the focus answers to Enter itself.
-    if (isEnter && event.target instanceof HTMLButtonElement) return;
+    // What has the focus may answer to Enter itself: a button, a link, the title of the yellow list.
+    const { target } = event;
+    if (isEnter && target instanceof Element && target.closest('button, a, summary')) return;
     answers[isEnter ? 0 : Number(event.key) - 1]?.choose();
   });
 
