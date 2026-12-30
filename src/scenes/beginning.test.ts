@@ -3,10 +3,10 @@ import { NO_WISH } from '../core/input.ts';
 import { SLAP_SECONDS } from '../ui/slap.ts';
 import { THINGS_AT } from '../world/building/arrow.ts';
 import { LONG, RUNS_AT } from '../world/building/clock.ts';
-import { hurry } from './beginning.ts';
+import { clockAt, hurry } from './beginning.ts';
 import { isListOpen } from './checks.ts';
 import { ROOM } from './places.ts';
-import { beginning, type Story, sayYes, sinceYes, tell } from './story.ts';
+import { beginning, isOpening, type Story, sayYes, sinceYes, tell } from './story.ts';
 
 /** Every step from the first question until he has run for two seconds. */
 const steps: Story[] = [beginning, sayYes(beginning)];
@@ -20,6 +20,16 @@ test('whoever holds a key to run sees the building three times as fast, and noth
     expect(hurry(story, { ...NO_WISH, right: -1 })).toBe(isFilm ? 3 : 1);
     expect(hurry(story, NO_WISH)).toBe(1);
   }
+});
+
+test('the world is always built from the beginning, also when the finished one has been rehearsed', () => {
+  for (const story of steps.filter(isOpening))
+    expect(clockAt(story, 0, RUNS_AT)).toBe(sinceYes(story));
+});
+
+test('no later chapter builds the world again', () => {
+  for (const chapter of ['runs', 'throws back', 'copies', 'is over'] as const)
+    expect(clockAt({ chapter, steps: 0 }, 0, RUNS_AT + 60)).toBe(RUNS_AT + 60);
 });
 
 test('the list opens when the note of Kirill lies in its corner, before anybody may run', () => {
