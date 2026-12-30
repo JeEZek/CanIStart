@@ -6,7 +6,7 @@ import { moveFriend, TOP } from './friend.ts';
 import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
 import { AFTER_IT, OBSTACLES } from './obstacles.ts';
 import { begin } from './ride.ts';
-import { giveWay, heightOf } from './roll.ts';
+import { heightOf } from './roll.ts';
 import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
 const landAt = (way: number): Land => ({
@@ -116,7 +116,7 @@ describe('Kirill does it himself', () => {
     start,
     at(FIRST),
     at(DOOR / 2),
-    { ...start, strain: 0.5, roll: giveWay(start.roll, 1), ride: begin(STILL, -1) },
+    { ...start, strain: 1, roll: { ...start.roll, speed: 2 }, ride: begin(STILL, -1) },
   ];
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);
@@ -128,7 +128,8 @@ describe('Kirill does it himself', () => {
     const { x, z } = spotAt(done.roll.way);
     expect(x).toBeCloseTo(DOOR_SPOT.x);
     expect(z).toBeCloseTo(DOOR_SPOT.z);
-    expect(heightOf(done.roll)).toBeCloseTo(0);
+    // From now on nothing moves any more, also not between two steps.
+    expect(heightOf(done.roll, -1)).toBeCloseTo(0);
     expect(finish(done)).toBe(done);
   });
 });
