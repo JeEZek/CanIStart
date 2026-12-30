@@ -2,7 +2,7 @@ import { Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import type { Fan } from './people.ts';
-import { beside, PEDESTAL_HIGH, TURN } from './spots.ts';
+import { beside, PEDESTAL_HIGH, TURN } from './places.ts';
 
 /** In the end they lie at his feet, along the pedestal, and show their blossoms to everybody. */
 const LAID = [

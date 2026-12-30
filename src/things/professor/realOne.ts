@@ -1,8 +1,8 @@
 import { type Object3D, Quaternion, Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { LEAP } from './fall.ts';
-import { BOOKS, beside, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
+import { BOOKS, beside, PEDESTAL_HIGH, PILE_HIGH } from './places.ts';
+import { LEAP } from './wayDown.ts';
 
 const LEAP_HIGH = 1.5;
 /** On the pedestal nobody overlooks him any more. */
@@ -11,7 +11,7 @@ const HOP = { pace: 5, books: 0.14, pedestal: 0.05 };
 /** The pile sways under him, every book a little more than the one below. */
 const SWAY = { pace: 2.5, wide: 0.012, grows: 1.6, leans: 0.02 };
 const WAVES = { pace: 9, wide: 0.32 };
-/** As soon as somebody comes near the pedestal he waves and hops so much more. */
+/** As soon as somebody takes the rope or comes near the pedestal he waves and hops so much more. */
 const HOPES = 1.2;
 /** Again and again he bows to whoever has helped him. */
 const BOW = { pace: 1.7, first: 2.2, deep: 0.85 };

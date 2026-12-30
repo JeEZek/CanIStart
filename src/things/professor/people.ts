@@ -1,16 +1,18 @@
 import type { Object3D } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
-import { FALL_STEPS } from './fall.ts';
-import { BOOKS, FANS, TAPES } from './spots.ts';
-import { type Cardboard, holding } from './tapeLogic.ts';
+import { fansAt } from './crowd.ts';
+import type { Cardboard } from './logic.ts';
+import { FANS } from './places.ts';
+import { wayTo } from './swing.ts';
+import { SLAM } from './wayDown.ts';
 
 const WORSHIP = { pace: 2, deep: 0.55 };
-/** They take fright: so far they lean back, so high they jump when the cardboard jerks, and so when it hits the ground. */
-const FRIGHT = { back: -0.22, jerks: 0.16, lands: 0.3, steps: 22 };
+/** They take fright: so far they lean back, so high they jump when the board jerks, and so when it hits the ground. */
+const FRIGHT = { back: -0.22, jerks: 0.16, lands: 0.55, steps: 26 };
 /** So quickly they turn to what they look at. */
 const TURNS = 0.12;
-const CHEER = { high: 0.55, low: 0.1, seconds: 2.5 };
+const CHEER = { high: 0.6, low: 0.1, seconds: 3.5, pace: 8 };
 /** As soon as the flowers have left their hands, they clap. */
 const CLAPS = { waits: 0.5, later: 0.13, lifts: -0.45, pace: 15, wide: 0.26 };
 
@@ -29,48 +31,55 @@ function findFan(model: Model, name: 'fan0' | 'fan1' | 'fan2'): Fan {
   return { body: parts[name], waist: parts[waist], arms: [parts[left], parts[right]] };
 }
 
+/** So high the board makes them jump, and when the real one has landed, their joy. */
+function leapOf(i: number, card: Cardboard, fallen: number, cheer: number, now: number): number {
+  if (cheer > 0) {
+    const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
+    return joy * Math.abs(Math.sin(now * CHEER.pace + i));
+  }
+  if (fallen === 0) return FRIGHT.jerks * Math.abs(card.lean.speed);
+  return FRIGHT.lands * arc(Math.min(1, Math.max(0, (fallen - SLAM - i * 2) / FRIGHT.steps)));
+}
+
+/** So far they bow: they worship the wrong one until somebody pulls at him. */
+function bowOf(i: number, { fallen, thrill }: Cardboard, now: number): number {
+  const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
+  return worships + (FRIGHT.back - worships) * (fallen > 0 ? 1 : thrill);
+}
+
+function clap({ arms }: Fan, i: number, cheer: number, now: number): void {
+  const part = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
+  const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide * part;
+  arms.forEach((arm, side) => {
+    arm.rotation.set(part * CLAPS.lifts, side ? -apart : apart, 0);
+  });
+}
+
 /** The people who do not see the real professor. */
 export function createPeople(model: Model) {
   const { prof } = model.parts(['prof']);
   const fans = (['fan0', 'fan1', 'fan2'] as const).map((name) => findFan(model, name));
   const turns = FANS.map(({ x, z }) => Math.atan2(-x, -z));
-
-  /** They bow, take fright when somebody pulls at the tape, and cheer when the real one has landed. */
-  function drawFan(fan: Fan, i: number, card: Cardboard, cheer: number, now: number): void {
-    const { x, z } = FANS[i] ?? BOOKS;
-    const hop = Math.abs(Math.sin(now * 8 + i));
-    const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
-    const landed = Math.min(1, Math.max(0, (card.fallen - FALL_STEPS) / FRIGHT.steps));
-    const starts =
-      card.fallen > 0 ? FRIGHT.lands * arc(landed) : FRIGHT.jerks * Math.abs(card.lean.speed);
-    fan.body.position.set(x, cheer > 0 ? hop * joy : starts, z);
-    fan.body.rotation.y = turns[i] ?? 0;
-    const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
-    const fright = holding(card) < TAPES.length ? 1 : card.thrill;
-    fan.waist.rotation.x = cheer > 0 ? 0 : worships + (FRIGHT.back - worships) * fright;
-    const claps = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
-    fan.arms.forEach((arm, side) => {
-      const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide;
-      arm.rotation.set(claps * CLAPS.lifts, claps * apart * (side ? -1 : 1), 0);
-    });
-  }
-
   return {
     fans,
-    /** They look at the famous one, at the hands that pull at him, and in the end at the real one. */
-    step({ strips, chosen, pull, fallen }: Cardboard) {
-      const hands = pull > 0 ? strips[chosen]?.end : undefined;
-      const goal = fallen > 0 ? prof.position : hands;
-      FANS.forEach(({ x, z }, i) => {
+    /** They look at the famous one, at whoever pulls at him or has gone through him, and in the end at the real one. */
+    step({ haul, fallen, guest }: Cardboard) {
+      const him = guest?.act.walker ?? haul.tug?.act.walker;
+      const goal = him ?? (fallen > 0 ? prof.position : { x: 0, z: 0 });
+      fansAt(fallen).forEach(({ x, z }, i) => {
         const turn = turns[i] ?? 0;
-        const way = Math.atan2((goal?.x ?? 0) - x, (goal?.z ?? 0) - z) - turn;
-        turns[i] = turn + Math.atan2(Math.sin(way), Math.cos(way)) * TURNS;
+        turns[i] = turn + wayTo(turn, Math.atan2(goal.x - x, goal.z - z)) * TURNS;
       });
     },
     /** `cheer`: seconds since the repair. */
-    draw(card: Cardboard, cheer: number, now: number) {
+    draw(card: Cardboard, fallen: number, cheer: number, now: number) {
+      const spots = fansAt(fallen);
       fans.forEach((fan, i) => {
-        drawFan(fan, i, card, cheer, now);
+        const { x, z } = spots[i] ?? fan.body.position;
+        fan.body.position.set(x, leapOf(i, card, fallen, cheer, now), z);
+        fan.body.rotation.y = turns[i] ?? 0;
+        fan.waist.rotation.x = cheer > 0 ? 0 : bowOf(i, card, now);
+        clap(fan, i, cheer, now);
       });
     },
   };

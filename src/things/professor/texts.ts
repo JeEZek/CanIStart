@@ -1,7 +1,7 @@
 export const SIGN = 'Professor Nobody';
 export const SIGN_SMALL = 'My source. Very famous.';
 export const NOTE = ['Find a real', 'professor.'];
-/** A strip of tape hangs between the two words. */
+/** The wide gap is in the middle of the plate, one word on each side. */
 export const PLATE = ['PROFESSOR     NOBODY'];
 export const PLEA = ['I am real!'];
 /** A small stamp on the back of the board. */
