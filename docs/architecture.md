@@ -98,6 +98,8 @@ src/
     dice.ts        chance that is the same every time
   ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the stick and the round button for two thumbs on a phone, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
     map/           the map that somebody holds in front of the camera
+  sound/           what one can hear
+    drawn/         noises that are drawn in code
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
