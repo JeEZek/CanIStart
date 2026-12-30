@@ -1,5 +1,7 @@
 import type { Scene } from 'three/webgpu';
-import { clock } from '../world/building/clock.ts';
+import { smooth } from '../core/curves.ts';
+import { coverWithClay } from '../world/building/clay.ts';
+import { clock, partOf } from '../world/building/clock.ts';
 import { createDust } from '../world/building/dust.ts';
 import { planDust } from '../world/building/puffs.ts';
 import type { Daylight } from '../world/daylight.ts';
@@ -12,7 +14,7 @@ const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
-  /** The shadows of the building. Returns false as soon as they only have to follow the visitor. */
+  /** The light of the grey world. Returns false as soon as the shadows only have to follow the visitor. */
   light(daylight: Daylight, story: Story, visitor: Point, high: number): boolean;
 }
 
@@ -20,6 +22,7 @@ interface Beginning {
 export function createBeginning(scene: Scene, things: readonly Point[]): Beginning {
   const dust = createDust(planDust(things));
   scene.add(dust.view);
+  coverWithClay(scene);
   return {
     draw(story, share) {
       // A later chapter does not build the world again.
@@ -27,6 +30,7 @@ export function createBeginning(scene: Scene, things: readonly Point[]): Beginni
       dust.draw();
     },
     light(daylight, story, { x, z }, high) {
+      daylight.cool(1 - smooth(partOf('colour')));
       if (!isOpening(story)) return false;
       const { from, perMeter, z: middle } = SHADOWS;
       const above = story.chapter === 'shows' ? Math.min(from, high * perMeter) : from;

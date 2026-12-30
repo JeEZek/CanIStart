@@ -25,7 +25,7 @@ import {
   type Texture,
   Vector3,
 } from 'three/webgpu';
-import { pulledUp } from '../building/walls.ts';
+import { greyBoard, pulledUp } from '../building/walls.ts';
 import { STANDS } from '../camera.ts';
 import { FLOOR, HALF, WALL_TOP } from '../map.ts';
 import { PAINTED_GLOW, PAINTED_SUN, RAW_CLOTH, THREAD } from './colours.ts';
@@ -146,7 +146,8 @@ function createCloth(painting: Texture) {
     positionLocal.add(normalLocal.mul(wave).mul(TREMBLE.deep)),
     isBack,
   );
-  material.colorNode = sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds).add(weave));
+  const lit = sewn.mul(float(1).add(wave.mul(TREMBLE.shade)).add(folds).add(weave));
+  material.colorNode = greyBoard(lit, along, isBack);
   return { material, touched, seconds };
 }
 

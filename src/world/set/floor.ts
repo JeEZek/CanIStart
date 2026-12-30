@@ -21,6 +21,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
+import { keepsColour } from '../building/clay.ts';
 import { clock, isBuilding, SPANS } from '../building/clock.ts';
 import { drawOutline } from '../building/outline.ts';
 import { FLOOR, HALF, PLAIN, WALL_TOP } from '../map.ts';
@@ -58,7 +59,7 @@ function linesOf({ size, strong, fades }: (typeof CELLS)[number]): Node<'float'>
 }
 
 function createWhiteFloor(): Mesh {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
+  const material = keepsColour(new MeshStandardNodeMaterial({ roughness: 0.95 }));
   const lines = CELLS.map(linesOf).reduce((one, other) => max(one, other));
   const paper = vec3(...PAPER);
   material.colorNode = drawOutline(paper.mul(mix(1, vec3(...LINES), lines)), paper);

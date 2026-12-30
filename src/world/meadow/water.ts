@@ -9,6 +9,7 @@ import {
 } from 'three/tsl';
 import { CircleGeometry, type DataTexture, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { colourNode } from '../../shared/colourNode.ts';
+import { isGrey, keepsColour } from '../building/clay.ts';
 import { fillLake } from '../building/land.ts';
 import { BAY, HALF, LAKE, LAKE_REACH } from '../map.ts';
 import type { Seconds } from './blade.ts';
@@ -25,6 +26,8 @@ const RIPPLES = {
 };
 /** The water comes and goes a little at the shore. */
 const SHORE = { wide: 0.035, breath: 0.02, light: 0.4 };
+/** In the grey world the water is like glass. */
+const GLASS = vec3(0.42, 0.48, 0.55);
 
 /** The land around it is higher, so a round pond is enough for a long lake. It mirrors the sky. */
 export function createWater(soilMap: DataTexture, noise: DataTexture, seconds: Seconds): Mesh {
@@ -46,9 +49,10 @@ export function createWater(soilMap: DataTexture, noise: DataTexture, seconds: S
   const isShore = smoothstep(0, SHORE.wide, depth.add(breath)).oneMinus();
 
   const { isWet, foam } = fillLake(place, large.x.mul(9));
-  const material = new MeshStandardNodeMaterial({ roughness: 0.12, alphaTest: 0.5 });
+  const own = colour.add(isShore.mul(SHORE.light)).add(foam.mul(0.6));
+  const material = keepsColour(new MeshStandardNodeMaterial({ roughness: 0.12, alphaTest: 0.5 }));
   material.normalNode = transformNormalToView(vec3(slope.x, 1, slope.y).normalize());
-  material.colorNode = colour.add(isShore.mul(SHORE.light)).add(foam.mul(0.6));
+  material.colorNode = mix(own, GLASS.add(foam.mul(0.4)), isGrey);
   material.opacityNode = isWet;
   const reach = LAKE_REACH + Math.hypot(BAY.x - LAKE.x, BAY.z - LAKE.z) / 2;
   const pond = new CircleGeometry(reach, 24).rotateX(-Math.PI / 2);

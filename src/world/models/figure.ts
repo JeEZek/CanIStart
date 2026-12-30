@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { findParts } from '../../shared/model.ts';
+import { keepsColour } from '../building/clay.ts';
 
 /** Every pose stays inside it, also with both arms up. */
 const AROUND = new Sphere(new Vector3(0, 0.65, 0), 1);
@@ -20,11 +21,11 @@ export interface Figure {
 }
 
 /**
- * One material for everything. Every point of a model brings its own colour with baked soft shadows,
- * how rough it is, how much of a metal it is, and how much it shines itself.
+ * One material for everything, also in the grey world. Every point of a model brings its own colour with baked soft
+ * shadows, how rough it is, how much of a metal it is, and how much it shines itself.
  */
 function createPaint(): MeshStandardNodeMaterial {
-  const paint = new MeshStandardNodeMaterial();
+  const paint = keepsColour(new MeshStandardNodeMaterial());
   const colour = attribute<'vec4'>('color', 'vec4');
   const look = attribute<'vec2'>('uv', 'vec2');
   paint.colorNode = colour.rgb;
