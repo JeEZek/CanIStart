@@ -51,6 +51,7 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
   ): { text: string; key?: string } | null {
     // Whoever holds space is already on his way to it.
     if (!held) return isNear && !isAsked ? how(grip?.hint) : null;
+    if (grip?.whenHeld) return { text: grip.whenHeld };
     if (stretch >= KNOWS) known = held;
     // What has a hint of its own does not want to be pulled.
     if (held === known || grip?.hint) return null;
