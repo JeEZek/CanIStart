@@ -2,7 +2,7 @@ import { STEP_SECONDS } from '../core/steps.ts';
 import { LONG, RUNS_AT } from '../world/building/clock.ts';
 
 export type Chapter =
-  /** The robot waits in the white nothing: can I start? */
+  /** The robot waits in an empty scene: can I start? */
   | 'asks'
   /** He builds the world. */
   | 'builds'
