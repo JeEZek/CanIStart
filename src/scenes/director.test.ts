@@ -22,6 +22,7 @@ const CHAPTERS: Chapter[] = [
   'boasts',
   'makes more',
   'begs',
+  'calls',
   'is over',
 ];
 
@@ -88,6 +89,7 @@ test('it stays above as long as somebody asks or reads, and then it comes down t
   const above = [RAN, COPIED, ['returns', 0.7], ['boasts', 30]] as const;
   for (const last of [
     ['boasts', 1],
+    ['calls', 20],
     ['makes more', 0.9],
   ] as const)
     expect(play(false, ...above, last).camera.position.y, last[0]).toBeCloseTo(175);
@@ -96,7 +98,10 @@ test('it stays above as long as somebody asks or reads, and then it comes down t
       ['makes more', 3.2],
       ['begs', 1],
     ],
-    [['is over', 3]],
+    [
+      ['calls', 3],
+      ['is over', 3],
+    ],
   ] as const) {
     const { camera, director } = play(false, ...above, ...ways);
     expect(camera.position.distanceTo(position)).toBeLessThan(0.01);

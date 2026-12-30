@@ -18,8 +18,8 @@ const RISES = 2.1;
 const BACK = { from: 2.95, to: 6.5 };
 /** Whoever wants to check them all sees more of them coming before it goes down to him again. */
 const DOWN = { waits: 1, seconds: 2.2 };
-/** In these chapters it stays above, as long as the robot waits for an answer. */
-const STAYS: readonly Chapter[] = ['returns', 'boasts'];
+/** In these chapters it stays above, as long as the robot waits for an answer and the last note is read. */
+const STAYS: readonly Chapter[] = ['returns', 'boasts', 'calls'];
 /** So near to him he may run again. */
 const NEARLY = 0.12;
 

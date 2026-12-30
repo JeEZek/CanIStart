@@ -28,6 +28,8 @@ export type Chapter =
   | 'makes more'
   /** Now there is only one answer left. */
   | 'begs'
+  /** One yellow note comes flying: it is the CV. */
+  | 'calls'
   /** Everything is told. The visitor may run around as long as he likes. */
   | 'is over';
 
@@ -49,6 +51,8 @@ const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next:
   returns: { seconds: 0.7, next: 'boasts' },
   'makes more': { seconds: 3.2, next: 'begs' },
 };
+/** So long the last note flies until it lies before us. */
+const CALLS_SECONDS = 2.7;
 /** After so many repairs everybody has understood, so he may leave the rest to Kirill. */
 const REPAIRS_UNTIL_HELP = 3;
 
@@ -83,7 +87,11 @@ export const checkAll = (story: Story): Story =>
   story.chapter === 'boasts' ? open('makes more') : story;
 
 export const callKirill = (story: Story): Story =>
-  story.chapter === 'boasts' || story.chapter === 'begs' ? open('is over') : story;
+  story.chapter === 'boasts' || story.chapter === 'begs' ? open('calls') : story;
+
+/** He has read the last note. */
+export const putAway = (story: Story): Story =>
+  story.chapter === 'calls' ? open('is over') : story;
 
 /** How much of a chapter is over, from 0 to 1. */
 export function partOf({ chapter, steps }: Story): number {
@@ -118,6 +126,10 @@ export function sinceYes(story: Story, share = 0): number {
   return seconds + (story.chapter === 'shows' ? LONG.builds : RUNS_AT);
 }
 
+/** How much of its way the last note has flown, from 0 to 1. */
+export const calledPart = (story: Story, share = 0): number =>
+  story.chapter === 'calls' ? Math.min(1, secondsOf(story, share) / CALLS_SECONDS) : 0;
+
 /** May the visitor run around now? */
 export const isFree = ({ chapter }: Story): boolean =>
   chapter === 'runs' || chapter === 'enjoys' || chapter === 'is over';
@@ -128,7 +140,7 @@ export const isAboutHim = (story: Story): boolean =>
 
 /** The robot has come back with his question. When the camera is down again, the visitor may run while he waits. */
 export const isFinale = ({ chapter }: Story): boolean =>
-  ['returns', 'boasts', 'makes more', 'begs'].includes(chapter);
+  ['returns', 'boasts', 'makes more', 'begs', 'calls'].includes(chapter);
 
 /** Has he already seen that ours is one of 100? */
 export const isEnd = (story: Story): boolean =>

@@ -21,7 +21,7 @@ const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
 const WIDEST = 50;
 /** From above it is sharp up to the first rows of them, in meters. */
 const FIRST_ROWS = 300;
-/** So near to the camera is his card. */
+/** So near to the camera are his card and the last note. */
 const PAPER = 2.6;
 const HASTE = { films: 0.35, grows: 0.2, follows: 0.15, rises: 0.022 };
 
@@ -123,7 +123,7 @@ export function createDirector(
       openLens(share);
       // The lens is sharp at this distance.
       camera.focus = crane.isLeading ? FIRST_ROWS : camera.position.distanceTo(person);
-      const isBeforePaper = crane.isLeading || chapter === 'enjoys';
+      const isBeforePaper = crane.isLeading || chapter === 'enjoys' || chapter === 'calls';
       sharp.from = isBeforePaper ? PAPER : Number.POSITIVE_INFINITY;
       camera.updateMatrixWorld();
       seeHim(camera, visitor, clear);

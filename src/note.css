@@ -1,12 +1,20 @@
-/* The last note of Kirill, one still sees its folds. */
-dialog.is-note[open] {
+/* The last note of Kirill has just unfolded, and one still sees its folds. */
+dialog.is-note,
+.note-place {
   position: fixed;
   inset: 0;
-  display: grid;
   box-sizing: border-box;
   width: min(600px, 92vw);
   height: min(400px, 74vh);
   margin: auto;
+}
+
+.note-place {
+  visibility: hidden;
+}
+
+dialog.is-note[open] {
+  display: grid;
   align-content: center;
   justify-items: start;
   padding: 40px 56px;

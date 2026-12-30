@@ -27,6 +27,7 @@ const PARTS: Record<Chapter, Part> = {
   boasts: 'ends',
   'makes more': 'ends',
   begs: 'ends',
+  calls: 'ends',
   'is over': 'ends',
 };
 
