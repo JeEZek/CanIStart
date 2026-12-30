@@ -59,9 +59,12 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.checkAll(story);
     },
     callKirill: () => {
-      cv.open(() => {
-        story = tale.callKirill(story);
-      });
+      // In the end it is his last note. On the first screen the CV simply opens.
+      if (story.chapter === 'asks') cv.open();
+      else
+        cv.openAsNote(() => {
+          story = tale.callKirill(story);
+        });
     },
     askHelp: () => {
       story = tale.askHelp(story, progress);
