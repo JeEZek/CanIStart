@@ -19,6 +19,7 @@ const PARTS: Readonly<Record<keyof Parts, string>> = {
   canvas: 'canvas',
   name: 'header button',
   list: '.checklist',
+  sound: '.sound',
   panel: '.panel',
   stick: '.stick',
 };
@@ -31,6 +32,7 @@ const measure = (): Page =>
     canvas: boxOf(PARTS.canvas),
     name: boxOf(PARTS.name),
     list: boxOf(PARTS.list),
+    sound: boxOf(PARTS.sound),
     panel: boxOf(PARTS.panel),
     stick: boxOf(PARTS.stick),
   });

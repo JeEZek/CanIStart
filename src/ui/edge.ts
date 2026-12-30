@@ -6,6 +6,7 @@ export interface Parts {
   readonly canvas: Box;
   readonly name: Box;
   readonly list: Box;
+  readonly sound: Box;
   readonly panel: Box;
   readonly stick: Box;
 }
@@ -17,7 +18,7 @@ export interface Page {
   readonly left: number;
   /** Where the dark panel or the stick of a phone begins. Without them it is the height of the window. */
   readonly floor: number;
-  /** Where the list ends on its right, open or folded, and where the note with the name begins. */
+  /** Where the list, open or folded, ends on its right, and where the name begins, with what hangs beside them. */
   readonly listRight: number;
   readonly nameLeft: number;
   /** Where the lower one of these two notes ends. An open list only counts where the badge has no room beside it. */
@@ -46,11 +47,15 @@ const ROUND = 60;
 const WORTH_IT = 60;
 
 /** On a phone the robot speaks above, below the notes or between them, as long as the thumbs need the lower corners. */
-export function freeOf({ canvas, name, list, panel, stick }: Parts): Page {
+export function freeOf({ canvas, name, list, sound, panel, stick }: Parts): Page {
   const { width, height } = canvas;
   const isBeside = list.height > FOLDED && list.right + CLEAR < width / 2;
   const isSpeaking = panel.height > 0;
   const isAbove = isSpeaking && panel.bottom < height / 2;
+  // The button of the sound hangs beside one of the notes, and the badge keeps away from both of them.
+  const isAtList = sound.left < width / 2;
+  const listRight = isAtList ? Math.max(list.right, sound.right) : list.right;
+  const nameLeft = isAtList ? name.left : sound.left;
   return {
     width,
     left: isBeside ? list.right : 0,
@@ -58,9 +63,9 @@ export function freeOf({ canvas, name, list, panel, stick }: Parts): Page {
       stick.height > 0 ? stick.top : height,
       isSpeaking && !isAbove ? panel.top : height,
     ),
-    listRight: list.right,
+    listRight,
     // Then there is no room between the notes.
-    nameLeft: isAbove ? list.right : name.left,
+    nameLeft: isAbove ? listRight : nameLeft,
     notesBottom: Math.max(name.bottom, isBeside ? 0 : list.bottom, isAbove ? panel.bottom : 0),
   };
 }
