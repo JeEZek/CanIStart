@@ -144,8 +144,3 @@
     font-size: 17px;
   }
 }
-
-/* Without 3D there is nothing to build. */
-.without-3d :is(.editor, .cursor, .held, .slap) {
-  display: none;
-}
