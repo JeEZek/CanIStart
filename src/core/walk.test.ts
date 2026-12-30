@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Wish } from './input.ts';
-import { type Land, RUN_SPEED, standAt, type Walker, walk } from './walk.ts';
+import { STEP_SECONDS } from './steps.ts';
+import { JUMP_SPEED, type Land, RUN_SPEED, standAt, type Walker, walk } from './walk.ts';
 
 const still: Wish = { right: 0, ahead: 0, jump: false };
 const right: Wish = { ...still, right: 1 };
@@ -71,4 +72,35 @@ test('he climbs stairs step by step, but he does not run up a wall', () => {
   expect(run(stairs).y).toBeCloseTo(2);
   expect(run(wall).y).toBe(0);
   expect(run(wall).x).toBeLessThan(0.5);
+});
+
+describe('at a wall', () => {
+  /** He runs against it and stands there for a moment. Then he jumps with these keys. Returns every step from there. */
+  function jumpAt(high: number, keys: Wish): readonly Walker[] {
+    const wall: Land = { heightAt: (x) => (x > 0 ? high : 0), obstacles: [] };
+    let walker = steps(30, still, wall, steps(60, right, wall, standAt(-1, 0, wall)));
+    return Array.from({ length: 60 }, (_, i) => {
+      walker = walk(walker, { ...keys, jump: i === 0 }, wall);
+      return walker;
+    });
+  }
+
+  test.each([0.6, 0.9, 1.3])('he jumps and runs on, and so he gets over %d m', (high) => {
+    const jump = jumpAt(high, right);
+    expect(jump.at(-1)?.y).toBe(high);
+    // No step lifts him more than his own jump does, and he is never above the wall with his feet below its edge.
+    const lifts = jump.slice(1).map(({ y }, i) => y - (jump[i]?.y ?? 0));
+    expect(Math.max(...lifts)).toBeLessThanOrEqual(JUMP_SPEED * STEP_SECONDS);
+    expect(jump.filter(({ x, y }) => x > 0 && y < high)).toEqual([]);
+  });
+
+  test.each([0.6, 0.9, 1.3])('the jump alone does not bring him up %d m', (high) => {
+    const jump = jumpAt(high, still);
+    expect(Math.max(...jump.map(({ y }) => y))).toBeGreaterThan(0.9);
+    expect(jump.at(-1)).toMatchObject({ y: 0, rise: 0 });
+  });
+
+  test('a wall that is too high stays too high', () => {
+    expect(jumpAt(1.5, right).at(-1)?.y).toBe(0);
+  });
 });
