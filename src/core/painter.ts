@@ -26,13 +26,16 @@ function createFit({ camera, renderer }: Stage): (part: number) => void {
   return (part) => {
     const wanted = devicePixelRatio * Math.sqrt(part);
     const { clientWidth, clientHeight } = canvas;
-    if (clientWidth === width && clientHeight === height && wanted === sharpness) return;
+    const isNewSize = clientWidth !== width || clientHeight !== height;
+    if (!isNewSize && wanted === sharpness) return;
     width = clientWidth;
     height = clientHeight;
     sharpness = wanted;
     if (width === 0 || height === 0) return;
     const ratio = pixelRatio(width, height, devicePixelRatio, max) * Math.sqrt(part);
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
+    // Fewer pixels show the same. The play may have given the camera another lens meanwhile.
+    if (!isNewSize) return;
     camera.aspect = width / height;
     camera.fov = viewAngle(camera.aspect);
     camera.updateProjectionMatrix();
