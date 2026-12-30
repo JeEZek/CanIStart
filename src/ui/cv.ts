@@ -1,38 +1,34 @@
 interface Cv {
   open(): void;
-  /** Lets the last note of Kirill, which has just unfolded, become the CV. `whenClosed` is what happens after somebody has read it. */
-  openAsNote(whenClosed: () => void): void;
+  /** Lets the last note of Kirill, which has just unfolded, become the CV. */
+  openAsNote(): void;
   /** How large this note is on the page, in pixels. */
   noteSize(): { width: number; height: number };
   readonly isOpen: boolean;
 }
 
-/** Lets the game open the CV and notice it. The button in index.html opens it without the game. */
-export function findCv(): Cv {
+/**
+ * Lets the game open the CV and notice it. The button in index.html opens it without the game. `whenClosed` hears of
+ * everybody who has read it, however he has opened it.
+ */
+export function findCv(whenClosed: () => void): Cv {
   const dialog = document.querySelector<HTMLDialogElement>('#cv');
-  // The browser gives the focus back to the button that opened the CV. There Space would open it again.
+  // The browser tells a moment later that it is closed. Until then the game waits, or it would open the note once more.
+  let isOpen = false;
   dialog?.addEventListener('close', () => {
+    isOpen = false;
+    dialog.classList.remove('is-note');
+    // The browser gives the focus back to the button that opened the CV. There Space would open it again.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    whenClosed();
   });
-  // The browser tells a moment later that it is closed. Until then the game must not open the note a second time.
-  let isNote = false;
   return {
     open() {
       dialog?.showModal();
     },
-    openAsNote(whenClosed) {
-      if (!dialog || isNote) return;
-      isNote = true;
+    openAsNote() {
+      if (!dialog) return;
       dialog.classList.add('is-note');
-      dialog.addEventListener(
-        'close',
-        () => {
-          isNote = false;
-          dialog.classList.remove('is-note');
-          whenClosed();
-        },
-        { once: true },
-      );
       dialog.showModal();
       // Somebody may have read it before, down to its last line.
       dialog.scrollTop = 0;
@@ -47,7 +43,8 @@ export function findCv(): Cv {
       return { width, height };
     },
     get isOpen() {
-      return isNote || (dialog?.open ?? false);
+      isOpen ||= dialog?.open ?? false;
+      return isOpen;
     },
   };
 }
