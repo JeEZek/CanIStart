@@ -22,8 +22,13 @@ const RESTS = 150;
  * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
-export function createMap(plan: Plan, you: string, isPaused: () => boolean): VillageMap {
-  const drawing = createDrawing(plan, you);
+export function createMap(
+  plan: Plan,
+  signature: string,
+  you: string,
+  isPaused: () => boolean,
+): VillageMap {
+  const drawing = createDrawing(plan, signature, you);
   const view = document.createElement('section');
   view.className = 'held-map';
   // The list on the yellow note says the same in words.

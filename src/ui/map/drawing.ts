@@ -1,3 +1,5 @@
+import { INK } from './crayons.ts';
+import { setHand, writeName } from './names.ts';
 import { blank, paper, toCanvas } from './paper.ts';
 import { frameOf, HEIGHT, type Plan, type Point, type Spot, WIDTH } from './plan.ts';
 import { cutSticker, type Sticker } from './stickers.ts';
@@ -14,7 +16,9 @@ const SCALE = 2.5;
 /** The word beside him stands above him, or below him where the paper ends. */
 const WORD = { above: -5.4, below: 11, high: 32 };
 const NOSE = 'M-2 2.4L0 6.2L2 2.4Z';
-/** Some drawings make a little room for their neighbours. */
+/** The names stand above their drawings, because he mostly stands below them. */
+const NAME_ABOVE = 27;
+/** Some drawings, and some names, make a little room for their neighbours. */
 const ASIDE: Readonly<Record<string, Spot>> = {
   hand: [0, 3],
   pizza: [0, 4],
@@ -23,6 +27,8 @@ const ASIDE: Readonly<Record<string, Spot>> = {
   stairs: [0, -5],
   facade: [0, -3],
 };
+/** The hand has its name beside it: above it there is the road on which he begins. */
+const NAME_ASIDE: Readonly<Record<string, Spot>> = { hand: [-48, 35], pizza: [3, 1] };
 
 function shape(tag: string, attributes: Record<string, string | number>): SVGElement {
   const one = document.createElementNS(SVG, tag);
@@ -35,7 +41,7 @@ const put = ([x, y]: Spot) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(
 const move = ([x, y]: Spot, [right, down]: Spot = [0, 0]): Spot => [x + right, y + down];
 
 /** Everything that is on the paper: the village below, above it the stickers, and he himself on top. */
-export function createDrawing(plan: Plan, you: string) {
+export function createDrawing(plan: Plan, signature: string, you: string) {
   const at = frameOf(plan.half);
   const tasks = plan.tasks.map((task, i) => ({
     ...task,
@@ -49,6 +55,7 @@ export function createDrawing(plan: Plan, you: string) {
   view.className = 'paper';
   const pen = blank();
   let stickers: readonly Sticker[] = [];
+  let names: HTMLCanvasElement | null = null;
 
   const over = shape('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: 'map' });
   const nose = shape('path', { d: NOSE });
@@ -57,10 +64,24 @@ export function createDrawing(plan: Plan, you: string) {
   const mark = shape('g', { class: 'you' });
   mark.append(shape('circle', { r: 3 }), nose, word);
   over.append(mark);
+
+  /** The names never change, so they are written once. */
+  function writeNames(scale: number): HTMLCanvasElement {
+    const ink = blank(pen.canvas.width, pen.canvas.height);
+    ink.scale(scale, scale);
+    for (const { name, text, spot } of tasks)
+      writeName(ink, text, move(move(spot, [0, -NAME_ABOVE]), NAME_ASIDE[name]));
+    ink.fillStyle = INK;
+    ink.textAlign = 'right';
+    setHand(ink, 13);
+    ink.fillText(signature, WIDTH - 13, HEIGHT - 4);
+    return ink.canvas;
+  }
+
   return {
     view,
     get isReady() {
-      return stickers.length > 0;
+      return names !== null;
     },
     /** Draws everything anew, so many times larger than the plan. So it is sharp in every window. */
     async settle(scale: number): Promise<void> {
@@ -68,6 +89,7 @@ export function createDrawing(plan: Plan, you: string) {
       if (stickers.length === 0)
         stickers = await Promise.all(tasks.map(({ name }) => cutSticker(name)));
       Object.assign(pen.canvas, { width: village.width, height: village.height });
+      names = writeNames(scale);
       view.replaceChildren(village, pen.canvas, over);
     },
     /** What is done has a tick. */
@@ -80,6 +102,7 @@ export function createDrawing(plan: Plan, you: string) {
         const sticker = stickers[task.number];
         if (sticker) drawTask(pen, sticker, task, done[task.number] ?? false);
       }
+      if (names) pen.drawImage(names, 0, 0, WIDTH, HEIGHT);
     },
     /** Moves the mark that says where he is and where he looks. */
     locate(visitor: Visitor): void {

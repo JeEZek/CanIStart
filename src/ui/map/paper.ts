@@ -2,7 +2,7 @@ import { PAPER, PATTERNS } from './crayons.ts';
 import { HEIGHT, WIDTH } from './plan.ts';
 
 /** The handwriting of Kirill, the same as on his note. */
-const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+export const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 
 const DARK = '#7a4a00';
 const WHOLE = 'filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="1200"';

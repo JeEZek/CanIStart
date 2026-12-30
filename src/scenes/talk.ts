@@ -30,7 +30,7 @@ interface Asks extends Omit<Choices, 'sayNever'> {
 /** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
 export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  const map = createMap(plan, texts.YOU, isPaused);
+  const map = createMap(plan, texts.KIRILL, texts.YOU, isPaused);
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
