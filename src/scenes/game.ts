@@ -118,7 +118,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     if (!isReading()) shown = part;
     const share = shown;
     const now = (steps + share) * STEP_SECONDS;
-    const eye = camera.position;
+    // The camera itself still stands where it was in the last picture. After a cut that is far away.
+    const eye = director.eye;
     const built = tale.builtPart(story);
     const grown = waveAt(built, FARTHEST);
     wave.grow(grown);
