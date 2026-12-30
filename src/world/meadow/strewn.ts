@@ -3,7 +3,6 @@ import { dice } from '../dice.ts';
 import { groundAt, HALF, HOUSES, type Point } from '../map.ts';
 import { PATHS, ROADS } from '../roads.ts';
 import { SQUARE_EDGE } from '../square.ts';
-import type { Wave } from '../wave.ts';
 import { createHeap, type Piece } from './heap.ts';
 import { createFlower, createLeaf, createPebble } from './shapes.ts';
 import type { Eye } from './sight.ts';
@@ -123,12 +122,12 @@ function plantFlowers({ grass }: Soil): Piece[] {
 }
 
 /** What lies and grows between the blades: stones, fallen leaves and flowers. */
-export function createStrewn(soil: Soil, wave: Wave): Strewn {
+export function createStrewn(soil: Soil): Strewn {
   const heaps = [
-    createHeap(createPebble(0), strewStones(soil, STONES), STONES, wave),
-    createHeap(createPebble(1), strewStones(soil, ROCKS), ROCKS, wave),
-    createHeap(createLeaf(), strewLeaves(soil), LEAVES, wave),
-    createHeap(createFlower(), plantFlowers(soil), FLOWERS, wave),
+    createHeap(createPebble(0), strewStones(soil, STONES), STONES),
+    createHeap(createPebble(1), strewStones(soil, ROCKS), ROCKS),
+    createHeap(createLeaf(), strewLeaves(soil), LEAVES),
+    createHeap(createFlower(), plantFlowers(soil), FLOWERS),
   ];
   return {
     view: new Group().add(...heaps.map(({ view }) => view)),

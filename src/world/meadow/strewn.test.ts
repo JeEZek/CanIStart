@@ -4,7 +4,6 @@ import { viewAngle } from '../../core/angle.ts';
 import { AWAY, shot, standBehind } from '../camera.ts';
 import { groundAt } from '../map.ts';
 import { ROADS } from '../roads.ts';
-import { createWave } from '../wave.ts';
 import { lookFrom } from './sight.ts';
 import { digSoil } from './soil.ts';
 import { createStrewn } from './strewn.ts';
@@ -17,7 +16,7 @@ const VIEWS = [0.46, 16 / 9, 2560 / 1080].flatMap((aspect) =>
 const POINTS = Object.values(ROADS).flatMap(({ points }) => points.filter((_, i) => i % 9 === 0));
 
 test('nothing vanishes in the middle of the picture: there is always room for everything in sight', () => {
-  const { view, lay } = createStrewn(digSoil(), createWave());
+  const { view, lay } = createStrewn(digSoil());
   const heaps = view.children.filter((one) => one instanceof InstancedMesh);
   const most = heaps.map(() => 0);
   const here = shot([0, 0, 0], [0, 0, 0]);

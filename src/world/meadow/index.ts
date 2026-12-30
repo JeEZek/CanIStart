@@ -1,7 +1,6 @@
 import { uniform } from 'three/tsl';
 import { Group, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { Circle } from '../../core/walk.ts';
-import type { Wave } from '../wave.ts';
 import { createGrass } from './grass.ts';
 import { createGround } from './ground.ts';
 import { paintNoise } from './noise.ts';
@@ -24,18 +23,14 @@ interface Meadow {
 }
 
 /** The land with its roads and everything that grows on it. `trees` throw their shadows on it, and nothing grows through `floors`. */
-export function createMeadow(
-  wave: Wave,
-  trees: readonly Circle[],
-  floors: readonly Floor[],
-): Meadow {
+export function createMeadow(trees: readonly Circle[], floors: readonly Floor[]): Meadow {
   const soil = digSoil(floors);
   const soilMap = createSoilMap(soil);
   const shade = createShadeMap(shadeLand(soil, trees));
   const noise = paintNoise();
   const time = uniform(0);
-  const grass = createGrass(soilMap, wave, time);
-  const strewn = createStrewn(soil, wave);
+  const grass = createGrass(soilMap, time);
+  const strewn = createStrewn(soil);
   /** Turf in the lake or under a house would cost, and nobody would see a blade. */
   const isGreen = findGreen(soil);
   const lookedFrom = new Vector3(Number.POSITIVE_INFINITY);
@@ -43,8 +38,8 @@ export function createMeadow(
   let isSimple = false;
   return {
     view: new Group().add(
-      createGround({ soil: soilMap, shade, noise }, wave),
-      createWater(soilMap, noise, wave, time),
+      createGround({ soil: soilMap, shade, noise }),
+      createWater(soilMap, noise, time),
       grass.view,
       strewn.view,
     ),

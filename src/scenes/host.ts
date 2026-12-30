@@ -3,9 +3,9 @@ import { arc, smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { pop } from '../shared/pop.ts';
-import { clock, RUNS_AT } from '../world/building/clock.ts';
+import { clock, RUNS_AT, SPANS } from '../world/building/clock.ts';
+import { pulledAt } from '../world/building/pull.ts';
 import { createDoubter } from '../world/extras/doubter.ts';
-import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
 import type { Figure } from '../world/models/figure.ts';
 import { createRobot } from '../world/robot.ts';
@@ -17,6 +17,8 @@ const BESIDE = [
   { x: 1.4, z: 0.7 },
 ] as const;
 const POPS_SECONDS = 0.6;
+/** The ground comes up under his feet a little later than elsewhere. */
+const LIFTS = { from: SPANS.ground[0] + 0.1, long: 0.4 };
 /** From high above nobody would see him, so he grows while the camera rises. Before it comes down to the visitor he goes away. */
 const GROWS = { from: 0.85, long: 1.2, more: 3.5 };
 const GOES = { from: RUNS_AT - 2.4, long: 0.5 };
@@ -35,7 +37,7 @@ export function besideOf({ x, z }: Point): Point {
 interface Host {
   readonly view: Group;
   step(story: Story, walker: Walker): void;
-  draw(story: Story, now: number, share: number, grown: number, eye: Vector3): void;
+  draw(story: Story, now: number, share: number, eye: Vector3): void;
 }
 
 /**
@@ -53,10 +55,12 @@ export function createHost(figure: Figure, models: Models): Host {
   /** He has run away to build more. */
   const isAway = (story: Story) => isFree(story) || story.chapter === 'helps';
 
-  /** Where he stands now. The land under his feet has grown so far. */
-  function placeAt(story: Story, grown: number): Vector3 {
+  /** Where he stands now. When the arrow pulls at the ground, he goes up with it. */
+  function placeAt(story: Story): Vector3 {
     const { x, z } = isOpening(story) ? ROBOT : beside;
-    place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * landAt(grown, 0), z);
+    const lifted = smooth((clock.value - LIFTS.from) / LIFTS.long);
+    place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * lifted, z);
+    if (isOpening(story)) place.y += Math.max(0, pulledAt(ROBOT));
     if (story.chapter !== 'asks again') return place;
     const part = Math.min(1, secondsOf(story) / LEAP.seconds);
     edge.set(Math.min(HALF, Math.max(-HALF, x)), heightAt(0, HALF), HALF);
@@ -80,9 +84,9 @@ export function createHost(figure: Figure, models: Models): Host {
       if (story.chapter !== 'throws back') beside = besideOf(visitor);
       doubter.step(isBack(story));
     },
-    draw(story, now, share, grown, eye) {
+    draw(story, now, share, eye) {
       const size = sizeAt(story);
-      robot.view.position.copy(placeAt(story, grown));
+      robot.view.position.copy(placeAt(story));
       const isNear = isOpening(story) || robot.view.position.distanceTo(eye) < TINY;
       robot.view.visible = !isAway(story) && size > 0 && isNear;
       robot.view.scale.setScalar(size);

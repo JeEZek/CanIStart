@@ -20,8 +20,9 @@ import {
   type UniformNode,
   Vector3,
 } from 'three/webgpu';
+import { colourNode } from '../../shared/colourNode.ts';
+import { isRisen } from '../building/land.ts';
 import { HALF } from '../map.ts';
-import { colourNode, type Wave } from '../wave.ts';
 import { createMatte } from './matte.ts';
 import { FULL, SIGHT, THINS } from './tiles.ts';
 
@@ -57,7 +58,7 @@ interface Blades {
  * All three points of a blade stand at its root. Here the graphics card pulls them apart: `corner` says
  * which point it is, and `chance` makes every blade a little different.
  */
-export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds): Blades {
+export function createBlades(soilMap: DataTexture, seconds: Seconds): Blades {
   const feet = uniform(new Vector3());
   const eye = uniform(new Vector3());
   const share = uniform(1);
@@ -78,7 +79,7 @@ export function createBlades(soilMap: DataTexture, wave: Wave, seconds: Seconds)
   const isTrodden = smoothstep(FEET.near, FEET.far, away.length()).oneMinus();
   const tall = mix(BLADE.short, BLADE.tall, chance.x.mul(0.65).add(patch.mul(0.35)))
     .mul(isHere)
-    .mul(wave.thereAt(root.xz))
+    .mul(isRisen(root.xz))
     .mul(isTrodden.mul(FEET.down).oneMinus());
 
   const turn = chance.y.mul(19).add(chance.x.mul(7));

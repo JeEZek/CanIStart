@@ -20,8 +20,9 @@ import {
   type PerspectiveCamera,
   Vector3,
 } from 'three/webgpu';
-import { landAt } from '../growth.ts';
-import { FARTHEST, FLOOR, HALF, PLAIN, ROBOT, WALL_TOP } from '../map.ts';
+import { smooth } from '../../core/curves.ts';
+import { clock, isBuilding, SPANS } from '../building/clock.ts';
+import { FLOOR, HALF, PLAIN, WALL_TOP } from '../map.ts';
 import { createCut } from './earth.ts';
 
 /** Farther away the white air hides it. */
@@ -39,6 +40,8 @@ const CELLS = [
 const PAPER = [3.05, 3.45, 3.4] as const;
 /** So much light is left on the lines. */
 const LINES = [0.1, 0.13, 0.18] as const;
+/** The front edge of the land comes with its first hills, so many seconds after the ground, and it needs so long. */
+const CUT = { from: SPANS.ground[0] + 0.75, long: 0.3 };
 
 /**
  * How much one sees of the lines of a grid. Those that are too close together for the screen fade away. But those that run
@@ -66,7 +69,7 @@ function createWhiteFloor(): Mesh {
 interface Floor {
   readonly view: Object3D;
   /** Shows what the camera sees of it. */
-  grow(grown: number, camera: PerspectiveCamera): void;
+  show(camera: PerspectiveCamera): void;
 }
 
 const left = new Vector3();
@@ -86,13 +89,13 @@ export function createFloor(): Floor {
   const cut = createCut();
   return {
     view: new Group().add(white, cut),
-    grow(grown, camera) {
-      const high = landAt(grown, HALF - ROBOT.z);
+    show(camera) {
+      const high = smooth((clock.value - CUT.from) / CUT.long);
       const isOutside = seesOut(camera);
       cut.visible = high > 0 && isOutside;
       cut.scale.y = high;
       // From inside the land and the walls hide all of it.
-      white.visible = landAt(grown, FARTHEST) < 1 || isOutside || camera.position.y > WALL_TOP;
+      white.visible = isBuilding() || isOutside || camera.position.y > WALL_TOP;
     },
   };
 }

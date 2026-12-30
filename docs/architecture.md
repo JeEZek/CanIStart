@@ -82,7 +82,7 @@ src/
     camera.ts      where the camera stands and how it gets there
     daylight.ts    the evening sun and its shadows, with evening.ts
     building/      how the robot builds all this with his arrow
-    growth.ts      the wave in which the world grows, with wave.ts
+    growth.ts      the wave in which the forest, the houses and the things come
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
   ui/              the dark panel of the robot, the yellow note with its list and its map, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour

@@ -8,8 +8,9 @@ import {
   vec3,
 } from 'three/tsl';
 import { CircleGeometry, type DataTexture, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+import { colourNode } from '../../shared/colourNode.ts';
+import { isRisen } from '../building/land.ts';
 import { BAY, FLOOR, HALF, LAKE, LAKE_REACH } from '../map.ts';
-import { colourNode, type Wave } from '../wave.ts';
 import type { Seconds } from './blade.ts';
 import { RIPPLES_IN_A_PICTURE } from './noise.ts';
 
@@ -27,12 +28,7 @@ const SHORE = { wide: 0.035, breath: 0.02, light: 0.4 };
 const HIDDEN = FLOOR - 0.06;
 
 /** The land around it is higher, so a round pond is enough for a long lake. It mirrors the sky. */
-export function createWater(
-  soilMap: DataTexture,
-  noise: DataTexture,
-  wave: Wave,
-  seconds: Seconds,
-): Mesh {
+export function createWater(soilMap: DataTexture, noise: DataTexture, seconds: Seconds): Mesh {
   const place = positionLocal.xz;
   const high = texture(soilMap, place.div(HALF * 2).add(0.5)).r;
   const ripple = ({ size, way, high: strong }: typeof RIPPLES.large) =>
@@ -53,11 +49,8 @@ export function createWater(
   const material = new MeshStandardNodeMaterial({ roughness: 0.12 });
   material.normalNode = transformNormalToView(vec3(slope.x, 1, slope.y).normalize());
   material.colorNode = colour.add(isShore.mul(SHORE.light));
-  material.positionNode = vec3(
-    positionLocal.x,
-    mix(HIDDEN, positionLocal.y, wave.isThere),
-    positionLocal.z,
-  );
+  const { x, y, z } = positionLocal;
+  material.positionNode = vec3(x, mix(HIDDEN, y, isRisen(place)), z);
   const reach = LAKE_REACH + Math.hypot(BAY.x - LAKE.x, BAY.z - LAKE.z) / 2;
   const pond = new CircleGeometry(reach, 24).rotateX(-Math.PI / 2);
   pond.translate((LAKE.x + BAY.x) / 2, 0, (LAKE.z + BAY.z) / 2);
