@@ -1,4 +1,4 @@
-import { mat3 } from 'three/tsl';
+import { float, mat3, vec3 } from 'three/tsl';
 import { Matrix3, type Node } from 'three/webgpu';
 import { EXPOSURE } from '../core/stage.ts';
 
@@ -30,4 +30,17 @@ export function undeveloped(colour: Node<'vec3'>): Node<'vec3'> {
     .mul(light)
     .mul(BRIGHTER / EXPOSURE)
     .max(0);
+}
+
+/** How bright the white floor is in the finished picture. */
+const FLOOR_SEEN = 0.87;
+
+/**
+ * The light of the floor is much stronger than white, and the film makes all of it nearly the same white. So a shadow
+ * on it has to take away a lot more light until the floor looks `dark` times darker, from 0 to 1.
+ */
+export function shadeOnFloor(dark: Node<'float'>): Node<'float'> {
+  const lightOf = (seen: Node<'float'>) => undeveloped(vec3(seen)).y;
+  const left = lightOf(dark.oneMinus().mul(FLOOR_SEEN)).div(lightOf(float(FLOOR_SEEN)));
+  return left.oneMinus().clamp(0, 1);
 }
