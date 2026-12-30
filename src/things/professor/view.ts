@@ -8,6 +8,7 @@ import { createBits } from './bits.ts';
 import { createDust } from './dust.ts';
 import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
+import { createHat } from './hat.ts';
 import { buildPaperFace, buildTornFace } from './hole.ts';
 import { type Cardboard, isRepaired } from './logic.ts';
 import { FACE } from './outline.ts';
@@ -48,7 +49,8 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   hand.add(plea.bone);
   card.add(face.bone, torn.bone);
   for (const { bone } of [face, torn]) bone.position.set(FACE.across, FACE.up, 0);
-  const pieces = joinPieces([plea, face, torn], torn, paint);
+  const hat = createHat(model);
+  const pieces = joinPieces([plea, face, torn, hat], torn, paint);
   const bits = createBits();
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
@@ -98,6 +100,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       famous.draw(state, fallen, now, share, isClose);
       drawFace(state.burst, fallen, isClose);
       drawPlate(fallen, isClose);
+      hat.draw(fallen);
       realOne.draw(fallen, since, now, state.thrill);
       people.draw(state, fallen, since, now);
       flowers.draw(fallen, since, now);
