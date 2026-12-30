@@ -101,7 +101,7 @@ src/
     map/           the map that somebody holds in front of the camera
   sound/           what one can hear
     table.ts       how everything sounds that one can hear
-    takes.ts       draws noises or loads recordings
+    takes.ts       draws noises or loads recordings, bank.ts keeps them
     drawn/         noises that are drawn in code
     recordings/    all others, SOURCES.md says where they come from
   core/            the base: time, picture, input and movement
