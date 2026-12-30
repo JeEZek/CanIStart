@@ -31,6 +31,7 @@
   }
 }
 
+/* The note has already flown to this corner, so it only unfolds. */
 @keyframes unfolds {
   from {
     clip-path: inset(0 0 62% 0);

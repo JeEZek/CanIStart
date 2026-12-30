@@ -31,8 +31,11 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 2);
   await expect(program).toBeHidden();
   await expect(page.getByText('✔ Done! 100% complete. No mistakes.')).toBeVisible();
+  // Kirill does not believe it. His note lands on these words and flies into its corner.
+  await expect(page.locator('.slap')).toBeVisible();
   const built = await look(page, info.outputPath('built.png'), grey);
   await pass(page, 4);
+  await expect(page.locator('.slap')).toBeHidden();
   await expect(page.locator('.checklist')).toBeVisible();
   await expect(arrow).toBeHidden();
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();

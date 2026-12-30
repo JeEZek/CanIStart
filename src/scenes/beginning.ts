@@ -8,6 +8,7 @@ import { planDust } from '../world/building/puffs.ts';
 import type { Daylight } from '../world/daylight.ts';
 import type { Point } from '../world/map.ts';
 import { createProgram } from './arrow.ts';
+import { createChecks } from './checks.ts';
 import { isOpening, type Story, sinceYes } from './story.ts';
 
 /** From above one sees the shadows of the whole land around this place, and on the way down fewer and fewer. */
@@ -16,7 +17,7 @@ const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
-  /** The program over the picture, when the camera is at its place. `visitor` is where one sees him. */
+  /** Everything over the picture, when the camera is at its place. `visitor` is where one sees him. */
   write(visitor: Vector3): void;
   /** The light of the grey world. Returns false as soon as the shadows only have to follow the visitor. */
   light(daylight: Daylight, story: Story, visitor: Point, high: number): boolean;
@@ -32,6 +33,7 @@ export function createBeginning(
   scene.add(dust.view);
   coverWithClay(scene);
   const program = createProgram(camera, renderer.domElement, trees, things);
+  const checks = createChecks();
   return {
     draw(story, share) {
       // A later chapter does not build the world again.
@@ -40,6 +42,7 @@ export function createBeginning(
     },
     write(visitor) {
       program.draw(visitor);
+      checks.draw();
     },
     light(daylight, story, { x, z }, high) {
       daylight.cool(1 - smooth(partOf('colour')));

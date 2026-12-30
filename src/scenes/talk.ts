@@ -3,6 +3,7 @@ import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
 import type { Sketch } from '../ui/map.ts';
 import { createPanel } from '../ui/panel.ts';
+import { isListOpen } from './checks.ts';
 import { PLACES } from './places.ts';
 import { offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
@@ -66,9 +67,11 @@ export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean):
       checklist.locate(walker);
       if (progress.done !== ticked) checklist.tick(done);
       ticked = progress.done;
+      if (isListOpen(story)) checklist.open();
       const second = Math.floor(secondsOf(story));
       if (chapter === said.chapter && second === said.second) return;
-      if (chapter === 'shows') checklist.open();
+      // The last words of the robot are large, or nobody sees what the note covers.
+      document.body.classList.toggle('is-done', chapter === 'shows');
       // The map is for running. Later it would cover the question of the robot.
       if (chapter !== said.chapter && chapter !== 'runs') checklist.showList();
       // The end needs the whole picture.
