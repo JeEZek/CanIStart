@@ -86,7 +86,12 @@
         <h3>Languages</h3>
         <p class="languages">Russian – native | English – professional | Hebrew – conversational</p>
       </article>
-      <form method="dialog"><button type="submit">Back to the game</button></form>
+      <form method="dialog">
+        <!-- Without autofocus the first link in the text would get the focus. -->
+        <button type="submit" autofocus>Back to the game</button>
+        <a href="mailto:kirill.pomaskin.israel@gmail.com">Email me</a>
+        <a href="https://www.linkedin.com/in/pomaskin/" target="_blank" rel="noopener">LinkedIn</a>
+      </form>
     </dialog>
     <p class="excuse">Your browser cannot show this world in 3D.</p>
     <noscript><p>This site needs JavaScript to show its world.</p></noscript>

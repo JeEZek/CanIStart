@@ -99,14 +99,39 @@ dialog .skills {
   list-style: none;
 }
 
+/* The way back and the ways to him stay at the lower edge, however far somebody has read. */
 dialog form {
-  padding: 0 62px 30px;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 26px 62px 22px;
+  background: linear-gradient(#fff0, #fff 45%);
+}
+
+dialog form > * {
+  padding: 13px 18px;
+  border-radius: 10px;
+  background: #e8eef2;
+  color: #1c2a36;
+  font:
+    700 16px / 1 system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+
+dialog form a:hover {
+  background: #d6e1e8;
 }
 
 dialog button {
-  padding: 12px 18px;
-  border-radius: 10px;
-  background: #e9edf0;
+  margin-right: auto;
+  background: #ffd84d;
+}
+
+dialog button:hover {
+  background: #ffe27a;
 }
 
 @media (max-width: 799px) {
@@ -124,6 +149,12 @@ dialog button {
   }
 
   dialog form {
-    padding: 0 18px 16px;
+    gap: 6px;
+    padding: 22px 18px 16px;
+  }
+
+  dialog form > * {
+    padding: 13px 8px;
+    font-size: 14px;
   }
 }
