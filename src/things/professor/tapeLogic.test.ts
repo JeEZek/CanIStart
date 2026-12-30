@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import { EMPTY_HANDS, handle, isNear } from '../../core/grab.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { FALL_STEPS, leanAt } from './fall.ts';
-import { type Cardboard, finish, gripOf, holding, isRepaired, start, step } from './logic.ts';
 import { ENDS, OBSTACLES } from './spots.ts';
 import { PARTS } from './strip.ts';
+import { type Cardboard, finish, gripOf, holding, isRepaired, start, step } from './tapeLogic.ts';
 
 type Way = readonly [right: number, ahead: number];
 

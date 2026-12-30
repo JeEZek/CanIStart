@@ -5,12 +5,12 @@ import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBeam } from './beam.ts';
 import { FALL_STEPS, LEAP } from './fall.ts';
-import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
-import { type Cardboard, isRepaired } from './logic.ts';
 import { createPeople } from './people.ts';
 import { createBrassPlate, createPaperSign } from './plates.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
+import { createFamous } from './tapeFamous.ts';
+import { type Cardboard, isRepaired } from './tapeLogic.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 
 const NOTE_SIZE = 1.6;

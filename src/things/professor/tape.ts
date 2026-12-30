@@ -1,9 +1,9 @@
 import { Matrix4, type Mesh, type Object3D, Vector3 } from 'three/webgpu';
-import { type Cardboard, isRepaired, start } from './logic.ts';
 import { createRibbons, type Ribbons, type Row } from './ribbon.ts';
 import { createRope, type Knot } from './rope.ts';
 import { acrossAt, FRONT, PEDESTAL_HIGH, RIM, seenFromHim, TAPES, type Tape } from './spots.ts';
 import { isOff, PARTS, type Strip } from './strip.ts';
+import { type Cardboard, isRepaired, start } from './tapeLogic.ts';
 
 /** So many points has every strip. Somebody holds the last but one, so a little end hangs out of his hands. */
 const POINTS = 18;
