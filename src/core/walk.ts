@@ -1,3 +1,4 @@
+import type { Climb } from './climb.ts';
 import type { Wish } from './input.ts';
 import { type Floor, findFloor, isAgainst, lookAround, pushOut } from './solid.ts';
 import { STEP_SECONDS } from './steps.ts';
@@ -31,6 +32,8 @@ export interface Walker {
   readonly rise: number;
   /** How far he has run. His legs follow it. */
   readonly way: number;
+  /** While he pulls himself up over an edge. */
+  readonly climb?: Climb;
 }
 
 /** Somebody who stands still in the middle of the world. */
@@ -63,11 +66,15 @@ export const standAt = (x: number, z: number, land: Land): Walker => ({
   turn: Math.PI,
 });
 
+/** So high his feet still get by themselves. */
+export const highestOf = ({ y, rise }: Walker): number =>
+  y + Math.max(0, rise) ** 2 / (2 * GRAVITY);
+
 /** Can he go there if he gets so high? */
 const isFree = (land: Land, x: number, z: number, reach: number): boolean =>
   land.heightAt(x, z) < reach;
 
-function turnTowards(from: number, to: number): number {
+export function turnTowards(from: number, to: number): number {
   const way = Math.atan2(Math.sin(to - from), Math.cos(to - from));
   return from + way * TURNING;
 }
