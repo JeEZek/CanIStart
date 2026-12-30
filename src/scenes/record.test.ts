@@ -43,7 +43,7 @@ test('the second time he hears how fast he has been', () => {
 test('whoever was helped has no time', () => {
   const record = play(100);
   record.step({ chapter: 'helps', steps: 0 });
-  record.step({ chapter: 'returns', steps: 0 });
+  record.step({ chapter: 'copies', steps: 0 });
   expect(record.seconds).toBeNull();
 });
 

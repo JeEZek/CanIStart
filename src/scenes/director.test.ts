@@ -5,12 +5,9 @@ import { him } from '../shared/seeThrough.ts';
 import { shot } from '../world/camera.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createDirector } from './director.ts';
-import { type Chapter, isAboutHim } from './story.ts';
+import type { Chapter } from './story.ts';
 
-const SHOTS: Shots = {
-  far: () => shot([0, 60, 90], [0, 0, 0]),
-  veryFar: shot([0, 120, 210], [0, 0, 0]),
-};
+const SHOTS: Shots = { far: () => shot([0, 60, 90], [0, 0, 0]) };
 const canvas = new EventTarget() as HTMLElement;
 const CHAPTERS: Chapter[] = [
   'builds',
@@ -20,6 +17,7 @@ const CHAPTERS: Chapter[] = [
   'throws back',
   'runs',
   'enjoys',
+  'copies',
   'returns',
   'boasts',
   'makes more',
@@ -47,47 +45,84 @@ test('the camera flies from one chapter to the next', () => {
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
   const cuts = ways.filter(({ way }) => way > 1e-9).map(({ chapter }) => chapter);
-  expect(cuts).toEqual([
-    'shows',
-    'runs',
-    'asks again',
-    'throws back',
-    'returns',
-    'boasts',
-    'is over',
-  ]);
+  // It shows all worlds from above, and while the robot makes more of them it is with him again.
+  expect(cuts).toEqual(['shows', 'runs', 'asks again', 'throws back', 'copies', 'makes more']);
 });
 
-test('the end begins close to both of them, and then the camera rises more and more quickly', () => {
-  const director = createDirector(new PerspectiveCamera(), false, SHOTS, canvas);
-  const highAfter = (chapter: Chapter, steps: number) => {
-    for (let i = 0; i < steps; i++) director.step({ chapter, steps: i }, STILL);
-    return director.eye.y;
-  };
-  const near = highAfter('returns', 1);
-  expect(near).toBeLessThan(4);
-  expect(highAfter('returns', 60)).toBeCloseTo(near);
-  expect(highAfter('boasts', 30)).toBeLessThan(near + 5);
-  expect(highAfter('boasts', 400)).toBeGreaterThan(110);
-});
+type Played = readonly [chapter: Chapter, seconds: number];
 
-/** How clear everything before him is after so many steps of this chapter. */
-function clearAfter(chapter: Chapter, count: number, at = new Vector3()): number {
+/** The camera with its lens after some seconds of these chapters, one after the other. */
+function play(isCalm: boolean, ...chapters: readonly Played[]) {
   const camera = new PerspectiveCamera(35, 1.6);
-  const director = createDirector(camera, true, SHOTS, canvas);
-  const walker = { ...STILL, x: at.x, y: at.y, z: at.z };
-  for (let steps = 0; steps < count; steps++) director.step({ chapter, steps }, walker);
-  director.draw(1, at);
-  return him.share.value;
+  const director = createDirector(camera, isCalm, SHOTS, canvas);
+  for (const [chapter, seconds] of chapters)
+    for (let steps = 0; steps < seconds * 60; steps++) director.step({ chapter, steps }, STILL);
+  director.draw(1, new Vector3());
+  return { camera, director };
 }
+const RAN: Played = ['runs', 3];
+const COPIED: Played = ['copies', 6.6];
+
+test('in the end the camera rises softly from where it stands', () => {
+  const ground = play(false, RAN).camera;
+  let before = ground;
+  for (const [seconds, high] of [
+    [0.1, 7],
+    [1.05, 70],
+    [2.5, 123],
+    [6.6, 176],
+  ] as const) {
+    const { camera, director } = play(false, RAN, ['copies', seconds]);
+    expect(camera.position.y).toBeGreaterThan(before.position.y);
+    expect(camera.position.y).toBeLessThan(high);
+    expect(director.isAbove).toBe(true);
+    before = camera;
+  }
+  expect(before.position.y).toBeCloseTo(175);
+});
+
+test('it stays above as long as somebody asks or reads, and then it comes down to him', () => {
+  const { position } = play(false, RAN).camera;
+  const above = [RAN, COPIED, ['returns', 0.7], ['boasts', 30]] as const;
+  for (const last of [
+    ['boasts', 1],
+    ['makes more', 0.9],
+  ] as const)
+    expect(play(false, ...above, last).camera.position.y, last[0]).toBeCloseTo(175);
+  for (const ways of [
+    [
+      ['makes more', 3.2],
+      ['begs', 1],
+    ],
+    [['is over', 3]],
+  ] as const) {
+    const { camera, director } = play(false, ...above, ...ways);
+    expect(camera.position.distanceTo(position)).toBeLessThan(0.01);
+    expect(director.isAbove).toBe(false);
+  }
+});
+
+test('whoever wants less motion sees all worlds at once, and at once himself again', () => {
+  expect(play(true, RAN, ['copies', 0.01]).camera.position.y).toBeCloseTo(175);
+  const back = play(true, RAN, COPIED, ['makes more', 1.1]).camera;
+  expect(back.position.y).toBeLessThan(10);
+});
+
+/** How clear everything before him is now. */
+const clearNow = (...chapters: readonly Played[]) => {
+  play(true, ...chapters);
+  return him.share.value;
+};
 
 test('one sees through what hides him, softly and only while the picture is about him', () => {
-  for (const chapter of CHAPTERS)
-    expect(clearAfter(chapter, 60), chapter).toBe(isAboutHim({ chapter, steps: 0 }) ? 1 : 0);
-  expect(CHAPTERS.filter((chapter) => clearAfter(chapter, 60) === 0)).toEqual(
-    expect.arrayContaining(['builds', 'shows', 'returns', 'boasts', 'makes more', 'begs']),
-  );
-  expect(clearAfter('runs', 10)).toBeCloseTo(0.5);
+  for (const chapter of ['runs', 'enjoys', 'asks again', 'throws back', 'is over'] as const)
+    expect(clearNow([chapter, 1]), chapter).toBe(1);
+  for (const chapter of ['asks', 'builds', 'shows', 'helps'] as const)
+    expect(clearNow([chapter, 1]), chapter).toBe(0);
+  expect(clearNow(['runs', 10 / 60])).toBeCloseTo(0.5);
+  // In the end nobody looks at him, until the camera is with him again.
+  expect(clearNow(RAN, COPIED, ['boasts', 1])).toBe(0);
+  expect(clearNow(RAN, COPIED, ['makes more', 3.2], ['begs', 1])).toBe(1);
 });
 
 test('the clear circle follows him', () => {

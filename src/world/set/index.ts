@@ -22,6 +22,8 @@ const PROUD = { y: 18.5, z: 47 };
 const HIDES = 1;
 /** From so far away nobody can read a sign or see the ladder. */
 const TINY = 34;
+/** From this height on one looks over the walls. */
+const OVER_THE_WALLS = 14;
 const RADIANS = Math.PI / 180;
 
 /** Steep enough that nobody sees over the wall, also in the high window of a phone. */
@@ -36,8 +38,6 @@ function farShot(angle: number): Shot {
 export interface Shots {
   /** The proud picture after the building. The visitor must not see anything that is wrong. */
   far(camera: PerspectiveCamera): Shot;
-  /** The end: this world and the 99 others. */
-  readonly veryFar: Shot;
 }
 
 interface StageSet {
@@ -74,6 +74,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   let isNoseBlue = false;
   let isOutside = false;
   let isBehind = false;
+  let isEnd = false;
   let isOver = false;
   return {
     shots: {
@@ -82,7 +83,6 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
         angle = fov;
         return far;
       },
-      veryFar: shot([-42, 118, 238], [24, -12, 0]),
     },
     get isNoseBlue() {
       return isNoseBlue;
@@ -94,6 +94,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       const hasWalls = partOf('sky') > 0;
       for (const one of small) one.visible = isBuilt && one.position.distanceTo(eye) < TINY;
       air.show(1 - smooth((clock.value - EVENING.from) / EVENING.long), eye);
+      isOver = isEnd && eye.y > OVER_THE_WALLS;
       // Inside nobody may know that there is wood behind the sky.
       const isKnown = isOutside || isOver;
       // Whoever walks behind the back wall would be hidden by it.
@@ -120,9 +121,10 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       sky.tremble(touched, Math.min(60, calm + share * STEP_SECONDS));
     },
     boast(part) {
-      isOver = part > 0;
+      isEnd = part > 0;
+      // From the ground nobody sees them, our walls are in the way.
       billboard.visible = isOver;
-      others.show(part);
+      others.show(isOver ? part : 0);
     },
   };
 }
