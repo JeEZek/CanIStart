@@ -5,6 +5,18 @@ const cvButton = (page: Page) => page.getByRole('button', { name: 'Read my CV' }
 const cv = (page: Page) => page.getByRole('dialog', { name: 'The CV of Kirill Pomaskin' });
 const question = (page: Page) => page.getByRole('heading', { name: 'Can I start?' });
 
+/** Something out of every part of it. */
+const PARTS = [
+  'Software Engineer | Python Backend',
+  'OSINT Losena Ltd',
+  'Self-employed',
+  'Humane AI',
+  'BridgeUpp',
+  'FastAPI, REST APIs, gRPC',
+  'Tel-Ran Educational Center',
+  'Russian – native',
+];
+
 /** The button of the CV does not need the code of the game, not even in an older browser: some lines in index.html help it there. */
 const withoutGame = (page: Page) => page.route('**/*.js', (route) => route.abort());
 
@@ -33,6 +45,33 @@ test('the CV opens in a browser that does not know the command of its button', a
   });
   await page.goto('/');
   await openAndClose(page);
+});
+
+test('the whole CV is there without the game, and the way back never leaves the screen', async ({
+  page,
+}) => {
+  await withoutGame(page);
+  await page.goto('/');
+  // With the keyboard only.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const back = page.getByRole('button', { name: 'Back to the game' });
+  await expect(back).toBeFocused();
+  await expect(cv(page).getByRole('heading', { name: 'Kirill Pomaskin' })).toBeInViewport();
+  for (const text of PARTS) await expect(cv(page).getByText(text)).toHaveCount(1);
+  await expect(cv(page).getByRole('link', { name: 'Email me' })).toHaveAttribute(
+    'href',
+    /^mailto:/,
+  );
+  // His phone number stays private.
+  expect(await cv(page).innerText()).not.toMatch(/(\d[ ()-]*){9}/);
+
+  await page.keyboard.press('End');
+  await expect(cv(page).getByText('Hebrew – conversational')).toBeInViewport({ ratio: 1 });
+  for (const button of [back, ...(await cv(page).locator('form a').all())])
+    await expect(button).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  await expect(cv(page)).toBeHidden();
 });
 
 test('while somebody reads the CV the keys do nothing in the game', async ({ page }) => {
