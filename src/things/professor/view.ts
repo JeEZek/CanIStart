@@ -4,6 +4,7 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBeam } from './beam.ts';
+import { createBits } from './bits.ts';
 import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
 import { buildPaperFace, buildTornFace } from './hole.ts';
@@ -46,6 +47,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   card.add(face.bone, torn.bone);
   for (const { bone } of [face, torn]) bone.position.set(FACE.across, FACE.up, 0);
   const pieces = joinPieces([plea, face, torn], torn, paint);
+  const bits = createBits();
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
   const beam = createBeam();
@@ -68,16 +70,19 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
     plate.rotation.set(LIES.back * part, 0, (LIES.turn + Math.PI * 2) * smooth(part));
   }
 
-  /** The head tears the paper face. */
-  function drawFace(burst: number, isClose: boolean): void {
+  /** The head tears the paper face, and bits of it fly around. */
+  function drawFace(burst: number, fallen: number, isClose: boolean): void {
     face.bone.scale.setScalar(burst ? 0 : 1);
     torn.bone.scale.setScalar(burst ? 1 : 0);
     // Only the torn paper stands up so far that one sees its shadow.
     pieces.castShadow = burst > 0 && isClose;
+    bits.draw(burst && (fallen - burst) * STEP_SECONDS);
   }
 
+  const view = new Group().add(model.view, pieces, bits.view, beam.view);
+  view.add(sign, note.view);
   return {
-    view: new Group().add(model.view, pieces, beam.view, sign, note.view),
+    view,
     step(state) {
       famous.step(state);
       people.step(state);
@@ -87,7 +92,7 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       const fallen = state.fallen && state.fallen + share;
       const since = note.draw(isRepaired(state), now);
       famous.draw(state, fallen, now, share, isClose);
-      drawFace(state.burst, isClose);
+      drawFace(state.burst, fallen, isClose);
       drawPlate(fallen, isClose);
       realOne.draw(fallen, since, now, state.thrill);
       people.draw(state, fallen, since, now);
