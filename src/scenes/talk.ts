@@ -85,7 +85,8 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'copies') checklist.fold();
       const isKnown = chapter === 'runs' && knowsHow;
-      const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
+      const isAllChecked = progress.done === progress.all;
+      const memory = { hasThumbs: isPhone, time, isAllChecked, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);
       const question = words?.question ?? '';
       const isSame = chapter === said.chapter && question === said.question;
