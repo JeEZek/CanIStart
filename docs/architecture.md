@@ -317,7 +317,6 @@ The player in `tests/player.ts` does not follow a fixed path. He plays the same 
 ## Not built yet
 
 - The CV as its own page and a picture for browsers without 3D.
-- Sound.
 - Freeing memory. The one scene stays until the page is closed, so nothing leaves the stage yet.
 
 ## Left out on purpose
