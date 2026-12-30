@@ -6,7 +6,7 @@ import { between, createCameraMan, follow, type Shot, shot } from '../world/came
 import { FLOOR, heightAt, LAST_PLACE, ROBOT } from '../world/map.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createAlong } from './along.ts';
-import { builtPart, type Chapter, isAboutHim, partOf, type Story } from './story.ts';
+import { type Chapter, isAboutHim, isBuilt, partOf, type Story } from './story.ts';
 
 type Triple = readonly [x: number, y: number, z: number];
 
@@ -70,7 +70,7 @@ export function createDirector(
       along.look(visitor);
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
-      if (builtPart(story) === 1) person.set(visitor.x, visitor.y, visitor.z);
+      if (isBuilt(story)) person.set(visitor.x, visitor.y, visitor.z);
       else person.set(...HOST);
       clear = MathUtils.clamp(clear + (isAboutHim(story) ? 1 : -1) / CLEARS_STEPS, 0, 1);
       const go = (to: Shot, haste: number, cuts = isCalm) =>

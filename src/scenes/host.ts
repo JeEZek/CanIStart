@@ -8,7 +8,7 @@ import { landAt } from '../world/growth.ts';
 import { FLOOR, HALF, heightAt, type Point, ROBOT, WALL_TOP } from '../world/map.ts';
 import type { Figure } from '../world/models/figure.ts';
 import { createRobot } from '../world/robot.ts';
-import { isFree, type Story, secondsOf } from './story.ts';
+import { isFree, isOpening, type Story, secondsOf } from './story.ts';
 
 /** He stands on the right of the visitor and a step behind him, or before him if there is a wall. */
 const BESIDE = [
@@ -49,13 +49,12 @@ export function createHost(figure: Figure, models: Models): Host {
   const place = new Vector3();
   const edge = new Vector3();
   const isBack = ({ chapter }: Story) => chapter === 'returns' || chapter === 'boasts';
-  const isAtEdge = ({ chapter }: Story) => chapter === 'asks again' || chapter === 'throws back';
   /** He has run away to build more. */
   const isAway = (story: Story) => isFree(story) || story.chapter === 'helps';
 
   /** Where he stands now. The land under his feet has grown so far. */
   function placeAt(story: Story, grown: number): Vector3 {
-    const { x, z } = isBack(story) || isAtEdge(story) ? beside : ROBOT;
+    const { x, z } = isOpening(story) ? ROBOT : beside;
     place.set(x, FLOOR + (heightAt(x, z) - FLOOR) * landAt(grown, 0), z);
     if (story.chapter !== 'asks again') return place;
     const part = Math.min(1, secondsOf(story) / LEAP.seconds);

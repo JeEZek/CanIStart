@@ -1,4 +1,5 @@
 import { STEP_SECONDS } from '../core/steps.ts';
+import { LONG, RUNS_AT } from '../world/building/clock.ts';
 
 export type Chapter =
   /** The robot waits in the white nothing: can I start? */
@@ -34,10 +35,9 @@ export interface Story {
   readonly steps: number;
 }
 
-export const BUILD_SECONDS = 10;
 const TIMING: Partial<Record<Chapter, { readonly seconds: number; readonly next: Chapter }>> = {
-  builds: { seconds: BUILD_SECONDS, next: 'shows' },
-  shows: { seconds: 2.8, next: 'runs' },
+  builds: { seconds: LONG.builds, next: 'shows' },
+  shows: { seconds: LONG.shows, next: 'runs' },
   enjoys: { seconds: 5, next: 'returns' },
   helps: { seconds: 7, next: 'returns' },
   'throws back': { seconds: 1.7, next: 'runs' },
@@ -96,13 +96,24 @@ export function tell(story: Story, { done, all }: Progress): Story {
   return { chapter: story.chapter, steps: story.steps + 1 };
 }
 
-/** How much of the world is built, from 0 to 1. */
-export function builtPart(story: Story): number {
-  if (story.chapter === 'asks') return 0;
-  return story.chapter === 'builds' ? partOf(story) : 1;
-}
+export const isBuilt = ({ chapter }: Story): boolean => chapter !== 'asks' && chapter !== 'builds';
 
-export const secondsOf = ({ steps }: Story): number => steps * STEP_SECONDS;
+/** Is the world being built or shown, so that one can only watch? */
+export const isFilm = ({ chapter }: Story): boolean => chapter === 'builds' || chapter === 'shows';
+
+/** From the first screen until the visitor may run it is the robot who has the stage. */
+export const isOpening = (story: Story): boolean => !isBuilt(story) || isFilm(story);
+
+/** Seconds since the chapter began. `share` of the next step is over too. */
+export const secondsOf = ({ steps }: Story, share = 0): number => (steps + share) * STEP_SECONDS;
+
+/** Seconds since the yes. After the building they begin again with every chapter. */
+export function sinceYes(story: Story, share = 0): number {
+  if (story.chapter === 'asks') return 0;
+  const seconds = secondsOf(story, share);
+  if (story.chapter === 'builds') return seconds;
+  return seconds + (story.chapter === 'shows' ? LONG.builds : RUNS_AT);
+}
 
 /** May the visitor run around now? */
 export const isFree = ({ chapter }: Story): boolean =>

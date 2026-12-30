@@ -6,6 +6,7 @@ import type { Land } from '../core/walk.ts';
 import { findCv } from '../ui/cv.ts';
 import { createPointer } from '../ui/pointer.ts';
 import type { Assets } from '../world/assets.ts';
+import { clock, LONG } from '../world/building/clock.ts';
 import { createDaylight } from '../world/daylight.ts';
 import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
@@ -120,7 +121,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const now = (steps + share) * STEP_SECONDS;
     // The camera itself still stands where it was in the last picture. After a cut that is far away.
     const eye = director.eye;
-    const built = tale.builtPart(story);
+    const isBuilt = tale.isBuilt(story);
+    clock.value = tale.sinceYes(story, share);
+    const built = Math.min(1, clock.value / LONG.builds);
     const grown = waveAt(built, FARTHEST);
     wave.grow(grown);
     set.draw(share);
@@ -130,12 +133,12 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
     // First he himself: a thing wants to know where his hands are.
     visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
-    things.draw(built === 1 ? share : 0);
-    extras.draw(built === 1 ? share : 0);
+    things.draw(isBuilt ? share : 0);
+    extras.draw(isBuilt ? share : 0);
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
     visitor.view.visible =
-      built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
+      isBuilt && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
     handle.draw(grabbing.grip, him.now, him.act);
     set.boast(tale.boasted(story));
@@ -162,7 +165,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
       director.step(story, him.act?.around ?? walker);
-      if (tale.builtPart(story) === 1) stepThings(asked);
+      if (tale.isBuilt(story)) stepThings(asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
