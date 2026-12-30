@@ -14,4 +14,11 @@ export interface Act {
   readonly hint?: string;
   /** He swings to and fro around one place. The camera and the hint stay there, so he moves and not the whole picture. */
   readonly around?: Walker;
+  /** The arrow key that is right at this moment: -1 is left, 1 is right. It stands so far beside `around` and so high. */
+  readonly arrow?: {
+    readonly to: number;
+    readonly isDown: boolean;
+    readonly far: number;
+    readonly high: number;
+  };
 }
