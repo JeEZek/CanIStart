@@ -1,7 +1,16 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../core/walk.ts';
-import { AWAY, between, follow, seesBeside, shot, standBehind } from './camera.ts';
+import {
+  AWAY,
+  between,
+  follow,
+  lensBehind,
+  seesBeside,
+  seesHimAt,
+  shot,
+  standBehind,
+} from './camera.ts';
 
 const near = shot([0, 4, 9], [0, 1, -2]);
 const empty = () => shot([0, 0, 0], [0, 0, 0]);
@@ -24,7 +33,7 @@ const EVERY_DISTANCE = Object.values(AWAY);
 /** What the camera shows of a place: the edges of the picture are at -1 and 1. */
 function see(away: number, x: number, z: number, y = 0, aspect = 16 / 9): Vector3 {
   const camera = new PerspectiveCamera(35, aspect);
-  const { eye, target } = standBehind(0, 0, 0, away, empty());
+  const { eye, target } = standBehind(0, 0, 0, away, aspect, empty());
   camera.position.copy(eye);
   camera.lookAt(target);
   camera.updateMatrixWorld();
@@ -50,6 +59,21 @@ test('from every distance he is at the same place of the picture', () => {
 test('from farther away one sees more of the road behind him', () => {
   const behind = [AWAY.near, AWAY.usual, AWAY.far].map((away) => see(away, 0, 4).y);
   expect(behind).toEqual(behind.toSorted((one, other) => one - other));
+});
+
+test('on an upright phone it looks down at him from higher up, and he is as large on every one of them', () => {
+  const steepOf = (aspect: number) => {
+    const { eye } = standBehind(0, 0, 0, AWAY.usual, aspect, empty());
+    return Math.atan2(eye.y - 0.5, eye.z);
+  };
+  expect(steepOf(0.46)).toBeGreaterThan(steepOf(16 / 9) + 0.1);
+  for (const aspect of [0.45, 0.5, 0.56, 0.7]) {
+    const camera = new PerspectiveCamera(lensBehind(aspect), aspect);
+    expect(seesBeside(camera, AWAY.usual)).toBeCloseTo(4.15);
+    // He stands a little below the middle, so there is room for the thumbs below him.
+    expect(seesHimAt(camera)).toBeGreaterThan(-0.5);
+    expect(seesHimAt(camera)).toBeLessThan(-0.35);
+  }
 });
 
 test('it knows how far one sees beside him', () => {

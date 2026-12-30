@@ -1,4 +1,5 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { isTall, viewAngle } from '../core/angle.ts';
 import { smooth } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 
@@ -48,35 +49,80 @@ const MIDDLE = 0.5;
 export const STANDS = { high: 4.9, behind: 12.6 };
 /** And it looks at a point above his head, a little ahead of him. */
 const LOOKS = { high: 1, ahead: 2.2 };
+/**
+ * On an upright phone it has a calmer lens. So it stands farther away, and higher, to look over what is before him.
+ * It looks down at him so steeply, and so steeply at the middle of the picture, in degrees. And it sees so many meters
+ * to each side of him.
+ */
+const TALL = { lens: 58, him: 31, middle: 17.5, beside: 4.15 };
 /** The wheel brings it nearer and farther: so many times as far away from him as usual. */
 export const AWAY = { near: 0.82, usual: 1, far: 1.45 };
+
+/** How the camera goes along with the visitor. */
+interface Framing {
+  readonly stands: typeof STANDS;
+  readonly looks: typeof LOOKS;
+  readonly lens: number;
+}
+
+function frame(aspect: number): Framing {
+  if (!isTall(aspect)) return { stands: STANDS, looks: LOOKS, lens: viewAngle(aspect) };
+  const [him, middle] = [TALL.him * MathUtils.DEG2RAD, TALL.middle * MathUtils.DEG2RAD];
+  const deep = TALL.beside / (Math.tan((TALL.lens / 2) * MathUtils.DEG2RAD) * aspect);
+  const far = deep / Math.cos(him - middle);
+  const stands = { high: far * Math.sin(him), behind: far * Math.cos(him) };
+  const { ahead } = LOOKS;
+  const high = stands.high - Math.tan(middle) * (stands.behind + ahead);
+  return { stands, looks: { high, ahead }, lens: TALL.lens };
+}
+
+let framed = { aspect: 1, framing: frame(1) };
+
+/** The same for a window that is so many times as wide as high. It only changes when somebody turns his phone. */
+function framingOf(aspect: number): Framing {
+  if (framed.aspect !== aspect) framed = { aspect, framing: frame(aspect) };
+  return framed.framing;
+}
+
+/** The angle of the lens with which the camera goes along with him, in degrees. */
+export const lensBehind = (aspect: number): number => framingOf(aspect).lens;
 
 /**
  * Behind somebody and always from the same side, so left stays left wherever he runs. He is a little below the middle
  * of the picture: one sees some of the road behind him, and ahead of him everything up to the sky. All of it is
  * stretched around his middle, so he stays at the same place of the picture however far away the camera is.
  */
-export function standBehind(x: number, y: number, z: number, away: number, out: Shot): Shot {
+export function standBehind(
+  x: number,
+  y: number,
+  z: number,
+  away: number,
+  aspect: number,
+  out: Shot,
+): Shot {
+  const { stands, looks } = framingOf(aspect);
   const middle = y + MIDDLE;
-  out.eye.set(x, middle + STANDS.high * away, z + STANDS.behind * away);
-  out.target.set(x, middle + LOOKS.high * away, z - LOOKS.ahead * away);
+  out.eye.set(x, middle + stands.high * away, z + stands.behind * away);
+  out.target.set(x, middle + looks.high * away, z - looks.ahead * away);
   return out;
 }
 
 /** So much lower than the middle of the picture he is, in radians. */
-const LOWER =
-  Math.atan2(STANDS.high, STANDS.behind) -
-  Math.atan2(STANDS.high - LOOKS.high, STANDS.behind + LOOKS.ahead);
-/** So far in front of the camera he is, along its look. */
-const DEEP = Math.hypot(STANDS.high, STANDS.behind) * Math.cos(LOWER);
+const lowerIn = ({ stands, looks }: Framing): number =>
+  Math.atan2(stands.high, stands.behind) -
+  Math.atan2(stands.high - looks.high, stands.behind + looks.ahead);
 
 /** How high up in the picture he is: 0 is its middle and -1 its lower edge. */
-export const seesHimAt = ({ fov }: PerspectiveCamera): number =>
-  -Math.tan(LOWER) / Math.tan((fov / 2) * MathUtils.DEG2RAD);
+export const seesHimAt = ({ fov, aspect }: PerspectiveCamera): number =>
+  -Math.tan(lowerIn(framingOf(aspect))) / Math.tan((fov / 2) * MathUtils.DEG2RAD);
 
 /** How far this camera sees to each side of him, in meters. */
-export const seesBeside = ({ fov, aspect }: PerspectiveCamera, away: number): number =>
-  Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * DEEP * away;
+export function seesBeside({ fov, aspect }: PerspectiveCamera, away: number): number {
+  const framing = framingOf(aspect);
+  // So far in front of the camera he is, along its look.
+  const deep = Math.hypot(framing.stands.high, framing.stands.behind) * Math.cos(lowerIn(framing));
+  return Math.tan((fov / 2) * MathUtils.DEG2RAD) * aspect * deep * away;
+}
 
 /** The same shot from the place of this person. The camera never turns, it only goes along with him. */
 export function follow({ eye, target }: Shot, { x, y, z }: Walker, out: Shot): Shot {

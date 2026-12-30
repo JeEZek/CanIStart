@@ -1,14 +1,15 @@
 import { PerspectiveCamera } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { viewAngle } from '../../core/angle.ts';
-import { AWAY, shot, standBehind } from '../camera.ts';
+import { AWAY, lensBehind, shot, standBehind } from '../camera.ts';
 import { groundAt, HILL } from '../map.ts';
 import { lookFrom, sideAt } from './sight.ts';
 
 /** The camera behind a visitor who stands here. */
 function behind(x: number, z: number, aspect: number): PerspectiveCamera {
-  const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
-  const { eye, target } = standBehind(x, groundAt(x, z), z, AWAY.usual, shot([0, 0, 0], [0, 0, 0]));
+  const camera = new PerspectiveCamera(lensBehind(aspect), aspect);
+  const here = shot([0, 0, 0], [0, 0, 0]);
+  const { eye, target } = standBehind(x, groundAt(x, z), z, AWAY.usual, aspect, here);
   camera.position.copy(eye);
   camera.lookAt(target);
   camera.updateMatrixWorld();
@@ -36,9 +37,11 @@ test('the ground begins where the lower edge of the picture meets it, on every s
     }
 });
 
-test('a phone that is held upright sees the ground much closer', () => {
-  const computer = lookFrom(behind(0, 39, 16 / 9), 26).begins;
-  const phone = lookFrom(behind(0, 39, 0.46), 26).begins;
+test('the wide lens of a phone sees the ground much closer from the same place', () => {
+  const camera = behind(0, 39, 16 / 9);
+  const computer = lookFrom(camera, 26).begins;
+  Object.assign(camera, { aspect: 0.46, fov: viewAngle(0.46) }).updateProjectionMatrix();
+  const phone = lookFrom(camera, 26).begins;
   expect(computer).toBeGreaterThan(4);
   expect(phone).toBeLessThan(computer - 2);
 });
