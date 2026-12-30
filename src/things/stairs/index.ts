@@ -11,7 +11,7 @@ import { createStairsView } from './view.ts';
 
 /** Stairs that lead to a blank wall. The visitor pushes them, hops on and rides around the corner to the door. */
 export function createStairs(models: Models): Thing {
-  const { view, draw } = createStairsView(models);
+  const { view, step: raiseDust, draw } = createStairsView(models);
   let stairs = start;
   let before = stairs;
   let friend: Friend | null = null;
@@ -35,6 +35,7 @@ export function createStairs(models: Models): Thing {
       visitor = now;
       before = stairs;
       stairs = step(stairs, visitor, wish);
+      raiseDust(before, stairs);
       if (isRepaired(stairs)) {
         since += STEP_SECONDS;
         friend = moveFriend(friend, since, visitor, isOnRoof(visitor));
