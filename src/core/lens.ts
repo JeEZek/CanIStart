@@ -66,6 +66,9 @@ const circle = Array.from({ length: LOOKS }, (_, i) => {
   return [Math.cos(i * GOLDEN_ANGLE) * far, Math.sin(i * GOLDEN_ANGLE) * far] as const;
 });
 
+/** What is nearer than the focus of the camera is sharp too, from so many meters on. Mostly there is nothing before it. */
+export const sharp = { from: Number.POSITIVE_INFINITY };
+
 /** The lens costs too much for phones and old browsers. */
 export const canUseLens = (renderer: WebGPURenderer): boolean =>
   'isWebGPUBackend' in renderer.backend && !matchMedia('(pointer: coarse)').matches;
@@ -83,6 +86,7 @@ export function createLens(
   const depth = scenePass.getTextureNode('depth');
   const size = uniform(new Vector2());
   const focus = uniform(0);
+  const nearest = uniform(0);
 
   /** How soft it is at this place, from 0 to 1. The depth is made of 1 / distance, so this is quickly done. */
   const softness = (place: Place, sample: number): Value => {
@@ -92,7 +96,7 @@ export function createLens(
       .oneMinus()
       .div(camera.near);
     const behind = near.div(focus).oneMinus();
-    const before = smoothstep(NEAR.sharp, NEAR.soft, near.div(focus));
+    const before = smoothstep(NEAR.sharp, NEAR.soft, near.div(nearest));
     return smoothstep(FAR.sharp, FAR.soft, behind).max(before);
   };
 
@@ -138,6 +142,7 @@ export function createLens(
   const photo = new RenderPipeline(renderer, vec4(seen.add(glow.mul(GLOW.part)).mul(corner), 1));
   return () => {
     focus.value = 1 / camera.focus;
+    nearest.value = 1 / Math.min(camera.focus, sharp.from);
     renderer.getDrawingBufferSize(size.value);
     photo.render();
   };
