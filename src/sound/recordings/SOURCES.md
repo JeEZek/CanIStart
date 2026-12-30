@@ -7,7 +7,7 @@ Each of them is cut, mixed to one channel, made as loud as it has to be and pack
 | Files                                              | Pack                                                                                                               | Author        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------- |
 | `pat` `plank` `tap` `thud`                         | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney        |
-| `belt` `cloth` `grip`                              | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                    | Kenney        |
+| `bag` `belt` `cloth` `grip`                        | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                    | Kenney        |
 | `step-grass` `step-path` `step-stone` `step-water` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)   | qubodup       |
 | `step-wood`                                        | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                   | HaelDB        |
 | `squeeze`                                          | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle       |
