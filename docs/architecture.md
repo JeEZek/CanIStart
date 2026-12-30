@@ -80,6 +80,7 @@ src/
     scenery.ts     shows the village and the forest, with buildings/ and trees/
     meadow/        the ground with its roads, the grass, the water and what lies between the blades
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
+    party/         the neighbours who clap when everything is repaired
     extras/        the small jokes
     visitor.ts     the visitor, visitor/ moves him
     robot.ts       the robot, robot/ moves him
