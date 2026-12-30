@@ -142,12 +142,14 @@ test('whoever still presses when something has taken him along does not run on t
   expect(hands.grip).not.toBeNull();
 });
 
-test('one long press repairs only the thing on which it began', async () => {
-  const { spot, things } = await build('hand');
+test.each(['hand', 'salmon'])('%s: one long press repairs only this thing', async (name) => {
+  const { spot, things } = await build(name);
   const game = enter(things, spot, 0);
+  // First the slices of salmon have to notice him.
+  game.step(NO_WISH);
   // He pulls down all the time. The next broken things are only a few meters away.
   for (let i = 0; i < 3 * LONGEST; i++) game.step({ ...NO_WISH, ahead: -1, grabs: 'far' });
-  expect(names.filter((_, i) => things.done[i])).toEqual(['hand']);
+  expect(names.filter((_, i) => things.done[i])).toEqual([name]);
 });
 
 describe('beside something orange that lies at a high wall', () => {
