@@ -3,7 +3,6 @@ import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Alarm, SOCK } from './logic.ts';
 import { fade, seen } from './spring.ts';
-import type { Way } from './ways.ts';
 
 const FLIGHT_SECONDS = 1.25;
 /** From its zero point down to its sole. */
@@ -17,8 +16,8 @@ const ROOM = { least: 0.35, whole: 0.6 };
 /** It shoots out of the mouth of the bell, and over his head it is so high. */
 const SHOOTS = { out: 1.6, high: 7.4 };
 const AHEAD = new Vector3(0, 0, 1);
-/** Its leg when it lies there: so high, and so long from its middle to both ends. Its zero point is so far from there and half as high. */
-const LEG = { high: 0.86, long: 0.8, aside: 0.6, middle: 0.46 };
+/** When it lies there, its zero point is so far from the middle of its leg and so high. */
+const LEG = { aside: 0.6, middle: 0.46 };
 /** So much flatter it is when it hits the ground. */
 const SQUASH = 0.2;
 
@@ -79,12 +78,6 @@ export function createSock(model: Model) {
   }
 
   return {
-    /** How high the dog stands on it, `since` the repair. */
-    liftAt({ x, z }: Way, { lands }: Alarm, since: number): number {
-      const away = Math.hypot(x - lands.x, z - lands.z);
-      const isThere = smooth((since - FLIGHT_SECONDS + 0.2) / 0.3);
-      return LEG.high * isThere * smooth((LEG.long - away) / 0.4);
-    },
     /** `since` counts the seconds after the repair, `jerk` goes from 1 to 0 and trembles after every pull. */
     draw(alarm: Alarm, share: number, now: number, since: number, jerk: number) {
       if (since > 0) fly(alarm, since);
