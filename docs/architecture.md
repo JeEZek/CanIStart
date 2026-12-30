@@ -131,7 +131,7 @@ Some of this is written down as tests, in `scenes/places.test.ts` and `world/roa
 
 A slow phone draws fewer frames, but it runs the same game.
 
-The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the sky, the people of the story, the notes of Kirill, the light on the professor, the bowl of the goldfish, the dust of the stairs, and most of what he can hold: the rubber fingers, the ropes of the car and of the bell, the tape of the professor, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
+The camera never turns, so something often stands between it and the visitor. `shared/seeThrough.ts` lets one see him through it: in a soft circle around him, samples of the pixels are left out. This needs no sorting and no second picture. Every material goes through `clearUp`, except those of the ground with its grass and water, the sky, the people of the story, the notes of Kirill, the light on the professor, the bowl of the goldfish, the dust of the stairs, the hose of the firemen with its water, and most of what he can hold: the rubber fingers, the ropes of the car and of the bell, the tape of the professor, his slice of pizza and the slices of salmon. `scenes/director.ts` says in every picture where he is.
 
 ## A broken thing
 
@@ -202,6 +202,10 @@ The pizza is one file with its table, its bottle, three chairs and everybody who
 The rope of the car is bent in code too. `things/car/rope.ts` moves a chain of points that hang through, lie on the ground and pull at each other, and `cord.ts` lays one mesh along them. The road of the car is a ring. One quarter of it is in the file, and `ring.ts` shows it four times. The rules do not care that it is bent: `road.ts` unrolls it, so they only know along the road and across it. The car itself moves, so it has no circles: its `floorAt` says that the ground is too high there for every jump, and also where the rope is at its end. As soon as its wheels are round, `drive.ts` drives it around for ever, and it leaps over whoever stands in its way.
 
 The fire bell has a pattern on its paint, `things/alarm/stuff.ts`: it knits the sock and the blankets, gives the posts their fibres and the ground its sand. In the file a number in the place of the roughness says what a surface is made of. The pattern follows the place that a point has in the file, so it goes along with every part, however it moves. Rope and handle have such a number too, so that one never looks through them while he holds them. The rope is a chain of knots, `things/alarm/chain.ts`, and hangs on one bone of the model for each of them.
+
+The hose and the jet of water bend too much for bones. `things/alarm/tube.ts` lays a skin around a line of points and writes it anew for every picture, always into the same memory.
+
+What happens after the alarm has its own rules in `things/alarm/crew/`. `rescue.ts` lets one thing follow the other: the two firemen wake up, unroll the hose, open the water and put out one fire after the other. `firemen.ts` says what each of them does, and there is a pose for everything. They run like people: their feet follow the way that they have made, so they never slide. The hydrant, the hose, the water and its steam are in `water/`.
 
 The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is very smooth in the file is glass or water there, and the glass is the last part of the file. So everything in the bowl shines through, and all of it together is one draw call. The parrot on the robot is a second copy of the one in the forest, so he costs no download.
 

@@ -31,8 +31,11 @@ const extras = placeExtras(models);
 const whileBroken = things.obstacles;
 for (const { thing } of things.all) {
   thing.finish();
-  for (let i = 0; i < CALMS_DOWN; i++) thing.step(FAR, false, NO_WISH);
-  thing.draw(1);
+  // Some parts, like the quilt of a fireman, move from one picture to the next.
+  for (let i = 0; i < CALMS_DOWN; i++) {
+    thing.step(FAR, false, NO_WISH);
+    thing.draw(1);
+  }
 }
 
 const flatOnes = (all: readonly Circle[]) => all.filter(({ isFlat }) => isFlat);

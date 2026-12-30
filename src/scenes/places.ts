@@ -9,7 +9,7 @@ import { createPizza } from '../things/pizza/index.ts';
 import { createProfessor } from '../things/professor/index.ts';
 import { createSalmon } from '../things/salmon/index.ts';
 import { createStairs } from '../things/stairs/index.ts';
-import { LAKE, SQUARE } from '../world/map.ts';
+import { heightAt, LAKE, SQUARE } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
 import { type Place, type Placed, putDown, toWorld } from './placing.ts';
 
@@ -20,6 +20,8 @@ const ringOf = (radius: number, wide: number, pieces: number): readonly Floor[] 
     const long = 2 * (radius + wide / 2) * Math.tan(Math.PI / pieces);
     return { x: Math.sin(turn) * radius, z: Math.cos(turn) * radius, turn, wide: long, deep: wide };
   });
+
+const BELL = { x: 5.4, z: -20.6 };
 
 /**
  * Where every broken thing stands, in the order of the list on the yellow note. The first one stands beside the road
@@ -45,9 +47,10 @@ export const PLACES = {
     floors: [{ x: 3.9, z: 1.05, turn: 0.24, wide: 1.4, deep: 1.1 }],
   },
   alarm: {
-    create: createAlarm,
-    x: 5.4,
-    z: -20.6,
+    // The firemen run around, so they have to know how high the ground is there, seen from the bell.
+    create: (models) =>
+      createAlarm(models, (x, z) => heightAt(BELL.x + x, BELL.z + z) - heightAt(BELL.x, BELL.z)),
+    ...BELL,
     radius: 6.5,
     floors: [{ x: 0, z: 0.3, turn: 0, wide: 3.6, deep: 2.6 }],
   },
