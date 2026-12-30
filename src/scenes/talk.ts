@@ -1,7 +1,7 @@
 import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
-import { createMap, type Sketch } from '../ui/map/index.ts';
+import { createMap, type Plan } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
 import { PLACES } from './places.ts';
@@ -29,9 +29,9 @@ interface Asks extends Omit<Choices, 'sayNever'> {
 }
 
 /** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
-export function createTalk(sketch: Sketch, asks: Asks, isPaused: () => boolean): Talk {
+export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
-  const map = createMap(sketch, texts.YOU, isPaused);
+  const map = createMap(plan, texts.YOU, isPaused);
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,

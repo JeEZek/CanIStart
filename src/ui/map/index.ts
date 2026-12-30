@@ -1,9 +1,10 @@
 import { isShortcut } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
-import { createDrawing, type Sketch } from './drawing.ts';
+import { createDrawing } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
+import type { Plan } from './plan.ts';
 
-export type { Sketch } from './drawing.ts';
+export type { Plan } from './plan.ts';
 
 interface VillageMap {
   /** Raises it, or puts it away. */
@@ -18,8 +19,8 @@ const TAP = { ms: 300, pixels: 12 };
  * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
  * puts it away, and whoever holds Tab only looks as long as he holds it.
  */
-export function createMap(sketch: Sketch, you: string, isPaused: () => boolean): VillageMap {
-  const drawing = createDrawing(sketch, you);
+export function createMap(plan: Plan, you: string, isPaused: () => boolean): VillageMap {
+  const drawing = createDrawing(plan, you);
   const paper = document.createElement('div');
   paper.className = 'paper';
   paper.append(drawing.view);
