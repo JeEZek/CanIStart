@@ -1,5 +1,5 @@
 import { type Group, Vector3 } from 'three/webgpu';
-import { arc, smooth } from '../core/curves.ts';
+import { arc } from '../core/curves.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { pop } from '../shared/pop.ts';
@@ -16,7 +16,6 @@ const BESIDE = [
   { x: 1.4, z: 0.7 },
 ] as const;
 const POPS_SECONDS = 0.6;
-const TURNS_SECONDS = 0.7;
 /** One leap from the front edge of the world to somebody who has run away. */
 const LEAP = { seconds: 0.7, high: 1.8 };
 /** From farther away nobody sees a person or a robot. */
@@ -38,8 +37,8 @@ interface Host {
 }
 
 /**
- * The robot in the story: he asks, turns around, builds and goes away. He leaps after somebody who leaves the world,
- * and at the end he comes back with a parrot on his helmet.
+ * The robot in the story: he asks, builds and goes away. He leaps after somebody who leaves the world, and at the end
+ * he comes back with a parrot on his helmet.
  */
 export function createHost(figure: Figure, models: Models): Host {
   const robot = createRobot(figure);
@@ -65,11 +64,6 @@ export function createHost(figure: Figure, models: Models): Host {
     return place;
   }
 
-  function turnAt(story: Story): number {
-    if (story.chapter === 'turns') return smooth(secondsOf(story) / TURNS_SECONDS);
-    return isBack(story) || isAtEdge(story) || story.chapter === 'asks' ? 0 : 1;
-  }
-
   function sizeAt(story: Story): number {
     const popped = pop(secondsOf(story) / POPS_SECONDS);
     if (story.chapter === 'shows') return Math.max(0, 1 - popped);
@@ -92,7 +86,6 @@ export function createHost(figure: Figure, models: Models): Host {
       robot.view.position.copy(placeAt(story, grown));
       robot.view.visible = !isAway(story) && size > 0 && robot.view.position.distanceTo(eye) < TINY;
       robot.view.scale.setScalar(size);
-      robot.view.rotation.y = Math.PI * turnAt(story);
       const isHappy =
         isBack(story) || story.chapter === 'builds' || story.chapter === 'throws back';
       robot.draw(now, isHappy ? 1 : 0);

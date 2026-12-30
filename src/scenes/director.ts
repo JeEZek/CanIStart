@@ -18,8 +18,6 @@ function at([x, y, z]: Triple, eye: Triple, target: Triple): Shot {
 
 const HOST: Triple = [ROBOT.x, FLOOR, ROBOT.z];
 const NEAR = at(HOST, [-0.7, 1.5, 5.4], [0, -0.16, 0]);
-/** Close behind him when he has turned around, so that everybody can read the note. */
-const NOTE = at(HOST, [0.42, 1.0, 1.75], [0, 0.68, 0]);
 /** The visitor on the white floor and the robot, who has just leapt to his right. Below them there is room for the question. */
 const OUTSIDE = shot([0.7, 2.6, 8], [0.7, 0.85, 0]);
 /** The end begins close to both of them at the front edge of the world. Then the camera rises, first slowly. */
@@ -29,7 +27,7 @@ const LAST = at(
   [2.2, 0.5, 0],
 );
 const RISES_SECONDS = 5;
-const HASTE = { nears: 0.06, grows: 0.2, follows: 0.15, rises: 0.022 };
+const HASTE = { grows: 0.2, follows: 0.15, rises: 0.022 };
 
 /** So many steps it takes until one sees him through everything, a third of a second. */
 const CLEARS_STEPS = 20;
@@ -80,11 +78,9 @@ export function createDirector(
       switch (chapter) {
         case 'asks':
           return go(NEAR, HASTE.grows);
-        case 'turns':
-          return go(NOTE, HASTE.nears);
         case 'builds':
           return go(
-            isCalm ? far(camera) : between(NOTE, far(camera), partOf(story), here),
+            isCalm ? far(camera) : between(NEAR, far(camera), partOf(story), here),
             HASTE.grows,
           );
         case 'shows':

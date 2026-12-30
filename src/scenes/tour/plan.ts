@@ -15,7 +15,6 @@ const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 
 const PARTS: Record<Chapter, Part> = {
   asks: 'waits',
-  turns: 'waits',
   builds: 'builds',
   shows: 'builds',
   runs: 'runs',

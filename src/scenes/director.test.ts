@@ -13,7 +13,6 @@ const SHOTS: Shots = {
 };
 const canvas = new EventTarget() as HTMLElement;
 const CHAPTERS: Chapter[] = [
-  'turns',
   'builds',
   'shows',
   'runs',
@@ -28,26 +27,35 @@ const CHAPTERS: Chapter[] = [
   'is over',
 ];
 
-/** The way of the camera in every single step of a story with one second for each chapter. */
-function waysOf(isCalm: boolean, walker: Walker): number[] {
+/** Every single step of a story with one second for each chapter, and how far the camera goes in it. */
+function waysOf(isCalm: boolean, walker: Walker) {
   const director = createDirector(new PerspectiveCamera(), isCalm, SHOTS, canvas);
   return CHAPTERS.flatMap((chapter) =>
     Array.from({ length: 60 }, (_, steps) => {
       const before = director.eye.clone();
       director.step({ chapter, steps }, walker);
-      return before.distanceTo(director.eye);
+      return { chapter, way: before.distanceTo(director.eye) };
     }),
   );
 }
 
 test('the camera flies from one chapter to the next', () => {
   const ways = waysOf(false, STILL);
-  expect(ways.filter((way) => way > 0.01).length).toBeGreaterThan(200);
+  expect(ways.filter(({ way }) => way > 0.01).length).toBeGreaterThan(200);
 });
 
 test('a calm camera only cuts, once for every new place', () => {
   const ways = waysOf(true, { ...STILL, speedX: 5 });
-  expect(ways.filter((way) => way > 1e-9)).toHaveLength(8);
+  const cuts = ways.filter(({ way }) => way > 1e-9).map(({ chapter }) => chapter);
+  expect(cuts).toEqual([
+    'builds',
+    'runs',
+    'asks again',
+    'throws back',
+    'returns',
+    'boasts',
+    'is over',
+  ]);
 });
 
 test('the end begins close to both of them, and then the camera rises more and more quickly', () => {
@@ -77,7 +85,7 @@ test('one sees through what hides him, softly and only while the picture is abou
   for (const chapter of CHAPTERS)
     expect(clearAfter(chapter, 60), chapter).toBe(isAboutHim({ chapter, steps: 0 }) ? 1 : 0);
   expect(CHAPTERS.filter((chapter) => clearAfter(chapter, 60) === 0)).toEqual(
-    expect.arrayContaining(['turns', 'builds', 'shows', 'returns', 'boasts', 'makes more', 'begs']),
+    expect.arrayContaining(['builds', 'shows', 'returns', 'boasts', 'makes more', 'begs']),
   );
   expect(clearAfter('runs', 10)).toBeCloseTo(0.5);
 });

@@ -105,7 +105,7 @@ tests/             the borders between the folders, the rules for the code, the 
 
 The robot builds in the empty scene in which he has waited, and what he builds stays in it: a square piece of land on an endless white floor. Its front is cut off, and on the other three sides the sky is painted on walls. From inside it looks like a real forest. At the end the camera rises, and one sees that it is a box among 99 others.
 
-`world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. In the beginning they are white in front of white, and nobody sees them until the sky is painted. The wood behind them only shows itself to somebody who is outside.
+`world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. Nobody sees them until the robot paints them. The wood behind them only shows itself to somebody who is outside.
 
 The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road. At the end 99 more worlds stand there, all around ours.
 

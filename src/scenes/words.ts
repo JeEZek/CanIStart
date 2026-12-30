@@ -44,8 +44,6 @@ export function wordsFor(
           { text: texts.NO, choose: choices.callKirill },
         ],
       };
-    case 'turns':
-      return { report: texts.STARTING };
     case 'builds':
       return { report: texts.building(Math.min(BUILD_SECONDS, seconds + 1), BUILD_SECONDS) };
     case 'shows':
