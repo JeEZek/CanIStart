@@ -2,6 +2,7 @@ import type { Act, Deed } from '../../../core/act.ts';
 import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
+import { pushes } from './pushes.ts';
 import { slides } from './slides.ts';
 
 /** Sets every joint. `seconds` is the time of the game, for everything that sways and trembles. */
@@ -10,6 +11,7 @@ export type ShowDeed = (pose: Pose, act: Act, seconds: number) => void;
 const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   climbs,
   slides,
+  pushes,
 };
 
 /** So fast he changes to it and back again, per second. */
