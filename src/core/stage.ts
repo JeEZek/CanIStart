@@ -5,7 +5,8 @@ import { createPainter } from './painter.ts';
 import { rehearse } from './rehearsal.ts';
 import { StepCounter } from './steps.ts';
 
-const EXPOSURE = 0.72;
+/** So much light the camera lets in. */
+export const EXPOSURE = 0.72;
 
 export interface Stage {
   readonly scene: Scene;
