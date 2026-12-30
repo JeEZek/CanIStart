@@ -165,13 +165,13 @@ body:has(.held-map.is-up) .checklist kbd {
   width: 100%;
   fill: none;
   stroke: #1f2a30;
-  stroke-width: 0.9;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.map .land {
-  stroke-width: 1.1;
+.map g {
+  stroke-width: 0.9;
 }
 
 .map .lake {
@@ -179,12 +179,11 @@ body:has(.held-map.is-up) .checklist kbd {
 }
 
 .map .road {
-  stroke-dasharray: 2.4 2.2;
+  stroke-dasharray: 6 5.5;
 }
 
 .map .square {
   fill: #ffe88a;
-  stroke-width: 0.9;
 }
 
 .map .tree,

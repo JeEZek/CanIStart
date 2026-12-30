@@ -1,5 +1,5 @@
 import type { Circle } from '../core/walk.ts';
-import type { Sketch } from '../ui/map/index.ts';
+import type { Plan } from '../ui/map/index.ts';
 import { dice } from '../world/dice.ts';
 import { BAY, HALF, HILL, heightAt, LAKE } from '../world/map.ts';
 import { fromRoads, ROADS } from '../world/roads.ts';
@@ -10,10 +10,7 @@ interface Point {
   readonly z: number;
 }
 
-/** So much free paper is left around the land. */
-const PAPER = 2;
-/** So many points has one side of the land, and so many has the lake. */
-const ON_A_SIDE = 15;
+/** So many points has the shore of the lake. */
 const AROUND = 60;
 /** He has no ruler, so every point is a little beside its place. */
 const TREMBLE = 0.8;
@@ -32,18 +29,6 @@ function byHand(points: readonly Point[]): Point[] {
   }));
 }
 
-/** The four sides of the land, one after the other. */
-const LAND = [0, 1, 2, 3].flatMap((side) =>
-  Array.from({ length: ON_A_SIDE }, (_, i): Point => {
-    const along = HALF * ((2 * i) / ON_A_SIDE - 1);
-    const turn = (side * Math.PI) / 2;
-    return {
-      x: along * Math.cos(turn) + HALF * Math.sin(turn),
-      z: along * Math.sin(turn) - HALF * Math.cos(turn),
-    };
-  }),
-);
-
 const WATER = { x: (LAKE.x + BAY.x) / 2, z: (LAKE.z + BAY.z) / 2 };
 /** The shore, seen from the middle of the lake: in every direction it begins somewhere. */
 const SHORE = Array.from({ length: AROUND }, (_, i): Point => {
@@ -56,8 +41,8 @@ const SHORE = Array.from({ length: AROUND }, (_, i): Point => {
 
 const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** What Kirill has drawn on the back of his note. It follows the real world, also when the plan changes. */
-export function sketchWorld(places: readonly Point[], trees: readonly Circle[]): Sketch {
+/** What Kirill has drawn on his map. It follows the real world, also when the plan changes. */
+export function sketchWorld(places: readonly Point[], trees: readonly Circle[]): Plan {
   const hasRoom = (tree: Point, i: number, all: readonly Point[]) =>
     all.slice(0, i).every((other) => between(other, tree) > ROOM.fromTree) &&
     places.every((place) => between(place, tree) > ROOM.fromPlace) &&
@@ -65,14 +50,13 @@ export function sketchWorld(places: readonly Point[], trees: readonly Circle[]):
     between(WATER, tree) > ROOM.fromLake &&
     between(HILL, tree) > ROOM.fromHill;
   return {
-    reach: HALF + PAPER,
-    land: byHand(LAND),
+    half: HALF,
     lake: byHand(SHORE),
     square: byHand(SQUARE_EDGE.filter((_, i) => i % EVERY_POINT === 0)),
     roads: Object.values(ROADS).map(({ points }) =>
       points.filter((_, i) => i % EVERY_POINT === 0 || i === points.length - 1),
     ),
-    hill: HILL,
+    lighthouse: HILL,
     trees: trees.filter((_, i) => i % EVERY_TREE === 0).filter(hasRoom),
     places,
   };

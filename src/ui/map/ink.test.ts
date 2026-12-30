@@ -2,12 +2,12 @@ import { expect, test } from 'vitest';
 import { drawLine } from './ink.ts';
 
 const corners = [
-  { x: 0, z: 0 },
-  { x: 10, z: 0 },
-  { x: 10, z: 10 },
-];
+  [0, 0],
+  [10, 0],
+  [10, 10],
+] as const;
 
-test('an open line begins at the first point and ends at the last one', () => {
+test('an open line begins at the first spot and ends at the last one', () => {
   const line = drawLine(corners);
   expect(line.startsWith('M0 0')).toBe(true);
   expect(line.endsWith('L10 10')).toBe(true);
@@ -19,7 +19,7 @@ test('a closed line comes back to where it began', () => {
   expect(line.endsWith('5 5Z')).toBe(true);
 });
 
-test('fewer than two points are no line', () => {
+test('fewer than two spots are no line', () => {
   expect(drawLine([])).toBe('');
-  expect(drawLine([{ x: 1, z: 1 }])).toBe('');
+  expect(drawLine([[1, 1]])).toBe('');
 });

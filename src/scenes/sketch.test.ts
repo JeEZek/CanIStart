@@ -7,16 +7,10 @@ import { sketchWorld } from './sketch.ts';
 
 const sketch = sketchWorld(ROOM, plantForest(ROOM, []).trees);
 
-test('the land on the map is the land of the world, with all its corners', () => {
-  for (const { x, z } of sketch.land) {
-    expect(Math.max(Math.abs(x), Math.abs(z))).toBeCloseTo(HALF, -0.5);
-    expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(sketch.reach);
-  }
-  for (const x of [-HALF, HALF])
-    for (const z of [-HALF, HALF])
-      expect(Math.min(...sketch.land.map((one) => Math.hypot(one.x - x, one.z - z)))).toBeLessThan(
-        1,
-      );
+test('everything on the map lies on the land', () => {
+  const { lake, square, roads, lighthouse, trees, places } = sketch;
+  for (const { x, z } of [...lake, ...square, ...roads.flat(), lighthouse, ...trees, ...places])
+    expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(HALF);
 });
 
 test('the lake on the map lies around the water', () => {
