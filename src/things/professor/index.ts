@@ -1,7 +1,7 @@
 import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
-import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { AFTER_IT, OBSTACLES } from './spots.ts';
+import { finish, gripOf, isRepaired, start, step } from './tapeLogic.ts';
 import { createProfessorView } from './view.ts';
 
 /** A famous professor made of cardboard. The visitor pulls off the tape that holds him, then the real one is seen. */

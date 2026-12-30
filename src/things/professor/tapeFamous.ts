@@ -1,12 +1,12 @@
 import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Model } from '../../shared/model.ts';
-import { createBroom } from './broom.ts';
 import { FALL_STEPS, leanAt } from './fall.ts';
 import { createFlap } from './flap.ts';
-import { type Cardboard, holding } from './logic.ts';
 import { TAPES } from './spots.ts';
 import { createTape } from './tape.ts';
+import { createBroom } from './tapeBroom.ts';
+import { type Cardboard, holding } from './tapeLogic.ts';
 
 /** Where he lies behind the pedestal in the end. He leaves it only after this part of his fall. */
 const LIES = { x: 0.45, y: 0.26, z: -1.15, turn: -0.12, after: 0.5 };

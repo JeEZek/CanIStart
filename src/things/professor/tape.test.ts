@@ -1,10 +1,10 @@
 import { Object3D, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { STILL, type Walker } from '../../core/walk.ts';
-import { type Cardboard, finish, gripOf, start, step } from './logic.ts';
 import { FRONT, PEDESTAL_HIGH, RIM, seenFromHim, TAPES } from './spots.ts';
 import { isOff } from './strip.ts';
 import { createTape } from './tape.ts';
+import { type Cardboard, finish, gripOf, start, step } from './tapeLogic.ts';
 
 const far: Walker = { ...STILL, z: 9 };
 

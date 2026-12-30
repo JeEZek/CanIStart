@@ -21,6 +21,8 @@ export interface Grip {
   readonly isSoft?: boolean;
   /** What the hint beside it says that space does. Without it: hold to grab. */
   readonly hint?: string;
+  /** What the hint says to whoever holds it. Without it: run away, and then pull. */
+  readonly whenHeld?: string;
 }
 
 /** What the hands of the visitor do. */
