@@ -1,4 +1,5 @@
 import { CRAYONS } from './crayons.ts';
+import type { Move } from './life.ts';
 import { mix, part } from './motion.ts';
 import { blank, toCanvas } from './paper.ts';
 import { THINGS } from './things.ts';
@@ -56,13 +57,32 @@ export async function cutSticker(name: string): Promise<Sticker> {
   return { pencil: cutOut(uncolour(drawing)), crayon: cutOut(drawing) };
 }
 
-/** Sticks it on where the pen is. */
+/** Sticks it on where the pen is. `colour` says how much of it is coloured, from the left. */
 export function stick(
   pen: CanvasRenderingContext2D,
   { pencil, crayon }: Sticker,
   size: number,
-  isColoured: boolean,
+  colour: number,
+  { right, down, turn, isMirrored }: Move,
 ): void {
   const wide = (size * BOX) / 100;
-  pen.drawImage(isColoured ? crayon : pencil, -wide / 2, -wide / 2, wide, wide);
+  const from = -wide / 2;
+  if (colour < 1) pen.drawImage(pencil, from, from, wide, wide);
+  if (colour <= 0) return;
+  pen.save();
+  pen.translate(right * size, down * size);
+  pen.rotate(turn);
+  if (isMirrored) pen.scale(-1, 1);
+  if (colour < 1) {
+    // The crayon goes over it from corner to corner.
+    const reach = from + wide * 1.5 * colour;
+    pen.beginPath();
+    pen.moveTo(from, from);
+    pen.lineTo(reach, from);
+    pen.lineTo(reach - wide * 0.5, from + wide);
+    pen.lineTo(from, from + wide);
+    pen.clip();
+  }
+  pen.drawImage(crayon, from, from, wide, wide);
+  pen.restore();
 }
