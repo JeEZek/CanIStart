@@ -61,6 +61,21 @@ test('he follows a hill up and down without falling', () => {
   expect(walker.y).toBeCloseTo(land.heightAt(walker.x, 0));
 });
 
+test('over steps his feet go softly up and down again', () => {
+  const steps: Land = {
+    heightAt: (x) => 0.28 * Math.max(0, 4 - Math.floor(Math.abs(x - 5))),
+    obstacles: [],
+  };
+  let walker = standAt(0, 0, steps);
+  while (walker.x < 10) {
+    const next = walk(walker, right, steps);
+    expect(Math.abs(next.y - walker.y)).toBeLessThanOrEqual(JUMP_SPEED * STEP_SECONDS + 1e-9);
+    expect(next.rise).toBe(0);
+    walker = next;
+  }
+  expect(walker.y).toBe(0);
+});
+
 test('he climbs stairs step by step, but he does not run up a wall', () => {
   const stairs: Land = { heightAt: (x) => Math.min(2, Math.max(0, x)), obstacles: [] };
   const wall: Land = { heightAt: (x) => (x > 0.5 ? 2 : 0), obstacles: [] };

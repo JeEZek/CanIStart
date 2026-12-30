@@ -87,7 +87,7 @@ src/
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
     pace.ts        how simple the picture has to be, with rehearsal.ts and card.ts, which measure it
     input.ts       keys, mouse and fingers, with wheel.ts
-    walk.ts        running and jumping
+    walk.ts        running and jumping, with solid.ts, which knows what stands in the way
     grab.ts        grabbing and pulling
     curves.ts      soft curves
   shared/          colours, boxes, models, signs and notes, small helpers for drawing
