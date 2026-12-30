@@ -1,10 +1,11 @@
 import { BUILDING } from './building.ts';
 import type { Drawing } from './drawing.ts';
+import { ENDING } from './ending.ts';
 import { level } from './level.ts';
 import { createDice, type Wave } from './wave.ts';
 
-export type Drawn = keyof typeof BUILDING;
-export const DRAWINGS: Readonly<Record<Drawn, Drawing>> = BUILDING;
+export type Drawn = keyof typeof BUILDING | keyof typeof ENDING;
+export const DRAWINGS: Readonly<Record<Drawn, Drawing>> = { ...BUILDING, ...ENDING };
 
 /** So loud is what has 0 decibels. */
 const ZERO = -26;
