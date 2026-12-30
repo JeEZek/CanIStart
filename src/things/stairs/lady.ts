@@ -13,7 +13,7 @@ const EARS = new Vector3(Math.cos(LOOKS.turn), 0, -Math.sin(LOOKS.turn));
 /** How high his face is above his feet. */
 const HIS_FACE = 0.85;
 const WAVES = { pace: 7, wide: 0.3 };
-/** When he comes, she lifts the other arm too and hops. She already begins with it while somebody pulls the stairs. */
+/** When he comes, she lifts the other arm too and hops. She already begins with it while somebody pushes the stairs. */
 const JOY = { from: 0.6, to: 1, lifts: 1.7, pace: 9, high: 0.12, hope: 0.7 };
 
 const within = (value: number, most: number) => Math.min(most, Math.max(-most, value));

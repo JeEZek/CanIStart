@@ -1,8 +1,8 @@
-import { Quaternion, Vector3 } from 'three/webgpu';
+import { Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
 import type { Stairs } from './logic.ts';
 import { heightOf } from './roll.ts';
-import { RAIL, spotAt } from './track.ts';
+import { spotAt } from './track.ts';
 
 /** The radius of a wheel, as in the model. */
 const WHEEL = 0.235;
@@ -20,15 +20,12 @@ function shiverOf({ strain }: Stairs, seconds: number): number {
   );
 }
 
-/** The stairs on their wheels. Their rails are of rubber, so they reach to the hands of the visitor. */
+/** The stairs on their wheels. They are stiff, only the whole of them leans. */
 export function createCart(model: Model) {
-  const { stairs: place, cart, railL, railR } = model.parts(['stairs', 'cart', 'railL', 'railR']);
+  const { stairs: place, cart } = model.parts(['stairs', 'cart']);
   const wheels = Object.values(model.parts(WHEELS));
-  const rails = [railL, railR];
-  const end = new Vector3();
   const old = new Vector3();
   const lean = new Vector3();
-  const upright = new Quaternion();
   return {
     draw(before: Stairs, now: Stairs, share: number, seconds: number) {
       const way = before.roll.way + (now.roll.way - before.roll.way) * share;
@@ -44,15 +41,6 @@ export function createCart(model: Model) {
       for (const { position } of wheels)
         lifts = Math.max(lifts, position.x * lean.x + position.z * lean.z);
       cart.position.y = lifts;
-      upright.copy(cart.quaternion).invert();
-      rails.forEach((rail, i) => {
-        const from = before.rails[i]?.at;
-        const to = now.rails[i]?.at;
-        if (!from || !to) return;
-        end.copy(from).lerp(old.copy(to), share).sub(place.position);
-        end.applyAxisAngle(UP, -spot.turn).applyQuaternion(upright);
-        rail.position.set(end.x + (i ? -1 : 1) * RAIL.aside, end.y - RAIL.high, end.z - RAIL.out);
-      });
       for (const { position, rotation } of wheels) {
         position.y = WHEEL + lifts - position.x * lean.x - position.z * lean.z;
         rotation.z = -way / WHEEL;

@@ -29,7 +29,7 @@ export interface Roll {
 const JERK = { far: 0.7, steps: 30 };
 const HOP_STEPS = 22;
 /** Nearly around the corner they already see the door and jump into place by themselves, not very high. */
-export const CATCHES = DOOR - 2.2;
+const CATCHES = DOOR - 2.2;
 const INTO_PLACE = 0.55;
 /** They stop in front of the visitor. Something lower than this rolls under his feet. */
 const STOPS = 0.4;
