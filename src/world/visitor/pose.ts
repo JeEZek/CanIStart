@@ -32,6 +32,8 @@ export const createPose = () => ({
   head: createBend(),
   left: createSide(),
   right: createSide(),
+  /** How far his hair stands on end, how far the wind blows it back, and how wide his eyes are. */
+  fright: { rises: 0, blown: 0, stares: 0 },
 });
 
 export type Bend = ReturnType<typeof createBend>;
@@ -61,4 +63,5 @@ export function mixPose(out: Pose, to: Pose, share: number): void {
   mixPart(out.head, to.head, share);
   mixPart(out.left, to.left, share);
   mixPart(out.right, to.right, share);
+  mixPart(out.fright, to.fright, share);
 }

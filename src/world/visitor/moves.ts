@@ -60,6 +60,7 @@ export function stand(pose: Pose, seconds: number): void {
   bend(pose.head, -0.03 * breath - 0.05, 0.4 * sway * Math.sin(seconds * 0.47), 0.03 * sway);
   hang(pose.left, 0.03 * breath);
   hang(pose.right, 0.03 * breath);
+  pose.fright.rises = pose.fright.blown = pose.fright.stares = 0;
 }
 
 /** Scratches his head with the left hand and looks up. */

@@ -1,4 +1,5 @@
 import type { Act, Deed } from '../../../core/act.ts';
+import { stand } from '../moves.ts';
 import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
@@ -42,6 +43,8 @@ export function createActing() {
     changed = towards(changed, 1, HASTE, passed);
     last = act ?? last;
     if (part < 0.01 || !last) return;
+    // Nothing of the last deed is left, for example his fright.
+    stand(other, seconds);
     DEEDS[last.deed](other, last, seconds);
     mixPose(other, old, 1 - changed);
     mixPose(pose, other, part);

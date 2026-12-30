@@ -5,6 +5,7 @@ import type { Walker } from '../core/walk.ts';
 import { hands } from '../shared/hands.ts';
 import type { Figure } from './models/figure.ts';
 import { createBones } from './visitor/bones.ts';
+import { createFright } from './visitor/fright.ts';
 import { createMood } from './visitor/mood.ts';
 
 /** Brighter than his pullover. */
@@ -38,6 +39,7 @@ export function createVisitor(figure: Figure): VisitorView {
   nose.position.set(0, NOSE.y, NOSE.z);
   const { head, handL, handR } = figure.bones(['head', 'handL', 'handR']);
   head.add(nose);
+  const frighten = createFright(head);
   const right = new Vector3();
   const show = createBones(figure);
   const mood = createMood();
@@ -51,7 +53,9 @@ export function createVisitor(figure: Figure): VisitorView {
         before.z + (now.z - before.z) * share,
       );
       view.rotation.y = now.turn;
-      show(mood.pose(before, now, share, seconds, wonders, grasp, act));
+      const pose = mood.pose(before, now, share, seconds, wonders, grasp, act);
+      show(pose);
+      frighten(pose.fright, seconds);
       handL.getWorldPosition(hands).lerp(handR.getWorldPosition(right), 0.5);
     },
   };
