@@ -1,4 +1,5 @@
 import {
+  Color,
   DataTexture,
   DirectionalLight,
   EquirectangularReflectionMapping,
@@ -22,8 +23,13 @@ const SUN_STRENGTH = 5.4;
 export const SKY_STRENGTH = 0.85;
 const SKY = { wide: 64, high: 32 };
 
+/** The plain light of a 3D program, in which nothing has its colour yet. */
+const PLAIN = { colour: 0xfff1e0, strength: 0.68 };
+
 export interface Daylight {
   readonly view: Group;
+  /** From 0, the golden evening, to 1, the light of a program. */
+  cool(part: number): void;
   /**
    * Keeps the shadows where the camera looks: around this place, wider if it is high above.
    * If it must be plain, they are only drawn for every second picture. Nobody sees that.
@@ -63,8 +69,14 @@ export function createDaylight(scene: Scene): Daylight {
   view.add(sun, sun.target);
   let before = 0;
   let isTheirTurn = false;
+  const golden = sun.color.clone();
+  const plain = new Color(PLAIN.colour);
   return {
     view,
+    cool(part) {
+      sun.color.lerpColors(golden, plain, part);
+      sun.intensity = SUN_STRENGTH * (1 - part * (1 - PLAIN.strength));
+    },
     follow(x, z, high, isPlain) {
       isTheirTurn = !isTheirTurn;
       sun.shadow.autoUpdate = !isPlain;

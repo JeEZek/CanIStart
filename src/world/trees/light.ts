@@ -1,6 +1,7 @@
 import { attribute, dot, mix, normalLocal, varying, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { colourNode } from '../../shared/colourNode.ts';
+import { toClay } from '../building/clay.ts';
 import { SKY_STRENGTH } from '../daylight.ts';
 import { lightFrom, SUN } from '../evening.ts';
 
@@ -80,4 +81,4 @@ export const partOfSky = (light: Node<'vec3'>): Node<'float'> =>
 
 /** The colour of a place of a tree without any light on it. */
 export const paint = (leaf: Node<'vec3'>, isWood: Node<'float'>): Node<'vec3'> =>
-  mix(leaf, colourNode(BARK), isWood).add(SHINE);
+  toClay(mix(leaf, colourNode(BARK), isWood).add(SHINE));

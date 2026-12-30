@@ -13,6 +13,8 @@ import {
 import { type DataTexture, Mesh, type Node, PlaneGeometry } from 'three/webgpu';
 import { colourNode } from '../../shared/colourNode.ts';
 import { GRASS, ROCK, SAND, TRAIL, WHITE } from '../../shared/colours.ts';
+import { brushOn } from '../building/brush.ts';
+import { isGrey, netOn } from '../building/clay.ts';
 import { clock, SPANS } from '../building/clock.ts';
 import { isLand, raise } from '../building/land.ts';
 import { FLOOR, groundAt, HALF, HILL } from '../map.ts';
@@ -35,6 +37,8 @@ const SHADE = { near: 0.36, from: 19, to: 37 };
 const PATCHES = 0.5;
 /** The real shadows of the trees end somewhere behind the visitor. There the painted ones take over. */
 const PAINTED = { from: 28, to: 36 };
+/** In the grey world the ground is dark, so that everything on it stands out, and the roads are light. */
+const CLAY = { ground: vec3(0.24, 0.26, 0.29), road: vec3(0.52, 0.55, 0.59) };
 
 function createShape(): PlaneGeometry {
   const pieces = (HALF * 2) / PIECE;
@@ -93,7 +97,8 @@ export function createGround(
   const isRoad = smoothstep(0.35, 0.65, soil.g.add(grain.sub(0.5).mul(0.35))).mul(drawn);
 
   const isThere = isLand(place);
-  const colour = mix(colourNode(WHITE), mix(land, road, isRoad), isThere);
+  const clay = brushOn(netOn(mix(CLAY.ground, CLAY.road, isRoad)));
+  const colour = mix(colourNode(WHITE), mix(mix(land, road, isRoad), clay, isGrey), isThere);
   // As long as the trees grow, only their real shadows are there.
   const isEvening = smoothstep(0, 0.8, clock.sub(SPANS.colour[1]));
   const shade = texture(pictures.shade, onLand).r.mul(isPainted).mul(isEvening);

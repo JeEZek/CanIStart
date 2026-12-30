@@ -19,11 +19,13 @@ import {
   MeshBasicNodeMaterial,
   PlaneGeometry,
 } from 'three/webgpu';
+import { isGrey } from './clay.ts';
 import { clock } from './clock.ts';
 import type { Puff } from './puffs.ts';
 
-/** In the evening it is golden. It has a dark side and a light one. */
+/** In the evening it is golden, in the grey world it is the dust of clay. Each has a dark side and a light one. */
 const GOLDEN = [vec3(0.42, 0.33, 0.24), vec3(1.5, 1.22, 0.92)] as const;
+const GREY = [vec3(0.5, 0.53, 0.58), vec3(1.7, 1.78, 1.85)] as const;
 /** Every cloud is three soft balls: so far from its middle, turned so far, and so large. */
 const BALLS = [
   { away: 0.3, angle: 0, size: 0.7 },
@@ -55,7 +57,7 @@ function createMaterial(): MeshBasicNodeMaterial {
   }).reduce((one, other) => one.add(other));
   // The sun comes from the left.
   const light = at.dot(vec2(-0.55, 0.65)).mul(0.5).add(0.5).clamp(0, 1);
-  const colour = mix(...GOLDEN, light);
+  const colour = mix(mix(...GOLDEN, light), mix(...GREY, light), isGrey);
   const thick = varying(way.w.mul(part.mul(12).min(1)).mul(left.pow(0.8)));
   material.colorNode = vec4(colour, cloud.mul(0.62).clamp(0, 1).pow(1.15).mul(thick));
   return material;

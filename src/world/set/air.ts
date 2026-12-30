@@ -15,6 +15,7 @@ import {
 } from 'three/tsl';
 import { Color, type Scene, Vector3 } from 'three/webgpu';
 import { closer, smooth } from '../../core/curves.ts';
+import { glowOfColour } from '../building/clay.ts';
 import { HALF, WALL_TOP } from '../map.ts';
 import { EMPTY_AIR, GOLDEN_AIR, HIGH_SKY, PAPER_LIGHT } from './colours.ts';
 
@@ -88,7 +89,7 @@ export function createAir(scene: Scene): Air {
     const haze = long.mul(low).mul(isInside).mul(golden);
     const isWhite = smoothstep(clear, clear.add(fades), away).pow(PALES);
     const hazy = mix(enliven(), vec3(...GOLDEN_AIR), haze);
-    return vec4(mix(hazy, horizon, isWhite), output.a);
+    return vec4(mix(hazy, horizon, isWhite).add(glowOfColour), output.a);
   });
   scene.background = air;
   scene.fogNode = fog();
