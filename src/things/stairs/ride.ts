@@ -85,7 +85,7 @@ function comeTo(ride: Ride, roll: Roll): Ride {
 function push(ride: Ride, roll: Roll): Ride {
   const { him, side } = ride;
   const at = placeAt(roll.way, { aside: side * PUSHES.aside, out: PUSHES.out });
-  const slips = !roll.jerk && isPushing(ride) ? SLIPS : 0;
+  const slips = roll.speed === 0 && isPushing(ride) ? SLIPS : 0;
   const turn = lookTo(him.turn, turnAt(roll, side));
   return { ...ride, him: moveHim(him, at, comeDown(him), turn, slips) };
 }
@@ -100,8 +100,8 @@ function bump(ride: Ride, { way }: Roll): Ride {
 /** One step of him, after the stairs have rolled. */
 export function rideOn(ride: Ride, roll: Roll, hasBumped: boolean): Ride {
   if (ride.stage === 'lets go') return ride;
-  // From here on they find the door by themselves.
-  if (roll.hop) return enter(ride, 'lets go');
+  // At the door they need him no longer.
+  if (roll.arrival) return enter(ride, 'lets go');
   if (ride.stage === 'comes') return comeTo(ride, roll);
   return hasBumped ? bump(ride, roll) : push(ride, roll);
 }

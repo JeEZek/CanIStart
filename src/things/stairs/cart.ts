@@ -1,7 +1,7 @@
 import { Vector3 } from 'three/webgpu';
 import type { Model } from '../../shared/model.ts';
 import type { Stairs } from './logic.ts';
-import { heightOf } from './roll.ts';
+import { heightOf, tipOf } from './roll.ts';
 import { spotAt } from './track.ts';
 
 /** The radius of a wheel, as in the model. */
@@ -33,7 +33,7 @@ export function createCart(model: Model) {
       place.position.set(spot.x, heightOf(now.roll, share - 1), spot.z);
       place.rotation.y = spot.turn;
       lean.copy(before.lean.at).lerp(old.copy(now.lean.at), share).applyAxisAngle(UP, -spot.turn);
-      lean.x -= shiverOf(now, seconds);
+      lean.x += tipOf(now.roll, share - 1) - shiverOf(now, seconds);
       cart.rotation.x = lean.z;
       cart.rotation.z = -lean.x;
       // They tip over the wheels on the side to which they lean, and the others lose the ground.

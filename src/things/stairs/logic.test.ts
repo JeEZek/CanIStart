@@ -101,22 +101,38 @@ describe('being repaired: he pushes them around the corner to the door', () => {
     const all = play(arrive(x, z), keys);
     const done = repairedAfter(all);
     expect(done).toBeGreaterThan(3 * SECOND);
-    expect(done).toBeLessThan(7 * SECOND);
+    expect(done).toBeLessThan(6 * SECOND);
     expect(wayOf(last(all))).toBeCloseTo(DOOR);
     expect(stagesOf(all)).toEqual(['comes', 'pushes', 'lets go']);
     expectSmooth(all);
   });
 });
 
-test('whoever lets go stops pushing, and later he goes on', () => {
+test('whoever lets go stops pushing, the stairs roll out, and later he goes on', () => {
   const middle = last(play(arrive(-2, 3.5), holdsSpace, 2.2));
   expect(stageOf(middle)).toBe('pushes');
-  const all = play(middle, () => [0, 0], 3);
+  // They are heavy, so it takes some seconds until they stand.
+  const all = play(middle, () => [0, 0], 5);
   const gone = last(all);
   expect(stageOf(gone)).toBeUndefined();
-  expect(wayOf(gone)).toBeGreaterThan(0.5);
+  expect(gone.stairs.roll.speed).toBe(0);
+  expect(wayOf(gone)).toBeGreaterThan(wayOf(middle) + 0.3);
   expect(repairedAfter(all)).toBe(-1);
+  // Until then they are far away from him, so he runs after them.
   expect(repairedAfter(play(arrive(0, 3, gone.stairs), holdsSpace))).toBeGreaterThan(0);
+});
+
+test('after a strong push they roll to the door without him', () => {
+  const pushed = last(play(arrive(-2, 3.5), holdsSpace, 2.4));
+  const all = play(pushed, () => [0, 0], 4);
+  expect(repairedAfter(all)).toBeGreaterThan(0);
+  expect(stagesOf(all)).toEqual(['pushes', 'lets go']);
+});
+
+test('one short push does not move them, their wheels are stuck', () => {
+  const first = last(play(arrive(-3.1, -0.3), holdsSpace, 0.4));
+  expect(stageOf(first)).toBe('pushes');
+  expect(wayOf(last(play(first, () => [0, 0], 2)))).toBe(0);
 });
 
 test('from the wrong side he pushes them back until they bump, and the hint shows the right side', () => {
