@@ -94,6 +94,26 @@ export async function pass(page: Page, seconds: number): Promise<void> {
   }
 }
 
+/** None of these parts of the page lies on another one. */
+export async function expectApart(page: Page, parts: readonly string[]): Promise<void> {
+  const boxes = await Promise.all(
+    parts.map(async (part) => {
+      const box = await page.locator(part).filter({ visible: true }).boundingBox();
+      if (!box) throw new Error(`${part} is missing`);
+      return { ...box, part };
+    }),
+  );
+  const pairs = boxes.flatMap((one, i) => boxes.slice(i + 1).map((other) => [one, other] as const));
+  const touching = pairs.filter(
+    ([one, other]) =>
+      one.x < other.x + other.width &&
+      other.x < one.x + one.width &&
+      one.y < other.y + other.height &&
+      other.y < one.y + one.height,
+  );
+  expect(touching.map(([one, other]) => `${one.part} on ${other.part}`)).toEqual([]);
+}
+
 /** Takes a picture and compares it with the one before. */
 export async function look(page: Page, path: string, before?: Buffer): Promise<Buffer> {
   await page.evaluate(() => document.body.classList.add('is-looked-at'));

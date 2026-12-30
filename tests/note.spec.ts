@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, pass } from './page.ts';
+import { expectApart, open, pass } from './page.ts';
 
 const note = (page: Page) => page.locator('.checklist');
 const map = (page: Page) => page.locator('.held-map');
@@ -31,6 +31,17 @@ test('the yellow note is a list, and a click on it raises the map', async ({ pag
   await expect(map(page)).toBeHidden();
   // The note has not moved, it would hide the visitor.
   expect(await note(page).boundingBox()).toEqual(before);
+});
+
+test('the note with the name covers neither the list nor the program of the robot', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: '1. Yes' }).click();
+  await pass(page, 5);
+  await expectApart(page, ['header button', '.editor-bar', '.editor-tools', '.editor-list']);
+  await pass(page, 13);
+  await expectApart(page, ['header button', '.checklist', '.panel']);
 });
 
 test('Tab raises the map and puts it away, and whoever holds it only looks', async ({ page }) => {

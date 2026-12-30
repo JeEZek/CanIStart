@@ -1,6 +1,6 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { readModels } from './models.ts';
-import { look, open, PICTURE_MS, pass, watchErrors, withoutWebGpu } from './page.ts';
+import { expectApart, look, open, PICTURE_MS, pass, watchErrors, withoutWebGpu } from './page.ts';
 import { play } from './player.ts';
 
 const EXCUSE = 'Your browser cannot show this world in 3D.';
@@ -72,6 +72,8 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   // His arrow copies this world until there are 100.
   await pass(page, 4);
   await expect(page.getByText(/Copying … \d+ of 99/)).toBeVisible();
+  const frame = ['.editor-bar', '.editor-tools', '.editor-list'];
+  await expectApart(page, ['header button', '.checklist', ...frame]);
   await pass(page, 3);
   await expect(page.getByText('worlds 100')).toBeVisible();
   await expect(page.getByText('You checked one world. I made 99 more.')).toBeVisible();
