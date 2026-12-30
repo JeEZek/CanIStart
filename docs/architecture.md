@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, hint.css and sheet.css
+  page.css         how the page looks, with checklist.css, editor.css, hint.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     story.ts       the chapters, from the question to the 99 other worlds

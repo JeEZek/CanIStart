@@ -1,0 +1,176 @@
+/* The frame of the 3D program in which the robot builds. It is so light that the empty scene stays the main thing. */
+.editor {
+  position: fixed;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 0 solid #cfd3d6;
+  background: #fbfbfaee;
+  color: #5b656c;
+  font:
+    500 16px / 1.2 system-ui,
+    sans-serif;
+  pointer-events: none;
+  user-select: none;
+}
+
+.editor[hidden] {
+  display: none;
+}
+
+.editor-bar {
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  gap: 8px;
+  border-bottom-width: 1px;
+}
+
+.editor-bar i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d3d6d8;
+}
+
+.editor-bar b {
+  position: absolute;
+  inset: 0;
+  color: #39434a;
+  font-weight: 600;
+  line-height: 39px;
+  text-align: center;
+}
+
+.render {
+  margin-left: auto;
+  padding: 6px 16px 7px;
+  border-radius: 7px;
+  background: #12876f;
+  color: #fff;
+  font-weight: 700;
+}
+
+.render.is-down {
+  background: #0a5c4b;
+  scale: 0.92;
+}
+
+.editor-tools {
+  top: 118px;
+  left: 16px;
+  display: grid;
+  width: 46px;
+  padding: 4px;
+  gap: 2px;
+  border-width: 1px;
+  border-radius: 10px;
+}
+
+.editor-tools svg {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 7px;
+  fill: none;
+  stroke: #7b858c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.editor-tools .is-taken {
+  background: #12876f;
+  stroke: #fff;
+}
+
+.editor-list {
+  top: 118px;
+  right: 16px;
+  width: 196px;
+  overflow: hidden;
+  border-width: 1px;
+  border-radius: 10px;
+}
+
+.editor-list h2 {
+  margin: 0;
+  padding: 8px 14px;
+  background: #eff1f1;
+  color: #39434a;
+  font: inherit;
+  font-weight: 600;
+}
+
+.editor-list p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 19px;
+}
+
+.editor-list b {
+  color: #1f2a30;
+  font-variant-numeric: tabular-nums;
+}
+
+.mistakes,
+.mistakes b {
+  color: #1d7a3e;
+}
+
+.editor-line {
+  inset: auto 0 0;
+  height: 32px;
+  padding: 0 14px;
+  border-top-width: 1px;
+  font:
+    500 15px / 31px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+.editor-menu {
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 128px;
+  padding: 5px;
+  border-width: 1px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 22px #0003;
+  color: #39434a;
+}
+
+.editor-menu[hidden] {
+  display: none;
+}
+
+.editor-menu span {
+  padding: 5px 10px 6px;
+  border-radius: 5px;
+}
+
+.editor-menu.is-chosen .copy {
+  background: #12876f;
+  color: #fff;
+}
+
+.editor-menu.is-chosen .delete {
+  background: #e0452c;
+  color: #fff;
+}
+
+/* The name and the button of the CV make room for it. */
+header {
+  top: calc(16px + var(--editor, 0) * 36px);
+}
+
+.panel:has(.question) {
+  bottom: calc(20px + var(--editor-line, 0) * 26px);
+}
