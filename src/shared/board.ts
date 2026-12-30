@@ -1,5 +1,4 @@
 import {
-  BufferAttribute,
   type BufferGeometry,
   Mesh,
   type MeshStandardNodeMaterial,
@@ -38,15 +37,6 @@ export function show(shape: BufferGeometry, material: MeshStandardNodeMaterial):
   const paper = new Mesh(shape, material);
   paper.castShadow = paper.receiveShadow = true;
   return paper;
-}
-
-/** Joins a sheet, where it hangs now, and the blocks around it into one mesh, so that they cost only one draw call. */
-export function nail(sheet: Paper, blocks: Mesh): Mesh {
-  sheet.updateMatrix();
-  const shape = leaveEmpty(blocks.geometry);
-  const noWood = new Float32Array(shape.getAttribute('position').count * 4);
-  shape.setAttribute('grain', new BufferAttribute(noWood, 4));
-  return show(glue([sheet.geometry.applyMatrix4(sheet.matrix), shape]), sheet.material);
 }
 
 /** A line in the letters of all signs. `size` is a part of the height of the board. */
