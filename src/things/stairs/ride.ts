@@ -1,14 +1,15 @@
 import { arc } from '../../core/curves.ts';
 import type { Wish } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
-import { RUN_SPEED, type Walker } from '../../core/walk.ts';
+import { JUMP_SPEED, RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { lookTo, moveHim } from './body.ts';
 import { come, comeDown } from './coming.ts';
+import { fly, hasLanded, sit } from './flight.ts';
 import type { Roll } from './roll.ts';
 import { DOOR, HALF, placeAt, spotAt } from './track.ts';
 
 /** What he does with the stairs, one after the other. */
-type Stage = 'comes' | 'pushes' | 'hops on' | 'rides' | 'lets go';
+type Stage = 'comes' | 'pushes' | 'hops on' | 'rides' | 'flies' | 'sits' | 'lets go';
 
 export interface Ride {
   readonly stage: Stage;
@@ -39,6 +40,8 @@ const HOPS = { speed: 2, from: HALF, until: DOOR - 1.6, steps: 22, high: 0.42, a
 /** The end of the wall throws him back so fast and so high, and when he leaves the ride he hops off so high. */
 const THROWN = { back: 2.6, up: 1.6 };
 const HOPS_OFF = 3.4;
+/** After so many steps on the blanket he runs or jumps away if somebody wants it, and at last he stands up by himself. */
+const SITS = { runs: 32, jumps: 60, most: 150 };
 
 const enter = (ride: Ride, stage: Stage, him = ride.him): Ride => ({
   ...ride,
@@ -80,7 +83,7 @@ function leave(ride: Ride, { right, ahead }: Wish, rise: number): Ride {
 
 /** What he wants, before the stairs roll on. null: he runs by himself again. */
 export function ask(ride: Ride, visitor: Walker, wish: Wish): Ride | null {
-  const { stage, him } = ride;
+  const { stage, him, steps } = ride;
   // If he is somewhere else, the story has taken him away.
   if (stage === 'lets go' || Math.hypot(visitor.x - him.x, visitor.z - him.z) > 0.01) return null;
   const runs = wantsToRun(wish);
@@ -88,6 +91,12 @@ export function ask(ride: Ride, visitor: Walker, wish: Wish): Ride | null {
   // Whoever has his hands on them also pushes when he only runs against them.
   const goesOn = wantsToPush(wish) || (stage === 'pushes' && runs && !wantsAway);
   const now = { ...ride, rests: goesOn ? 0 : ride.rests + 1 };
+  if (stage === 'flies') return now;
+  if (stage === 'sits') {
+    const jumps = wish.jump && steps > SITS.jumps;
+    const goes = jumps || (runs && steps > SITS.runs) || steps > SITS.most;
+    return goes ? leave(now, wish, jumps ? JUMP_SPEED : 0) : now;
+  }
   if (wantsAway && now.rests > LETS_GO) return leave(now, wish, isRiding(now) ? HOPS_OFF : 0);
   return isRiding(now) || now.rests < RESTS.holds ? now : enter(now, 'lets go');
 }
@@ -135,13 +144,21 @@ function bump(ride: Ride, { way }: Roll): Ride {
   return enter(ride, 'lets go', { ...ride.him, ...speed, rise: THROWN.up });
 }
 
+/** The stairs have stopped, he has not. */
+function flyOn(last: Ride): Ride {
+  const ride = last.stage === 'flies' ? last : enter(last, 'flies');
+  const next = goOn(ride, fly(ride.him, ride.from, ride.steps + 1));
+  return hasLanded(next.steps) ? enter(next, 'sits') : next;
+}
+
 /** One step of him, after the stairs have rolled. */
 export function rideOn(ride: Ride, roll: Roll, hasBumped: boolean): Ride {
   const { stage } = ride;
   if (stage === 'lets go') return ride;
-  // At the door they need him no longer.
-  if (roll.arrival) return enter(ride, 'lets go');
-  if (stage === 'comes') return comeTo(ride, roll);
+  if (stage === 'sits') return goOn(ride, sit(ride.him, ride.steps));
+  // Without him they can also get to the door.
+  if (stage === 'comes') return roll.arrival ? enter(ride, 'lets go') : comeTo(ride, roll);
+  if (roll.arrival) return flyOn(ride);
   if (hasBumped) return bump(ride, roll);
   if (stage === 'hops on') return hopOn(ride, roll);
   return stage === 'rides' ? stay(ride, roll) : push(ride, roll);
