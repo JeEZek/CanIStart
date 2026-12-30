@@ -8,7 +8,7 @@ export const PIVOT = { y: 4.15, z: -0.5 };
 export const TIE = { x: -0.687, y: -1.36, z: 0.618 };
 
 /** Two posts carry its roof. They stand behind it, so the space around the sock stays free. */
-export const POSTS: readonly Circle[] = [-1.5, 1.5].map((x) => ({ x, z: -1.55, radius: 0.3 }));
+const POSTS: readonly Circle[] = [-1.5, 1.5].map((x) => ({ x, z: -1.55, radius: 0.3 }));
 export const HOUSE = { x: 3.1, z: -3.3 };
 /** Behind everybody who comes from the left. */
 export const SIGN_AT = { x: -5.6, z: -1.3, turn: 0.25 };
@@ -38,5 +38,6 @@ export const OBSTACLES: readonly Circle[] = [
     })),
   ]),
   ...row(HOUSE.x, HOUSE.z, [-0.6, 0.6], 1.05),
+  { x: HYDRANT.x + 0.12, z: HYDRANT.z + 0.12, radius: 0.36 },
   ...solidSign(SIGN_AT),
 ];
