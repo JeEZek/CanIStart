@@ -1,3 +1,4 @@
+import { move } from '../core/climb.ts';
 import { EMPTY_HANDS, type Grasp, type Grip, handle, isNear, type Point } from '../core/grab.ts';
 import type { Wish } from '../core/input.ts';
 import { type Land, type Walker, walk } from '../core/walk.ts';
@@ -64,7 +65,9 @@ export function createGrabbing(all: readonly One[]): Grabbing {
       const handled = handle(grasp, walker, wish, grip);
       grasp = handled.grasp;
       held = grasp.isHolding ? one : null;
-      const next = walk(handled.walker, handled.wish, land);
+      // With something in his hands he cannot pull himself up over an edge.
+      const go = grasp.isHolding ? walk : move;
+      const next = go(handled.walker, handled.wish, land);
       // Whoever pulls runs backwards and keeps his eyes on it.
       return grasp.isHolding ? { ...next, turn: handled.walker.turn } : next;
     },
