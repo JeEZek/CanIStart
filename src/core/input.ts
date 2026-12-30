@@ -1,3 +1,5 @@
+import { isOnStick, REACH, type Stick } from './stick.ts';
+
 /** What the person wants right now. `right` and `ahead` go from -1 to 1, together never longer than 1. */
 export interface Wish {
   readonly right: number;
@@ -15,16 +17,23 @@ export interface InPicture {
   readonly up: number;
 }
 
-interface Point {
+/** A place on the page, in pixels. */
+export interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-/** The mouse or the finger that makes him run. */
-interface Drag {
-  readonly id: number;
+/** How a press makes him run. */
+interface Pull {
   /** From here a finger pulls him. Without it he runs towards the mouse. */
   readonly start: Point | null;
+  /** So many pixels away he runs at full speed. */
+  readonly far: number;
+}
+
+/** The mouse or the finger that makes him run. */
+interface Drag extends Pull {
+  readonly id: number;
   /** It began on something orange, so he holds it as long as this lasts. */
   readonly grabs: boolean;
   now: Point;
@@ -41,9 +50,7 @@ const DIRECTIONS: Readonly<Record<string, readonly [right: number, ahead: number
   KeyD: [1, 0],
 };
 
-/** So many pixels away from the start of the drag he runs at full speed. */
-const FULL_SPEED_FINGER = 75;
-const FULL_SPEED_MOUSE = 200;
+const FAR = { finger: 75, mouse: 200 };
 const TAP_MS = 250;
 const TAP_PIXELS = 10;
 
@@ -57,16 +64,26 @@ export function shorten(right: number, ahead: number): { right: number; ahead: n
   return { right: right / length, ahead: ahead / length };
 }
 
+/** As long as there is a stick on the page, only the finger on it makes him run. Null: this one does not. */
+function pullOf(now: Point, isMouse: boolean, grabs: boolean, middle: Point | null): Pull | null {
+  if (isMouse && !grabs) return { start: null, far: FAR.mouse };
+  if (!middle) return { start: now, far: FAR.finger };
+  if (grabs) return { start: now, far: REACH };
+  return isOnStick(now, middle) ? { start: middle, far: REACH } : null;
+}
+
 /**
  * Listens to keys, mouse and fingers: hold to run, tap or press space to jump. Ask once per step.
  * He runs towards the mouse, so say where in the picture he is.
  * While `isPaused` says yes, for example because something lies over the game, nobody wants anything.
  * `isOrange` knows whether something that he can grab is at this place of the picture. Space grabs what is near.
+ * On a phone there is a `stick` for the thumb.
  */
 export function listen(
   canvas: HTMLElement,
   isPaused: () => boolean,
   isOrange: (x: number, y: number) => boolean,
+  stick: Stick | null = null,
 ): (him: InPicture) => Wish {
   const held = new Set<string>();
   const presses = new Map<number, Point & { readonly at: number }>();
@@ -97,8 +114,12 @@ export function listen(
     presses.set(id, { x, y, at });
     if (drag) return;
     const grabs = isOrange(x, y);
-    const isMouse = event.pointerType === 'mouse';
-    drag = { id, start: isMouse && !grabs ? null : { x, y }, grabs, now: { x, y } };
+    const middle = stick?.middle() ?? null;
+    const pull = pullOf({ x, y }, event.pointerType === 'mouse', grabs, middle);
+    if (!pull) return;
+    // A short push of the stick is not a jump.
+    if (middle && pull.start === middle) presses.delete(id);
+    drag = { ...pull, id, grabs, now: { x, y } };
   });
   canvas.addEventListener('pointermove', ({ pointerId, clientX, clientY, buttons }) => {
     if (drag?.id !== pointerId) return;
@@ -132,11 +153,11 @@ export function listen(
         x: ((1 + him.right) * clientWidth) / 2,
         y: ((1 - him.up) * clientHeight) / 2,
       };
-      const fullSpeed = drag.start ? FULL_SPEED_FINGER : FULL_SPEED_MOUSE;
-      right = (drag.now.x - from.x) / fullSpeed;
-      ahead = (from.y - drag.now.y) / fullSpeed;
+      right = (drag.now.x - from.x) / drag.far;
+      ahead = (from.y - drag.now.y) / drag.far;
     }
     const wish = { ...shorten(right, ahead), jump };
+    stick?.show(drag?.start && !drag.grabs ? wish : null);
     jump = false;
     if (drag?.grabs) return { ...wish, grabs: 'far' };
     return held.has('Space') ? { ...wish, grabs: 'near' } : wish;
