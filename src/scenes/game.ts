@@ -127,12 +127,13 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     scenery.grow(grown);
     things.grow(grown, eye, tale.isAboutHim(story));
     extras.grow(grown, eye, tale.isAboutHim(story));
+    const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
+    // First he himself: a thing wants to know where his hands are.
+    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
     things.draw(built === 1 ? share : 0);
     extras.draw(built === 1 ? share : 0);
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
-    const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
