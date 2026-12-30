@@ -7,6 +7,7 @@ import { createBumps } from './bumps.ts';
 import { createClimbing } from './climbing.ts';
 import { createFeet } from './feet.ts';
 import { createHands } from './hands.ts';
+import { joyOf } from './joy.ts';
 import type { Moment } from './moment.ts';
 
 /** What one hears of the game. It only looks at every step and never changes anything. */
@@ -24,12 +25,13 @@ export function createHearing() {
     /** One step of the game. */
     step(now: Moment): void {
       const last = before ?? now;
-      before = now;
+      before = { ...now, done: [...now.done] };
       const all: readonly (readonly Noise[])[] = [
         feet(now, last),
         climbing(now, last),
         bumps(now, last),
         hands(now, last),
+        joyOf(now, last),
       ];
       speaker.step(all.flat(), now.him);
     },

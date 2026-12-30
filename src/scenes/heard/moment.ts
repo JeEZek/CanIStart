@@ -10,4 +10,6 @@ export interface Moment {
   /** What he does when he does not simply run. */
   readonly act: Act | null;
   readonly grasp: Grasp;
+  /** Which things are repaired, in the order of the list. */
+  readonly done: readonly boolean[];
 }

@@ -10,6 +10,7 @@ const QUIET: Moment = {
   him: { ...STILL, x: -30, y: groundAt(-30, 36), z: 36 },
   act: null,
   grasp: EMPTY_HANDS,
+  done: Array.from({ length: 8 }, () => false),
 };
 
 type Changes = Partial<Omit<Moment, 'him' | 'grasp'>> & {
