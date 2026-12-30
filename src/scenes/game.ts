@@ -30,9 +30,10 @@ const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
-  const built = buildWorld({ scene, camera, renderer }, assets);
+  const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const built = buildWorld({ scene, camera, renderer }, assets, wantsLessMotion);
   const { forest, things, extras, land, set, meadow, daylight, scenery } = built;
-  const { host, visitor, beginning } = built;
+  const { host, visitor, joy, beginning } = built;
   /** While he falls into the world, the camera and all things already see him there. */
   const onTheRoad = standAt(START.x, START.z, land);
 
@@ -63,7 +64,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     },
   };
   const talk = createTalk(sketchWorld(forest.trees), asks, isReading);
-  const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const him = createMoving(things, grabbing, land, wantsLessMotion);
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };
   const pointer = createPointer();
@@ -103,7 +103,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     beginning.draw(story, share);
     set.draw(share);
     things.grow(eye, tale.isAboutHim(story));
-    extras.grow(eye, tale.isAboutHim(story));
+    // While everybody claps nobody misses the shadows of the small things far away.
+    extras.grow(eye, tale.isAboutHim(story) && story.chapter !== 'enjoys');
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
     // First he himself: a thing wants to know where his hands are.
     visitor.draw(him.before, him.now, share, now, isPuzzled, him.grasp, him.act);
@@ -120,6 +121,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     director.draw(share, visitor.view.position);
     set.show(camera);
     beginning.write(visitor.view.position);
+    joy.draw(story, now, visitor.view.position, camera);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);
@@ -140,6 +142,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const asked = isFree && !him.isStunned ? wish : NO_WISH;
       if (him.isAstray) story = tale.goAstray(story);
       const walker = him.isStunned ? onTheRoad : him.now;
+      if (story.chapter === 'enjoys' && story.steps === 0)
+        joy.begin(steps * STEP_SECONDS, walker, record.finish(progress));
       handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
       director.step(story, him.act?.around ?? walker);

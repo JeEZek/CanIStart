@@ -70,6 +70,8 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       if (chapter === said.chapter && second === said.second) return;
       // The last words of the robot are large, or nobody sees what the note covers.
       document.body.classList.toggle('is-done', chapter === 'shows');
+      // On a small screen it would hide his card.
+      if (chapter !== said.chapter && chapter === 'enjoys') checklist.makeRoom();
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
       const isKnown = chapter === 'runs' && knowsHow;

@@ -1,5 +1,6 @@
 import { MathUtils, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { InPicture } from '../core/input.ts';
+import { sharp } from '../core/lens.ts';
 import type { Walker } from '../core/walk.ts';
 import { seeHim } from '../shared/seeThrough.ts';
 import { between, createCameraMan, follow, type Shot, shot } from '../world/camera.ts';
@@ -27,6 +28,8 @@ const LAST = at(
   [2.2, 0.5, 0],
 );
 const RISES_SECONDS = 5;
+/** So near to the camera is his card. */
+const PAPER = 2.6;
 const HASTE = { films: 0.35, grows: 0.2, follows: 0.15, rises: 0.022 };
 
 /** So many steps it takes until one sees him through everything, a third of a second. */
@@ -107,6 +110,7 @@ export function createDirector(
       cameraMan.draw(share);
       // The lens is sharp at this distance.
       camera.focus = camera.position.distanceTo(person);
+      sharp.from = chapter === 'enjoys' ? PAPER : Number.POSITIVE_INFINITY;
       camera.updateMatrixWorld();
       seeHim(camera, visitor, clear);
     },
