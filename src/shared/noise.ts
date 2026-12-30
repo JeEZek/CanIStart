@@ -39,7 +39,8 @@ type OfThings =
   | `stairs-${'push' | 'loose' | 'wheel' | 'bump' | 'stop' | 'fly' | 'sit' | 'door'}`
   | `alarm-${'swing' | 'slip' | 'pop' | 'bell' | 'sock' | 'bed' | 'fall' | 'step' | 'squirt' | 'water'}`
   | `professor-${'knock' | 'tip' | 'fall' | 'burst' | 'slam' | 'paper' | 'land'}`
-  | `pizza-${'snap' | 'rattle' | 'bin'}`;
+  | `pizza-${'snap' | 'rattle' | 'bin'}`
+  | `facade-${'fold' | 'bump' | 'rain'}`;
 
 export type NoiseName = OfHim | OfHands | OfJoy | OfPage | OfBuilding | OfEnd | OfThings;
 

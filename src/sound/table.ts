@@ -121,4 +121,8 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'pizza-snap': played('pop', 0.76, 1.15),
   'pizza-rattle': played('tap'),
   'pizza-bin': played('bag'),
+
+  'facade-fold': played('book'),
+  'facade-bump': played('book', 0.7, 0.9),
+  'facade-rain': played('rain'),
 };
