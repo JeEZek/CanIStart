@@ -1,9 +1,21 @@
-/** What lies over the picture, in pixels of the page. */
+/** A part of the page, in pixels. What nobody sees has no size. */
+type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom' | 'width' | 'height'>;
+
+/** Everything that lies over the picture and must not be covered. */
+export interface Parts {
+  readonly canvas: Box;
+  readonly name: Box;
+  readonly list: Box;
+  readonly panel: Box;
+  readonly stick: Box;
+}
+
+/** What they leave free. */
 export interface Page {
   readonly width: number;
   /** Where the free room begins, right of the open list. */
   readonly left: number;
-  /** Where the dark panel begins. Without a panel it is the height of the window. */
+  /** Where the dark panel or the stick of a phone begins. Without them it is the height of the window. */
   readonly floor: number;
   /** Where the list ends on its right, open or folded, and where the note with the name begins. */
   readonly listRight: number;
@@ -25,11 +37,33 @@ interface Room {
   readonly bottom: number;
 }
 
+/** A lower list is folded. Then the badge goes below it, otherwise beside it. */
+const FOLDED = 90;
 /** Half of the badge and some air around it. */
 export const CLEAR = 35;
 const ROUND = 60;
 /** The room between the two notes is used only if it is so wide to both sides of the middle. */
 const WORTH_IT = 60;
+
+/** On a phone the robot speaks above, below the notes or between them, as long as the thumbs need the lower corners. */
+export function freeOf({ canvas, name, list, panel, stick }: Parts): Page {
+  const { width, height } = canvas;
+  const isFolded = list.height < FOLDED;
+  const isSpeaking = panel.height > 0;
+  const isAbove = isSpeaking && panel.bottom < height / 2;
+  return {
+    width,
+    left: isFolded ? 0 : list.right,
+    floor: Math.min(
+      stick.height > 0 ? stick.top : height,
+      isSpeaking && !isAbove ? panel.top : height,
+    ),
+    listRight: list.right,
+    // Then there is no room between the notes.
+    nameLeft: isAbove ? list.right : name.left,
+    notesBottom: Math.max(name.bottom, isFolded ? list.bottom : 0, isAbove ? panel.bottom : 0),
+  };
+}
 
 /** The direction on the screen in radians. 0 is to the right, a quarter turn is down, towards the camera. */
 export const turnTo = (from: { x: number; z: number }, to: { x: number; z: number }): number =>

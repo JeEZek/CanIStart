@@ -1,5 +1,5 @@
 import { closer } from '../core/curves.ts';
-import { edgeSpot, nearTurn, type Page, turnTo } from './edge.ts';
+import { edgeSpot, freeOf, nearTurn, type Page, type Parts, turnTo } from './edge.ts';
 
 interface Place {
   readonly x: number;
@@ -14,30 +14,26 @@ interface Pointer {
 }
 
 const INVISIBLE = 0.01;
-/** Everything that lies over the picture and must not be covered. */
-const PARTS = 'canvas, header button, .panel, .checklist';
-/** A lower list is folded. Then the badge goes below it, otherwise beside it. */
-const FOLDED = 90;
+/** Where the parts of the page are found. Only a phone has a stick. */
+const PARTS: Readonly<Record<keyof Parts, string>> = {
+  canvas: 'canvas',
+  name: 'header button',
+  list: '.checklist',
+  panel: '.panel',
+  stick: '.stick',
+};
 
 const boxOf = (selector: string): DOMRect =>
   document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
 
-function measure(): Page {
-  const { width, height } = boxOf('canvas');
-  const name = boxOf('header button');
-  const panel = boxOf('.panel');
-  const list = boxOf('.checklist');
-  const isFolded = list.height < FOLDED;
-  return {
-    width,
-    left: isFolded ? 0 : list.right,
-    // A hidden panel has no height.
-    floor: panel.height > 0 ? panel.top : height,
-    listRight: list.right,
-    nameLeft: name.left,
-    notesBottom: Math.max(name.bottom, isFolded ? list.bottom : 0),
-  };
-}
+const measure = (): Page =>
+  freeOf({
+    canvas: boxOf(PARTS.canvas),
+    name: boxOf(PARTS.name),
+    list: boxOf(PARTS.list),
+    panel: boxOf(PARTS.panel),
+    stick: boxOf(PARTS.stick),
+  });
 
 /** Measures again only when something has changed its size, not in every frame. */
 function watchPage(): () => Page {
@@ -45,7 +41,8 @@ function watchPage(): () => Page {
   const observer = new ResizeObserver(() => {
     page = measure();
   });
-  for (const element of document.querySelectorAll(PARTS)) observer.observe(element);
+  for (const element of document.querySelectorAll(Object.values(PARTS).join()))
+    observer.observe(element);
   return () => page;
 }
 
