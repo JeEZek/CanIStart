@@ -3,6 +3,7 @@ import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { FALL_STEPS } from './fall.ts';
 import { BOOKS, FANS, TAPES } from './spots.ts';
+import { wayTo } from './swing.ts';
 import { type Cardboard, holding } from './tapeLogic.ts';
 
 const WORSHIP = { pace: 2, deep: 0.55 };
@@ -10,7 +11,7 @@ const WORSHIP = { pace: 2, deep: 0.55 };
 const FRIGHT = { back: -0.22, jerks: 0.16, lands: 0.3, steps: 22 };
 /** So quickly they turn to what they look at. */
 const TURNS = 0.12;
-const CHEER = { high: 0.55, low: 0.1, seconds: 2.5 };
+const CHEER = { high: 0.6, low: 0.1, seconds: 3.5, pace: 8 };
 /** As soon as the flowers have left their hands, they clap. */
 const CLAPS = { waits: 0.5, later: 0.13, lifts: -0.45, pace: 15, wide: 0.26 };
 
@@ -29,6 +30,14 @@ function findFan(model: Model, name: 'fan0' | 'fan1' | 'fan2'): Fan {
   return { body: parts[name], waist: parts[waist], arms: [parts[left], parts[right]] };
 }
 
+function clap({ arms }: Fan, i: number, cheer: number, now: number): void {
+  const part = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
+  const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide * part;
+  arms.forEach((arm, side) => {
+    arm.rotation.set(part * CLAPS.lifts, side ? -apart : apart, 0);
+  });
+}
+
 /** The people who do not see the real professor. */
 export function createPeople(model: Model) {
   const { prof } = model.parts(['prof']);
@@ -38,7 +47,7 @@ export function createPeople(model: Model) {
   /** They bow, take fright when somebody pulls at the tape, and cheer when the real one has landed. */
   function drawFan(fan: Fan, i: number, card: Cardboard, cheer: number, now: number): void {
     const { x, z } = FANS[i] ?? BOOKS;
-    const hop = Math.abs(Math.sin(now * 8 + i));
+    const hop = Math.abs(Math.sin(now * CHEER.pace + i));
     const joy = Math.max(CHEER.low, CHEER.high * (1 - cheer / CHEER.seconds));
     const landed = Math.min(1, Math.max(0, (card.fallen - FALL_STEPS) / FRIGHT.steps));
     const starts =
@@ -48,11 +57,7 @@ export function createPeople(model: Model) {
     const worships = Math.max(0, Math.sin(now * WORSHIP.pace + i * 2)) * WORSHIP.deep;
     const fright = holding(card) < TAPES.length ? 1 : card.thrill;
     fan.waist.rotation.x = cheer > 0 ? 0 : worships + (FRIGHT.back - worships) * fright;
-    const claps = smooth((cheer - CLAPS.waits - i * CLAPS.later) / 0.3);
-    fan.arms.forEach((arm, side) => {
-      const apart = (1 + Math.sin(now * CLAPS.pace + i)) * CLAPS.wide;
-      arm.rotation.set(claps * CLAPS.lifts, claps * apart * (side ? -1 : 1), 0);
-    });
+    clap(fan, i, cheer, now);
   }
 
   return {
@@ -63,8 +68,7 @@ export function createPeople(model: Model) {
       const goal = fallen > 0 ? prof.position : hands;
       FANS.forEach(({ x, z }, i) => {
         const turn = turns[i] ?? 0;
-        const way = Math.atan2((goal?.x ?? 0) - x, (goal?.z ?? 0) - z) - turn;
-        turns[i] = turn + Math.atan2(Math.sin(way), Math.cos(way)) * TURNS;
+        turns[i] = turn + wayTo(turn, Math.atan2((goal?.x ?? 0) - x, (goal?.z ?? 0) - z)) * TURNS;
       });
     },
     /** `cheer`: seconds since the repair. */
