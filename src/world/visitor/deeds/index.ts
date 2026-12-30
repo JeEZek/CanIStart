@@ -3,14 +3,17 @@ import { stand } from '../moves.ts';
 import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { braces } from './braces.ts';
+import { cheers } from './cheers.ts';
 import { climbs } from './climbs.ts';
 import { cowers } from './cowers.ts';
+import { ducks } from './ducks.ts';
 import { flies } from './flies.ts';
 import { hangs } from './hangs.ts';
 import { peeks } from './peeks.ts';
 import { picnics } from './picnics.ts';
 import { pushes } from './pushes.ts';
 import { rides } from './rides.ts';
+import { scoops } from './scoops.ts';
 import { slides } from './slides.ts';
 import { tugs } from './tugs.ts';
 
@@ -22,6 +25,9 @@ const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   slides,
   pushes,
   rides,
+  ducks,
+  scoops,
+  cheers,
   hangs,
   flies,
   picnics,
