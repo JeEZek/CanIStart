@@ -35,7 +35,7 @@ function tie({ shape }: Piece, i: number): BufferGeometry {
 }
 
 /**
- * Pieces of paper in one mesh, so that all of them cost one draw call. A bone of the size 0 hides its piece.
+ * Pieces of paper and straw in one mesh, so that all of them cost one draw call. A bone of the size 0 hides its piece.
  * The visitor stands in the piece `around` him, so one never sees through that one, and only that one throws a shadow.
  */
 export function joinPieces(

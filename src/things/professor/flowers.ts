@@ -1,8 +1,10 @@
 import { Vector3 } from 'three/webgpu';
 import { arc, smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
+import { markAt, placeOf } from './lying.ts';
 import type { Fan } from './people.ts';
-import { beside, PEDESTAL_HIGH, TURN } from './places.ts';
+import { beside, PEDESTAL_HIGH, type Spot, TURN } from './places.ts';
+import { SLAM } from './wayDown.ts';
 
 /** In the end they lie at his feet, along the pedestal, and show their blossoms to everybody. */
 const LAID = [
@@ -14,15 +16,22 @@ const LAID = [
   { across: 1.05, turn: 0.3 },
 ].map(({ across, turn }) => ({ ...beside(across, 0.02), turn: TURN + turn }));
 const LIES = { high: 0.14, tilt: 1.25 };
-/** Those in the grass lie higher, so that one sees them between the blades. */
-const IN_THE_GRASS = 0.24;
+/** Those on the ground lie a little higher, so that one sees them. */
+const ON_THE_GROUND = 0.24;
 const FLIES = { waits: 0.13, seconds: 0.6, high: 1.5 };
-/** They jump when the cardboard hits the ground. */
-const JUMP = { steps: 20, high: 0.35 };
+/** The board blows them away before it hits the ground, to both sides of its middle. In steps. */
+const BLOWN = { before: 14, steps: 34, high: 0.9, middle: 0.18, aside: 1.9 };
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 
-/** Three bunches in the hands of the people and three in the grass. In the end all of them belong to the real one. */
+/** Where one of them lands beside the board. */
+function besideIt(home: Vector3): Spot {
+  const { across, up } = markAt(home);
+  const side = Math.sign(across - BLOWN.middle);
+  return placeOf({ across: BLOWN.middle + side * BLOWN.aside, up });
+}
+
+/** Three bunches in the hands of the people and three on the ground. In the end all of them belong to the real one. */
 export function createFlowers(model: Model, fans: readonly Fan[]) {
   const views = Object.values(model.parts(LAID.map((_, i) => `flower${i}`)));
   const bunches = views.map((view, i) => {
@@ -30,24 +39,28 @@ export function createFlowers(model: Model, fans: readonly Fan[]) {
     // In the file everybody looks to the camera and holds his flowers.
     const home = view.position.clone();
     if (fan) home.sub(fan.body.position).sub(fan.waist.position);
-    return { view, home, fan, goal: LAID[i] ?? { x: 0, z: 0, turn: 0 }, side: i % 2 ? 0.5 : -0.4 };
+    const goal = LAID[i] ?? { x: 0, z: 0, turn: 0 };
+    return { view, home, fan, goal, aside: besideIt(home), side: i % 2 ? 0.5 : -0.4 };
   });
   const at = new Vector3();
 
   return {
-    /** `landed`: since the cardboard has hit the ground, in steps. `cheer`: since the repair, in seconds. */
-    draw(landed: number, cheer: number, now: number) {
-      const jump = JUMP.high * arc(Math.min(1, landed / JUMP.steps));
-      bunches.forEach(({ view, home, fan, goal, side }, i) => {
+    /** `fallen`: for how many steps the board has been falling. `cheer`: since the repair, in seconds. */
+    draw(fallen: number, cheer: number, now: number) {
+      const blown = Math.min(1, Math.max(0, (fallen - SLAM + BLOWN.before) / BLOWN.steps));
+      bunches.forEach(({ view, home, fan, goal, aside, side }, i) => {
         const part = Math.min(1, Math.max(0, (cheer - i * FLIES.waits) / FLIES.seconds));
         const way = smooth(part);
         at.copy(home);
         if (fan) {
           at.applyAxisAngle(X, fan.waist.rotation.x).add(fan.waist.position);
           at.applyAxisAngle(Y, fan.body.rotation.y).add(fan.body.position);
-        } else at.setY(IN_THE_GRASS + jump);
+        } else {
+          at.set(aside.x, home.y, aside.z).lerp(home, (1 - blown) ** 2);
+          at.y = ON_THE_GROUND + BLOWN.high * arc(blown);
+        }
         const turn = fan ? fan.body.rotation.y : side;
-        const tilt = fan ? fan.waist.rotation.x + 0.2 : LIES.tilt + jump;
+        const tilt = fan ? fan.waist.rotation.x + 0.2 : LIES.tilt + blown * Math.PI * 2;
         view.position.set(
           at.x + (goal.x - at.x) * way,
           at.y + (PEDESTAL_HIGH + LIES.high - at.y) * way + FLIES.high * arc(part),

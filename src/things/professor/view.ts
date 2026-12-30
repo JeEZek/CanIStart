@@ -4,8 +4,11 @@ import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
 import { createBeam } from './beam.ts';
+import { createBits } from './bits.ts';
+import { createDust } from './dust.ts';
 import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
+import { createHat } from './hat.ts';
 import { buildPaperFace, buildTornFace } from './hole.ts';
 import { type Cardboard, isRepaired } from './logic.ts';
 import { FACE } from './outline.ts';
@@ -14,6 +17,7 @@ import { joinPieces } from './pieces.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './places.ts';
 import { buildPaperSign, createBrassPlate } from './plates.ts';
 import { createRealOne } from './realOne.ts';
+import { createShade } from './shade.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
 import { SLAM } from './wayDown.ts';
 
@@ -45,9 +49,13 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   hand.add(plea.bone);
   card.add(face.bone, torn.bone);
   for (const { bone } of [face, torn]) bone.position.set(FACE.across, FACE.up, 0);
-  const pieces = joinPieces([plea, face, torn], torn, paint);
+  const hat = createHat(model);
+  const pieces = joinPieces([plea, face, torn, hat], torn, paint);
+  const bits = createBits();
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
+  const shade = createShade();
+  const dust = createDust();
   const beam = createBeam();
   beam.view.position.y = PEDESTAL_HIGH;
   const sign = createSign(SIGN, SIGN_SMALL);
@@ -68,16 +76,19 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
     plate.rotation.set(LIES.back * part, 0, (LIES.turn + Math.PI * 2) * smooth(part));
   }
 
-  /** The head tears the paper face. */
-  function drawFace(burst: number, isClose: boolean): void {
+  /** The head tears the paper face, and bits of it fly around. */
+  function drawFace(burst: number, fallen: number, isClose: boolean): void {
     face.bone.scale.setScalar(burst ? 0 : 1);
     torn.bone.scale.setScalar(burst ? 1 : 0);
     // Only the torn paper stands up so far that one sees its shadow.
     pieces.castShadow = burst > 0 && isClose;
+    bits.draw(burst && (fallen - burst) * STEP_SECONDS);
   }
 
+  const view = new Group().add(model.view, pieces, bits.view, shade.view, dust.view, beam.view);
+  view.add(sign, note.view);
   return {
-    view: new Group().add(model.view, pieces, beam.view, sign, note.view),
+    view,
     step(state) {
       famous.step(state);
       people.step(state);
@@ -87,11 +98,14 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
       const fallen = state.fallen && state.fallen + share;
       const since = note.draw(isRepaired(state), now);
       famous.draw(state, fallen, now, share, isClose);
-      drawFace(state.burst, isClose);
+      drawFace(state.burst, fallen, isClose);
       drawPlate(fallen, isClose);
+      hat.draw(fallen);
       realOne.draw(fallen, since, now, state.thrill);
       people.draw(state, fallen, since, now);
-      flowers.draw(Math.max(0, fallen - SLAM), since, now);
+      flowers.draw(fallen, since, now);
+      shade.draw(state, fallen, isClose);
+      dust.draw(fallen);
       beam.draw(since);
     },
   };
