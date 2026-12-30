@@ -27,6 +27,7 @@ test('one thing follows the other, and after fourteen seconds everything is out'
   const all = ring(18);
   const times = [
     does(0, 'sits up'),
+    does(1, 'takes off'),
     does(1, 'tumbles'),
     does(0, 'rolls'),
     ({ rolled }: Rescue) => rolled === 1,
@@ -41,7 +42,7 @@ test('one thing follows the other, and after fourteen seconds everything is out'
   times.forEach((time, i) => {
     expect(time, `${i}`).toBeGreaterThan(times[i - 1] ?? 0);
   });
-  expect(secondsUntil(all, does(1, 'tumbles'))).toBeCloseTo(WAKES.second, 1);
+  expect(secondsUntil(all, does(1, 'takes off'))).toBeCloseTo(WAKES.second, 1);
   expect(secondsUntil(all, isAllOut)).toBeGreaterThan(12);
   expect(secondsUntil(all, isAllOut)).toBeLessThan(14);
 });

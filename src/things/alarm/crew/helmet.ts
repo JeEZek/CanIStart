@@ -44,7 +44,8 @@ export function createHelmet(
   let rides = 0;
 
   function wear({ does, age, passed }: Moment): void {
-    if (does === 'sleeps' || does === 'lies down') wears = Math.max(0, wears - passed / GOES_HOME);
+    if (does === 'sleeps' || does === 'lies down' || does === 'takes off')
+      wears = Math.max(0, wears - passed / GOES_HOME);
     else if (does === 'sits up')
       wears = Math.min(1, Math.max(0, (age - TAKES.from) / TAKES.seconds));
     else if (does !== 'tumbles' || age > JUMPS.from)

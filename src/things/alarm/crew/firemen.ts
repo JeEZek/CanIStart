@@ -10,6 +10,7 @@ import { alongHose, BEHIND, FIRE, STATIONS } from './stations.ts';
 export type Does =
   | 'sleeps'
   | 'sits up'
+  | 'takes off'
   | 'hops out'
   | 'tumbles'
   | 'gets up'
@@ -42,11 +43,13 @@ const NOBODY: Way = { x: 1000, z: 1000 };
 const ON_THE_WAY: readonly Does[] = ['runs', 'rolls', 'walks'];
 /** So far to the side they look when they look at you. */
 const TO_YOU = 0.25;
-/** So many seconds after the bell each of them wakes up. */
+/** So many seconds after the bell each of them wakes up. The second one hears nothing until the sock hits him. */
 export const WAKES = { first: 0.7, second: 1.05 };
 /** All of this in seconds. */
 export const LASTS = {
   sitsUp: 1.15,
+  /** The sock from his face. */
+  takesOff: 1.6,
   hopsOut: 0.42,
   tumbles: 0.68,
   getsUp: 0.42,
@@ -121,7 +124,7 @@ export function stepFirst(rescue: Rescue, visitor: Way): Man {
   }
 }
 
-/** He falls out of his bed, opens the water and comes back to help. Then he goes to bed again. */
+/** The sock wakes him. He falls out of his bed, opens the water and comes back to help. Then he goes to bed again. */
 export function stepSecond(rescue: Rescue, visitor: Way): Man {
   const [man, him] = later(rescue.men[1], visitor);
   switch (man.does) {
@@ -129,7 +132,9 @@ export function stepSecond(rescue: Rescue, visitor: Way): Man {
       // Afterwards nobody wakes him again.
       return rescue.steps < steps(WAKES.second) || isOut(rescue.aimed)
         ? man
-        : begin(man, 'tumbles');
+        : begin(man, 'takes off');
+    case 'takes off':
+      return after(man, LASTS.takesOff, 'tumbles');
     case 'tumbles':
       return after(man, LASTS.tumbles, 'gets up');
     case 'gets up':

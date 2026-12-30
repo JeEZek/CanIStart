@@ -17,8 +17,10 @@ import { PACE } from './runner.ts';
 /** So long it takes until he has changed from one thing to the next, in seconds. */
 const FADES = 0.13;
 /** His boots stand beside his bed until he is in them. */
-const BAREFOOT: readonly Does[] = ['sleeps', 'sits up', 'tumbles', 'lies down'];
+const BAREFOOT: readonly Does[] = ['sleeps', 'sits up', 'takes off', 'tumbles', 'lies down'];
 const GETS_IN = { from: 0.1, seconds: 0.2 };
+/** The middle of his left hand, seen from his shoulder. */
+const HAND = new Vector3(0.028, -0.339, 0.078);
 
 const mix = (from: number, to: number, part: number) => from + (to - from) * part;
 
@@ -70,6 +72,9 @@ export function createFireman(model: Model, n: 1 | 2, heightAt: Land['heightAt']
     pose,
     /** Where the joint of his head is, and how it is turned. */
     head: headAt,
+    /** The middle of his left hand. */
+    hand: (out: Vector3): Vector3 =>
+      out.copy(HAND).applyMatrix4(armL.matrix).applyMatrix4(man.matrix),
     /** `passed` counts the seconds since the last picture. */
     draw(before: Man, to: Man, share: number, now: number, passed: number) {
       const { does } = to;
