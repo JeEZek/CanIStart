@@ -2,12 +2,14 @@ import type { Act, Deed } from '../../../core/act.ts';
 import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
+import { slides } from './slides.ts';
 
 /** Sets every joint. `seconds` is the time of the game, for everything that sways and trembles. */
 export type ShowDeed = (pose: Pose, act: Act, seconds: number) => void;
 
 const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   climbs,
+  slides,
 };
 
 /** So fast he changes to it and back again, per second. */
@@ -16,13 +18,22 @@ const HASTE = 14;
 /** Adds what something does with him. Afterwards he comes back softly to what he does himself. */
 export function createActing() {
   const other = createPose();
+  const old = createPose();
   let last: Act | null = null;
   let part = 0;
+  /** How much of the last change from one deed to the next is over. */
+  let changed = 1;
   return (pose: Pose, act: Act | null, seconds: number, passed: number): void => {
+    if (act && last && act.deed !== last.deed) {
+      mixPose(old, other, 1);
+      changed = part < 0.01 ? 1 : 0;
+    }
     part = towards(part, act ? 1 : 0, HASTE, passed);
+    changed = towards(changed, 1, HASTE, passed);
     last = act ?? last;
     if (part < 0.01 || !last) return;
     DEEDS[last.deed](other, last, seconds);
+    mixPose(other, old, 1 - changed);
     mixPose(pose, other, part);
   };
 }

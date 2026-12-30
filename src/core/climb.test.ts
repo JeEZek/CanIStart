@@ -160,6 +160,12 @@ describe('whoever falls stretches his arms out', () => {
     expect(next({ ...falls(-0.6), rise: 1 }, slanting)).toBeUndefined();
   });
 
+  test('also when he has just slid down from there, and then he does not slide any more', () => {
+    const him = move({ ...falls(-0.6), slides: true }, RIGHT, wall(1.44));
+    expect(him.climb).toBeDefined();
+    expect(him.slides).toBeUndefined();
+  });
+
   test('and does not roll into something that stands farther behind the edge', () => {
     const post = { x: 1.15, z: 0, radius: 0.25 };
     const goal = next(falls(-0.65), RIGHT, [post])?.goal;

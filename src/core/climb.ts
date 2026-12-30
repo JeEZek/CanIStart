@@ -175,11 +175,15 @@ function hang(him: Walker, climb: Climb): Walker {
 
 /** What he does with his body when he does not simply run. */
 export function deedOf(him: Walker): Act | null {
-  return him.climb ? { deed: 'climbs', walker: him, part: him.climb.part } : null;
+  if (him.climb) return { deed: 'climbs', walker: him, part: him.climb.part };
+  return him.slides ? { deed: 'slides', walker: him, part: 1 } : null;
 }
 
-/** One step of him: he runs and jumps, and what is too high for his feet he climbs with his hands. */
-export function move({ climb, ...him }: Walker, wish: Wish, land: Land): Walker {
+/**
+ * One step of him: he runs and jumps, and what is too high for his feet he climbs with his hands. `slides` only says what
+ * he did in the last step, so it does not go along.
+ */
+export function move({ climb, slides, ...him }: Walker, wish: Wish, land: Land): Walker {
   if (!climb) {
     const caught = catchEdge(him, wish, land);
     return caught ? hang(him, caught) : walk(him, wish, land);

@@ -18,6 +18,8 @@ export interface Land {
   /** The height of the ground. The water lies at height 0. */
   heightAt(x: number, z: number): number;
   readonly obstacles: readonly Circle[];
+  /** Where the ground is too steep to stand on it: the way down, 1 long. */
+  slopeAt?(x: number, z: number): { readonly x: number; readonly z: number } | null;
 }
 
 export interface Walker {
@@ -34,6 +36,8 @@ export interface Walker {
   readonly way: number;
   /** While he pulls himself up over an edge. */
   readonly climb?: Climb;
+  /** He sits on something steep and goes down with it. */
+  readonly slides?: boolean;
 }
 
 /** Somebody who stands still in the middle of the world. */
@@ -57,6 +61,8 @@ const MOST = JUMP_SPEED * STEP_SECONDS;
 const NEAR = 1;
 /** So fast he slips off something. While he does, he is still falling. */
 const SLIPS = { away: 3, rise: -0.5 };
+/** Something steep draws him down so fast. Whoever runs up there only gets on slowly. */
+const SLIDES = 3.2;
 
 export const standAt = (x: number, z: number, land: Land): Walker => ({
   ...STILL,
@@ -103,18 +109,22 @@ export function walk(walker: Walker, wish: Wish, world: Land): Walker {
   const land = lookAround(world, walker, NEAR);
   const { obstacles } = land;
   const isAsked = wish.right !== 0 || wish.ahead !== 0;
-  const wishX = wish.right * RUN_SPEED;
-  const wishZ = -wish.ahead * RUN_SPEED;
+  const ground = land.heightAt(walker.x, walker.z);
+  const { y: under, slippery } = findFloor(land, walker, walker.y);
+  const isOnGround = walker.rise === 0 && under === ground;
+  const slope = (isOnGround && land.slopeAt?.(walker.x, walker.z)) || { x: 0, z: 0 };
+  const slides = !isAsked && (slope.x !== 0 || slope.z !== 0);
+  const wishX = wish.right * RUN_SPEED + slope.x * SLIDES;
+  const wishZ = -wish.ahead * RUN_SPEED + slope.z * SLIDES;
   let speedX = walker.speedX + (wishX - walker.speedX) * GRIP;
   let speedZ = walker.speedZ + (wishZ - walker.speedZ) * GRIP;
-  const { y: under, slippery } = findFloor(land, walker, walker.y);
   const slips = slippery !== undefined && under === walker.y;
   if (slips) [speedX, speedZ] = slipOff(walker, slippery);
 
   let x = walker.x + speedX * STEP_SECONDS;
   let z = walker.z + speedZ * STEP_SECONDS;
   // In the air his feet have to be above an edge before he gets over it. He is never put there.
-  const reach = Math.max(walker.y, land.heightAt(walker.x, walker.z) + CLIMBS);
+  const reach = Math.max(walker.y, ground + CLIMBS);
   const nearly = walker.y + CLIMBS;
   const isAtEdge =
     isAsked &&
@@ -130,7 +140,9 @@ export function walk(walker: Walker, wish: Wish, world: Land): Walker {
   if (slips || (!isAsked && z === walker.z)) speedZ = (z - walker.z) / STEP_SECONDS;
 
   const { y, rise } = fall(walker, findFloor(land, { x, z }, walker.y), wish.jump, isAtEdge);
-  const turn = isAsked ? turnTowards(walker.turn, Math.atan2(wishX, wishZ)) : walker.turn;
+  const looks = isAsked ? Math.atan2(wish.right, -wish.ahead) : Math.atan2(slope.x, slope.z);
+  const turn = isAsked || slides ? turnTowards(walker.turn, looks) : walker.turn;
   const way = walker.way + Math.hypot(x - walker.x, z - walker.z);
-  return { x, y, z, turn, speedX, speedZ, rise, way };
+  const next = { x, y, z, turn, speedX, speedZ, rise, way };
+  return slides ? { ...next, slides } : next;
 }

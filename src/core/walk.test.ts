@@ -89,6 +89,31 @@ test('he climbs stairs step by step, but he does not run up a wall', () => {
   expect(run(wall).x).toBeLessThan(0.5);
 });
 
+describe('on a steep roof', () => {
+  /** It falls to the right by 45 degrees, and its lower end is half a meter above the ground. */
+  const roof: Land = {
+    heightAt: (x) => (x < 2 ? 2.5 - x : 0),
+    slopeAt: (x) => (x < 2 ? { x: 1, z: 0 } : null),
+    obstacles: [],
+  };
+
+  test('whoever stands still slides down feet first until he is on the ground', () => {
+    const slides = steps(30, still, roof);
+    expect(slides).toMatchObject({ slides: true, rise: 0 });
+    expect(slides.turn).toBeCloseTo(Math.PI / 2, 1);
+    expect(slides.x).toBeGreaterThan(0.5);
+    expect(steps(120, still, roof)).toMatchObject({ y: 0, rise: 0 });
+    expect(steps(120, still, roof).slides).toBeUndefined();
+  });
+
+  test('whoever runs up gets on slowly, but he does not sit down', () => {
+    const up = steps(60, { ...still, right: -1 }, roof);
+    expect(up.slides).toBeUndefined();
+    expect(up.x).toBeLessThan(-1);
+    expect(-up.x).toBeLessThan(0.6 * RUN_SPEED);
+  });
+});
+
 describe('at a wall', () => {
   /** He runs against it and stands there for a moment. Then he jumps with these keys. Returns every step from there. */
   function jumpAt(high: number, keys: Wish): readonly Walker[] {

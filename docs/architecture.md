@@ -87,7 +87,7 @@ src/
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
     pace.ts        how simple the picture has to be, with rehearsal.ts and card.ts, which measure it
     input.ts       keys, mouse and fingers, with wheel.ts
-    walk.ts        running and jumping, with solid.ts, which knows what stands in the way
+    walk.ts        running, jumping and sliding down, with solid.ts, which knows what stands in the way
     climb.ts       pulling himself up over an edge
     act.ts         what the visitor does when he does not simply run
     grab.ts        grabbing and pulling
@@ -175,7 +175,7 @@ A thing does not announce that it is repaired. The scene asks after every step a
 
 Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands.
 
-The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. When he does not simply run, `world/visitor/deeds/` has a pose for it. How a thing moves, for example a salmon that swims away, stands in its own rules.
+The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it, and on a steep roof he sits down and slides. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. When he does not simply run, `world/visitor/deeds/` has a pose for it. How a thing moves, for example a salmon that swims away, stands in its own rules.
 
 ## A model
 
