@@ -12,5 +12,6 @@ Each of them is cut, mixed to one channel, made as loud as it has to be and pack
 | `step-wood`                                        | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                   | HaelDB     |
 | `squeeze`                                          | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle    |
 | `boots`                                            | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx)       | Vehicle    |
+| `spring`                                           | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)                                                         | rubberduck |
 | `pop-1`                                            | [Pop sounds](https://opengameart.org/content/pop-sounds-0)                                                         | EZduzziteh |
 | `pop-2`                                            | [3 Pop Sounds](https://opengameart.org/content/3-pop-sounds)                                                       | wubitog    |

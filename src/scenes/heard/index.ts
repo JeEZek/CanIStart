@@ -6,6 +6,7 @@ import type { Point } from '../../world/map.ts';
 import { SOUND_OFF, SOUND_ON } from '../texts.ts';
 import { createBumps } from './bumps.ts';
 import { createClimbing } from './climbing.ts';
+import { endingOf } from './ending.ts';
 import { createFeet } from './feet.ts';
 import { createHands } from './hands.ts';
 import { joyOf } from './joy.ts';
@@ -31,6 +32,7 @@ export function createHearing(trees: readonly Point[]) {
       before = { ...now, done: [...now.done] };
       const all: readonly (readonly Noise[])[] = [
         opening(now.story),
+        endingOf(now.story, last.story),
         feet(now, last),
         climbing(now, last),
         bumps(now, last),

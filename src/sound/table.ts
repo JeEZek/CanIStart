@@ -70,4 +70,11 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'flies-off': built('flies-off'),
   carried: built('carried'),
   bottom: built('bottom'),
+  card: built('card'),
+  stamp: built('stamp'),
+  plane: built('plane'),
+  spring: played('spring'),
+  'robot-lands': built('robot-lands'),
+  'robot-rises': built('robot-rises'),
+  'robot-sinks': built('robot-sinks'),
 };
