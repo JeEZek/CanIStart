@@ -4,6 +4,12 @@ export interface Point {
   readonly z: number;
 }
 
+/** What has to be checked: which drawing belongs to it, and what is written beside it. */
+interface Task extends Point {
+  readonly name: string;
+  readonly text: string;
+}
+
 /** Everything that Kirill has drawn on his map. */
 export interface Plan {
   /** The land reaches so far to every side. */
@@ -18,8 +24,8 @@ export interface Plan {
   readonly lighthouse: Point;
   readonly houses: readonly Point[];
   readonly trees: readonly (Point & { readonly isFir?: boolean })[];
-  /** Where something has to be checked, in the order of the list. */
-  readonly tasks: readonly Point[];
+  /** In the order of the list. */
+  readonly tasks: readonly Task[];
 }
 
 /** A point of the drawing. */

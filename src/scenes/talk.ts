@@ -4,7 +4,6 @@ import { createChecklist } from '../ui/checklist.ts';
 import { createMap, type Plan } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
-import { PLACES } from './places.ts';
 import { isFree, offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
@@ -35,7 +34,7 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
-      tasks: Object.keys(PLACES).map((name) => texts.TASKS[name as keyof typeof PLACES]),
+      tasks: plan.tasks.map(({ text }) => text),
       help: texts.LET_KIRILL,
       signature: texts.KIRILL,
       progress: texts.progress,

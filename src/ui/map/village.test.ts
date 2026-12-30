@@ -36,8 +36,8 @@ const plan: Plan = {
   ],
   trees: everywhere,
   tasks: [
-    { x: -20, z: 6 },
-    { x: 26, z: -2 },
+    { x: -20, z: 6, name: 'pizza', text: 'Eat the pizza' },
+    { x: 26, z: -2, name: 'salmon', text: 'Look at the salmon' },
   ],
 };
 

@@ -108,7 +108,7 @@ export function createMap(plan: Plan, you: string, isPaused: () => boolean): Vil
       isThere = isWanted;
       if (!isThere && look.isUp) turnTo(AWAY);
       if (!look.isUp) return;
-      drawing.tick(done);
+      drawing.paint(done);
       drawing.locate(him);
     },
   };
