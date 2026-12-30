@@ -19,6 +19,8 @@ export interface Grip {
   readonly most: number;
   /** When it is gone, he only has empty hands. Otherwise it has come off, and that throws him over. */
   readonly isSoft?: boolean;
+  /** What the hint beside it says that space does. Without it: hold to grab. */
+  readonly hint?: string;
 }
 
 /** What the hands of the visitor do. */

@@ -136,7 +136,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
-    handle.draw(grabbing.grip, him.now);
+    handle.draw(grabbing.grip, him.now, him.act);
     set.boast(tale.boasted(story));
     daylight.follow(him.now.x, him.now.z, eye.y, look.isPlain);
     director.draw(share, visitor.view.position);
@@ -157,7 +157,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       him.step(story, asked);
       if (him.isAstray) story = tale.goAstray(story);
       const walker = him.now;
-      handle.step(isFree ? grabbing : null, walker, wish);
+      handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
       director.step(story, walker);
       if (tale.builtPart(story) === 1) stepThings(asked);

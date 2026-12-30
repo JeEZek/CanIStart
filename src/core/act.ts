@@ -10,4 +10,6 @@ export interface Act {
   readonly walker: Walker;
   /** How far he is with it, from 0 to 1, or how strongly he does it. Every pose says what it means. */
   readonly part: number;
+  /** What the hint beside him says that space does right now. */
+  readonly hint?: string;
 }
