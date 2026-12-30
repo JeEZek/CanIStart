@@ -6,6 +6,7 @@ import { SOUND_OFF, SOUND_ON } from '../texts.ts';
 import { createBumps } from './bumps.ts';
 import { createClimbing } from './climbing.ts';
 import { createFeet } from './feet.ts';
+import { createHands } from './hands.ts';
 import type { Moment } from './moment.ts';
 
 /** What one hears of the game. It only looks at every step and never changes anything. */
@@ -16,6 +17,7 @@ export function createHearing() {
   const feet = createFeet();
   const climbing = createClimbing();
   const bumps = createBumps();
+  const hands = createHands();
   let before: Moment | null = null;
 
   return {
@@ -27,6 +29,7 @@ export function createHearing() {
         feet(now, last),
         climbing(now, last),
         bumps(now, last),
+        hands(now, last),
       ];
       speaker.step(all.flat(), now.him);
     },

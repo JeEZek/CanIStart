@@ -11,10 +11,12 @@ type OfHim =
   | 'heave'
   | 'slide'
   | 'bump';
+/** What he takes in his hands and pulls at. */
+type OfHands = 'take' | 'stretch' | 'let-go' | 'comes-off';
 /** The buttons of the page, and paper. */
 type OfPage = 'press';
 
-export type NoiseName = OfHim | OfPage;
+export type NoiseName = OfHim | OfHands | OfPage;
 
 /** Something that one can hear. Whoever makes it only says what has happened, `sound/table.ts` knows how it sounds. */
 export interface Noise {

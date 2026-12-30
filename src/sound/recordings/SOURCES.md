@@ -4,10 +4,13 @@ All of them are in the public domain ([CC0 1.0](https://creativecommons.org/publ
 
 Each of them is cut, mixed to one channel, made as loud as it has to be and packed as MP3, which every browser can read. The files are five times louder than they are played. `pat-1.mp3` is the first take of `pat`, and `../table.ts` says where a kind is heard.
 
-| Files                                              | Pack                                                                                                             | Author  |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------- |
-| `pat`                                              | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                          | Kenney  |
-| `belt` `cloth` `grip`                              | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                  | Kenney  |
-| `step-grass` `step-path` `step-stone` `step-water` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | qubodup |
-| `step-wood`                                        | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                 | HaelDB  |
-| `boots`                                            | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx)     | Vehicle |
+| Files                                              | Pack                                                                                                               | Author     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `pat`                                              | [Impact Sounds](https://kenney.nl/assets/impact-sounds)                                                            | Kenney     |
+| `belt` `cloth` `grip`                              | [RPG Audio](https://kenney.nl/assets/rpg-audio)                                                                    | Kenney     |
+| `step-grass` `step-path` `step-stone` `step-water` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)   | qubodup    |
+| `step-wood`                                        | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor)                   | HaelDB     |
+| `squeeze`                                          | [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle    |
+| `boots`                                            | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx)       | Vehicle    |
+| `pop-1`                                            | [Pop sounds](https://opengameart.org/content/pop-sounds-0)                                                         | EZduzziteh |
+| `pop-2`                                            | [3 Pop Sounds](https://opengameart.org/content/3-pop-sounds)                                                       | wubitog    |

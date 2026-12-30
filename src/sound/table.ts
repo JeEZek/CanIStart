@@ -45,4 +45,9 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   heave: played('cloth', 0.8),
   slide: played('cloth', 0.7),
   bump: played('pat'),
+
+  take: played('grip'),
+  stretch: played('squeeze', 0.93, 1, 0),
+  'let-go': leather(0.7),
+  'comes-off': played('pop'),
 };
