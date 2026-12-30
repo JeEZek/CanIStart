@@ -10,6 +10,7 @@ import { readModels } from '../../tests/models.ts';
 import type { Wish } from '../core/input.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../core/walk.ts';
+import { clock, RUNS_AT } from './building/clock.ts';
 import { createBrick } from './extras/brick.ts';
 import type { Extra } from './extras/contract.ts';
 import { FALL_SECONDS, leanAt } from './fall.ts';
@@ -106,7 +107,7 @@ test('all trees fall away from the push and then stand exactly as before', () =>
   // Nobody takes pictures of the trees here.
   const renderer = { setRenderTarget() {}, render() {} } as unknown as WebGPURenderer;
   const scenery = createScenery(trees, renderer);
-  scenery.grow(1000);
+  clock.value = RUNS_AT;
   // The forest shows only what a camera sees. This one stands high in front of all four.
   const camera = new PerspectiveCamera(60);
   camera.position.set(0, 12, 34);

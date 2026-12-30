@@ -1,4 +1,5 @@
 import { type Color, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { type Motion, motionOf, type Start } from '../building/motion.ts';
 
 /** A fallen tree lies on its crown: its top touches the ground and its foot hangs a little above it. */
 const LYING = 1.62;
@@ -14,13 +15,23 @@ export interface Tree {
   /** Some are slender, some are stout. */
   readonly wide: number;
   readonly colour: Color;
-  /** How far it is from the robot. */
-  readonly distance: number;
-  /** How far the wave has let it grow, 1 is its full size. */
+  /** When the arrow plants it. */
+  readonly start: Start;
+  /** How wide and how tall it has grown, 1 is its full size. */
   share: number;
+  tall: number;
   /** From 0, it stands, to 1, it lies. It turns around this axis at its foot. */
   lean: number;
   readonly axis: Vector3;
+}
+
+/** Pulls the tree out of the ground. Then it swings a little. */
+export function grow(tree: Tree, motion: Motion): void {
+  const { wide, tall, leanZ } = motionOf(tree.start, motion);
+  tree.share = wide;
+  tree.tall = tall;
+  tree.lean = leanZ / LYING;
+  tree.axis.set(0, 0, 1);
 }
 
 /** Where a tree is in this moment. The same one is used again and again. */
@@ -49,14 +60,14 @@ const turned = new Quaternion();
 
 /** `windX` and `windZ` say how far the wind bends a tree. */
 export function pose(tree: Tree, windX: number, windZ: number, out: Pose): Pose {
-  const now = tree.size * tree.share;
-  out.foot.copy(tree.at).y += tree.lean * LIFT * now;
+  const tall = tree.size * tree.tall;
+  out.foot.copy(tree.at).y += tree.lean * LIFT * tall;
   turned.setFromAxisAngle(tree.axis, tree.lean * LYING);
-  out.up.set(0, now, 0).applyQuaternion(turned);
-  out.wide = now * tree.wide;
+  out.up.set(0, tall, 0).applyQuaternion(turned);
+  out.wide = tree.size * tree.share * tree.wide;
   turned.multiply(tree.turned);
-  out.place.compose(out.foot, turned, scale.set(out.wide, now, out.wide));
-  const stands = now * (1 - tree.lean);
+  out.place.compose(out.foot, turned, scale.set(out.wide, tall, out.wide));
+  const stands = tall * (1 - tree.lean);
   out.bowX = windX * stands;
   out.bowZ = windZ * stands;
   return out;
