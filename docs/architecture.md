@@ -273,7 +273,7 @@ The stairs take the visitor along from the moment he wants to push them until he
 
 Three parts, and each of them does one thing:
 
-1. **Something happens.** `scenes/heard/` compares every step of the game with the one before and tells what has happened. A noise is only a name and a place and sometimes how strong it was.
+1. **Something happens.** `scenes/heard/` compares every step of the game with the one before and tells what has happened, for example that a foot touches the ground. A noise is only a name and a place and sometimes how strong it was.
 2. **How it sounds** stands in `sound/table.ts`, in one line for each name. All names are in `shared/noise.ts`, and a name without a sound does not compile.
 3. **It is played.** `sound/index.ts` takes one of several takes by chance, never the same one twice in a row, a little higher or lower and a little softer or louder than the last time. What is farther away from the visitor is softer and comes from its side.
 

@@ -1,5 +1,6 @@
 /** His body, and what he runs into. */
-type OfHim = 'step-grass' | 'step-path' | 'step-stone' | 'step-wood' | 'step-water';
+type OfHim =
+  'step-grass' | 'step-path' | 'step-stone' | 'step-wood' | 'step-water' | 'jump' | 'land';
 /** The buttons of the page, and paper. */
 type OfPage = 'press';
 
@@ -17,3 +18,6 @@ export interface Noise {
   /** One hears it after so many seconds. */
   readonly later?: number;
 }
+
+/** Most of the time nothing happens. */
+export const QUIET: readonly Noise[] = [];

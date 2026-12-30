@@ -38,4 +38,6 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'step-stone': step('stone'),
   'step-wood': step('wood'),
   'step-water': step('water'),
+  jump: played('boots'),
+  land: played('pat'),
 };

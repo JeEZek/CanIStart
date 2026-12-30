@@ -166,7 +166,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       if (tale.isBuilt(story)) stepThings(walker, asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
-      hearing.step(walker);
+      hearing.step({ story, him: walker, act: him.act, grasp: grabbing.grasp });
       pointer.step(isLost(unseen) ? nearest : null, walker);
       talk.step(story, {
         walker,
