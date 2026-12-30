@@ -9,7 +9,6 @@ import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
 import { createLadder } from './ladder.ts';
-import { createOthers } from './others.ts';
 import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
@@ -23,7 +22,7 @@ const HIDES = 1;
 /** From so far away nobody can read a sign or see the ladder. */
 const TINY = 34;
 /** From this height on one looks over the walls. */
-const OVER_THE_WALLS = 14;
+export const OVER_THE_WALLS = 14;
 const RADIANS = Math.PI / 180;
 
 /** Steep enough that nobody sees over the wall, also in the high window of a phone. */
@@ -49,21 +48,20 @@ interface StageSet {
   /** One step of the game while the visitor is there. */
   step(visitor: Walker): void;
   draw(share: number): void;
-  /** Up to 1 the 99 others jump up one after the other, up to 2 there come 99 more. */
-  boast(part: number): void;
+  /** The end: from above one may see now that it is only a box. */
+  reveal(isEnd: boolean): void;
 }
 
-/** Everything around the land: the white floor, the painted sky and the wood behind it. At the end there are 99 more. */
+/** Everything around the land: the white floor, the painted sky and the wood behind it. */
 export function createStageSet(scene: Scene, painting: Texture): StageSet {
   const air = createAir(scene);
   const floor = createFloor();
   const sky = createSky(painting);
   const wood = createWood();
   const small = [...createSigns(), createLadder()];
-  const others = createOthers();
   scene.add(floor.view, sky.view);
   scene.add(wood.back, wood.sides);
-  scene.add(...small, others.view);
+  scene.add(...small);
 
   let angle = 0;
   let far = farShot(angle);
@@ -119,10 +117,8 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
     draw(share) {
       sky.tremble(touched, Math.min(60, calm + share * STEP_SECONDS));
     },
-    boast(part) {
-      isEnd = part > 0;
-      // From the ground nobody sees them, our walls are in the way.
-      others.show(isOver ? part : 0);
+    reveal(isIt) {
+      isEnd = isIt;
     },
   };
 }

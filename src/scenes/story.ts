@@ -145,10 +145,3 @@ export const isFinale = ({ chapter }: Story): boolean =>
 /** Has he already seen that ours is one of 100? */
 export const isEnd = (story: Story): boolean =>
   isFinale(story) || story.chapter === 'copies' || story.chapter === 'is over';
-
-/** How many other worlds one sees: up to 1 the first 99, up to 2 there come 99 more. */
-export function boasted(story: Story): number {
-  if (story.chapter === 'copies') return partOf(story);
-  if (story.chapter === 'makes more') return 1 + partOf(story);
-  return story.chapter === 'begs' ? 2 : Number(isEnd(story));
-}
