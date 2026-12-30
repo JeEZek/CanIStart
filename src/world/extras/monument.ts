@@ -23,6 +23,10 @@ export function createMonument({ monument }: Models): Extra {
   plate.position.set(0, 0.67, 0.59);
   return {
     view: new Group().add(monument.view, plate),
-    obstacles: [-0.75, 0, 0.75].map((x) => ({ x, z: 0, radius: 0.72 })),
+    obstacles: [
+      { x: 0, z: -0.1, radius: 0.25 },
+      // There is room for somebody else beside him.
+      ...[-0.75, 0, 0.75].map((x) => ({ x, z: 0, radius: 0.72, top: 1.3, isFlat: true })),
+    ],
   };
 }

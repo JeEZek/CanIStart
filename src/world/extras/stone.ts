@@ -45,7 +45,7 @@ export function createStone({ stone: model }: Models): Extra {
   return {
     view: new Group().add(board, stone),
     obstacles: [
-      { ...STONE, radius: 0.3 },
+      { ...STONE, radius: 0.3, top: 0.45, isFlat: true },
       ...[-1.25, -0.75, -0.25, 0.25, 0.75, 1.25].map((x) => ({ x: BOARD + x, z: 0, radius: 0.27 })),
     ],
   };

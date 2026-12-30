@@ -55,9 +55,9 @@ export function createSheet({ sheet: model }: Models): Extra {
       { x: SIGN.x, z: SIGN.z, radius: 0.2 },
       { x: -0.35, z: 0, radius: 0.95 },
       { x: 0.55, z: 0, radius: 0.95 },
-      { x: FOOT.x, z: FOOT.z, radius: 0.45 },
-      { x: 1.7, z: 0.3, radius: 0.35 },
-      { x: 2.4, z: 0.3, radius: 0.35 },
+      { x: FOOT.x, z: FOOT.z, radius: 0.45, top: 0.35 },
+      { x: 1.7, z: 0.3, radius: 0.35, top: 0.55 },
+      { x: 2.4, z: 0.3, radius: 0.35, top: 0.85 },
     ],
     step(visitor) {
       steps++;

@@ -35,7 +35,11 @@ export function createPenguin({ penguin: model }: Models): Extra {
   let turn = 0;
   return {
     view: new Group().add(model.view, bubble.view),
-    obstacles: [{ x: 0, z: 0, radius: 0.8 }],
+    obstacles: [
+      { x: 0, z: 0, radius: 0.25 },
+      // On ice nobody stands for long.
+      { x: 0, z: 0, radius: 0.7, top: ICE },
+    ],
     step(visitor) {
       steps++;
       const isNear = Math.hypot(visitor.x, visitor.z) < HEARS;
