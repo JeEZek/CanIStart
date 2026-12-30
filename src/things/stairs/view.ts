@@ -20,7 +20,8 @@ const ROOF_SIGN_SIZE = [1.6, 0.66] as const;
 /** At the corner, between the blank wall and the stairs. Farther to the left it would be outside of a narrow picture. */
 const NOTE_AT = { x: -0.25, y: 1.55, z: 0.5 };
 const NOTE_SIZE = 1.4;
-const NOTE_WAITS = 0.35;
+/** First everybody looks where he lands. */
+const NOTE_WAITS = 0.85;
 const DOOR_OPEN = 2.1;
 /** The mat hangs in the air until there is something below it. */
 const MAT_LIES = 1.45;
