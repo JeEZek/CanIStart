@@ -77,6 +77,10 @@ function pull(hands: Grabbing, walker: Walker, { x, z }: Spot): Wish {
   return { ...shorten(x - walker.x, walker.z - z), jump: false };
 }
 
+/** Beside some orange parts a hint says what space does. Whoever presses it there does not jump. */
+const isTold = (hands: Grabbing, walker: Walker): boolean =>
+  hands.grip?.hint !== undefined && canGrab(hands, walker);
+
 test.each(pulled)(
   '%s: whoever takes the orange part and runs away with it repairs it',
   async (name) => {
@@ -109,7 +113,7 @@ test.each(names)(
         game.step({
           right: -Math.sin(side),
           ahead: Math.cos(side),
-          jump: i % JUMPS_EVERY === 0,
+          jump: i % JUMPS_EVERY === 0 && !isTold(game.hands, game.walker),
         });
         const { x, z } = toThing(spot, game.walker);
         // He may stand on what is low.

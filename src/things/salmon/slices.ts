@@ -1,12 +1,9 @@
 import {
   attribute,
-  cos,
   cross,
   int,
-  mix,
   normalGeometry,
   positionGeometry,
-  sin,
   transformNormalToView,
   uniformArray,
   varying,
@@ -17,70 +14,44 @@ import {
   BufferGeometry,
   Mesh,
   MeshStandardNodeMaterial,
+  type Node,
   Vector4,
 } from 'three/webgpu';
 import { glue } from '../../shared/wood.ts';
-import { HALF } from './fish.ts';
 
-/**
- * A slice follows a curve that begins at its tail in the direction of `bow` and ends at its nose.
- * The fourth numbers say where it looks, seen from above, how far it has rolled over, and how large it is.
- */
-export interface Curve {
-  readonly tail: Vector4;
-  readonly bow: Vector4;
-  readonly nose: Vector4;
+/** Where a slice is and how it is turned. */
+export interface Place {
+  /** The fourth number says how far its middle is bent up. */
+  readonly at: Vector4;
+  /** A quaternion. With 0 everywhere the whole slice is one point, so nobody sees it. */
+  readonly turn: Vector4;
 }
 
-const POINTS = 3;
-const LONG = HALF * 2;
-/** Where it is stretched it gets thin, but never like paper, and where it is pushed together it gets thick. */
-const THICK = { least: 0.5, most: 1.25 };
+/** The graphics card moves and bends them, so all of them can be one mesh. */
+function createFlesh(numbers: Vector4[]): MeshStandardNodeMaterial {
+  const all = uniformArray<'vec4'>(numbers, 'vec4');
+  const first = int(attribute<'float'>('slice', 'float')).mul(2);
+  const [at, turn] = [all.element(first), all.element(first.add(1))];
+  const [axis, w] = [turn.xyz, turn.w];
+  const lay = (one: Node<'vec3'>) =>
+    one
+      .mul(w.mul(w).sub(axis.dot(axis)))
+      .add(axis.mul(axis.dot(one).mul(2)))
+      .add(cross(axis, one).mul(w.mul(2)));
 
-/** The graphics card bends them, so a slice that somebody stretches costs no more than one that floats. */
-function createFlesh(points: Vector4[]): MeshStandardNodeMaterial {
-  const all = uniformArray<'vec4'>(points, 'vec4');
-  const first = int(attribute<'float'>('slice', 'float')).mul(POINTS);
-  const [tail, bow, nose] = [
-    all.element(first),
-    all.element(first.add(1)),
-    all.element(first.add(2)),
-  ];
+  // A slice is 1 long. Its two ends stay where they are.
   const { x, y, z } = positionGeometry;
-  const part = z.div(LONG).add(0.5).clamp(0, 1);
-  const rest = part.oneMinus();
-  const middle = tail.xyz
-    .mul(rest.mul(rest))
-    .add(bow.xyz.mul(rest.mul(part).mul(2)))
-    .add(nose.xyz.mul(part.mul(part)));
-  const way = bow.xyz.sub(tail.xyz).mul(rest).add(nose.xyz.sub(bow.xyz).mul(part)).mul(2);
-  const long = way.length();
-  const along = way.div(long);
+  const bent = y.add(at.w.mul(z.mul(z).mul(4).oneMinus()));
+  const { x: nx, y: ny, z: nz } = normalGeometry;
+  const slope = at.w.mul(z).mul(8);
+  const normal = vec3(nx, ny, nz.add(ny.mul(slope)));
 
-  // At every point of the curve the slice has a right side and an upper side. First as if it lay flat, then rolled over.
-  const level = vec3(cos(tail.w), 0, sin(tail.w).negate());
-  const over = cross(along, level).normalize();
-  const beside = cross(over, along);
-  const [turned, rolled] = [cos(bow.w), sin(bow.w)];
-  const right = beside.mul(turned).add(over.mul(rolled));
-  const up = over.mul(turned).sub(beside.mul(rolled));
-
-  const size = nose.w;
-  const thick = long.div(LONG).inverseSqrt().clamp(THICK.least, THICK.most).mul(size);
-  const beyond = z.sub(part.sub(0.5).mul(LONG)).mul(size);
   const material = new MeshStandardNodeMaterial();
   const colour = attribute<'vec4'>('color', 'vec4');
   material.colorNode = colour.rgb.mul(colour.rgb);
   material.roughnessNode = colour.a;
-  const place = middle
-    .add(right.mul(x.mul(thick)))
-    .add(up.mul(y.mul(thick)))
-    .add(along.mul(beyond));
-  // Without a size all of it is one point. Otherwise a thin line would stay.
-  material.positionNode = mix(tail.xyz, place, size.sign());
-  const { x: nx, y: ny, z: nz } = normalGeometry;
-  const normal = right.mul(nx).add(up.mul(ny)).add(along.mul(nz));
-  material.normalNode = transformNormalToView(varying(normal).normalize());
+  material.positionNode = at.xyz.add(lay(vec3(x, bent, z)));
+  material.normalNode = transformNormalToView(varying(lay(normal)).normalize());
   return material;
 }
 
@@ -100,21 +71,15 @@ function mark(shape: BufferGeometry, slice: number): BufferGeometry {
 
 interface Slices {
   readonly view: Mesh;
-  /** Whoever changes these numbers bends the slices. */
-  readonly curves: readonly Curve[];
+  /** Whoever changes these numbers moves the slices. */
+  readonly places: readonly Place[];
 }
 
-/** Slices that look along Z, as one mesh. Each of them follows its own curve. */
+/** Slices that look along Z, as one mesh. */
 export function createSlices(shapes: readonly BufferGeometry[]): Slices {
-  const curves = shapes.map(() => ({
-    tail: new Vector4(),
-    bow: new Vector4(),
-    nose: new Vector4(),
-  }));
-  const points = curves.flatMap(({ tail, bow, nose }) => [tail, bow, nose]);
-  const view = new Mesh(glue(shapes.map(mark)), createFlesh(points));
+  const places = shapes.map(() => ({ at: new Vector4(), turn: new Vector4() }));
+  const material = createFlesh(places.flatMap(({ at, turn }) => [at, turn]));
+  const view = new Mesh(glue(shapes.map(mark)), material);
   view.castShadow = view.receiveShadow = true;
-  // They swim and fly far away from their first place.
-  view.frustumCulled = false;
-  return { view, curves };
+  return { view, places };
 }
