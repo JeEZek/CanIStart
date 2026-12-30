@@ -91,8 +91,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       const eye = camera.position;
       floor.show(camera);
       const isBuilt = clock.value >= LONG.builds;
-      const painted = partOf('sky');
-      sky.paint(painted);
+      const hasWalls = partOf('sky') > 0;
       for (const one of small) one.visible = isBuilt && one.position.distanceTo(eye) < TINY;
       air.show(1 - smooth((clock.value - EVENING.from) / EVENING.long), eye);
       // Inside nobody may know that there is wood behind the sky.
@@ -102,7 +101,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       wood.sides.visible = isKnown;
       wood.back.visible = isKnown && !isInTheWay;
       sky.hideBack(isInTheWay);
-      sky.view.visible = painted > 0;
+      sky.view.visible = hasWalls;
     },
     step(visitor) {
       const touch = touchSky(visitor);
