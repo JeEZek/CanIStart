@@ -13,7 +13,7 @@ async function open(canvas: HTMLCanvasElement): Promise<void> {
   const loading = createLoading();
   const [stage, assets, tour] = await Promise.all([
     createStage(canvas, goOnWithout3d),
-    loadAssets(),
+    loadAssets(loading.loads),
     asked.has('tour') ? import('./scenes/tour/index.ts') : null,
   ]);
   await start(stage, openGame(stage, assets, tour?.openTour(stage, asked.get('tour') === 'send')));
