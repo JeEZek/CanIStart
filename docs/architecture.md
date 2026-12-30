@@ -81,6 +81,7 @@ src/
     scenery.ts     shows the village and the forest, with buildings/ and trees/
     meadow/        the ground with its roads, the grass, the water and what lies between the blades
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
+    worlds/        where the 99 other worlds stand and when each of them comes
     party/         the neighbours who clap, and the card that he gets
     tower.ts       the boxes on which the robot stands in the end
     plane.ts       the last note, a paper plane that unfolds, with origami.ts
