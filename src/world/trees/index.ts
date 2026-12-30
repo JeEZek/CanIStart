@@ -8,10 +8,10 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
+import { createMotion, isCalm, planStart } from '../building/motion.ts';
 import { dice } from '../dice.ts';
 import { FALL_SECONDS, leanAt } from '../fall.ts';
 import type { PlantedTree } from '../forest.ts';
-import { fromRobot, sizeAt } from '../growth.ts';
 import { heightAt, type Point } from '../map.ts';
 import { photograph, TURNS } from './album.ts';
 import { firColour, leafColour } from './colours.ts';
@@ -21,7 +21,7 @@ import { createFlatMaterial, cutOut } from './flat.ts';
 import { buildLeafTree } from './leafTree.ts';
 import { createCardMaterials } from './material.ts';
 import { createSight } from './sight.ts';
-import { createPose, pose, type Tree } from './tree.ts';
+import { createPose, grow, pose, type Tree } from './tree.ts';
 
 const UP = new Vector3(0, 1, 0);
 /** Where nobody has decided what kind of tree it is, so many of them are firs. */
@@ -41,7 +41,6 @@ export interface Trees {
   readonly view: Group;
   /** On a slow computer the trees are flat much sooner. */
   simplify(isPlain: boolean): void;
-  grow(grown: number): void;
   /** One step of the wind. */
   sway(): void;
   /** One step: a new `push` fells all trees away from it, then they stand up again. */
@@ -73,8 +72,9 @@ export function createTrees(
       size: 0.85 + roll() * 0.5,
       wide: 0.88 + roll() * 0.24,
       colour: isFir ? firColour(roll) : leafColour(x, z, roll),
-      distance: fromRobot(x, z),
+      start: planStart('tree', { x, z }),
       share: 0,
+      tall: 0,
       lean: 0,
       axis: new Vector3(),
     };
@@ -115,7 +115,8 @@ export function createTrees(
   let steps = 0;
   let nearUntil = NEAR;
   let wanted = NEAR;
-  let before = -1;
+  const motion = createMotion();
+  let isGrown = false;
   let pushed: Point | null = null;
   let wasPushed = false;
   let fallen = 0;
@@ -123,11 +124,6 @@ export function createTrees(
     view,
     simplify(isPlain) {
       wanted = isPlain ? NEAR_IF_PLAIN : NEAR;
-    },
-    grow(grown) {
-      if (grown === before) return;
-      before = grown;
-      for (const tree of all) tree.share = sizeAt(grown, tree.distance);
     },
     sway() {
       steps++;
@@ -151,6 +147,9 @@ export function createTrees(
     draw(camera) {
       // One meter in every picture, or the whole forest would change at once.
       nearUntil = MathUtils.clamp(wanted, nearUntil - 1, nearUntil + 1);
+      const isUp = isCalm('trees');
+      if (!isUp || !isGrown) for (const tree of all) grow(tree, motion);
+      isGrown = isUp;
       camera.updateMatrixWorld();
       sight.look(camera);
       eye.setFromMatrixPosition(camera.matrixWorld);

@@ -37,8 +37,8 @@ export function createScenery(
   const house = { near: paintedMesh(buildHouse()), far: paintedMesh(buildFarHouse()) };
   const rows = [
     createRow(house, HOUSES, COATS),
-    createRow({ near: paintedMesh(buildLamp()) }, LAMPS, COATS),
-    createRow({ near: buildBench() }, BENCHES),
+    createRow({ near: paintedMesh(buildLamp()) }, LAMPS, COATS, 'furniture'),
+    createRow({ near: buildBench() }, BENCHES, [], 'furniture'),
     lighthouse,
   ];
   const view = new Group();
@@ -55,10 +55,6 @@ export function createScenery(
       // Behind the hill the camera would stand in the tower, and one would see nothing but its walls.
       if (Math.hypot(x - HILL.x, z - HILL.z) < IN_THE_TOWER)
         for (const one of lighthouse.views) one.visible = false;
-    },
-    grow(grown) {
-      trees.grow(grown);
-      for (const row of rows) row.grow(grown);
     },
   };
 }

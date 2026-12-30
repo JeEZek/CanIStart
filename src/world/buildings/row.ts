@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   Color,
+  Euler,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -8,7 +9,8 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import { fromRobot, sizeAt } from '../growth.ts';
+import { isBuilding } from '../building/clock.ts';
+import { createMotion, type Kind, motionOf, planStart } from '../building/motion.ts';
 import { heightAt, type Spot } from '../map.ts';
 import type { Sight } from '../trees/sight.ts';
 import type { Coat } from './paint.ts';
@@ -16,13 +18,13 @@ import type { Coat } from './paint.ts';
 const UP = new Vector3(0, 1, 0);
 /** So far from the camera there are no shadows any more, and nobody sees a small part. */
 const FAR = 34;
+/** Higher than this the camera is only while the world is built. From there one sees the shadows of all houses. */
+const ABOVE = 30;
 const PARTS = ['wall', 'roof', 'door'] as const;
 
 /** Buildings of the same shape. Only the ones that the camera sees are drawn, all of them at once. */
 export interface Row {
   readonly views: readonly InstancedMesh[];
-  /** How far the wave has come that lets them jump out of the ground. */
-  grow(grown: number): void;
   draw(sight: Sight, eye: Vector3): void;
 }
 
@@ -64,6 +66,7 @@ export function createRow(
   { near, far = near }: { readonly near: Mesh; readonly far?: Mesh },
   spots: readonly Spot[],
   coats: readonly Coat[] = [],
+  kind: Kind = 'house',
 ): Row {
   const [here, there] = [near, far].map((one) => createStand(one, spots.length, coats));
   if (!here || !there) throw new Error('A row has two stands.');
@@ -71,21 +74,26 @@ export function createRow(
   const all = spots.map(({ x, z, turn }) => ({
     at: new Vector3(x, heightAt(x, z), z),
     turned: new Quaternion().setFromAxisAngle(UP, turn),
-    size: 0,
+    start: planStart(kind, { x, z }),
   }));
+  const motion = createMotion();
+  const foot = new Vector3();
+  const leans = new Quaternion();
+  const angles = new Euler();
   const place = new Matrix4();
   const scale = new Vector3();
   return {
     views: [here.view, there.view],
-    grow(grown) {
-      for (const one of all) one.size = sizeAt(grown, fromRobot(one.at.x, one.at.z));
-    },
     draw(sight, eye) {
       for (const stand of [here, there]) stand.clear();
-      all.forEach(({ at, turned, size }, i) => {
+      there.view.castShadow = isBuilding() && eye.y > ABOVE;
+      all.forEach(({ at, turned, start }, i) => {
+        const { high, wide, tall, leanX, leanZ } = motionOf(start, motion);
         const isFar = at.distanceTo(eye) > FAR;
-        if (size === 0 || !(sight.sees(at, 0) || (!isFar && sight.seesShadow(at)))) return;
-        place.compose(at, turned, scale.setScalar(size));
+        if (wide === 0 || !(sight.sees(at, 0) || (!isFar && sight.seesShadow(at)))) return;
+        foot.copy(at).y += high;
+        leans.setFromEuler(angles.set(leanX, 0, leanZ)).multiply(turned);
+        place.compose(foot, leans, scale.set(wide, tall, wide));
         (isFar ? there : here).add(place, i);
       });
       for (const stand of [here, there]) stand.finish();

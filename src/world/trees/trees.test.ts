@@ -6,6 +6,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { clock, RUNS_AT } from '../building/clock.ts';
 import { AWAY, shot, standBehind } from '../camera.ts';
 import { plantForest } from '../forest.ts';
 import { groundAt } from '../map.ts';
@@ -35,7 +36,7 @@ const countOf = ({ geometry }: Mesh) =>
 function createMeter(isPlain: boolean) {
   const trees = createTrees(plantForest([], []).trees, true, renderer);
   trees.simplify(isPlain);
-  trees.grow(1000);
+  clock.value = RUNS_AT;
   const camera = new PerspectiveCamera(35, 16 / 9, 0.1, 2000);
   // The forest needs some pictures until it is as simple as it should be.
   for (let i = 0; i < 40; i++) trees.draw(camera);

@@ -125,7 +125,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     beginning.tell(story, share);
     set.draw(share);
     const grown = waveAt(clock.value / LONG.builds, FARTHEST);
-    scenery.grow(grown);
     things.grow(grown, eye, tale.isAboutHim(story));
     extras.grow(grown, eye, tale.isAboutHim(story));
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';

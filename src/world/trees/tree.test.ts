@@ -9,8 +9,9 @@ const createTree = (lean: number): Tree => ({
   size: 1.2,
   wide: 1,
   colour: new Color(),
-  distance: 0,
+  start: { at: 0, heavy: 0, side: 1 },
   share: 1,
+  tall: 1,
   lean,
   axis: new Vector3(0, 0, 1),
 });
