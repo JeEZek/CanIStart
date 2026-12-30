@@ -15,7 +15,7 @@ import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
-import { createBeginning } from './beginning.ts';
+import { createBeginning, hurry } from './beginning.ts';
 import { createDirector } from './director.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { createGrabbing } from './grabbing.ts';
@@ -157,6 +157,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       steps++;
       story = tale.tell(story, progress);
       const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
+      for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
       const isFree = tale.isFree(story);
       him.step(story, isFree ? wish : NO_WISH);
       const asked = isFree && !him.isStunned ? wish : NO_WISH;

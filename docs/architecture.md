@@ -124,6 +124,8 @@ After the yes the robot opens a 3D program, and its arrow makes the world in ten
 
 The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page. At the end the arrow brings the visitor too, and the note of Kirill falls on the words that there are no mistakes.
 
+Whoever holds a key to run sees all this three times as fast.
+
 ## The village
 
 A road leads the visitor from the start to a free square with houses around it. One broken thing stands beside this road and two at the square, and a road leads to every other one. `world/roads.ts` has all roads in one table.
