@@ -1,13 +1,14 @@
-import { Group } from 'three/webgpu';
+import { Group, Mesh } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
+import { clearUp } from '../../shared/seeThrough.ts';
 import { createBeam } from './beam.ts';
 import { FALL_STEPS, LEAP } from './fall.ts';
 import { createFlowers } from './flowers.ts';
 import { createPeople } from './people.ts';
-import { createBrassPlate, createPaperSign } from './plates.ts';
+import { buildPaperSign, createBrassPlate } from './plates.ts';
 import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
 import { createFamous } from './tapeFamous.ts';
 import { type Cardboard, isRepaired } from './tapeLogic.ts';
@@ -30,7 +31,8 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   const plate = createBrassPlate();
   stage.rotation.y = TURN;
   stage.add(plate);
-  hand.add(createPaperSign());
+  const { shape, paint } = buildPaperSign();
+  hand.add(new Mesh(shape, clearUp(paint)));
   const famous = createFamous(model);
   const people = createPeople(model);
   const flowers = createFlowers(model, people.fans);
