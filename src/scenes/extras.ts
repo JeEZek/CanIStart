@@ -41,12 +41,12 @@ export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createBroom, x: 12.6, z: 4.2, radius: 2 },
   SHOP,
   { create: createElephant, x: 36.6, z: 13, radius: 2.4 },
-  { create: createMonument, x: 11.2, z: -31, radius: 1.8 },
+  { create: createMonument, x: 11.2, z: -31, radius: 1.8, isHard: true },
   { create: createPenguin, x: 0.4, z: -41.6, radius: 1.8 },
   { create: createUniqueHouses, x: -27.6, z: 10, radius: 4 },
-  { create: createStone, x: -37, z: -3.4, radius: 2.2 },
+  { create: createStone, x: -37, z: -3.4, radius: 2.2, isHard: true },
   { create: createParrot, x: -34.6, z: -21.4, radius: 2 },
-  { create: createBrick, x: -26, z: -27, radius: 2 },
+  { create: createBrick, x: -26, z: -27, radius: 2, isHard: true },
   { create: createSheet, x: -37.8, z: -36, radius: 3.4 },
 ];
 
@@ -54,6 +54,9 @@ const ALL = [...AT_THE_LAKE, ...IN_THE_FOREST];
 
 /** The room that the small jokes need. */
 export const EXTRAS_ROOM: readonly Circle[] = ALL;
+
+/** Where one stands on stone. */
+export const HARD: readonly Circle[] = ALL.filter(({ isHard }) => isHard);
 
 /** From the square one sees the lighthouse. */
 export const EXTRAS_LOOKS: readonly Sightline[] = [{ from: SQUARE, to: HILL }];

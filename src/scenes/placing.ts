@@ -104,6 +104,8 @@ export interface Place<T extends Standing> extends Circle {
   readonly turn?: number;
   /** So far to its right it stands from the middle of the clearing. */
   readonly aside?: number;
+  /** Whatever one stands on there is of stone or steel. Everything else is of wood. */
+  readonly isHard?: boolean;
   /** What it brings instead of grass, seen from its middle. */
   readonly floors?: readonly Floor[];
 }
