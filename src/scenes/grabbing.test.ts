@@ -34,6 +34,8 @@ const others = [
 ];
 
 const names = Object.keys(PLACES);
+/** The stairs are not pulled but pushed. */
+const pulled = names.filter((name) => name !== 'stairs');
 
 /** A new village for every test: as at the beginning everything is broken, so his hands have to choose the right part. */
 async function build(name: string) {
@@ -72,7 +74,7 @@ function pull(hands: Grabbing, walker: Walker, { x, z }: Spot): Wish {
   return { ...shorten(x - walker.x, walker.z - z), jump: false };
 }
 
-test.each(names)(
+test.each(pulled)(
   '%s: whoever takes the orange part and runs away with it repairs it',
   async (name) => {
     const { thing, spot, things } = await build(name);

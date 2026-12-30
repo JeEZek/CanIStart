@@ -4,12 +4,12 @@ import type { Models } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { floorAt, isOnRoof } from './floor.ts';
 import { type Friend, moveFriend } from './friend.ts';
-import { finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { actOf, finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { AFTER_IT, OBSTACLES } from './obstacles.ts';
 import { standsAt } from './roll.ts';
 import { createStairsView } from './view.ts';
 
-/** Stairs that lead to a blank wall. The visitor takes them by a rail and pulls them around the corner to the door. */
+/** Stairs that lead to a blank wall. The visitor pushes them around the corner to the door. */
 export function createStairs(models: Models): Thing {
   const { view, draw } = createStairsView(models);
   let stairs = start;
@@ -28,10 +28,13 @@ export function createStairs(models: Models): Thing {
     get grip() {
       return gripOf(stairs);
     },
-    step(now, isHeld) {
+    get act() {
+      return actOf(stairs);
+    },
+    step(now, _, wish) {
       visitor = now;
       before = stairs;
-      stairs = step(stairs, visitor, isHeld);
+      stairs = step(stairs, visitor, wish);
       if (isRepaired(stairs)) {
         since += STEP_SECONDS;
         friend = moveFriend(friend, since, visitor, isOnRoof(visitor));

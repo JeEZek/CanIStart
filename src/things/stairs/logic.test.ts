@@ -3,10 +3,11 @@ import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten } from '../../core/input.ts';
 import { standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt } from './floor.ts';
-import { gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
+import { actOf, gripOf, isRepaired, type Stairs, start, step } from './logic.ts';
 import { OBSTACLES } from './obstacles.ts';
 import { standsAt } from './roll.ts';
-import { DOOR, FIRST, RAIL } from './track.ts';
+import { PUSH_HERE } from './texts.ts';
+import { DOOR, FIRST } from './track.ts';
 
 type Keys = readonly [right: number, ahead: number, space?: boolean];
 
@@ -15,6 +16,11 @@ interface Moment {
   readonly visitor: Walker;
   readonly grasp: Grasp;
 }
+type Film = readonly [Moment, ...Moment[]];
+
+const SECOND = 60;
+/** Nothing moves him farther than this in one step, neither the stairs nor whatever he runs into. */
+const LEAP = 0.15;
 
 const landOf = ({ roll }: Stairs) => ({
   heightAt: (x: number, z: number) => Math.max(0, floorAt(standsAt(roll), { x, z })),
@@ -27,34 +33,47 @@ const arrive = (x: number, z: number, stairs = start): Moment => ({
   grasp: EMPTY_HANDS,
 });
 
-/** Somebody with the real rules of running and grabbing. Returns every moment of it. */
-function play(first: Moment, keysAt: (now: Moment, i: number) => Keys, seconds = 15) {
+/** Somebody with the real rules of running, grabbing and being taken along. Returns every moment of it. */
+function play(first: Moment, keysAt: (now: Moment, i: number) => Keys, seconds = 8): Film {
   const all: [Moment, ...Moment[]] = [first];
-  for (let i = 0, now = first; i < seconds * 60; i++) {
-    const [right, ahead, space] = keysAt(now, i);
-    const wish = { ...shorten(right, ahead), jump: i % 60 === 0 };
+  let isDown = false;
+  for (let i = 0, now = first; i < seconds * SECOND; i++) {
+    const [right, ahead, space = false] = keysAt(now, i);
+    const wish = { ...shorten(right, ahead), jump: space && !isDown };
     const asked = space ? { ...wish, grabs: 'near' as const } : wish;
+    isDown = space;
+    const act = actOf(now.stairs);
     const handled = handle(now.grasp, now.visitor, asked, gripOf(now.stairs));
-    const visitor = walk(handled.walker, handled.wish, landOf(now.stairs));
-    const { grasp } = handled;
-    now = { stairs: step(now.stairs, visitor, grasp.isHolding), visitor, grasp };
+    const visitor = act ? act.walker : walk(handled.walker, handled.wish, landOf(now.stairs));
+    const grasp = act ? EMPTY_HANDS : handled.grasp;
+    now = { stairs: step(now.stairs, visitor, asked), visitor, grasp };
     all.push(now);
   }
   return all;
 }
 
-/** Holds space all the time, and as soon as he has a rail he runs. */
-const pull =
-  (right: number, ahead: number) =>
-  ({ grasp }: Moment): Keys =>
-    grasp.isHolding ? [right, ahead, true] : [0, 0, true];
-const last = (all: readonly [Moment, ...Moment[]]): Moment => all.at(-1) ?? all[0];
+/** In the first moment he only stands there. */
+const holdsSpace = (_: Moment, i: number): Keys => [0, 0, i > 0];
+const last = (all: Film): Moment => all.at(-1) ?? all[0];
 const wayOf = ({ stairs }: Moment) => stairs.roll.way;
+const stageOf = ({ stairs }: Moment) => stairs.ride?.stage;
+const stagesOf = (all: Film) =>
+  all.map(stageOf).filter((stage, i, list) => stage && stage !== list[i - 1]);
 /** After so many steps it is repaired, -1 never. */
-const repairedAfter = (all: readonly Moment[]) => all.findIndex(({ stairs }) => isRepaired(stairs));
+const repairedAfter = (all: Film) => all.findIndex(({ stairs }) => isRepaired(stairs));
 
-test('broken: they stand at the blank wall and stay there while nobody touches them', () => {
-  const now = last(play(arrive(0, 9), () => [0, 0]));
+/** Nothing puts him from one place to another in one step, and nobody runs through the stairs. */
+function expectSmooth(all: Film): void {
+  all.slice(1).forEach(({ visitor, stairs, stairs: { ride } }, i) => {
+    const { visitor: before } = all[i] ?? all[0];
+    expect(Math.hypot(visitor.x - before.x, visitor.z - before.z)).toBeLessThan(LEAP);
+    if (ride && ride.stage !== 'comes') return;
+    expect(floorAt(standsAt(stairs.roll), visitor) - visitor.y).toBeLessThan(0.45);
+  });
+}
+
+test('broken: they stand at the blank wall and stay there, whatever somebody does far away', () => {
+  const now = last(play(arrive(0, 9), holdsSpace));
   expect(isRepaired(now.stairs)).toBe(false);
   expect(wayOf(now)).toBe(0);
 });
@@ -68,66 +87,51 @@ test('running into them, climbing up and jumping around change nothing, they onl
   expect(Math.max(...all.map(({ stairs }) => Math.abs(stairs.lean.at.x)))).toBeGreaterThan(0.02);
 });
 
-test('whoever only holds a rail does not move them', () => {
-  const now = last(play(arrive(0, 3), pull(0, 0)));
-  expect(now.grasp.isHolding).toBe(true);
-  expect(wayOf(now)).toBe(0);
-});
-
-describe('being repaired: he takes a rail and runs to the right or towards the camera', () => {
-  const ways = [
-    [1, 0],
-    [1, -1],
-    [0, -1],
-  ] as const;
+describe('being repaired: he pushes them around the corner to the door', () => {
+  const taps = (_: Moment, i: number): Keys => [0, 0, i % 15 < 5];
   const starts = [
-    [0, 3],
-    [1.2, 1.5],
-    [-2, 3.5],
-    [-5, 2],
-    [-4, -0.5],
+    [0, 3, holdsSpace],
+    [-2, 3.5, taps],
+    [-4.5, 2, holdsSpace],
+    [-4, -1, taps],
     // From up there he sees that they lead nowhere.
-    [-1.5, -0.2],
+    [-1.5, -0.2, holdsSpace],
   ] as const;
-  test.each(starts.flatMap((from) => ways.map((way) => [...from, ...way] as const)))(
-    'from %d, %d with the keys %d, %d',
-    (x, z, right, ahead) => {
-      const all = play(arrive(x, z), pull(right, ahead));
-      const done = repairedAfter(all);
-      expect(done).toBeGreaterThan(180);
-      expect(done).toBeLessThan(600);
-      expect(wayOf(last(all))).toBeCloseTo(DOOR);
-      // Only the last jump throws him over.
-      expect(all.findIndex(({ grasp }) => grasp.fallen > 0)).toBeGreaterThan(done - 30);
-    },
-  );
+  test.each(starts)('from %d, %d', (x, z, keys) => {
+    const all = play(arrive(x, z), keys);
+    const done = repairedAfter(all);
+    expect(done).toBeGreaterThan(3 * SECOND);
+    expect(done).toBeLessThan(7 * SECOND);
+    expect(wayOf(last(all))).toBeCloseTo(DOOR);
+    expect(stagesOf(all)).toEqual(['comes', 'pushes', 'lets go']);
+    expectSmooth(all);
+  });
 });
 
-test('they come with one jerk after the other and never roll back', () => {
-  const all = play(arrive(0, 3), pull(1, 0));
-  const moves = all.slice(0, repairedAfter(all)).map(({ stairs }) => stairs.roll.moved);
-  expect(Math.min(...moves)).toBe(0);
-  const jerks = moves.filter((moved, i) => moved > 0 && moves[i - 1] === 0);
-  expect(jerks.length).toBeGreaterThan(3);
+test('whoever lets go stops pushing, and later he goes on', () => {
+  const middle = last(play(arrive(-2, 3.5), holdsSpace, 2.2));
+  expect(stageOf(middle)).toBe('pushes');
+  const all = play(middle, () => [0, 0], 3);
+  const gone = last(all);
+  expect(stageOf(gone)).toBeUndefined();
+  expect(wayOf(gone)).toBeGreaterThan(0.5);
+  expect(repairedAfter(all)).toBe(-1);
+  expect(repairedAfter(play(arrive(0, 3, gone.stairs), holdsSpace))).toBeGreaterThan(0);
 });
 
-test('let go in the middle they stay there, the rail swings back, and later he goes on', () => {
-  const middle = last(play(arrive(0, 3), pull(1, 0), 2.5));
-  const gone = last(play(middle, () => [1, -1], 3));
-  expect(wayOf(gone)).toBeGreaterThan(1);
-  expect(wayOf(gone)).toBeLessThan(wayOf(middle) + 1);
-  const grip = gripOf(gone.stairs);
-  expect(grip?.at.x).toBeCloseTo(grip?.root.x ?? 0, 1);
-  expect(grip?.at.y).toBeCloseTo(RAIL.high, 1);
-  expect(repairedAfter(play(arrive(1, 4, gone.stairs), pull(1, 0)))).toBeGreaterThan(0);
-});
-
-test('pulled to the left they roll to the end of the wall, and there the rail slips out of his hands', () => {
-  const all = play(arrive(-2, 3.5), pull(-1, 0));
-  expect(wayOf(last(all))).toBeCloseTo(FIRST);
-  expect(all.some(({ stairs }) => stairs.hasSlipped)).toBe(true);
-  expect(all.every(({ grasp }) => grasp.fallen === 0)).toBe(true);
-  expect(repairedAfter(play(last(all), pull(1, 0)))).toBeGreaterThan(0);
+test('from the wrong side he pushes them back until they bump, and the hint shows the right side', () => {
+  const all = play(arrive(-1, 0.6), holdsSpace, 2);
+  const bump = all.find((now) => wayOf(now) === FIRST) ?? all[0];
+  expect(wayOf(bump)).toBe(FIRST);
+  const free = last(play(bump, () => [0, 0], 1));
+  expect(stageOf(free)).toBeUndefined();
+  const grip = gripOf(free.stairs);
+  expect(grip?.hint).toBe(PUSH_HERE);
+  expect(grip?.at.x).toBeLessThan(grip?.root.x ?? 0);
+  // Whoever goes on holding space runs around them.
+  const through = play(free, holdsSpace);
+  expect(repairedAfter(through)).toBeGreaterThan(0);
+  expectSmooth(through);
 });
 
 test.each([1, 2, 3, 4, 5, 6, 7, 8])(
@@ -141,7 +145,9 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8])(
       keys = [(dice % 3) - 1, ((dice >> 4) % 3) - 1, dice % 7 > 1];
       return keys;
     };
-    const now = last(play(arrive(0, 3), chaos, 30));
+    const all = play(arrive(0, 3), chaos, 30);
+    expectSmooth(all);
+    const now = last(all);
     const { x, z } = now.visitor;
     const ways: readonly Keys[] = [
       [1, 0],
@@ -151,6 +157,6 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8])(
     ];
     const runs = ways.map((way) => last(play(now, () => way, 2)).visitor);
     expect(Math.max(...runs.map((to) => Math.hypot(to.x - x, to.z - z)))).toBeGreaterThan(2);
-    expect(repairedAfter(play(arrive(0, 3, now.stairs), pull(1, 0)))).toBeGreaterThan(-1);
+    expect(repairedAfter(play(arrive(0, 3, now.stairs), holdsSpace))).toBeGreaterThan(-1);
   },
 );

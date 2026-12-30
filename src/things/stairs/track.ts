@@ -3,7 +3,7 @@ export const HALF = 1.35;
 /** How far the stairs reach from the wall, and how wide they are. */
 export const LONG = 2.1;
 export const WIDE = 1.3;
-/** The end of a rail, seen from the middle of the upper end of the stairs. Here he takes it. */
+/** The end of a rail, seen from the middle of the upper end of the stairs. Here he pushes. */
 export const RAIL = { aside: 0.615, out: 2.08, high: 0.95 };
 
 const QUARTER = Math.PI / 2;

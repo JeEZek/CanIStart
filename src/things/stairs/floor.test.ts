@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { shorten } from '../../core/input.ts';
+import { NO_WISH, shorten } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { floorAt, isOnRoof, ROOF } from './floor.ts';
 import { moveFriend, TOP } from './friend.ts';
 import { finish, isRepaired, type Stairs, start, step } from './logic.ts';
 import { AFTER_IT, OBSTACLES } from './obstacles.ts';
+import { begin } from './ride.ts';
 import { giveWay, heightOf } from './roll.ts';
 import { DOOR, FIRST, HOUSE, LONG, pointFrom, spotAt } from './track.ts';
 
@@ -115,12 +116,14 @@ describe('Kirill does it himself', () => {
     start,
     at(FIRST),
     at(DOOR / 2),
-    { ...start, strain: 0.5, roll: giveWay(start.roll, 1) },
+    { ...start, strain: 0.5, roll: giveWay(start.roll, 1), ride: begin(STILL, -1) },
   ];
   test.each(states)('they hop to the door at once and stay there', (stairs) => {
     let done = finish(stairs);
+    // Whoever has pushed them is free again.
+    expect(done.ride).toBeNull();
     expect(finish(done)).toBe(done);
-    for (let i = 0; i < 25; i++) done = step(done, STILL, false);
+    for (let i = 0; i < 25; i++) done = step(done, STILL, NO_WISH);
     expect(isRepaired(done)).toBe(true);
     const { x, z } = spotAt(done.roll.way);
     expect(x).toBeCloseTo(DOOR_SPOT.x);
