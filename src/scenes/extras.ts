@@ -29,6 +29,9 @@ export const AT_THE_LAKE: readonly Place<Extra>[] = [
   { create: createBeach, x: 34.8, z: 2.7, radius: 2 },
 ];
 
+/** The coffee shop is also on the map of Kirill. */
+export const SHOP: Place<Extra> = { create: createShop, x: -4.2, z: -10, radius: 3.5 };
+
 /** Along the roads, each of them alone. So far from the broken things that nobody takes a joke for something to repair. */
 export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createWelcome, x: 1.1, z: 37.6, radius: 2.1 },
@@ -36,7 +39,7 @@ export const IN_THE_FOREST: readonly Place<Extra>[] = [
   { create: createBush, x: 11.4, z: 26.6, radius: 2.2 },
   { create: createGoldfish, x: -8.4, z: -4.8, radius: 1.8 },
   { create: createBroom, x: 12.6, z: 4.2, radius: 2 },
-  { create: createShop, x: -4.2, z: -10, radius: 3.5 },
+  SHOP,
   { create: createElephant, x: 36.6, z: 13, radius: 2.4 },
   { create: createMonument, x: 11.2, z: -31, radius: 1.8 },
   { create: createPenguin, x: 0.4, z: -41.6, radius: 1.8 },

@@ -1,6 +1,6 @@
 import { paper, toCanvas } from './paper.ts';
 import { frameOf, HEIGHT, type Plan, type Point, type Spot, WIDTH } from './plan.ts';
-import { drawVillage } from './village.ts';
+import { drawVillage, findTrees } from './village.ts';
 
 interface Visitor extends Point {
   readonly turn: number;
@@ -43,7 +43,7 @@ function group(spot: Spot, className: string, ...parts: SVGElement[]): SVGElemen
 
 /** Everything that is on the paper: the village below, and above it what changes, drawn with the pen of the note. */
 export function createDrawing(plan: Plan, you: string): Drawing {
-  const { half, lighthouse, trees, places } = plan;
+  const { half, lighthouse, tasks } = plan;
   const at = frameOf(half);
   const pen = document.createElementNS(SVG, 'svg');
   pen.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
@@ -53,10 +53,10 @@ export function createDrawing(plan: Plan, you: string): Drawing {
   let isReady = false;
 
   // Turned a little, like boxes that somebody has drawn by hand.
-  const boxes = places.map((place, i) => {
+  const boxes = tasks.map((task, i) => {
     const box = shape('rect', { x: -BOX / 2, y: -BOX / 2, width: BOX, height: BOX, rx: 1 });
     box.setAttribute('transform', `rotate(${(i % 3) * 5 - 5})`);
-    return group(at(place), 'box', box, shape('path', { d: TICK, class: 'tick' }));
+    return group(at(task), 'box', box, shape('path', { d: TICK, class: 'tick' }));
   });
   const nose = shape('path', { d: NOSE });
   const word = shape('text', { y: WORD.above });
@@ -64,7 +64,7 @@ export function createDrawing(plan: Plan, you: string): Drawing {
   const mark = group([0, 0], 'you', shape('circle', { r: 3 }), nose, word);
   pen.append(
     group(at(lighthouse), 'hill', shape('path', { d: HILL })),
-    ...trees.map((tree) => group(at(tree), 'tree', shape('path', { d: TREE }))),
+    ...findTrees(plan, at).map(({ spot }) => group(spot, 'tree', shape('path', { d: TREE }))),
     ...boxes,
     mark,
   );
