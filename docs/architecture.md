@@ -144,7 +144,7 @@ Some of this is written down as tests, in `scenes/places.test.ts` and `world/roa
 
 The yellow note in the corner is only a list. Tab, or a click on the note, holds a large paper map in front of the camera, and whoever holds Tab only looks as long as he holds it. The map is a part of the page, so it costs no draw call.
 
-`scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map. `ui/map/index.ts` is its only door. `village.ts` draws the land once, with crayons as an SVG, and `drawing.ts` lays over it what changes.
+`scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map. `ui/map/index.ts` is its only door. `village.ts` draws the village once, with crayons as an SVG, and `drawing.ts` lays over it what changes. Of the trees only those are on the paper that hide nothing.
 
 A screen reader does not hear of the map, the list says the same in words. Whoever asked the system for less motion gets the map at once.
 

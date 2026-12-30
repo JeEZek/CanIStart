@@ -170,11 +170,6 @@ body:has(.held-map.is-up) .checklist kbd {
   stroke-linejoin: round;
 }
 
-.map .tree,
-.map .hill {
-  opacity: 0.55;
-}
-
 .map rect {
   fill: #ffd84d;
   stroke-width: 1.1;
