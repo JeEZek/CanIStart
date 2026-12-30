@@ -8,7 +8,7 @@ import type { Circle, Walker } from '../core/walk.ts';
  */
 export interface Thing {
   readonly view: Object3D;
-  /** What nobody can walk through. */
+  /** What stands in the way right now. Whatever has a `top` can be jumped over. */
   readonly obstacles: readonly Circle[];
   readonly isRepaired: boolean;
   /** The orange part that the visitor can take now. While he holds it, null means that it has come off. */

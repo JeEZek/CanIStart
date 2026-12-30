@@ -64,9 +64,12 @@ export function* play(models: Models): Generator<Keys> {
   Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
   const things = placeThings(models);
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
+  const extras = placeExtras(models);
   const land: Land = {
     heightAt,
-    obstacles: [...forest.obstacles, ...things.obstacles, ...placeExtras(models).obstacles],
+    get obstacles() {
+      return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
+    },
   };
   let visitor = standAt(START.x, START.z, land);
   const grabbing = createGrabbing(things.all);

@@ -8,7 +8,7 @@ import type { Circle, Walker } from '../../core/walk.ts';
  */
 export interface Extra {
   readonly view: Object3D;
-  /** What nobody can walk through. */
+  /** What stands in the way. Whatever has a `top` can be jumped over. */
   readonly obstacles: readonly Circle[];
   /** Only who moves or talks needs the next two. */
   step?(visitor: Walker): void;

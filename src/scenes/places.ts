@@ -107,6 +107,10 @@ export function placeThings(models: Models): Things {
   };
   return {
     ...placed,
+    // These change while somebody plays, so nobody may only copy them.
+    get obstacles() {
+      return placed.obstacles;
+    },
     done,
     step(visitor, held) {
       placed.step(visitor, held);

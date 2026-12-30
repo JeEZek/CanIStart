@@ -41,7 +41,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const extras = placeExtras(assets.models);
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
-    obstacles: [...forest.obstacles, ...things.obstacles, ...extras.obstacles],
+    get obstacles() {
+      return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
+    },
   };
 
   const wave = createWave();
