@@ -40,6 +40,7 @@ interface Editor {
 function add(name: string, html: string): HTMLElement {
   const one = document.createElement('div');
   one.className = `editor editor-${name}`;
+  one.ariaHidden = 'true';
   one.innerHTML = html;
   document.body.append(one);
   return one;
@@ -53,7 +54,10 @@ function middleOf(one: Element | null | undefined) {
 const icon = (path: string) => `<svg viewBox="0 0 24 24">${path}</svg>`;
 const number = (value: number) => value.toLocaleString('en-US');
 
-/** The very light frame of a 3D program. Everything in it only shows what the robot does, nobody can press it. */
+/**
+ * The very light frame of a 3D program. Everything in it only shows what the robot does, nobody can press it. Whoever
+ * listens to the page does not hear of it: the panel says what one has to know.
+ */
 export function createEditor({ title, rows, menu: words, chosen }: Look): Editor {
   const bar = add(
     'bar',
