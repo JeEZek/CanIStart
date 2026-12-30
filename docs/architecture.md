@@ -67,6 +67,7 @@ src/
     map.ts         the plan: where the square, the houses and the lake are, how high the ground is, where the walls stand
     roads.ts       all roads and how far a point is from them, with square.ts
     village.ts     where the lamps and the benches stand
+    roofs.ts       where one can stand on the houses, and where one slides down
     views.ts       what the camera shows to somebody on a road
     forest.ts      plants the trees, with wood.ts, which says where the forest is thick
     scenery.ts     shows the village and the forest, with buildings/ and trees/

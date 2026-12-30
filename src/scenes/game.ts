@@ -11,6 +11,7 @@ import { plantForest } from '../world/forest.ts';
 import { waveAt } from '../world/growth.ts';
 import { FARTHEST, heightAt } from '../world/map.ts';
 import { createMeadow } from '../world/meadow/index.ts';
+import { roofAt, slopeAt } from '../world/roofs.ts';
 import { createScenery } from '../world/scenery.ts';
 import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
@@ -40,7 +41,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const things = placeThings(assets.models);
   const extras = placeExtras(assets.models);
   const land: Land = {
-    heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z)),
+    heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z), roofAt(x, z)),
+    slopeAt,
     get obstacles() {
       return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
     },

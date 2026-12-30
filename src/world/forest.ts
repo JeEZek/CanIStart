@@ -12,6 +12,7 @@ import {
   START,
 } from './map.ts';
 import { fromRoads } from './roads.ts';
+import { SOLID_HOUSES } from './roofs.ts';
 import { BEHIND, findViews } from './views.ts';
 import { IN_THE_VILLAGE } from './village.ts';
 import { woodAt } from './wood.ts';
@@ -80,13 +81,12 @@ interface Forest {
  * them, and no tree hides one of them from somebody on a road. And no tree stands in the way of the other `looks`.
  */
 export function plantForest(clearings: readonly Circle[], looks: readonly Sightline[]): Forest {
-  const houses = HOUSES.map(({ x, z }) => ({ x, z, radius: 1.8 }));
   const hides = findViews(clearings);
   const free: Circle[] = [
     ...clearings,
     // The camera looks from here, so nothing may stand in front of a broken thing.
     ...clearings.map(({ x, z, radius }) => ({ x, z: z + radius * 0.9, radius: radius * 0.8 })),
-    ...houses.map((house) => ({ ...house, radius: 3.4 })),
+    ...HOUSES.map(({ x, z }) => ({ x, z, radius: 3.4 })),
     { ...HILL, radius: 4.5 },
     { ...START, radius: 6 },
     ...looks.flatMap(keepFree),
@@ -126,7 +126,7 @@ export function plantForest(clearings: readonly Circle[], looks: readonly Sightl
   return {
     trees,
     obstacles: [
-      ...houses,
+      ...SOLID_HOUSES,
       { ...HILL, radius: 1.3 },
       ...IN_THE_VILLAGE,
       ...AT_THE_BORDERS,
