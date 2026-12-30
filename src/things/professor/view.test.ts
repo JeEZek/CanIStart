@@ -1,3 +1,4 @@
+import { Mesh } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
 import { NO_WISH } from '../../core/input.ts';
@@ -5,7 +6,8 @@ import { STILL, type Walker } from '../../core/walk.ts';
 import { findParts } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
 import { createProfessor } from './index.ts';
-import { BOOKS, PEDESTAL_HIGH, PILE_HIGH } from './spots.ts';
+import { BOOKS, PEDESTAL_HIGH, PILE_HIGH } from './places.ts';
+import { DONE } from './wayDown.ts';
 
 /** Boards draw their words on a canvas. Here nobody reads them. */
 beforeEach(() => {
@@ -17,40 +19,42 @@ afterEach(() => {
 
 const far: Walker = { ...STILL, z: 9 };
 
-function wait(thing: Thing, steps: number): void {
+function wait(thing: Thing, steps: number, visitor = far): void {
   for (let i = 0; i < steps; i++) {
-    thing.step(far, false, NO_WISH);
+    thing.step(visitor, false, NO_WISH);
     thing.draw(0);
   }
 }
 
-/** Pulls one strip off at once and waits until nothing swings any more. */
-function pullOff(thing: Thing): void {
-  thing.step({ ...STILL, z: 2 }, false, NO_WISH);
-  while (thing.grip) {
-    const { root, most } = thing.grip;
-    thing.step({ ...STILL, x: root.x, z: root.z + most }, true, NO_WISH);
-    thing.draw(0);
-  }
-  wait(thing, 240);
-}
-
-test('the raised hand gives up first, then the head, then he lies on his back', async () => {
+test('the board stands on its lower edge, and then it lies on its face', async () => {
   const thing = createProfessor(await readModels());
-  const { card, arm, head } = findParts(thing.view, ['card', 'arm', 'head']);
+  const { card, crease0, crease1 } = findParts(thing.view, ['card', 'crease0', 'crease1']);
   wait(thing, 60);
   expect(card.position.y).toBe(PEDESTAL_HIGH);
-  expect([arm.rotation.x, head.rotation.x]).toEqual([0, 0]);
-  pullOff(thing);
-  expect(arm.rotation.x).toBeGreaterThan(Math.PI / 2);
-  expect(head.rotation.x).toBeCloseTo(0, 1);
-  pullOff(thing);
-  expect(head.rotation.x).toBeGreaterThan(0.5);
-  expect(Math.abs(card.rotation.x)).toBeLessThan(0.1);
-  pullOff(thing);
-  expect(card.rotation.x).toBeCloseTo(-Math.PI / 2);
-  expect(card.position.y).toBeLessThan(PEDESTAL_HIGH);
+  expect(card.rotation.x).toBeCloseTo(0);
+  // It is stiff, so nothing of it is folded.
+  expect([crease0.scale.x, crease1.scale.x]).toEqual([0, 0]);
+  thing.finish();
+  wait(thing, DONE);
+  expect(card.position.y).toBe(PEDESTAL_HIGH);
+  expect(card.rotation.x).toBeGreaterThan(Math.PI / 2);
   expect(thing.isRepaired).toBe(true);
+});
+
+test('from far away he costs no more than what one sees from there', async () => {
+  const thing = createProfessor(await readModels());
+  const count = () => {
+    let draws = 0;
+    thing.view.traverseVisible((part) => {
+      if (part instanceof Mesh) draws += part.castShadow ? 2 : 1;
+    });
+    return draws;
+  };
+  wait(thing, 1);
+  const near = count();
+  wait(thing, 1, { ...STILL, z: 30 });
+  expect(count()).toBe(near - 1);
+  expect(count()).toBeLessThanOrEqual(7);
 });
 
 test('the real one leaps from his books to the middle, and all flowers follow him', async () => {

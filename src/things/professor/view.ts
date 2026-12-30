@@ -1,41 +1,51 @@
-import { Group, Mesh } from 'three/webgpu';
-import { smooth } from '../../core/curves.ts';
+import { Bone, Group } from 'three/webgpu';
+import { arc, smooth } from '../../core/curves.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
-import { clearUp } from '../../shared/seeThrough.ts';
 import { createBeam } from './beam.ts';
-import { FALL_STEPS, LEAP } from './fall.ts';
+import { createFamous } from './famous.ts';
 import { createFlowers } from './flowers.ts';
+import { buildPaperFace, buildTornFace } from './hole.ts';
+import { type Cardboard, isRepaired } from './logic.ts';
+import { FACE } from './outline.ts';
 import { createPeople } from './people.ts';
+import { joinPieces } from './pieces.ts';
+import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './places.ts';
 import { buildPaperSign, createBrassPlate } from './plates.ts';
 import { createRealOne } from './realOne.ts';
-import { BOOKS, PEDESTAL_HIGH, PILE_HIGH, SIGN_AT, TURN } from './spots.ts';
-import { createFamous } from './tapeFamous.ts';
-import { type Cardboard, isRepaired } from './tapeLogic.ts';
 import { NOTE, SIGN, SIGN_SMALL } from './texts.ts';
+import { SLAM } from './wayDown.ts';
 
 const NOTE_SIZE = 1.6;
-/** Where the brass plate sits on the pedestal, and where it lies on the ground after it has dropped off. */
-const PLATE = { y: 0.34, z: 0.48, steps: 22 };
-const LIES = { y: 0.2, z: 1.1, back: -1.35, aside: 0.12 };
+/** Where the brass plate sits on the pedestal, and where it lies on the ground after it has leapt off, beside the board. */
+const PLATE = { y: 0.34, z: 0.48 };
+const LIES = { x: 2.45, y: 0.06, z: 1.35, back: -1.45, turn: 0.2 };
+const LEAPS = { steps: 28, high: 0.7 };
 
 interface ProfessorView {
   readonly view: Group;
   step(card: Cardboard): void;
-  draw(card: Cardboard, share: number): void;
+  /** `isClose` says that somebody is near enough to see the smallest things. */
+  draw(card: Cardboard, share: number, isClose: boolean): void;
 }
 
-/** A famous professor made of cardboard, the broom behind him, and the small real one. */
+/** A famous professor who is only a photo board, the broom behind him, and the small real one. */
 export function createProfessorView({ professor: model }: Models): ProfessorView {
-  const { stage, sign: hand } = model.parts(['stage', 'sign']);
+  const { stage, card, sign: hand } = model.parts(['stage', 'card', 'sign']);
   const plate = createBrassPlate();
   stage.rotation.y = TURN;
   stage.add(plate);
-  const { shape, paint } = buildPaperSign();
-  hand.add(new Mesh(shape, clearUp(paint)));
   const famous = createFamous(model);
   const people = createPeople(model);
+  const { shape, paint } = buildPaperSign();
+  const plea = { shape, bone: new Bone() };
+  const face = { shape: buildPaperFace(), bone: new Bone() };
+  const torn = { shape: buildTornFace(), bone: new Bone() };
+  hand.add(plea.bone);
+  card.add(face.bone, torn.bone);
+  for (const { bone } of [face, torn]) bone.position.set(FACE.across, FACE.up, 0);
+  const pieces = joinPieces([plea, face, torn], torn, paint);
   const realOne = createRealOne(model, model.view);
   const flowers = createFlowers(model, people.fans);
   const beam = createBeam();
@@ -46,33 +56,42 @@ export function createProfessorView({ professor: model }: Models): ProfessorView
   const note = createNote(NOTE, NOTE_SIZE);
   note.view.position.set(BOOKS.x, PILE_HIGH + NOTE_SIZE / 2, BOOKS.z);
 
-  /** The wrong name drops off the pedestal. */
-  function drawPlate(fallen: number): void {
-    const part = smooth((fallen - LEAP.from) / PLATE.steps);
+  /** When the board hits the ground the wrong name leaps off the pedestal. */
+  function drawPlate(fallen: number, isClose: boolean): void {
+    const part = Math.min(1, Math.max(0, (fallen - SLAM) / LEAPS.steps));
+    plate.visible = isClose || part < 1;
     plate.position.set(
-      0,
-      PLATE.y + (LIES.y - PLATE.y) * part ** 2,
+      LIES.x * part,
+      PLATE.y + (LIES.y - PLATE.y) * part + LEAPS.high * arc(part),
       PLATE.z + (LIES.z - PLATE.z) * part,
     );
-    plate.rotation.set(LIES.back * part, 0, LIES.aside * part);
+    plate.rotation.set(LIES.back * part, 0, (LIES.turn + Math.PI * 2) * smooth(part));
+  }
+
+  /** The head tears the paper face. */
+  function drawFace(burst: number, isClose: boolean): void {
+    face.bone.scale.setScalar(burst ? 0 : 1);
+    torn.bone.scale.setScalar(burst ? 1 : 0);
+    // Only the torn paper stands up so far that one sees its shadow.
+    pieces.castShadow = burst > 0 && isClose;
   }
 
   return {
-    view: new Group().add(model.view, beam.view, sign, note.view),
-    step(card) {
-      famous.step(card);
-      people.step(card);
+    view: new Group().add(model.view, pieces, beam.view, sign, note.view),
+    step(state) {
+      famous.step(state);
+      people.step(state);
     },
-    draw(card, share) {
-      const now = (card.steps + share) * STEP_SECONDS;
-      const isFalling = card.fallen > 0 && !isRepaired(card);
-      const fallen = card.fallen + (isFalling ? share : 0);
-      const since = note.draw(isRepaired(card), now);
-      famous.draw(card, fallen, now, share);
-      drawPlate(fallen);
-      realOne.draw(fallen, since, now, card.thrill);
-      people.draw(card, since, now);
-      flowers.draw(Math.max(0, fallen - FALL_STEPS), since, now);
+    draw(state, share, isClose) {
+      const now = (state.steps + share) * STEP_SECONDS;
+      const fallen = state.fallen && state.fallen + share;
+      const since = note.draw(isRepaired(state), now);
+      famous.draw(state, fallen, now, share, isClose);
+      drawFace(state.burst, isClose);
+      drawPlate(fallen, isClose);
+      realOne.draw(fallen, since, now, state.thrill);
+      people.draw(state, fallen, since, now);
+      flowers.draw(Math.max(0, fallen - SLAM), since, now);
       beam.draw(since);
     },
   };
