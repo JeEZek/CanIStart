@@ -65,6 +65,19 @@ export function createBedPoses({ x: bedX, z: bedZ, side }: (typeof BEDS)[number]
       const looks = between(0.36, 0.42, age) * (1 - takes);
       pose.head.look = 0.8 * Math.sin((age - 0.36) * 11) * looks;
     },
+    // The sock is on his face. He takes it off with two fingers, holds it far away and throws it over his shoulder.
+    'takes off'(pose, { age }) {
+      shootUp(pose, age);
+      const { left, head } = pose;
+      const takes = between(0.5, 0.64, age);
+      const away = between(0.76, 0.96, age);
+      const flings = between(1.26, 1.44, age);
+      left.arm += (2.4 - left.arm) * takes + 2 * flings;
+      // Out of the bed, to the camera.
+      left.out += (-0.2 - left.out) * takes + 1.65 * away - 1.1 * flings;
+      head.look = -0.45 * away * (1 - flings);
+      head.nod = -0.2 * away;
+    },
     'hops out'(pose, moment) {
       const part = Math.min(1, moment.age / TIMES.hops);
       const high = arc(part);

@@ -17,7 +17,7 @@ export function createQuilt(quilt: Object3D, side: number) {
   let slid = 0;
   /** `passed` counts the seconds since the last picture. */
   return (does: Does, passed: number, now: number): void => {
-    const isSitting = does === 'sits up';
+    const isSitting = does === 'sits up' || does === 'takes off';
     slid += (Number(isSitting) - slid) * (1 - Math.exp(-SLIDES.haste * passed));
     if (does === 'lies down') flown = Math.max(0, flown - passed / COMES_BACK);
     else if (does !== 'sleeps' && !isSitting) flown = Math.min(1, flown + passed / FLIES.seconds);

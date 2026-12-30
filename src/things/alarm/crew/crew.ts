@@ -1,4 +1,4 @@
-import type { Matrix4, Object3D } from 'three/webgpu';
+import { type Matrix4, type Object3D, Vector3 } from 'three/webgpu';
 import type { Land } from '../../../core/walk.ts';
 import type { Model } from '../../../shared/model.ts';
 import { BEDS } from '../places.ts';
@@ -47,10 +47,14 @@ export function createCrew(model: Model, heightAt: Land['heightAt']) {
     { man: first, letters: [zed0, zed1], bed: BEDS[0] },
     { man: second, letters: [zed2, zed3], bed: BEDS[1] },
   ];
+  const hand = new Vector3();
   let seen = 0;
   return {
     /** Where the hose ends in the hands of the first one, and where the water comes out. */
     pipe,
+    /** The head and the left hand of the second one. The sock lands there. */
+    head: second.head,
+    hand,
     draw(before: Rescue, rescue: Rescue, share: number, now: number) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, now - seen));
       seen = now;
@@ -62,6 +66,7 @@ export function createCrew(model: Model, heightAt: Land['heightAt']) {
         else for (const letter of letters) show(letter, 0);
       });
       pipe.draw(rescue.men[0].does, first.pose.left.arm, passed);
+      second.hand(hand);
     },
   };
 }

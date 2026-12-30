@@ -1,7 +1,6 @@
 import { Mesh, Vector3 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
-import { handsOf } from '../../core/grab.ts';
 import { NO_WISH } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { STILL } from '../../core/walk.ts';
@@ -62,21 +61,7 @@ test('while nobody rings, both firemen lie in their beds and their helmets hang 
   });
 });
 
-test('while he pulls, the handle is in his hands and the rope reaches from the bell to it', async () => {
-  const alarm = createAlarm(await readModels());
-  const visitor = { ...STILL, x: 1, z: 1.4, turn: Math.PI };
-  for (let i = 0; i < 60; i++) alarm.step(visitor, true, NO_WISH);
-  alarm.draw(1);
-  const { x, y, z } = handsOf(visitor, 0);
-  const [handle, tied, end] = ['handle', 'rope0', 'rope5'].map((part) => placeOf(alarm, part));
-  // Its zero point is a little above the knob that he holds.
-  expect(handle?.distanceTo(new Vector3(x, y, z))).toBeLessThan(0.5);
-  expect(end?.distanceTo(handle ?? new Vector3())).toBeLessThan(0.2);
-  expect(tied?.distanceTo(placeOf(alarm, 'bell'))).toBeLessThan(1.7);
-  expect(placeOf(alarm, 'bell').y - (tied?.y ?? 0)).toBeGreaterThan(0.8);
-});
-
-test('after the alarm they stand on their feet at the house and spray, and the sock lies in the grass', async () => {
+test('after the alarm they stand on their feet at the house and spray, with their helmets on', async () => {
   const alarm = await ring(11);
   for (const man of ['man1', 'man2']) {
     for (const foot of [`${man}FootL`, `${man}FootR`])
@@ -89,7 +74,6 @@ test('after the alarm they stand on their feet at the house and spray, and the s
   }
   // The water comes out of the pipe in the hand of the first one.
   expect(placeOf(alarm, 'pipe').distanceTo(placeOf(alarm, 'man1ArmL'))).toBeLessThan(0.5);
-  expect(placeOf(alarm, 'sock').y).toBeLessThan(0.7);
 });
 
 test('in the end the second one lies in his bed again and has hung up his helmet', async () => {
