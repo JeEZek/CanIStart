@@ -177,3 +177,16 @@ export function haulAt(
     isTipping,
   };
 }
+
+/** The board comes down. He still has the rope in his hands for a moment, and it hangs through. */
+export function loosen(last: Haul, visitor: Walker, fallen: number): Haul {
+  const isHeld = last.isHeld && fallen < 12;
+  return {
+    before: last.now,
+    now: visitor,
+    end: isHeld ? handsOf(visitor, last.part) : drop(last.end),
+    isHeld,
+    tug: null,
+    part: last.part * 0.9,
+  };
+}
