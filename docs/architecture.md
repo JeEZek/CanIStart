@@ -124,7 +124,7 @@ scripts/           small helpers for the checks
 tests/             the borders between the folders, the rules for the code, the whole site in a real browser
 ```
 
-`scenes` knows the story, `world` does not: it is told what to show. `things` know nothing about each other, and `core` knows nothing about worlds and robots.
+`scenes` knows the story, `world` does not: it is told what to show. `things` know nothing about each other, `core` knows nothing about worlds and robots, and `sound` only knows names of noises.
 
 ## The world is a stage set
 
@@ -268,6 +268,22 @@ The bowl of the goldfish has its own material, `world/extras/bowl.ts`. What is v
 The famous professor is a photo board on a pedestal. `things/professor/haul.ts` says how the visitor and the board pull at each other as soon as the rope between them is tight. `wayDown.ts` says how the board comes down, and `guest.ts` what that does with the visitor: whoever stands under it looks out of the hole for the face, and whoever stands beside it feels the wind. The file only knows the board. Its paper face, what is left of it, the sign of the real professor and the hat of a man who admires the wrong one are one mesh with a bone for each of them, `pieces.ts`, so they cost one draw call.
 
 The stairs take the visitor along from the moment he wants to push them until he gets up from the picnic. `things/stairs/ride.ts` says what he does, one stage after the other, and `roll.ts` how the wheels roll. For both of them the way around the corner is straight: `track.ts` unrolls the two walls, so the rules only know how far the stairs have rolled and what is beside them. They are of steel and do not bend, `lean.ts` only lets the whole of them rock a little.
+
+## Sound
+
+Three parts, and each of them does one thing:
+
+1. **Something happens.** `scenes/heard/` compares every step of the game with the one before and tells what has happened. A noise is only a name and a place and sometimes how strong it was.
+2. **How it sounds** stands in `sound/table.ts`, in one line for each name. All names are in `shared/noise.ts`, and a name without a sound does not compile.
+3. **It is played.** `sound/index.ts` takes one of several takes by chance, never the same one twice in a row, a little higher or lower and a little softer or louder than the last time. What is farther away from the visitor is softer and comes from its side.
+
+A noise does not travel through the code by itself, so there is still no event bus. Most of what happens is silent on purpose: the sound is there to accompany, not to be noticed.
+
+What belongs to the program of the robot is drawn in code: `sound/drawn/` puts it together out of a few tones. It is the same every time, so a test can listen to it. Everything that somebody touches is a recording.
+
+Nothing plays and nothing is loaded before somebody has pressed something, and nothing at all while the sound is off. Then the recordings come one after the other in moments in which the browser has nothing to do. If one of them does not arrive, only its noise is missing. The button of the sound and the key M turn it off, and the browser remembers that.
+
+A new recording needs three things: the file, cut and mixed to one channel, a line in `SOURCES.md`, and a line in the table. Files with the same name and another number are takes of the same noise.
 
 ## Speed
 
