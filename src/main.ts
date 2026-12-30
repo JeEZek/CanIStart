@@ -1,5 +1,6 @@
 import { createStage, start } from './core/stage.ts';
 import { openGame } from './scenes/game.ts';
+import { createLoading } from './ui/loading.ts';
 import { showSpeed } from './ui/speedometer.ts';
 import { loadAssets } from './world/assets.ts';
 
@@ -9,12 +10,14 @@ const goOnWithout3d = () => {
 
 async function open(canvas: HTMLCanvasElement): Promise<void> {
   const asked = new URLSearchParams(location.search);
+  const loading = createLoading();
   const [stage, assets, tour] = await Promise.all([
     createStage(canvas, goOnWithout3d),
     loadAssets(),
     asked.has('tour') ? import('./scenes/tour/index.ts') : null,
   ]);
   await start(stage, openGame(stage, assets, tour?.openTour(stage, asked.get('tour') === 'send')));
+  loading.ends();
   if (asked.has('speed')) showSpeed(stage);
 }
 

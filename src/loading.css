@@ -1,0 +1,106 @@
+/* Until the world is there the page is white, and in its middle a pencil shades a long box. */
+.loading {
+  /* So many percent are shaded, and so long the pencil needs for its next way. src/ui/loading.ts changes both. */
+  --part: 0;
+  --seconds: 0s;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(480px, 70vw);
+  aspect-ratio: 480 / 52;
+  translate: -50% -50%;
+  transition: opacity 0.3s 0.16s;
+  animation: begins 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+}
+
+.loading.is-full {
+  opacity: 0;
+}
+
+.without-3d .loading {
+  display: none;
+}
+
+@property --part {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The code of the game is still on its way, but the pencil has begun already. */
+@keyframes begins {
+  to {
+    --part: 12;
+  }
+}
+
+.loading svg {
+  display: block;
+  overflow: visible;
+}
+
+.loading .box {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #1f2a30;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* A window moves to the right and what one sees in it to the left. Only such movements go on while the page is busy. */
+.loading .shaded {
+  overflow: hidden;
+  transform: translateX(calc((var(--part) - 100) * 1%));
+}
+
+.loading .shaded svg {
+  fill: none;
+  stroke: #f0a92e;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: translateX(calc((100 - var(--part)) * 1%));
+}
+
+.loading .tip {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--part) * 1%));
+}
+
+.loading :is(.shaded, .shaded svg, .tip) {
+  transition: transform var(--seconds) linear;
+}
+
+/* Its point is in the lower left corner of the drawing, and that lies on the middle line of the box. */
+.loading .pencil {
+  position: absolute;
+  bottom: 50%;
+  left: 0;
+  width: 25%;
+  translate: 0 5.4%;
+  animation: shades 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes shades {
+  from {
+    transform: translateY(-13%);
+  }
+
+  to {
+    transform: translateY(13%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading .pencil {
+    animation: none;
+  }
+}
+
+/* What the game has put on the page is not seen before the curtain opens, and the robot speaks when the box is gone. */
+body:not(.is-open) > :not(canvas, header, dialog, .loading, .excuse, noscript),
+body:has(> .loading) > .panel {
+  visibility: hidden;
+}

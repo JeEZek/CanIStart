@@ -45,7 +45,7 @@ export async function createStage(canvas: HTMLCanvasElement, onLost: () => void)
 export async function start(stage: Stage, play: Play): Promise<void> {
   const { renderer } = stage;
   const painter = createPainter(stage);
-  // The first words stand on the page while everything else gets ready.
+  // The first words have to be there when the curtain opens.
   play.step();
   const pace = new Pace(await rehearse(stage, play, painter));
   document.body.classList.add('is-open');
