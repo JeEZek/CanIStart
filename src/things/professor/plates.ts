@@ -1,10 +1,4 @@
-import {
-  type BufferGeometry,
-  CylinderGeometry,
-  Mesh,
-  type MeshStandardNodeMaterial,
-  PlaneGeometry,
-} from 'three/webgpu';
+import { CylinderGeometry, Mesh, PlaneGeometry } from 'three/webgpu';
 import { cutOut, roundOff } from '../../shared/cut.ts';
 import { createLettered, layLetters, leaveEmpty } from '../../shared/letters.ts';
 import { clearUp } from '../../shared/seeThrough.ts';
@@ -25,16 +19,8 @@ const BY_HAND = {
 };
 const RED_INK = 0xb3202c;
 
-type Plate = Mesh<BufferGeometry, MeshStandardNodeMaterial>;
-
-function show(shape: BufferGeometry, material: MeshStandardNodeMaterial): Plate {
-  const plate = new Mesh(shape, clearUp(material));
-  plate.receiveShadow = true;
-  return plate;
-}
-
 /** The name of somebody who does not exist, on the best brass. Its zero point is the middle of its back. */
-export function createBrassPlate(): Plate {
+export function createBrassPlate(): Mesh {
   const { width, height, thick, colour, rough } = BRASS;
   const sheet = cutOut(roundOff(width, height, 0.03), thick, colour).translate(0, 0, thick / 2);
   const screws = [-SCREW.aside, SCREW.aside].map((x) =>
@@ -48,11 +34,13 @@ export function createBrassPlate(): Plate {
   const material = createLettered(BRASS, lines);
   material.roughnessNode = null;
   material.roughness = rough;
-  return show(glue([layLetters(sheet, BRASS), ...screws]), material);
+  const plate = new Mesh(glue([layLetters(sheet, BRASS), ...screws]), clearUp(material));
+  plate.receiveShadow = true;
+  return plate;
 }
 
-/** What the real professor holds up. The model throws its shadow. */
-export function createPaperSign(): Plate {
+/** What the real professor holds up: its shape, and the paint for everything that is of paper. */
+export function buildPaperSign() {
   const { width, height, thick, waves, parts, colour } = PAPER;
   const front = new PlaneGeometry(width, height, parts, 1);
   const place = front.getAttribute('position');
@@ -62,8 +50,8 @@ export function createPaperSign(): Plate {
   front.computeVertexNormals();
   back.computeVertexNormals();
   const lines = PLEA.map((text) => ({ text, ...BY_HAND }));
-  return show(
-    layLetters(carve(glue([front, back]), colour, NO_WOOD), PAPER),
-    createLettered(PAPER, lines, RED_INK),
-  );
+  return {
+    shape: layLetters(carve(glue([front, back]), colour, NO_WOOD), PAPER),
+    paint: createLettered(PAPER, lines, RED_INK),
+  };
 }
