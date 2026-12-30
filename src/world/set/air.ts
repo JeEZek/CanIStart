@@ -21,6 +21,8 @@ import { EMPTY_AIR, GOLDEN_AIR, HIGH_SKY, PAPER_LIGHT } from './colours.ts';
 
 /** Behind the middle of the world one sees so far, and after so many units more everything is white. From high above one sees that there are really many. */
 const SIGHT = { clear: 110, fades: 420 };
+/** From very high above one sees up to the horizon, and there are worlds everywhere. */
+const HIGH_SIGHT = { clear: 330, fades: 1500, from: 30, to: 100 };
 /** In an empty scene the floor goes on up to the horizon. */
 const EMPTY = { clear: 60, fades: 620 };
 /** White paper is much brighter than everything else, so it must not begin at once. */
@@ -29,12 +31,15 @@ const PALES = 1.8;
 const HAZE = { from: 18, to: 110, most: 0.36, bends: 0.8, above: 0.35 };
 /** Whoever looks down from so high above sees no haze any more. */
 const CLEAR_ABOVE = { from: 8, to: 40 };
-/** From so high above the land would look pale under so much air, so its colours are stronger there. */
+/** From so high above the land would look pale under so much air, and also beside the pictures of the other worlds. So its colours are stronger there. */
 const VIVID = { from: 35, to: 110, colour: 1.04, light: 1.38, contrast: 1.2, middle: 0.3 };
 /** How bright red, green and blue are for the eye. */
 const EYE = vec3(0.2126, 0.7152, 0.0722);
 /** The haze ends right behind the painted sky, so that the white floor around the world stays white. */
 const INSIDE = HALF + 0.05;
+/** How far the height `y` is on its way between two others, from 0 to 1. */
+const partOf = (y: number, { from, to }: { from: number; to: number }): number =>
+  smooth((y - from) / (to - from));
 
 interface Air {
   /** `isBelieved` as long as somebody is inside and may think that this is a real sky. */
@@ -101,12 +106,13 @@ export function createAir(scene: Scene): Air {
     show(empty, eye) {
       air.lerpColors(white, blue, belief).lerp(nothing, empty);
       horizon.value.lerpVectors(paperLight, emptyLight, empty);
-      const { from, to } = CLEAR_ABOVE;
-      golden.value = HAZE.most * (1 - empty) * (1 - smooth((eye.y - from) / (to - from)));
-      vivid.value = smooth((eye.y - VIVID.from) / (VIVID.to - VIVID.from));
-      const far = eye.length() + SIGHT.clear;
+      golden.value = HAZE.most * (1 - empty) * (1 - partOf(eye.y, CLEAR_ABOVE));
+      vivid.value = partOf(eye.y, VIVID);
+      const high = partOf(eye.y, HIGH_SIGHT);
+      const far = eye.length() + SIGHT.clear + (HIGH_SIGHT.clear - SIGHT.clear) * high;
+      const fading = SIGHT.fades + (HIGH_SIGHT.fades - SIGHT.fades) * high;
       clear.value = far + (EMPTY.clear - far) * empty;
-      fades.value = SIGHT.fades + (EMPTY.fades - SIGHT.fades) * empty;
+      fades.value = fading + (EMPTY.fades - fading) * empty;
     },
   };
 }
