@@ -61,17 +61,15 @@ export const paint = (text: string, size: number, isRed = false): Line => ({
 interface Board extends Size {
   /** How high its middle is above the ground. */
   readonly middle: number;
-  /** The paint on its sticks. Without it they are bare wood. */
-  readonly colour?: number;
 }
 
 /** Sticks on two matches, with words on both sides. */
 function buildSign(board: Board, lines: readonly Line[]): Mesh {
-  const { width, height, middle, colour } = board;
+  const { width, height, middle } = board;
   const { count, thick } = STICKS;
   const away = (MATCH.thick + thick) / 2;
   const sticks = [away, -away].flatMap((z) =>
-    layRow({ width, height, thick, count, z, colour }).map((stick) =>
+    layRow({ width, height, thick, count, z }).map((stick) =>
       layLetters(stick, board).translate(0, middle, 0),
     ),
   );

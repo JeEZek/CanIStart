@@ -37,7 +37,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const built = buildWorld({ scene, camera, renderer }, assets, wantsLessMotion);
   const { forest, things, extras, land, set, meadow, daylight, scenery } = built;
-  const { host, visitor, joy, beginning } = built;
+  const { host, visitor, joy, finale, beginning } = built;
   /** While he falls into the world, the camera and all things already see him there. */
   const onTheRoad = standAt(START.x, START.z, land);
 
@@ -132,6 +132,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     set.show(camera);
     beginning.write(visitor.view.position);
     joy.draw(story, now, share, visitor.view.position, camera);
+    finale.draw(story, host.view);
     scenery.draw(camera);
     // Without motion there is no wind.
     meadow.draw(camera, visitor.view.position, wantsLessMotion ? 0 : now);

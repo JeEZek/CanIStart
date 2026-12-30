@@ -82,6 +82,7 @@ src/
     meadow/        the ground with its roads, the grass, the water and what lies between the blades
     set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
     party/         the neighbours who clap, and the card that he gets
+    tower.ts       the boxes on which the robot stands in the end
     extras/        the small jokes
     visitor.ts     the visitor, visitor/ moves him
     robot.ts       the robot, robot/ moves him
@@ -157,6 +158,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
 - `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
+- `scenes/finale/index.ts` shows the tower on which the robot comes up right before the camera.
 
 ## One frame
 

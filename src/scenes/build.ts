@@ -11,6 +11,7 @@ import { createStageSet } from '../world/set/index.ts';
 import { createVisitor } from '../world/visitor.ts';
 import { createBeginning } from './beginning.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
+import { createFinale } from './finale/index.ts';
 import { createJoy } from './finale/joy.ts';
 import { createHost } from './host.ts';
 import { FLOORS, placeThings, ROOM } from './places.ts';
@@ -33,10 +34,11 @@ export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean) {
   const meadow = createMeadow(forest.trees, FLOORS);
   const daylight = createDaylight(scene);
   const scenery = createScenery(forest.trees, renderer);
-  const host = createHost(assets.robot, assets.models);
+  const host = createHost(assets.robot, assets.models, isCalm);
   const visitor = createVisitor(assets.visitor);
   const joy = createJoy(assets.models, land, isCalm);
-  for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor, joy])
+  const finale = createFinale();
+  for (const { view } of [daylight, meadow, scenery, things, extras, host, visitor, joy, finale])
     scene.add(view);
   const placed = [...things.all, ...extras.all].map(({ spot }) => spot);
   const beginning = createBeginning(stage, forest.trees, placed);
@@ -52,6 +54,7 @@ export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean) {
     host,
     visitor,
     joy,
+    finale,
     beginning,
   };
 }

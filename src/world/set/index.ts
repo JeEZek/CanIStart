@@ -10,7 +10,7 @@ import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
 import { createLadder } from './ladder.ts';
 import { createOthers } from './others.ts';
-import { createBillboard, createSigns } from './signs.ts';
+import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
 
@@ -61,10 +61,9 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   const wood = createWood();
   const small = [...createSigns(), createLadder()];
   const others = createOthers();
-  const billboard = createBillboard();
   scene.add(floor.view, sky.view);
   scene.add(wood.back, wood.sides);
-  scene.add(...small, others.view, billboard);
+  scene.add(...small, others.view);
 
   let angle = 0;
   let far = farShot(angle);
@@ -123,7 +122,6 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
     boast(part) {
       isEnd = part > 0;
       // From the ground nobody sees them, our walls are in the way.
-      billboard.visible = isOver;
       others.show(isOver ? part : 0);
     },
   };
