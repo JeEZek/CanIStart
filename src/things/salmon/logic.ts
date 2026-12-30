@@ -122,7 +122,8 @@ function giveUp(fish: Fish, { x, z }: Walker): Fish {
 
 /** What this fish does to the water in this step. */
 function splashesOf(before: Fish, now: Fish, i: number): Burst[] {
-  if ((now.leap && !before.leap) || now.landed === 0) return [burst('splash', now, SPLASHES.leap)];
+  if (now.landed === 0) return [burst('column', now)];
+  if (now.leap && !before.leap) return [burst('splash', now, SPLASHES.leap)];
   if (now.fright > before.fright) return [burst('splash', now, SPLASHES.fright)];
   if (hopOf(now, i, 0).sinceWater === 0) return [burst('splash', now, SPLASHES.hop)];
   return [];

@@ -2,6 +2,7 @@ import { Group, InstancedMesh, Sphere, Vector3 } from 'three/webgpu';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { createNote, createSign } from '../../shared/board.ts';
 import type { Models } from '../../shared/model.ts';
+import { createColumns } from './column.ts';
 import { createDrops } from './drops.ts';
 import { createFoam } from './foam.ts';
 import { isRepaired, type Shoal } from './logic.ts';
@@ -21,8 +22,10 @@ interface SalmonView {
 /** Six slices of salmon that turn into fish, the drops, the sign and the note. */
 export function createSalmonView({ salmon }: Models): SalmonView {
   const shoal = createShoal(salmon);
-  const [foam, drops] = [createFoam(), createDrops()];
-  const all = [...shoal.views, foam.view, drops.view];
+  const [foam, columns, drops] = [createFoam(), createColumns(), createDrops()];
+  foam.view.renderOrder = 1;
+  columns.view.renderOrder = 2;
+  const all = [...shoal.views, foam.view, columns.view, drops.view];
   for (const one of all) {
     one.frustumCulled = true;
     if (one instanceof InstancedMesh) one.boundingSphere = AROUND;
@@ -36,7 +39,7 @@ export function createSalmonView({ salmon }: Models): SalmonView {
     view: new Group().add(...all, sign, note.view),
     draw(before, now, steps, share) {
       shoal.draw(before, now, steps, share);
-      for (const water of [foam, drops]) water.draw(now.splashes, share);
+      for (const water of [foam, columns, drops]) water.draw(now.splashes, share);
       note.draw(isRepaired(now), (steps + share) * STEP_SECONDS);
     },
   };
