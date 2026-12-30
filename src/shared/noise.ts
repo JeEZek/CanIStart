@@ -1,6 +1,15 @@
 /** His body, and what he runs into. */
 type OfHim =
-  'step-grass' | 'step-path' | 'step-stone' | 'step-wood' | 'step-water' | 'jump' | 'land';
+  | 'step-grass'
+  | 'step-path'
+  | 'step-stone'
+  | 'step-wood'
+  | 'step-water'
+  | 'jump'
+  | 'land'
+  | 'climb'
+  | 'heave'
+  | 'slide';
 /** The buttons of the page, and paper. */
 type OfPage = 'press';
 

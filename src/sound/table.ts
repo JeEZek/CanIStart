@@ -29,6 +29,7 @@ const played = (kind: string, loud = 1, pitch = 1, echo = 0.1): Sound => ({
   echo,
 });
 const step = (ground: string): Sound => played(`step-${ground}`, 1, 1, 0.15);
+const leather = (loud: number): Sound => ({ ...played('', loud), recorded: ['grip', 'belt'] });
 
 /** How everything sounds. What he does and what things do is recorded, the program of the robot is drawn. */
 export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
@@ -40,4 +41,7 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'step-water': step('water'),
   jump: played('boots'),
   land: played('pat'),
+  climb: leather(0.8),
+  heave: played('cloth', 0.8),
+  slide: played('cloth', 0.7),
 };
