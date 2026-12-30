@@ -24,6 +24,13 @@
   }
 }
 
+@media (pointer: coarse) {
+  .sheet {
+    top: var(--below-notes);
+    max-height: calc(100% - var(--below-notes) - 12px);
+  }
+}
+
 .sheet h2 {
   margin: 0 0 8px;
   font-size: 30px;

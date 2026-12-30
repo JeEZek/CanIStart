@@ -1,0 +1,105 @@
+/*
+ * On a phone both notes hang side by side at the upper edge, and everything keeps clear of the round corners and of the
+ * camera in the screen.
+ */
+@media (pointer: coarse) {
+  body {
+    --left: calc(env(safe-area-inset-left, 0px) + 10px);
+    --right: calc(env(safe-area-inset-right, 0px) + 10px);
+    --name-top: calc(env(safe-area-inset-top, 0px) + 12px + var(--editor, 0) * 36px);
+    --list-top: var(--name-top);
+    --below-notes: calc(var(--name-top) + 88px);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  header {
+    right: var(--right);
+  }
+
+  header button {
+    display: block;
+    width: 152px;
+    padding: 7px 12px 9px;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  header b {
+    font-size: 17px;
+  }
+
+  header span {
+    margin-top: 4px;
+    border-bottom-width: 2px;
+    font-size: 14.5px;
+  }
+
+  .checklist,
+  .slap,
+  .editor-tools {
+    left: var(--left);
+  }
+
+  .checklist {
+    scale: 1;
+  }
+
+  /* Folded it is the brother of the other note. */
+  .checklist:not([open]) {
+    width: 128px;
+    padding: 7px 12px 9px;
+  }
+
+  .checklist:not([open]) summary {
+    flex-direction: column;
+    gap: 0;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  .checklist:not([open]) summary span {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .editor-tools,
+  .editor-list {
+    top: var(--below-notes);
+  }
+
+  .editor-list {
+    right: var(--right);
+  }
+
+  .panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    max-width: calc(100% - var(--left) - var(--right));
+  }
+
+  .panel:has(.answer) {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--editor-line, 0) * 26px);
+  }
+
+  /* His mail can be copied. */
+  dialog {
+    max-height: calc(
+      100dvh -
+      32px -
+      env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+    );
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* The open list has no room beside the other note, and it must not cover the way to the CV. */
+@media (pointer: coarse) and (max-width: 559px) {
+  .checklist[open] {
+    top: var(--below-notes);
+  }
+}
