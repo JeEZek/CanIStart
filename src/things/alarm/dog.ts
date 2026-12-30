@@ -3,7 +3,7 @@ import type { Point } from '../../core/grab.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import type { Walker } from '../../core/walk.ts';
 import { HOUSE } from './places.ts';
-import type { Way } from './spring.ts';
+import { angleTo, farFrom, goAround, shortWay } from './ways.ts';
 
 /** Where the ground is below it, and what it does there. */
 export interface Dog extends Point {
@@ -50,26 +50,13 @@ export const dogAtHome: Dog = {
   low: 0,
 };
 
-const farFrom = (from: Way, { x, z }: Way): number => Math.hypot(x - from.x, z - from.z);
-const angleTo = (from: Way, { x, z }: Way): number => Math.atan2(x - from.x, z - from.z);
-
-/** The shorter way round from one angle to another one. */
-const shortWay = (from: number, to: number): number =>
-  Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const turned = (from: number, to: number): number => from + shortWay(from, to) * TURNING;
-
-/** The next place on a circle around the visitor, on the side that is nearer to its goal. */
-function goAround(dog: Dog, visitor: Walker, to: Point): Way {
-  const from = angleTo(visitor, dog);
-  const angle = from + (Math.sign(shortWay(from, angleTo(visitor, to))) * SPEED) / AROUND;
-  const far = Math.min(AROUND, farFrom(visitor, dog) + SPEED);
-  return { x: visitor.x + Math.sin(angle) * far, z: visitor.z + Math.cos(angle) * far };
-}
 
 function run(dog: Dog, visitor: Walker, to: Point): Dog {
   const part = SPEED / farFrom(dog, to);
   const straight = { x: dog.x + (to.x - dog.x) * part, z: dog.z + (to.z - dog.z) * part };
-  const next = farFrom(visitor, straight) < AROUND ? goAround(dog, visitor, to) : straight;
+  const isFree = farFrom(visitor, straight) >= AROUND;
+  const next = isFree ? straight : goAround(dog, visitor, to, SPEED, AROUND);
   return {
     ...dog,
     ...next,

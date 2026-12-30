@@ -1,6 +1,6 @@
 import type { Point } from '../../core/grab.ts';
 import type { Walker } from '../../core/walk.ts';
-import type { Way } from './spring.ts';
+import type { Way } from './ways.ts';
 
 /** So far he falls, so far beside him the sock comes down, and so much nearer to the camera. In front of the bell there is always room. */
 const LANDS = { falls: 0.6, beside: 1.9, nearer: 1, least: 0.6 };

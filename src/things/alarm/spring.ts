@@ -1,4 +1,5 @@
 import { STEP_SECONDS } from '../../core/steps.ts';
+import type { Way } from './ways.ts';
 
 /** A number that swings around its goal like something heavy on a rope. */
 export interface Spring {
@@ -28,12 +29,6 @@ export const fade = (age: number): number => Math.exp(-6 * age) * Math.cos(24 * 
 export interface Lean {
   readonly x: Spring;
   readonly z: Spring;
-}
-
-/** A direction on the ground, or how far something leans to it. */
-export interface Way {
-  readonly x: number;
-  readonly z: number;
 }
 
 const STILL: Spring = { at: 0, speed: 0 };

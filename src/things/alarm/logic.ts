@@ -3,7 +3,8 @@ import { RUN_SPEED, type Walker } from '../../core/walk.ts';
 import { type Chain, endOf, hangDown, swingChain, tieOf } from './chain.ts';
 import { landingOf } from './landing.ts';
 import { PIVOT, POSTS } from './places.ts';
-import { type Lean, lean, push, type Spring, swing, UPRIGHT, type Way } from './spring.ts';
+import { type Lean, lean, push, type Spring, swing, UPRIGHT } from './spring.ts';
+import type { Way } from './ways.ts';
 
 export interface Alarm {
   readonly bell: Lean;
