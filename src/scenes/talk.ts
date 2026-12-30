@@ -1,4 +1,3 @@
-import { STEP_SECONDS } from '../core/steps.ts';
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
 import { createMap, type Plan } from '../ui/map/index.ts';
@@ -22,6 +21,8 @@ interface Moment {
   readonly progress: Progress;
   /** He needs no hint any more. */
   readonly knowsHow: boolean;
+  /** So long it took him until now, null if Kirill has helped. */
+  readonly seconds: number | null;
 }
 
 interface Asks extends Omit<Choices, 'sayNever'> {
@@ -48,8 +49,6 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
   );
   let said = { chapter: '', second: 0, question: '' };
   let ticked = 0;
-  let searched = 0;
-  let wasHelped = false;
   let hasPromised = false;
   const choices: Choices = {
     ...asks,
@@ -59,10 +58,8 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
     },
   };
   return {
-    step(story, { walker, done, progress, knowsHow }) {
+    step(story, { walker, done, progress, knowsHow, seconds: time }) {
       const { chapter } = story;
-      if (chapter === 'runs') searched++;
-      wasHelped ||= chapter === 'helps';
       checklist.offerHelp(offersHelp(story, progress));
       // Before that there is no village, and later the map would cover the question of the robot.
       map.step(walker, done, isFree(story) || chapter === 'helps');
@@ -75,7 +72,6 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       document.body.classList.toggle('is-done', chapter === 'shows');
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'returns') checklist.fold();
-      const time = wasHelped ? null : Math.round(searched * STEP_SECONDS);
       const isKnown = chapter === 'runs' && knowsHow;
       const memory = { time, isAllChecked: progress.done === progress.all, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);

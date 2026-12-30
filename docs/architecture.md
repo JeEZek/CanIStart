@@ -64,6 +64,7 @@ src/
     handle.ts      where that is in the picture, and the hint beside it
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
+    record.ts      how long he has searched and repaired
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
   things/          broken things, one folder each

@@ -17,6 +17,7 @@ import { createHandle } from './handle.ts';
 import { TINY } from './host.ts';
 import { createLearning } from './learning.ts';
 import { createMoving } from './moving.ts';
+import { createRecord } from './record.ts';
 import { countUnseen, isLost } from './search.ts';
 import { sketchWorld } from './sketch.ts';
 import * as tale from './story.ts';
@@ -67,6 +68,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };
   const pointer = createPointer();
   const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
+  const record = createRecord();
 
   let steps = 0;
   let unseen = 0;
@@ -132,6 +134,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       story = tale.tell(story, progress);
       const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
+      record.step(story);
       const isFree = tale.isFree(story);
       him.step(story, isFree ? wish : NO_WISH);
       const asked = isFree && !him.isStunned ? wish : NO_WISH;
@@ -144,7 +147,13 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);
-      talk.step(story, { walker, done: things.done, progress, knowsHow: learns(walker, asked) });
+      talk.step(story, {
+        walker,
+        done: things.done,
+        progress,
+        knowsHow: learns(walker, asked),
+        seconds: record.seconds,
+      });
     },
     draw,
     rehearse(look) {
