@@ -89,7 +89,58 @@
     sans-serif;
 }
 
+/* The note of Kirill on its way into its corner. */
+.slap {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 214px;
+  height: 124px;
+  padding: 24px 18px 8px;
+  background: #ffd84d;
+  box-shadow: 0 10px 22px #0004;
+  color: #1f2a30;
+  font:
+    700 27px / 1.2 "Segoe Print",
+    "Bradley Hand",
+    "Comic Sans MS",
+    cursive;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.slap[hidden] {
+  display: none;
+}
+
+.slap span {
+  font-size: 17px;
+  text-align: right;
+}
+
+/* The last words of the robot are large, or nobody sees what the note covers. */
+.is-done .panel {
+  padding: 16px 28px 18px;
+}
+
+.is-done .panel .report {
+  color: #8fe8d2;
+  font-size: 24px;
+}
+
+@media (max-width: 799px) {
+  .is-done .panel .report {
+    font-size: 17px;
+  }
+}
+
 /* Without 3D there is nothing to build. */
-.without-3d :is(.editor, .cursor, .held) {
+.without-3d :is(.editor, .cursor, .held, .slap) {
   display: none;
 }

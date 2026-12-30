@@ -31,8 +31,11 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await pass(page, 2);
   await expect(program).toBeHidden();
   await expect(page.getByText('✔ Done! 100% complete. No mistakes.')).toBeVisible();
+  // Kirill does not believe it. His note lands on these words and flies into its corner.
+  await expect(page.locator('.slap')).toBeVisible();
   const built = await look(page, info.outputPath('built.png'), grey);
   await pass(page, 4);
+  await expect(page.locator('.slap')).toBeHidden();
   await expect(page.locator('.checklist')).toBeVisible();
   await expect(arrow).toBeHidden();
   await expect(page.getByText('use the arrow keys to run')).toBeVisible();
@@ -92,6 +95,19 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
     await playToTheEnd(page, info);
     expect(errors).toEqual([]);
   });
+});
+
+test('whoever cannot wait holds a key to run, and the world is built three times as fast', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: '1. Yes' }).click();
+  await page.keyboard.down('ArrowUp');
+  await pass(page, 3.6);
+  await expect(page.getByText('✔ Done!')).toBeVisible();
+  await pass(page, 1.4);
+  await page.keyboard.up('ArrowUp');
+  await expect(page.getByText('use the arrow keys to run')).toBeVisible();
 });
 
 test.describe('there is a sentence instead of an empty page', () => {

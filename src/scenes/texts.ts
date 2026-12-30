@@ -28,7 +28,9 @@ export const NEW_SCENE = 'New scene …';
 export const adds = (what: string) => `${what} … Checking: skipped.`;
 export const RENDERS = 'Rendering … Checking: skipped.';
 
-export const DONE = '✔ Done! 100% complete. No mistakes.';
+/** Kirill puts his note exactly on these words. */
+export const NO_MISTAKES = 'No mistakes.';
+export const DONE = `✔ Done! 100% complete. ${NO_MISTAKES}`;
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
 
 /** Beside something orange that can be grabbed. */

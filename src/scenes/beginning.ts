@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three/webgpu';
 import { smooth } from '../core/curves.ts';
+import type { Wish } from '../core/input.ts';
 import type { Stage } from '../core/stage.ts';
 import { coverWithClay } from '../world/building/clay.ts';
 import { clock, partOf } from '../world/building/clock.ts';
@@ -8,15 +9,22 @@ import { planDust } from '../world/building/puffs.ts';
 import type { Daylight } from '../world/daylight.ts';
 import type { Point } from '../world/map.ts';
 import { createProgram } from './arrow.ts';
-import { isOpening, type Story, sinceYes } from './story.ts';
+import { createChecks } from './checks.ts';
+import { isFilm, isOpening, type Story, sinceYes } from './story.ts';
 
+/** So many times faster it goes as long as somebody holds a key to run. */
+const HURRIES = 3;
 /** From above one sees the shadows of the whole land around this place, and on the way down fewer and fewer. */
 const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
+
+/** Whoever already wants to run does not have to wait so long. So many steps the story goes now. */
+export const hurry = (story: Story, { right, ahead }: Wish): number =>
+  isFilm(story) && (right !== 0 || ahead !== 0) ? HURRIES : 1;
 
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
-  /** The program over the picture, when the camera is at its place. `visitor` is where one sees him. */
+  /** Everything over the picture, when the camera is at its place. `visitor` is where one sees him. */
   write(visitor: Vector3): void;
   /** The light of the grey world. Returns false as soon as the shadows only have to follow the visitor. */
   light(daylight: Daylight, story: Story, visitor: Point, high: number): boolean;
@@ -32,6 +40,7 @@ export function createBeginning(
   scene.add(dust.view);
   coverWithClay(scene);
   const program = createProgram(camera, renderer.domElement, trees, things);
+  const checks = createChecks();
   return {
     draw(story, share) {
       // A later chapter does not build the world again.
@@ -40,6 +49,7 @@ export function createBeginning(
     },
     write(visitor) {
       program.draw(visitor);
+      checks.draw();
     },
     light(daylight, story, { x, z }, high) {
       daylight.cool(1 - smooth(partOf('colour')));
