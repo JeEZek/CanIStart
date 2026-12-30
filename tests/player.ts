@@ -6,6 +6,7 @@ import { PLACES, placeThings, ROOM } from '../src/scenes/places.ts';
 import type { Models } from '../src/shared/model.ts';
 import { plantForest } from '../src/world/forest.ts';
 import { heightAt, START } from '../src/world/map.ts';
+import { roofAt, slopeAt } from '../src/world/roofs.ts';
 
 /** One move is so many steps of the game, a tenth of a second. */
 const STEPS = 6;
@@ -66,7 +67,8 @@ export function* play(models: Models): Generator<Keys> {
   const forest = plantForest([...ROOM, ...EXTRAS_ROOM], EXTRAS_LOOKS);
   const extras = placeExtras(models);
   const land: Land = {
-    heightAt,
+    heightAt: (x, z) => Math.max(heightAt(x, z), roofAt(x, z)),
+    slopeAt,
     get obstacles() {
       return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
     },

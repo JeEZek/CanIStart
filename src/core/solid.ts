@@ -17,6 +17,7 @@ const between = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, 
 /** The land with only what is so near that he can touch it. */
 export const lookAround = (land: Land, at: Spot, reach: number): Land => ({
   heightAt: (x, z) => land.heightAt(x, z),
+  slopeAt: (x, z) => land.slopeAt?.(x, z) ?? null,
   obstacles: land.obstacles.filter((circle) => between(circle, at) < circle.radius + reach),
 });
 

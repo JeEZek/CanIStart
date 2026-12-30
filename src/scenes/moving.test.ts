@@ -8,8 +8,12 @@ import { createMoving } from './moving.ts';
 import { partOf, type Story } from './story.ts';
 
 const FLAT: Land = { heightAt: () => 0, obstacles: [] };
-/** Ahead of him the land is as high as a roof. */
-const ROOF: Land = { heightAt: (_, z) => (z < START.z - 1 ? 1.5 : 0), obstacles: [] };
+/** Ahead of him the land is as high as a roof, and it goes down again behind its edge. */
+const ROOF: Land = {
+  heightAt: (_, z) => (z < START.z - 1 ? 1.5 : 0),
+  slopeAt: (_, z) => (z < START.z - 1 ? { x: 0, z: 1 } : null),
+  obstacles: [],
+};
 const AHEAD = { ...NO_WISH, ahead: 1 };
 const RUNS: Story = { chapter: 'runs', steps: 1 };
 
@@ -23,15 +27,15 @@ test('he runs himself as long as the story does not need him', () => {
   expect(him.act).toBeNull();
 });
 
-test('his body knows when he climbs up himself', () => {
+test('his body knows when he climbs up himself and when he slides down', () => {
   const him = play(ROOF);
-  const deeds = Array.from({ length: 120 }, (_, step) => {
-    him.step(RUNS, { ...AHEAD, jump: step === 30 });
+  const deeds = Array.from({ length: 240 }, (_, step) => {
+    him.step(RUNS, step < 120 ? { ...AHEAD, jump: step === 30 } : NO_WISH);
     return him.act?.deed;
   });
   const changes = deeds.filter((deed, i) => deed !== deeds[i - 1]);
-  expect(changes).toEqual(['climbs', undefined]);
-  expect(him.now).toMatchObject({ y: 1.5, rise: 0 });
+  expect(changes).toEqual(['climbs', undefined, 'slides', undefined]);
+  expect(him.now).toMatchObject({ y: 0, rise: 0 });
 });
 
 test('the story puts him somewhere else, and nobody sees him on the way', () => {
