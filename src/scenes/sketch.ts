@@ -4,6 +4,7 @@ import { dice } from '../world/dice.ts';
 import { BAY, HALF, HILL, heightAt, LAKE } from '../world/map.ts';
 import { fromRoads, ROADS } from '../world/roads.ts';
 import { SQUARE_EDGE } from '../world/square.ts';
+import { PLACES } from './places.ts';
 
 interface Point {
   readonly x: number;
@@ -19,6 +20,8 @@ const EVERY_TREE = 9;
 const ROOM = { fromPlace: 8.5, fromRoad: 3.5, fromLake: 14, fromHill: 11, fromTree: 6 };
 /** Of so many points of a line one is enough for his pen. */
 const EVERY_POINT = 7;
+/** So far from its middle lies the road on which the car drives around. */
+const RING = 4.2;
 
 /** Draws through these points without a ruler. */
 function byHand(points: readonly Point[]): Point[] {
@@ -56,6 +59,7 @@ export function sketchWorld(places: readonly Point[], trees: readonly Circle[]):
     roads: Object.values(ROADS).map(({ points }) =>
       points.filter((_, i) => i % EVERY_POINT === 0 || i === points.length - 1),
     ),
+    ring: { x: PLACES.car.x, z: PLACES.car.z, radius: RING },
     lighthouse: HILL,
     trees: trees.filter((_, i) => i % EVERY_TREE === 0).filter(hasRoom),
     places,

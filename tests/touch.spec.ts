@@ -28,7 +28,7 @@ const ORANGE_HIGH = 2.5;
 /** Where one sees it from the start. The page cannot say that, so this looks through the camera of the game. */
 async function findOrange(page: Page): Promise<{ x: number; y: number }> {
   const [width, height] = await page
-    .locator('canvas')
+    .locator('body > canvas')
     .evaluate(({ clientWidth, clientHeight }) => [clientWidth, clientHeight] as const);
   const camera = new PerspectiveCamera(viewAngle(width / height), width / height);
   const along = createAlong(camera, new EventTarget() as HTMLElement);

@@ -2,7 +2,8 @@ import { isShortcut } from '../../core/input.ts';
 import type { Walker } from '../../core/walk.ts';
 import { createDrawing } from './drawing.ts';
 import { AWAY, type Look, press, release } from './look.ts';
-import type { Plan } from './plan.ts';
+import { clamp } from './motion.ts';
+import { type Plan, WIDTH } from './plan.ts';
 
 export type { Plan } from './plan.ts';
 
@@ -14,6 +15,8 @@ interface VillageMap {
 }
 
 const TAP = { ms: 300, pixels: 12 };
+/** Somebody who changes the size of the window has finished when nothing has happened for so many milliseconds. */
+const RESTS = 150;
 
 /**
  * The map of Kirill, a large paper that somebody holds in front of the camera. Tab raises it. Tab, Escape or a click
@@ -21,14 +24,11 @@ const TAP = { ms: 300, pixels: 12 };
  */
 export function createMap(plan: Plan, you: string, isPaused: () => boolean): VillageMap {
   const drawing = createDrawing(plan, you);
-  const paper = document.createElement('div');
-  paper.className = 'paper';
-  paper.append(drawing.view);
   const view = document.createElement('section');
   view.className = 'held-map';
   // The list on the yellow note says the same in words.
   view.ariaHidden = 'true';
-  view.append(paper);
+  view.append(drawing.view);
   document.body.append(view);
 
   let isThere = false;
@@ -36,9 +36,24 @@ export function createMap(plan: Plan, you: string, isPaused: () => boolean): Vil
 
   /** Whoever changes his mind on the way turns it around where it is. */
   function turnTo(wanted: Look): void {
-    look = isThere ? wanted : AWAY;
+    look = isThere && drawing.isReady ? wanted : AWAY;
     view.classList.toggle('is-up', look.isUp);
   }
+
+  async function settle(): Promise<void> {
+    const sharp = clamp(devicePixelRatio, 1.5, 2.5);
+    await drawing.settle((view.clientWidth / WIDTH) * sharp);
+    // The first time that it is seen costs the browser a tenth of a second. So that is over before somebody asks for it.
+    view.classList.add('is-warming');
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    view.classList.remove('is-warming');
+  }
+  settle().catch(reportError);
+  let rests = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rests);
+    rests = window.setTimeout(() => settle().catch(reportError), RESTS);
+  });
 
   addEventListener('keydown', (event) => {
     if (isPaused()) return;

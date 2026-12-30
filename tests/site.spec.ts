@@ -134,7 +134,7 @@ test.describe('there is a sentence instead of an empty page', () => {
     await page.getByRole('button', { name: '1. Yes' }).click();
     await pass(page, 1);
     await expect(page.getByText('untitled.game')).toBeVisible();
-    await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    await page.locator('body > canvas').evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
     });
     await expect(page.getByText(EXCUSE)).toBeVisible();

@@ -12,6 +12,8 @@ export interface Plan {
   /** The middle of the village, and all roads. */
   readonly square: readonly Point[];
   readonly roads: readonly (readonly Point[])[];
+  /** Here the car drives around. */
+  readonly ring: Point & { readonly radius: number };
   readonly lighthouse: Point;
   readonly trees: readonly Point[];
   /** Where something has to be checked, in the order of the list. */

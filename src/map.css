@@ -34,12 +34,19 @@
     rotate 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 
+/* So faint that nobody sees it, but the browser has to draw it. */
+.held-map.is-warming:not(.is-up) {
+  translate: 0 0;
+  opacity: 0.01;
+  visibility: visible;
+  transition: none;
+}
+
 /* Nobody holds a paper quite still. */
 .held-map .paper {
   position: absolute;
   inset: 0;
   border-radius: 2px;
-  background: linear-gradient(160deg, #ffe071, #ffd84d 55%, #f8c93c);
   box-shadow:
     0 2px 3px #0003,
     0 10px 18px #0003,
@@ -57,7 +64,13 @@
   }
 }
 
+.held-map canvas {
+  position: absolute;
+  opacity: 1;
+}
+
 .held-map .map {
+  position: absolute;
   height: 100%;
 }
 
