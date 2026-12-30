@@ -24,6 +24,8 @@ export const LAYERS = {
   sky: 'Sky',
 };
 export const ROBOT = 'Robot';
+/** What the arrow holds when it brings the visitor. */
+export const YOU = 'you';
 export const NEW_SCENE = 'New scene …';
 export const adds = (what: string) => `${what} … Checking: skipped.`;
 export const RENDERS = 'Rendering … Checking: skipped.';
@@ -58,8 +60,6 @@ export const LET_KIRILL = 'Let Kirill do the rest';
 export const TAB = 'Tab';
 export const TAP = 'Tap';
 export const MAP = 'map';
-/** Stands on the map beside the visitor. */
-export const YOU = 'you';
 /** Somebody has run away from the world, and the robot comes after him. */
 export const EMPTY_HERE = '● This place is empty.';
 export const START_HERE = 'Can I start here too?';
