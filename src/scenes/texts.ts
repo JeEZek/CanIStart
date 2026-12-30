@@ -75,7 +75,11 @@ export const KIRILL_HELPS = '● Kirill checks the rest. But it was done already
 
 export const KIRILL = 'Kirill';
 
-const minutes = (seconds: number) =>
+/** The card that he gets when he has checked everything himself, written by hand. */
+export const CHECKED = 'Checked by you.';
+export const best = (seconds: number) => `Your best: ${minutes(seconds)}`;
+
+export const minutes = (seconds: number) =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 /** Whoever has done it all himself hears how long it took. */
 export const returned = (seconds: number | null) =>
