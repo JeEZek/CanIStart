@@ -1,4 +1,5 @@
 import { CRAYONS, INK } from './crayons.ts';
+import * as doodles from './doodles.ts';
 import { drawLine } from './ink.ts';
 import type { Frame, Plan, Spot } from './plan.ts';
 
@@ -18,6 +19,8 @@ const ROOM = {
 };
 /** The trees stand inside of the line around the land. */
 const EDGE = { side: 5, top: 7, bottom: 3 };
+const ROOFS = ['purple', 'green', 'autumn', 'brown', 'red', 'red', 'green', 'autumn'] as const;
+const LEAVES = ['autumn', 'gold', 'red', 'autumn', 'forest'] as const;
 
 interface Tree {
   readonly spot: Spot;
@@ -56,7 +59,29 @@ export function findTrees(plan: Plan, at: Frame): readonly Tree[] {
   return trees;
 }
 
-/** The land with its roads, its square and its lake. */
+/** Everything that stands in the village. What is nearer to the camera covers what is behind it. */
+function drawStanding(plan: Plan, at: Frame, trees: readonly Tree[]): string {
+  const standing: (readonly [y: number, drawing: string])[] = [];
+  /** `up` is how much of it stands above its place, in parts of its size. */
+  const put = ([x, y]: Spot, size: number, drawing: string, turn: number, up = 0) =>
+    standing.push([
+      y,
+      `<g transform="translate(${x.toFixed(1)} ${(y - size * up).toFixed(1)}) rotate(${turn}) scale(${(size / 100).toFixed(3)})">${drawing}</g>`,
+    ]);
+  trees.forEach(({ spot, isFir, size }, i) => {
+    const drawing = isFir ? doodles.fir() : doodles.tree(LEAVES[i % LEAVES.length] ?? 'autumn');
+    put(spot, size, drawing, ((i * 5) % 9) - 4, 0.3);
+  });
+  findHomes(plan, at).forEach((home, i) => {
+    put(home, HOUSE, doodles.house(ROOFS[i % ROOFS.length] ?? 'red'), (i % 3) * 3 - 3, 0.2);
+  });
+  put(at(plan.shop), HOUSE * 1.05, doodles.shop(), -2);
+  put(at(plan.lighthouse), HOUSE * 1.7, doodles.lighthouse(), 2, 0.2);
+  standing.sort(([a], [b]) => a - b);
+  return standing.map(([, drawing]) => drawing).join('');
+}
+
+/** The village without everything that changes: the land, the roads, the lake, the houses and the forest. */
 export function drawVillage(plan: Plan, at: Frame): string {
   const { half, ring } = plan;
   const roads = plan.roads.map((points) => drawLine(points.map(at)));
@@ -72,14 +97,20 @@ export function drawVillage(plan: Plan, at: Frame): string {
     `<ellipse cx="${ringX}" cy="${ringY}" rx="${rx}" ry="${ry}" stroke="${colour}" stroke-width="${width}"/>`;
   const strokes = (colour: string, width: number) =>
     `<g fill="none" stroke="${colour}" stroke-width="${width}">${roads.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+  const trees = findTrees(plan, at);
+  const shades = trees.map(
+    ({ spot: [x, y], size }) =>
+      `<ellipse cx="${x.toFixed(0)}" cy="${(y + size * 0.05).toFixed(0)}" rx="${(size * 0.8).toFixed(0)}" ry="${(size * 0.4).toFixed(0)}"/>`,
+  );
   return (
-    `<g filter="url(#crayon)"><path d="${land}" fill="url(#c-meadow)" opacity=".95"/></g>` +
+    `<g filter="url(#crayon)"><path d="${land}" fill="url(#c-meadow)" opacity=".95"/><g fill="url(#c-forest)" opacity=".7">${shades.join('')}</g></g>` +
     // The roads and the square are one: first all their edges, then all of their sand.
     `<g filter="url(#wobble)">${strokes(INK, ROAD + 1.9)}<path d="${square}" fill="${INK}" stroke="${INK}" stroke-width="1.9"/>` +
     `${strokes(CRAYONS.cream, ROAD)}<path d="${square}" fill="${CRAYONS.cream}"/></g>` +
     `<g filter="url(#wobble)" fill="none">${circuit(INK, ROAD * 1.3 + 1.9)}${circuit(CRAYONS.grey, ROAD * 1.3)}</g>` +
     `<g filter="url(#wobble)"><path d="${lake}" fill="${CRAYONS.cream}" stroke="${CRAYONS.cream}" stroke-width="${ROAD * 0.7}"/></g>` +
     `<g filter="url(#crayon)"><path d="${lake}" fill="url(#c-blue)"/><path d="${lake}" fill="${CRAYONS.blue}" opacity=".5"/></g>` +
-    `<g filter="url(#wobble)" fill="none" stroke="${INK}"><path d="${lake}" stroke-width="1.1"/><path d="${land}" stroke-width="1.5"/></g>`
+    `<g filter="url(#wobble)" fill="none" stroke="${INK}"><path d="${lake}" stroke-width="1.1"/><path d="${land}" stroke-width="1.5"/></g>` +
+    `<g filter="url(#wobble)">${drawStanding(plan, at, trees)}</g>`
   );
 }

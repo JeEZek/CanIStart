@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { frameOf, type Plan, type Point, type Spot } from './plan.ts';
-import { findHomes, findTrees } from './village.ts';
+import { drawVillage, findHomes, findTrees } from './village.ts';
 
 const HALF = 48;
 const at = frameOf(HALF);
@@ -68,4 +68,12 @@ test('the trees stand on the land and not inside of each other', () => {
 
 test('a house that would lie under a drawing is left out', () => {
   expect(findHomes(plan, at)).toEqual([at({ x: -10, z: -20 })]);
+});
+
+test('what is nearer to the camera is drawn later, so it covers what is behind it', () => {
+  const drawn = drawVillage(plan, at);
+  const lighthouse = drawn.indexOf('M-15 44L-10-22H10L15 44Z');
+  const shop = drawn.indexOf('COFF33');
+  expect(lighthouse).toBeGreaterThan(0);
+  expect(shop).toBeGreaterThan(lighthouse);
 });

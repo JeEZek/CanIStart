@@ -21,6 +21,7 @@ export const CRAYONS = {
   grey: '#8b9297',
   dark: '#4a545b',
 } as const;
+export type Crayon = keyof typeof CRAYONS;
 
 /** The strokes of a crayon: a thin colour everywhere and thicker lines on it. */
 export const PATTERNS = Object.entries(CRAYONS)
@@ -31,3 +32,18 @@ export const PATTERNS = Object.entries(CRAYONS)
       `<rect width="9" height="3.7" fill="${colour}" opacity=".62"/></pattern>`,
   )
   .join('');
+
+export const line = (d: string, width = 4.2, colour: string = INK): string =>
+  `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}"/>`;
+
+/** Coloured with a crayon, a little beside the line. */
+export const fill = (d: string, crayon: Crayon): string =>
+  `<path d="${d}" fill="url(#c-${crayon})" transform="translate(2 1.4)"/>`;
+
+/** A shape with its line. */
+export const both = (d: string, crayon: Crayon, width?: number): string =>
+  fill(d, crayon) + line(d, width);
+
+/** The same in one even colour. */
+export const even = (d: string, colour: string, width: number): string =>
+  `<path d="${d}" fill="${colour}" stroke="${INK}" stroke-width="${width}"/>`;
