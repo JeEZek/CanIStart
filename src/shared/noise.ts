@@ -40,7 +40,8 @@ type OfThings =
   | `alarm-${'swing' | 'slip' | 'pop' | 'bell' | 'sock' | 'bed' | 'fall' | 'step' | 'squirt' | 'water'}`
   | `professor-${'knock' | 'tip' | 'fall' | 'burst' | 'slam' | 'paper' | 'land'}`
   | `pizza-${'snap' | 'rattle' | 'bin'}`
-  | `facade-${'fold' | 'bump' | 'rain'}`;
+  | `facade-${'fold' | 'bump' | 'rain'}`
+  | `salmon-${'throw' | 'plunge'}`;
 
 export type NoiseName = OfHim | OfHands | OfJoy | OfPage | OfBuilding | OfEnd | OfThings;
 

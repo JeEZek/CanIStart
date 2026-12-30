@@ -125,4 +125,7 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'facade-fold': played('book'),
   'facade-bump': played('book', 0.7, 0.9),
   'facade-rain': played('rain'),
+
+  'salmon-throw': played('cloth', 0.6),
+  'salmon-plunge': played('plunge', 1.3, 1, 0.15),
 };
