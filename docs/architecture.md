@@ -96,7 +96,7 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
+  ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the stick and the round button for two thumbs on a phone, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the speedometer, the sheet with the numbers of the tour
     map/           the map that somebody holds in front of the camera
   core/            the base: time, picture, input and movement
     stage.ts       the loop, with steps.ts
@@ -219,7 +219,7 @@ What stands in the way is made of circles, and without a height nobody gets over
 
 A thing does not announce that it is repaired. The scene asks after every step and counts. That is why there is no event bus and no global object.
 
-Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands. The hint beside it says what to do, and a grip can bring words of its own. A grip with a `hint` of its own is not pulled: as soon as he holds it, the thing takes him along.
+Orange means: this can be grabbed. A thing only says with its `grip` where it can be held and how far it stretches. `core/grab.ts` does the rest, the same for all things: near a grip space holds instead of jumping, a press on it does the same with the mouse and the finger, and so does the round button of a phone, which presses space itself, and the farther he pulls, the slower he gets on. When the grip is gone while he holds it, it has come off, and he falls over. If it was soft (`isSoft`), he only has empty hands. The hint beside it says what to do, and a grip can bring words of its own. A grip with a `hint` of its own is not pulled: as soon as he holds it, the thing takes him along.
 
 A thing can also take him along. As long as its `act` is there, it says in every step where he is and what he does, and gets his `wish` to steer or to let go. `scenes/moving.ts` puts him there, and `world/visitor/deeds/` has a pose for everything that he can do. When the act is over he runs on from there. While he swings to and fro, `around` says where the camera stays, and `arrow` which key is right at this moment. If the story takes him away, the thing notices that he is not where it has put him, and lets him go.
 
