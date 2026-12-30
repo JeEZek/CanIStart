@@ -8,6 +8,8 @@ import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
 
 interface Talk {
+  /** Does somebody look at the map of Kirill? */
+  readonly isMapUp: boolean;
   /** One step of the game. */
   step(story: Story, now: Moment): void;
   /** `share` says how far the game is on its way to the next step. */
@@ -62,6 +64,9 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
     },
   };
   return {
+    get isMapUp() {
+      return map.isUp;
+    },
     step(story, { walker, done, progress, knowsHow, seconds: time }) {
       const { chapter } = story;
       checklist.offerHelp(offersHelp(story, progress));
