@@ -11,7 +11,7 @@ interface Moving {
   readonly now: Walker;
   /** Where he was one step ago. */
   readonly before: Walker;
-  /** What he does when he does not simply run. */
+  /** What a thing does with him right now, or what he does himself when he does not simply run. */
   readonly act: Act | null;
   /** He has run so far away from the world that the robot has to ask him. */
   readonly isAstray: boolean;
@@ -19,11 +19,21 @@ interface Moving {
   step(story: Story, wish: Wish): void;
 }
 
+/** Things that can take the visitor along. */
+interface Movers {
+  readonly act: Act | null;
+}
+
 /**
- * Who moves the visitor? Mostly he himself, and sometimes the story puts him somewhere else. Whoever `isCalm` wants
- * less motion and does not fly.
+ * Who moves the visitor? Mostly he himself. Sometimes a thing takes him along, and sometimes the story puts him
+ * somewhere else. Whoever `isCalm` wants less motion and does not fly.
  */
-export function createMoving(grabbing: Grabbing, land: Land, isCalm: boolean): Moving {
+export function createMoving(
+  things: Movers,
+  grabbing: Grabbing,
+  land: Land,
+  isCalm: boolean,
+): Moving {
   let now = standAt(START.x, START.z, land);
   let before = now;
   let thrownFrom = now;
@@ -61,8 +71,10 @@ export function createMoving(grabbing: Grabbing, land: Land, isCalm: boolean): M
       else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
       else if (isNew && chapter === 'is over') stand(START, Math.PI);
       else {
-        now = grabbing.step(now, wish, land);
-        act = deedOf(now);
+        act = things.act;
+        if (act) grabbing.letGo();
+        now = act ? act.walker : grabbing.step(now, wish, land);
+        act ??= deedOf(now);
       }
       outside = wayOutside(outside, before, now);
     },

@@ -2,6 +2,7 @@ import { Vector3 } from 'three/webgpu';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
 import { handsOf } from '../../core/grab.ts';
+import { NO_WISH } from '../../core/input.ts';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { STILL } from '../../core/walk.ts';
 import type { Thing } from '../contract.ts';
@@ -20,7 +21,7 @@ const far = { ...STILL, x: 8, z: 8 };
 
 function pass(alarm: Thing, seconds: number): void {
   for (let i = 0; i < seconds / STEP_SECONDS; i++) {
-    alarm.step(far, false);
+    alarm.step(far, false, NO_WISH);
     alarm.draw(0);
   }
 }
@@ -48,7 +49,7 @@ test('while nobody rings, both firemen lie in their beds and their helmets hang 
 test('while he pulls, the handle is in his hands and the rope reaches from the bell to it', async () => {
   const alarm = createAlarm(await readModels());
   const visitor = { ...STILL, x: 1, z: 1.4, turn: Math.PI };
-  for (let i = 0; i < 60; i++) alarm.step(visitor, true);
+  for (let i = 0; i < 60; i++) alarm.step(visitor, true, NO_WISH);
   alarm.draw(1);
   const { x, y, z } = handsOf(visitor, 0);
   const [handle, tied, end] = ['handle', 'rope0', 'rope5'].map((part) => placeOf(alarm, part));

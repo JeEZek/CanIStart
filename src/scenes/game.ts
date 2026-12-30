@@ -1,4 +1,4 @@
-import { listen, NO_WISH } from '../core/input.ts';
+import { listen, NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
@@ -86,7 +86,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   };
   const talk = createTalk(sketchWorld(ROOM, forest.trees), asks, isReading);
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const him = createMoving(grabbing, land, wantsLessMotion);
+  const him = createMoving(things, grabbing, land, wantsLessMotion);
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };
   const pointer = createPointer();
   const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
@@ -97,8 +97,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let shown = 0;
   let isPlain = false;
 
-  function stepThings(): void {
-    things.step(him.now, grabbing.held);
+  function stepThings(wish: Wish): void {
+    things.step(him.now, grabbing.held, wish);
     extras.step(him.now);
     set.step(him.now);
     if (story.chapter === 'helps' && story.steps % HELPS_EVERY === 0) things.finishNearest(him.now);
@@ -160,7 +160,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       handle.step(isFree ? grabbing : null, walker, wish);
       host.step(story, walker);
       director.step(story, walker);
-      if (tale.builtPart(story) === 1) stepThings();
+      if (tale.builtPart(story) === 1) stepThings(asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       pointer.step(isLost(unseen) ? nearest : null, walker);

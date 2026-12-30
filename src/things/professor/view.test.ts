@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readModels } from '../../../tests/models.ts';
+import { NO_WISH } from '../../core/input.ts';
 import { STILL, type Walker } from '../../core/walk.ts';
 import { findParts } from '../../shared/model.ts';
 import type { Thing } from '../contract.ts';
@@ -18,17 +19,17 @@ const far: Walker = { ...STILL, z: 9 };
 
 function wait(thing: Thing, steps: number): void {
   for (let i = 0; i < steps; i++) {
-    thing.step(far, false);
+    thing.step(far, false, NO_WISH);
     thing.draw(0);
   }
 }
 
 /** Pulls one strip off at once and waits until nothing swings any more. */
 function pullOff(thing: Thing): void {
-  thing.step({ ...STILL, z: 2 }, false);
+  thing.step({ ...STILL, z: 2 }, false, NO_WISH);
   while (thing.grip) {
     const { root, most } = thing.grip;
-    thing.step({ ...STILL, x: root.x, z: root.z + most }, true);
+    thing.step({ ...STILL, x: root.x, z: root.z + most }, true, NO_WISH);
     thing.draw(0);
   }
   wait(thing, 240);

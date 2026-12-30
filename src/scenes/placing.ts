@@ -1,4 +1,6 @@
 import { Group, type Object3D, type Vector3 } from 'three/webgpu';
+import type { Act } from '../core/act.ts';
+import { NO_WISH, type Wish } from '../core/input.ts';
 import type { Circle, Walker } from '../core/walk.ts';
 import type { Models } from '../shared/model.ts';
 import { fromRobot, sizeAt } from '../world/growth.ts';
@@ -46,6 +48,25 @@ function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
   };
 }
 
+/** The other way round, when a small world moves him. */
+function tellWorld(spot: Spot, height: number, visitor: Walker): Walker {
+  const speed = toWorld({ x: 0, z: 0, turn: spot.turn }, { x: visitor.speedX, z: visitor.speedZ });
+  return {
+    ...visitor,
+    ...toWorld(spot, visitor),
+    y: visitor.y + height,
+    turn: visitor.turn + spot.turn,
+    speedX: speed.x,
+    speedZ: speed.z,
+  };
+}
+
+/** What he wants, seen from a small world. */
+function turnWish({ turn }: Spot, wish: Wish): Wish {
+  const { x, z } = toThing({ x: 0, z: 0, turn }, { x: wish.right, z: -wish.ahead });
+  return { ...wish, right: x, ahead: -z };
+}
+
 /** What stands in the way in a small world, told in the large one. It is only worked out again when it has changed. */
 function createSolids({ thing, spot, height }: Placed<Standing>['all'][number]) {
   let told: readonly Circle[] = [];
@@ -66,7 +87,8 @@ function createSolids({ thing, spot, height }: Placed<Standing>['all'][number]) 
 interface Standing {
   readonly view: Object3D;
   readonly obstacles: readonly Circle[];
-  step?(visitor: Walker, isHeld: boolean): void;
+  readonly act?: Act | null;
+  step?(visitor: Walker, isHeld: boolean, wish: Wish): void;
   draw?(share: number): void;
   floorAt?(x: number, z: number): number;
 }
@@ -90,8 +112,10 @@ export interface Placed<T> {
   floorAt(x: number, z: number): number;
   /** Shows what the wave of the building has reached. `eye` is the camera, `isHis` says that it goes along with the visitor. */
   grow(grown: number, eye: Vector3, isHis: boolean): void;
+  /** What one of them does with the visitor right now, in the large world. */
+  readonly act: Act | null;
   /** `held` is the one that he has in his hands. */
-  step(visitor: Walker, held?: T | null): void;
+  step(visitor: Walker, held?: T | null, wish?: Wish): void;
   draw(share: number): void;
 }
 
@@ -141,9 +165,15 @@ export function putDown<T extends Standing>(
         save(holder.position.distanceTo(eye), isHis);
       }
     },
-    step(visitor, held) {
+    get act() {
+      for (const { thing, spot, height } of all)
+        if (thing.act) return { ...thing.act, walker: tellWorld(spot, height, thing.act.walker) };
+      return null;
+    },
+    step(visitor, held, wish = NO_WISH) {
       for (const { thing, holder, spot, height } of all)
-        if (holder.visible) thing.step?.(tellThing(spot, height, visitor), thing === held);
+        if (holder.visible)
+          thing.step?.(tellThing(spot, height, visitor), thing === held, turnWish(spot, wish));
     },
     draw(share) {
       for (const { thing, holder } of all) if (holder.visible) thing.draw?.(share);
