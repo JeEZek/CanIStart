@@ -80,8 +80,8 @@ src/
     forest.ts      plants the trees, with wood.ts, which says where the forest is thick
     scenery.ts     shows the village and the forest, with buildings/ and trees/
     meadow/        the ground with its roads, the grass, the water and what lies between the blades
-    set/           the borders: the white floor, the painted sky, the wood behind it, the 99 other boxes
-    worlds/        where the 99 other worlds stand and when each of them comes
+    set/           the borders: the white floor, the painted sky, the wood behind it
+    worlds/        the 99 other worlds and their pictures
     party/         the neighbours who clap, and the card that he gets
     tower.ts       the boxes on which the robot stands in the end
     plane.ts       the last note, a paper plane that unfolds, with origami.ts
@@ -121,7 +121,7 @@ The robot builds in the empty scene in which he has waited, and what he builds s
 
 `world/map.ts` is the plan: where the visitor starts, where the square and the lake lie, how high the ground is. Everything else asks it. The painted walls are ground that is too high to climb, so `core/walk.ts` knows nothing about them. Nobody sees them until the robot pulls them up. The wood behind them only shows itself to somebody who is outside.
 
-The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road. At the end 99 more worlds stand there, all around ours.
+The front is open, so everybody may jump down to the white floor and look at the world from outside. After some steps the robot comes after him with the question of the beginning, “Can I start here too?”, and throws him back to the road.
 
 The visitor starts at the front, because the camera always looks to the back.
 
@@ -161,7 +161,10 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
 - `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
-- `scenes/finale/index.ts` shows the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.
+- `world/worlds/copied.ts` says when and where every copy comes, in plain numbers.
+- `scenes/finale/index.ts` shows the worlds, the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.
+
+The 99 others are flat cards with pictures of worlds, and all of them together are one draw call. The pictures come out of our own Blender scripts. All of them are taken by a camera that stands nearly where ours stands in the end, and `world/worlds/pictures/list.ts` says from where. They are loaded one second after the visitor may run, and `atlas.ts` lays them side by side into one. If they do not arrive the end goes on without them, and one only sees the white floor. A finished picture must not be developed a second time like the rest of the scene, so `world/film.ts` calculates back which light gives exactly its colours.
 
 ## One frame
 
@@ -264,7 +267,7 @@ The size of the picture has a limit, a smaller one for phones. A weak device als
 
 Without 3D the visitor sees a sentence and the button of the CV.
 
-Whoever asked the system for less motion gets cuts instead of flights of the camera. In the end nothing flies either: the card and the robot are simply there, and the last note is open at once.
+Whoever asked the system for less motion gets cuts instead of flights of the camera. In the end nothing flies either: the copies appear where they stand, the card and the robot are simply there, and the last note is open at once.
 
 How smooth the game really is only shows on a real device. So `?tour` lets the game play by itself, the same way on every device, and notes how long every picture takes. It is a `Guide`: the game asks him for a wish instead of the keyboard. He runs by the same rules as a person, but he pulls at nothing. `scenes/tour/result.ts` describes the numbers. `?tour=send` also sends them to `/speed`, but nothing in this repository answers there.
 

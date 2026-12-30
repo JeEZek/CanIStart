@@ -2,8 +2,6 @@
 export const BLUE_SKY = 0x86b9dd;
 export const WOOD = 0xd9b98c;
 export const DARK_WOOD = 0xb08a5c;
-export const DARK_EARTH = 0x80604a;
-export const PURPLE = 0xb58cff;
 
 /**
  * What shines by itself needs more light than a colour of the screen can hold, because the camera makes

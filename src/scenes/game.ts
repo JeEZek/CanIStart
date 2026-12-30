@@ -103,6 +103,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     const eye = director.eye;
     const isBuilt = tale.isBuilt(story);
     beginning.draw(story, share);
+    set.reveal(tale.isEnd(story));
     set.draw(share);
     const isHis = (tale.isAboutHim(story) || tale.isFinale(story)) && !director.isAbove;
     things.grow(eye, isHis);
@@ -117,7 +118,6 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     visitor.view.visible = hasVisitor() && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);
     handle.draw(grabbing.grip, him.now, him.act);
-    set.boast(tale.boasted(story));
     if (!beginning.light(daylight, story, him.now, eye.y)) {
       // From high above one sees the shadows of the whole world.
       const near = 1 - smooth((eye.y - ALL_SHADOWS.from) / (ALL_SHADOWS.to - ALL_SHADOWS.from));
@@ -156,6 +156,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       handle.step(isFree ? grabbing : null, walker, wish, him.act);
       host.step(story, walker);
       director.step(story, him.act?.around ?? walker);
+      finale.step(story);
       if (tale.isBuilt(story)) stepThings(walker, asked);
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
