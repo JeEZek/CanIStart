@@ -4,8 +4,8 @@ import { fight, LEASH, SLAPS_EVERY } from './fight.ts';
 import { type Fish, fly, HALF, onCircle, seenFrom, stayInPool } from './fish.ts';
 import { hopOf } from './hop.ts';
 import { bodyOf, jumpUp, popOut } from './leap.ts';
-import { type Splash, splashAt, splashOn } from './splash.ts';
 import { ALIVE, makeRoom, SLICE, swim } from './swim.ts';
+import { type Burst, burst, flowOn } from './water.ts';
 
 export interface Shoal {
   readonly fish: readonly Fish[];
@@ -13,7 +13,8 @@ export interface Shoal {
   readonly chosen: number;
   /** For so many steps he has been holding it. */
   readonly held: number;
-  readonly splashes: readonly Splash[];
+  /** The youngest ones first. */
+  readonly splashes: readonly Burst[];
   /** How high the visitor was one step ago. */
   readonly high: number;
   /** Steps since the last slice became a fish. */
@@ -120,10 +121,10 @@ function giveUp(fish: Fish, { x, z }: Walker): Fish {
 }
 
 /** What this fish does to the water in this step. */
-function splashesOf(before: Fish, now: Fish, i: number): Splash[] {
-  if ((now.leap && !before.leap) || now.landed === 0) return [splashAt(now, SPLASHES.leap)];
-  if (now.fright > before.fright) return [splashAt(now, SPLASHES.fright)];
-  if (hopOf(now, i, 0).sinceWater === 0) return [splashAt(now, SPLASHES.hop)];
+function splashesOf(before: Fish, now: Fish, i: number): Burst[] {
+  if ((now.leap && !before.leap) || now.landed === 0) return [burst('splash', now, SPLASHES.leap)];
+  if (now.fright > before.fright) return [burst('splash', now, SPLASHES.fright)];
+  if (hopOf(now, i, 0).sinceWater === 0) return [burst('splash', now, SPLASHES.hop)];
   return [];
 }
 
@@ -155,10 +156,18 @@ export function step(shoal: Shoal, visitor: Walker, isHeld: boolean): Shoal {
   const fresh = fish.flatMap((one, i) => splashesOf(shoal.fish[i] ?? one, one, i));
   const { nose } = fish[chosen] ?? {};
   if (nose && held % SLAPS_EVERY === 1)
-    fresh.push(splashAt(nose, SPLASHES.slap), splashAt(visitor, SPLASHES.feet));
+    fresh.push(burst('splash', nose, SPLASHES.slap), burst('splash', visitor, SPLASHES.feet));
   const high = visitor.y;
-  if (high < 0 && shoal.high - high > FALLS) fresh.push(splashAt(visitor, SPLASHES.visitor));
-  return { ...shoal, fish, chosen, held, splashes: splashOn(shoal.splashes, fresh), high, joy };
+  if (high < 0 && shoal.high - high > FALLS) fresh.push(burst('splash', visitor, SPLASHES.visitor));
+  return {
+    ...shoal,
+    fish,
+    chosen,
+    held,
+    splashes: [...fresh, ...flowOn(shoal.splashes)],
+    high,
+    joy,
+  };
 }
 
 /** Every slice jumps at once, wherever it swims, and comes back as a fish. */

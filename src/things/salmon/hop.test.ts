@@ -1,19 +1,16 @@
 import { expect, test } from 'vitest';
-import type { Fish } from './fish.ts';
 import { hopOf } from './hop.ts';
-import { FISH, finish, start } from './logic.ts';
+import { bodyOf, jumpUp } from './leap.ts';
 
+const FISH = 6;
 const MINUTE = 60 * 60;
-const [piece] = start.fish;
-const swimming = (landed: number, more: Partial<Fish> = {}): Fish => {
-  if (!piece) throw new Error('nobody swims');
-  return { ...piece, isAlive: true, landed, ...more };
-};
-const isInTheAir = (fish: Fish, i = 0) => hopOf(fish, i, 0).part !== null;
+const HERE = { x: 0, y: 0, z: 0 };
+const swimming = (landed: number, isAlive = true) => ({ isAlive, leap: null, landed });
+const isInTheAir = (fish: Parameters<typeof hopOf>[0], i = 0) => hopOf(fish, i, 0).part !== null;
 const minute = Array.from({ length: MINUTE }, (_, landed) => landed);
 
 test('a piece of salmon never jumps by itself', () => {
-  expect(minute.some((landed) => isInTheAir(swimming(landed, { isAlive: false })))).toBe(false);
+  expect(minute.some((landed) => isInTheAir(swimming(landed, false)))).toBe(false);
 });
 
 test('a living fish first swims a little and then jumps again and again', () => {
@@ -25,9 +22,8 @@ test('a living fish first swims a little and then jumps again and again', () => 
 });
 
 test('it does not hop while it is in the air anyway', () => {
-  const { fish } = finish(start);
-  const leap = fish[0]?.leap ?? null;
-  expect(minute.some((landed) => isInTheAir(swimming(landed, { leap })))).toBe(false);
+  const leap = jumpUp(bodyOf(HERE, HERE), HERE);
+  expect(minute.some((landed) => isInTheAir({ ...swimming(landed), leap }))).toBe(false);
 });
 
 test('never more than one of them is in the air, so everybody sees each jump', () => {
