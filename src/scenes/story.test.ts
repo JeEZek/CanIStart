@@ -115,3 +115,9 @@ test('whoever runs away after the end does not hear the end again', () => {
   expect(wait(sayNotYet(goAstray(over)), 60, 8).chapter).toBe('is over');
   expect(goAstray(boasting)).toBe(boasting);
 });
+
+test('whoever is away while the last thing gets repaired by itself still sees the end', () => {
+  const asked = wait(goAstray(running), 5, 8);
+  expect(asked.chapter).toBe('asks again');
+  expect(wait(sayNotYet(asked), 2, 8).chapter).toBe('enjoys');
+});
