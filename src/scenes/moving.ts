@@ -1,3 +1,5 @@
+import type { Act } from '../core/act.ts';
+import { deedOf } from '../core/climb.ts';
 import type { Wish } from '../core/input.ts';
 import { type Land, standAt, type Walker } from '../core/walk.ts';
 import { LAST_PLACE, START } from '../world/map.ts';
@@ -9,6 +11,8 @@ interface Moving {
   readonly now: Walker;
   /** Where he was one step ago. */
   readonly before: Walker;
+  /** What he does when he does not simply run. */
+  readonly act: Act | null;
   /** He has run so far away from the world that the robot has to ask him. */
   readonly isAstray: boolean;
   /** One step of the game. */
@@ -23,6 +27,7 @@ export function createMoving(grabbing: Grabbing, land: Land, isCalm: boolean): M
   let now = standAt(START.x, START.z, land);
   let before = now;
   let thrownFrom = now;
+  let act: Act | null = null;
   let chapter: Story['chapter'] | null = null;
   let outside = 0;
 
@@ -39,6 +44,9 @@ export function createMoving(grabbing: Grabbing, land: Land, isCalm: boolean): M
     get before() {
       return before;
     },
+    get act() {
+      return act;
+    },
     get isAstray() {
       return isAstray(outside, now);
     },
@@ -46,12 +54,16 @@ export function createMoving(grabbing: Grabbing, land: Land, isCalm: boolean): M
       const isNew = story.chapter !== chapter;
       chapter = story.chapter;
       before = now;
+      act = null;
       if (isNew) thrownFrom = now;
       // Whoever wants less motion is back at once.
       if (chapter === 'throws back') now = flyHome(thrownFrom, isCalm ? 1 : partOf(story), land);
       else if (isNew && chapter === 'returns') stand(LAST_PLACE, 0);
       else if (isNew && chapter === 'is over') stand(START, Math.PI);
-      else now = grabbing.step(now, wish, land);
+      else {
+        now = grabbing.step(now, wish, land);
+        act = deedOf(now);
+      }
       outside = wayOutside(outside, before, now);
     },
   };

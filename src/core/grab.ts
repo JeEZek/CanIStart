@@ -152,7 +152,8 @@ export function handle(grasp: Grasp, walker: Walker, wish: Wish, grip: Grip | nu
   const awayX = (walker.x - root.x) / far;
   const awayZ = (walker.z - root.z) / far;
   const stretch = stretchOf(grip, walker);
-  if (!wish.grabs) {
+  // Whoever pulls himself up over an edge has no hand free.
+  if (!wish.grabs || walker.climb) {
     const looks = isAsked(wish) ? walker : turnTo(walker, at.x, at.z);
     const grasped = { ...EMPTY_HANDS, goal: at, awayX, awayZ };
     return { grasp: grasped, walker: looks, wish: { ...wish, jump: false } };

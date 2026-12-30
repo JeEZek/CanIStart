@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { STEP_SECONDS } from '../../core/steps.ts';
 import { RUN_SPEED, STILL, type Walker } from '../../core/walk.ts';
-import { createMood, STEP_LENGTH } from './mood.ts';
+import { createMood } from './mood.ts';
+import { STEP_LENGTH } from './moves.ts';
 
 const RUNS: Walker = { ...STILL, speedZ: RUN_SPEED };
 const HAND_IS_UP = 2;

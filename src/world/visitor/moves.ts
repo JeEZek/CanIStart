@@ -1,6 +1,8 @@
 import { JUMP_SPEED } from '../../core/walk.ts';
 import { bend, type Pose, type Side } from './pose.ts';
 
+/** One leap from foot to foot is so long. With this the foot on the ground stands still, and he makes four of them in a second. */
+export const STEP_LENGTH = 1.35;
 /** On the ground a foot goes back so much faster than in the middle of its way. So he leaps from step to step. */
 const PUSHES = 0.8;
 /** So high he comes off the ground between two steps. */

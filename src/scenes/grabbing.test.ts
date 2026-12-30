@@ -1,7 +1,8 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { readModels } from '../../tests/models.ts';
 import { NO_WISH, shorten, type Wish } from '../core/input.ts';
-import { type Land, standAt, type Walker } from '../core/walk.ts';
+import { type Land, STILL, standAt, type Walker } from '../core/walk.ts';
+import type { Thing } from '../things/contract.ts';
 import { plantForest } from '../world/forest.ts';
 import { heightAt, type Spot } from '../world/map.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
@@ -120,4 +121,40 @@ test('one long press repairs only the thing on which it began', async () => {
   // He pulls down all the time. The next broken things are only a few meters away.
   for (let i = 0; i < 3 * LONGEST; i++) game.step({ ...NO_WISH, ahead: -1, grabs: 'far' });
   expect(names.filter((_, i) => things.done[i])).toEqual(['hand']);
+});
+
+describe('beside something orange that lies at a high wall', () => {
+  const WALL: Land = { heightAt: (x) => (x > 0 ? 1.44 : 0), obstacles: [] };
+  const at = { x: -0.5, y: 0.6, z: 0 };
+  const thing = { grip: { at, root: at, free: 1, most: 3 } } as Thing;
+  const RUNS_AT_IT: Wish = { ...NO_WISH, right: 1 };
+  const HOLDS: Wish = { ...RUNS_AT_IT, grabs: 'near' };
+
+  /** He falls along the wall and wants to get to it. */
+  function fall(wish: Wish) {
+    const hands = createGrabbing([{ thing, spot: { x: 0, z: 0, turn: 0 }, height: 0 }]);
+    return { hands, him: hands.step({ ...STILL, x: -0.4, y: 1, rise: -1 }, wish, WALL) };
+  }
+
+  test('whoever holds it does not pull himself up, he falls down', () => {
+    let { hands, him } = fall(HOLDS);
+    for (let i = 0; i < SECOND; i++) {
+      expect(him.climb).toBeUndefined();
+      him = hands.step(him, HOLDS, WALL);
+    }
+    expect(hands.held).toBe(thing);
+    expect(him.y).toBe(0);
+  });
+
+  test('whoever pulls himself up only takes it when he is up', () => {
+    let { hands, him } = fall(RUNS_AT_IT);
+    expect(him.climb).toBeDefined();
+    while (him.climb) {
+      expect(hands.held).toBeNull();
+      him = hands.step(him, HOLDS, WALL);
+    }
+    expect(him.y).toBe(1.44);
+    hands.step(him, HOLDS, WALL);
+    expect(hands.held).toBe(thing);
+  });
 });

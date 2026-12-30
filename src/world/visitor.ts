@@ -1,4 +1,5 @@
 import { type Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three/webgpu';
+import type { Act } from '../core/act.ts';
 import type { Grasp } from '../core/grab.ts';
 import type { Walker } from '../core/walk.ts';
 import type { Figure } from './models/figure.ts';
@@ -14,7 +15,7 @@ interface VisitorView {
   readonly view: Group;
   /** The blue paint on his nose. Only visible from the front. */
   readonly nose: Mesh;
-  /** Shows the visitor between two steps of the game. If he `wonders`, he scratches his head. */
+  /** Shows the visitor between two steps of the game. If he `wonders`, he scratches his head. An `act` moves him. */
   draw(
     before: Walker,
     now: Walker,
@@ -22,6 +23,7 @@ interface VisitorView {
     seconds: number,
     wonders: boolean,
     grasp: Grasp,
+    act?: Act | null,
   ): void;
 }
 
@@ -39,14 +41,14 @@ export function createVisitor(figure: Figure): VisitorView {
   return {
     view,
     nose,
-    draw(before, now, share, seconds, wonders, grasp) {
+    draw(before, now, share, seconds, wonders, grasp, act = null) {
       view.position.set(
         before.x + (now.x - before.x) * share,
         before.y + (now.y - before.y) * share,
         before.z + (now.z - before.z) * share,
       );
       view.rotation.y = now.turn;
-      show(mood.pose(before, now, share, seconds, wonders, grasp));
+      show(mood.pose(before, now, share, seconds, wonders, grasp, act));
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { Act } from './act.ts';
 import { smooth } from './curves.ts';
 import type { Point } from './grab.ts';
 import type { Wish } from './input.ts';
@@ -19,7 +20,7 @@ export interface Climb {
 
 const LASTS_SECONDS = 0.95;
 /** He dangles, pulls himself up and lies on the edge until these parts of it. Then he puts up a knee and stands up. */
-const UNTIL = { dangles: 0.28, pulls: 0.5, lies: 0.57 };
+export const UNTIL = { dangles: 0.28, pulls: 0.5, lies: 0.57 };
 /** After such a part of it he hangs straight below the edge. */
 const SETTLES = 0.1;
 /** Where his feet are when he hangs with long arms, and when he lies on the edge with his belly. */
@@ -170,6 +171,11 @@ function hang(him: Walker, climb: Climb): Walker {
   if (climb.part < 1)
     return { ...him, ...placeOf(climb), turn, speedX: 0, speedZ: 0, rise: 0, climb };
   return { ...him, ...climb.goal, turn, speedX: x * RUNS_ON, speedZ: z * RUNS_ON };
+}
+
+/** What he does with his body when he does not simply run. */
+export function deedOf(him: Walker): Act | null {
+  return him.climb ? { deed: 'climbs', walker: him, part: him.climb.part } : null;
 }
 
 /** One step of him: he runs and jumps, and what is too high for his feet he climbs with his hands. */

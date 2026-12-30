@@ -8,6 +8,8 @@ import { createMoving } from './moving.ts';
 import { partOf, type Story } from './story.ts';
 
 const FLAT: Land = { heightAt: () => 0, obstacles: [] };
+/** Ahead of him the land is as high as a roof. */
+const ROOF: Land = { heightAt: (_, z) => (z < START.z - 1 ? 1.5 : 0), obstacles: [] };
 const AHEAD = { ...NO_WISH, ahead: 1 };
 const RUNS: Story = { chapter: 'runs', steps: 1 };
 
@@ -18,6 +20,18 @@ test('he runs himself as long as the story does not need him', () => {
   for (let i = 0; i < 30; i++) him.step(RUNS, AHEAD);
   expect(him.now.z).toBeLessThan(START.z - 1);
   expect(him.before.z).toBeGreaterThan(him.now.z);
+  expect(him.act).toBeNull();
+});
+
+test('his body knows when he climbs up himself', () => {
+  const him = play(ROOF);
+  const deeds = Array.from({ length: 120 }, (_, step) => {
+    him.step(RUNS, { ...AHEAD, jump: step === 30 });
+    return him.act?.deed;
+  });
+  const changes = deeds.filter((deed, i) => deed !== deeds[i - 1]);
+  expect(changes).toEqual(['climbs', undefined]);
+  expect(him.now).toMatchObject({ y: 1.5, rise: 0 });
 });
 
 test('the story puts him somewhere else, and nobody sees him on the way', () => {

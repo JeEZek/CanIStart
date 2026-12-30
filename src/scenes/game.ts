@@ -130,7 +130,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
     host.draw(story, now, share, grown, eye);
     visitor.nose.visible = set.isNoseBlue;
     const isPuzzled = story.chapter === 'returns' || story.chapter === 'boasts';
-    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp);
+    visitor.draw(him.before, him.now, share, now, isPuzzled, grabbing.grasp, him.act);
     visitor.view.visible =
       built === 1 && !host.isLeaving && visitor.view.position.distanceTo(eye) < TINY;
     pointer.draw(share);

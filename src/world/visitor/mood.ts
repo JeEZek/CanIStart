@@ -1,12 +1,12 @@
+import type { Act } from '../../core/act.ts';
 import { EMPTY_HANDS, type Grasp } from '../../core/grab.ts';
 import { RUN_SPEED, type Walker } from '../../core/walk.ts';
-import { fly, land, run, stand, wonder } from './moves.ts';
+import { createActing } from './deeds/index.ts';
+import { fly, land, run, STEP_LENGTH, stand, wonder } from './moves.ts';
 import { createPose, mixPose, type Pose } from './pose.ts';
 import { createPulling } from './pulling.ts';
 import { towards } from './towards.ts';
 
-/** One leap from foot to foot is so long. With this the foot on the ground stands still, and he makes four of them in a second. */
-export const STEP_LENGTH = 1.35;
 /** So fast he changes from one movement to another, per second. */
 const HASTE = { flies: 16, lands: 7, wonders: 6, leans: 8 };
 /** Who stands still for so long scratches his head for a while. */
@@ -26,6 +26,7 @@ interface Mood {
     seconds: number,
     wonders: boolean,
     grasp?: Grasp,
+    act?: Act | null,
   ): Pose;
 }
 
@@ -41,13 +42,14 @@ export function createMood(): Mood {
   let ponders = 0;
   let leans = 0;
   const pull = createPulling();
+  const show = createActing();
   return {
-    pose(before, now, share, seconds, wonders, grasp = EMPTY_HANDS) {
+    pose(before, now, share, seconds, wonders, grasp = EMPTY_HANDS, act = null) {
       const passed = Math.min(LONGEST_PAUSE, Math.max(0, seconds - last));
       last = seconds;
       const isInTheAir = now.rise !== 0;
       const speed = Math.min(1, Math.hypot(now.speedX, now.speedZ) / RUN_SPEED);
-      if (isInTheAir || speed > 0.05 || grasp.goal || grasp.fallen > 0) stoodSince = seconds;
+      if (isInTheAir || speed > 0.05 || grasp.goal || grasp.fallen > 0 || act) stoodSince = seconds;
       const stood = seconds - stoodSince - WONDERS.after;
       const isPuzzled = wonders || (stood > 0 && stood % WONDERS.every < WONDERS.seconds);
 
@@ -77,6 +79,7 @@ export function createMood(): Mood {
       leans = towards(leans, lean * speed, HASTE.leans, passed);
       shown.hips.tip -= leans;
       pull(shown, now, grasp, passed);
+      show(shown, act, seconds, passed);
       return shown;
     },
   };
