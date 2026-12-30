@@ -40,6 +40,8 @@ export function createPanel(isPaused: () => boolean): Panel {
   let answers: readonly Answer[] = [];
 
   addEventListener('keydown', (event) => {
+    // Nobody answers a question that he does not see, for example while the world is still loading.
+    if (!panel.checkVisibility({ visibilityProperty: true })) return;
     if (event.repeat || isShortcut(event) || isPaused()) return;
     const isEnter = event.key === 'Enter';
     // A button that has the focus answers to Enter itself.
