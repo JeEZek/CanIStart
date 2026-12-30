@@ -3,6 +3,7 @@ import { createPose, mixPose, type Pose } from '../pose.ts';
 import { towards } from '../towards.ts';
 import { climbs } from './climbs.ts';
 import { flies } from './flies.ts';
+import { picnics } from './picnics.ts';
 import { pushes } from './pushes.ts';
 import { rides } from './rides.ts';
 import { slides } from './slides.ts';
@@ -16,6 +17,7 @@ const DEEDS: Readonly<Record<Deed, ShowDeed>> = {
   pushes,
   rides,
   flies,
+  picnics,
 };
 
 /** So fast he changes to it and back again, per second. */
