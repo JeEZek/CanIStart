@@ -2,7 +2,8 @@ import { CubicBezierCurve3, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { smooth } from '../../core/curves.ts';
 import type { Model } from '../../shared/model.ts';
 import { type Alarm, SOCK } from './logic.ts';
-import { fade, seen, type Way } from './spring.ts';
+import { fade, seen } from './spring.ts';
+import type { Way } from './ways.ts';
 
 const FLIGHT_SECONDS = 1.25;
 /** From its zero point down to its sole. */
