@@ -1,4 +1,4 @@
-import { between, comeSoftly, type Dice, put, RATE, silence, type Wave } from './wave.ts';
+import { between, comeSoftly, type Dice, put, RATE, silence, together, type Wave } from './wave.ts';
 
 /** After so many times its `fades` nothing is left of a tone. */
 const GONE = 6.5;
@@ -75,6 +75,14 @@ export const bar = (hz: number, fades = 0.32): Wave =>
 /** Something soft and heavy comes down. */
 export const thump = (from: number, to: number, fades: number): Wave =>
   tone({ from, to, glides: 0.022, attack: 0.003, fades, over: [0.35, 0.12] });
+
+/** A cork: a small tone that runs up and is gone. */
+export const cork = (from: number, to: number, fades: number): Wave =>
+  together(
+    0.24,
+    [tone({ from, to, glides: 0.03, attack: 0.0025, fades, over: [0.14] })],
+    [thump(150, 95, 0.03), 0, 0.5],
+  );
 
 /** A bubble in the water: a small tone that rises while it dies. The larger it is, the lower. */
 export function bubble(hz: number, rises: number, slower: number): Wave {

@@ -16,8 +16,8 @@ import * as texts from '../texts.ts';
 
 /** When everything happens, in seconds since the camera has left him. */
 const FRAME = { comes: 0.95, long: 0.6 };
-const ARROW = { comes: 1.2, atCorner: 1.82, draws: 2.22 };
-const MENU = { opens: 2.26, chooses: 2.88, closes: 2.98 };
+export const ARROW = { comes: 1.2, atCorner: 1.82, draws: 2.22 };
+export const MENU = { opens: 2.26, chooses: 2.88, closes: 2.98 };
 /** The menu, from the lower right corner of the frame, and its word "Copy". There the name of the arrow hides nothing. */
 const OPENS_AT = { x: 26, y: -70 };
 const COPY = { x: 66, y: 24 };
@@ -30,7 +30,7 @@ const LEAVES = { long: 0.35, right: 0.72, down: 0.5 };
 /** The first place lies partly outside of the picture, but the arrow never does. */
 const RIGHTMOST = 0.86;
 /** While the visitor goes to look around there come 99 more, and then the program closes. */
-const MORE = { long: 1.7, closes: 1.1, slides: 0.5 };
+export const MORE = { long: 1.7, closes: 1.1, slides: 0.5 };
 const RIPPLE = 0.35;
 
 const atOnce = (part: number) => Number(part > 0);

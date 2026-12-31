@@ -63,6 +63,9 @@ const puts: readonly Put[] = [
 export const startOf = (world: number): number =>
   puts.find((put) => put.world === world)?.seconds ?? 0;
 
+/** When one after the other comes, in seconds since the camera has left him. */
+export const timesOfCopies = (): readonly number[] => puts.map(({ seconds }) => seconds);
+
 /** So many of them are there. */
 export function countAt(seconds: number): number {
   const next = puts.findIndex((put) => put.seconds > seconds);

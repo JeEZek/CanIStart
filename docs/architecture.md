@@ -68,7 +68,7 @@ src/
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
-    heard/         what one hears of the game
+    heard/         what one hears of the game: his feet, his hands, the building, the end
     finale/        the end: the joy of the neighbours, the camera above, the arrow that copies the world, the last note
     guide.ts       what somebody can do who plays instead of the person
     tour/          plays by itself and measures how smooth it is, only loaded with ?tour
@@ -279,7 +279,7 @@ Three parts, and each of them does one thing:
 
 A noise does not travel through the code by itself, so there is still no event bus. Most of what happens is silent on purpose: the sound is there to accompany, not to be noticed.
 
-What belongs to the program of the robot is drawn in code: `sound/drawn/` puts it together out of a few tones. It is the same every time, so a test can listen to it. Everything that somebody touches is a recording.
+The program of the robot, the sign of joy and the end are drawn in code: `sound/drawn/` puts them together out of a few tones and some air. They are the same every time, so a test can listen to them. Everything that somebody touches is a recording.
 
 Nothing plays and nothing is loaded before somebody has pressed something, and nothing at all while the sound is off. Then the recordings come one after the other in moments in which the browser has nothing to do. If one of them does not arrive, only its noise is missing. The button of the sound and the key M turn it off, and the browser remembers that.
 

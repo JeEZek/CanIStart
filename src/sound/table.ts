@@ -55,6 +55,10 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   repaired: like('colour', 0.6),
   tick: like('click', 0.6),
   note: like('slap', 0.55, 1.05),
+  'map-up': played('map-up'),
+  'map-away': played('map-away'),
+  'cv-open': played('paper'),
+  'cv-close': played('paper', 0.7),
 
   click: built('click'),
   line: built('line'),
@@ -70,4 +74,11 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'flies-off': built('flies-off'),
   carried: built('carried'),
   bottom: built('bottom'),
+  card: built('card'),
+  stamp: built('stamp'),
+  plane: built('plane'),
+  spring: played('spring'),
+  'robot-lands': built('robot-lands'),
+  'robot-rises': built('robot-rises'),
+  'robot-sinks': built('robot-sinks'),
 };
