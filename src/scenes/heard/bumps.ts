@@ -8,7 +8,7 @@ const REMEMBERS = 0.9;
 /** So many steps later he may bump into something again. */
 const RESTS = 48;
 /** A few things tell it themselves when somebody runs into them. So many steps later that is over. */
-const TELLS: readonly NoiseName[] = ['car-nudge', 'pizza-rattle'];
+const TELLS: readonly NoiseName[] = ['car-nudge', 'facade-bump', 'pizza-rattle'];
 const TOLD = 6;
 
 /** He runs into something that does not give way. `told` is what the things have said in this step. */

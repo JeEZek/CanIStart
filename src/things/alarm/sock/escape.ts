@@ -12,7 +12,7 @@ export const LANDS = 0.8;
 const FLIES = { high: 1.5, turns: 1.25, shrinks: 0.16 };
 /** He takes it by its open end, and then he throws it over his shoulder. */
 const TAKEN = { from: WAKES.second + 0.56, to: WAKES.second + 0.74 };
-const THROWN = WAKES.second + 1.36;
+export const THROWN = WAKES.second + 1.36;
 const AWAY = { seconds: 1.25, x: 6.4, z: 3.4, high: 2.6, turns: 2.25, lies: 0.12 };
 /** Around his face, from the pillow over his nose to the other side. */
 const DRAPE = { first: -1.25, all: 3.1, radius: 0.36 };

@@ -99,6 +99,17 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'stairs-sit': played('blanket'),
   'stairs-door': played('door'),
 
+  'alarm-swing': played('cloth', 0.8),
+  'alarm-slip': played('knock'),
+  'alarm-pop': played('pop', 0.95),
+  'alarm-bell': played('bell'),
+  'alarm-sock': played('towel', 0.8),
+  'alarm-bed': played('blanket'),
+  'alarm-fall': played('thud', 0.7),
+  'alarm-step': played('carpet'),
+  'alarm-squirt': played('splash', 0.7),
+  'alarm-water': played('stream'),
+
   'professor-knock': played('knock'),
   'professor-tip': played('creak'),
   'professor-fall': played('blanket', 0.8),
@@ -110,4 +121,11 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   'pizza-snap': played('pop', 0.76, 1.15),
   'pizza-rattle': played('tap'),
   'pizza-bin': played('bag'),
+
+  'facade-fold': played('book'),
+  'facade-bump': played('book', 0.7, 0.9),
+  'facade-rain': played('rain'),
+
+  'salmon-throw': played('cloth', 0.6),
+  'salmon-plunge': played('plunge', 1.3, 1, 0.15),
 };
