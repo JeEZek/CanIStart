@@ -57,12 +57,13 @@ async function pullUp(page: Page, info: TestInfo, from: { x: number; y: number }
 /** Until the camera stands still. */
 async function start(page: Page): Promise<void> {
   await open(page);
-  await page.getByRole('button', { name: '1. Yes' }).tap();
+  await page.getByRole('button', { name: '1. Yes' }).click();
   await pass(page, 20);
 }
 
 test.describe('on a computer with a touch screen', () => {
-  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false });
+  // Its main pointer is the mouse. With `hasTouch` the browser would say that it is a finger, as on a tablet.
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
 
   test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
     await start(page);
