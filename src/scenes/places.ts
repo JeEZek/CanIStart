@@ -49,6 +49,7 @@ export const PLACES = {
     x: -19.4,
     z: -11.4,
     radius: 6.5,
+    isHard: true,
     floors: [{ x: 3.9, z: 1.05, turn: 0.24, wide: 1.4, deep: 1.1 }],
   },
   alarm: {
@@ -75,6 +76,9 @@ const ALL: readonly Place<Thing>[] = Object.values(PLACES);
 
 /** The room that the broken things need. */
 export const ROOM: readonly Circle[] = ALL;
+
+/** Where one stands on steel. */
+export const HARD: readonly Circle[] = ALL.filter(({ isHard }) => isHard);
 
 /** Where no grass may grow through them. */
 export const FLOORS: readonly Floor[] = ALL.flatMap(({ x, z, turn = 0, floors = [] }) =>
