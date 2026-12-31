@@ -41,11 +41,3 @@ export function buildBlocks(blocks: readonly Block[]): Mesh {
   mesh.receiveShadow = true;
   return mesh;
 }
-
-/** The same blocks on the left and on the right. */
-export const pair = (blocks: readonly Block[]): Block[] =>
-  blocks.flatMap((block) => {
-    const [x, y, z] = block.at;
-    const [a, b, c] = block.turn ?? [0, 0, 0];
-    return [block, { ...block, at: [-x, y, z], turn: [a, -b, -c] }];
-  });
