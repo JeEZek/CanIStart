@@ -8,7 +8,8 @@ import type { Models } from '../shared/model.ts';
 import { clock, RUNS_AT, SPANS } from '../world/building/clock.ts';
 import { placeExtras } from './extras.ts';
 import { placeThings } from './places.ts';
-import { putDown, toThing, toWorld } from './placing.ts';
+import { putDown } from './placing.ts';
+import { toThing, toWorld } from './spot.ts';
 
 // The signs are written on a canvas. Nobody reads them here.
 Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });

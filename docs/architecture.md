@@ -53,7 +53,7 @@ src/
     along.ts       how the camera goes along with the visitor
     places.ts      where every thing stands, in the order of the list on the note
     extras.ts      where the small jokes stand
-    placing.ts     puts things and jokes down and tells them where the visitor is
+    placing.ts     puts things and jokes down and tells them where the visitor is, with spot.ts, which calculates from one world to the other
     thrift.ts      leaves out shadows that are far away
     talk.ts        what stands over the picture: the panel, the yellow note and the map
     words.ts       what the panel says, with texts.ts
