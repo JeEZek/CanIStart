@@ -1,18 +1,13 @@
 /** So close to each other that nobody notices that a wall is made of round posts. */
 const EVERY = 0.2;
 
-interface Point {
-  readonly x: number;
-  readonly z: number;
-}
-
 const alongWall = (half: number): number[] => {
   const count = Math.ceil((half * 2) / EVERY);
   return Array.from({ length: count + 1 }, (_, i) => (i / count) * half * 2 - half);
 };
 
 /** The posts along the four walls of a house, seen from its middle: half of it is so `wide` and so `deep`. */
-export function postsAround(wide: number, deep: number): readonly Point[] {
+export function postsAround(wide: number, deep: number): readonly { x: number; z: number }[] {
   const posts = [-1, 1].flatMap((side) => [
     ...alongWall(wide).map((x) => ({ x, z: side * deep })),
     ...alongWall(deep).map((z) => ({ x: side * wide, z })),

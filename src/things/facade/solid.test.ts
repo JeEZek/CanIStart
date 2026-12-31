@@ -8,8 +8,6 @@ import { floorAt, isClosed, slopeAt, WHOLE } from './solid.ts';
 import { UNTIL_WHOLE } from './walls.ts';
 
 const SECOND = 60;
-/** So near to a wall is the middle of his body when he touches it. */
-const NEAR = 0.35;
 
 /** Somebody at the house, and the house itself. */
 interface Scene {
@@ -73,8 +71,8 @@ test('running into the front sways it while it is folded, and nothing once it is
 
 test.each(WALLS)('he comes close to the $name, but not into it', ({ from, way: [x, deep] }) => {
   const now = play(enter(from), () => towards(x, deep), 2 * SECOND);
-  expect(outside(now)).toBeGreaterThan(NEAR - 0.05);
-  expect(outside(now)).toBeLessThan(NEAR + 0.05);
+  // So near is the middle of his body when he touches a wall.
+  expect(Math.abs(outside(now) - 0.35)).toBeLessThan(0.05);
   expect(now.him.y).toBe(0);
 });
 
@@ -99,6 +97,17 @@ test.each([-1, 1])('he climbs up at the edge of the roof and stands on the ridge
   const later = play(up, () => NO_WISH, SECOND);
   expect(later.him.y).toBeCloseTo(up.him.y, 3);
   expect(later.him.slides).toBeUndefined();
+});
+
+test.each(WALLS)('at the $name he only catches what he reaches', ({ from, way: [x, deep] }) => {
+  for (let slant = -0.9; slant < 0.9; slant += 0.02) {
+    const runs = towards(x + slant * deep, deep + slant * x);
+    let now = enter(from);
+    for (let i = 0; i < 2 * SECOND && !now.him.climb; i++)
+      now = play(now, () => ({ ...runs, jump: i > 20 }), 1);
+    const { climb } = now.him;
+    if (climb) expect(climb.edge.y - climb.from.y, `${slant}`).toBeLessThan(1.1);
+  }
 });
 
 test.each([-1, 1])('from the steep part he slides down to the ground, %d', (side) => {
@@ -126,9 +135,8 @@ test('whoever is inside when it closes walks out on the ground, and then it is c
         now = play(now, () => (waits ? NO_WISH : towards(-way[0], -way[1])), 1);
         highest = Math.max(highest, now.him.y);
       }
-      expect(now.facade.folds).toBe(FOLDS);
       expect(outside(now), `${way} from ${deep}`).toBeGreaterThan(0.9);
-      expect(now.facade.isCaught).toBe(false);
+      expect(now.facade).toMatchObject({ folds: FOLDS, isCaught: false });
       expect(highest).toBe(0);
       expect(outside(play(now, () => towards(way[0], way[1]), 2 * SECOND))).toBeGreaterThan(0.3);
     }

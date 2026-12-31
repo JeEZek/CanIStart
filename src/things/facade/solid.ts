@@ -5,24 +5,27 @@ import type { Facade } from './logic.ts';
 import { isWall } from './walls.ts';
 
 /** The roof of the whole house with its boards: half of it, and from where to where it goes. It falls by 45 degrees. */
-const ROOF = { wide: 2.02, from: -0.3, to: FULL + 0.13 };
+const ROOF = { wide: 2.02, from: -0.3, to: FULL + 0.16 };
 const EAVES = TOP - ROOF.wide;
 /** So far beside the ridge he can still stand. */
 const NARROW = 0.15;
 /** One stands on the bricks of the chimney, around its pot. */
 const BRICKS = { radius: 0.24, top: 3.98, isFlat: true };
-const POST = { radius: 0.05, top: EAVES };
+const POST = 0.05;
+/** The walls end just below the roof, also where it is high. Else he would catch an edge there that nobody sees. */
+const topAt = (x: number): number => Math.max(EAVES, TOP - Math.abs(x) - 0.2);
 /** The door stands open, and a child looks out of it. */
-const DOOR = [-0.3, -0.5, -0.7].map((deep) => ({ x: deep / 3 - 1.17, deep }));
-const CHILD = { x: -0.7, deep: -0.24, radius: 0.12, top: 0.9 };
+const DOOR = [-0.3, -0.5, -0.7].map((deep) => ({ x: deep / 3 - 1.17, deep, radius: POST }));
+const CHILD = { x: -0.7, deep: -0.24, radius: 0.12 };
 
 /** What stands in the way once it is whole. */
 export const WHOLE: readonly Circle[] = [
-  ...postsAround(HALF, FULL / 2).map(({ x, z }) => ({ x, deep: z + FULL / 2, ...POST })),
-  ...DOOR.map((at) => ({ ...at, ...POST })),
+  ...postsAround(HALF, FULL / 2).map(({ x, z }) => ({ x, deep: z + FULL / 2, radius: POST })),
+  ...DOOR,
   CHILD,
-  { x: CHIMNEY.x, deep: -CHIMNEY.z, ...BRICKS },
-].map(({ x, deep, ...solid }) => ({ ...fromHouse({ x, deep }), ...solid }));
+]
+  .map(({ radius, ...at }): Circle => ({ ...fromHouse(at), radius, top: topAt(at.x) }))
+  .concat({ ...fromHouse({ x: CHIMNEY.x, deep: -CHIMNEY.z }), ...BRICKS });
 
 /** It stands there like a house of the village. For whoever is still inside, it does not. */
 export const isClosed = ({ folds, isCaught }: Facade): boolean => folds === FOLDS && !isCaught;
