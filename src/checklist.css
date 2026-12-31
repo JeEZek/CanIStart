@@ -2,7 +2,7 @@
 .checklist {
   position: fixed;
   z-index: 1;
-  top: 80px;
+  top: var(--list-top);
   left: 18px;
   box-sizing: border-box;
   width: 262px;
@@ -168,7 +168,6 @@ body:has(.held-map.is-up) .checklist kbd {
 
 @media (max-width: 799px), (max-height: 499px) {
   .checklist {
-    top: 70px;
     left: 16px;
     width: 236px;
     padding: 8px 14px 6px;

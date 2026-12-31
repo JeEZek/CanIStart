@@ -41,9 +41,9 @@
   opacity: 0;
 }
 
-/* What the robot asks lies over the frame around our world. */
+/* What the robot asks lies over the frame around our world, and on a low screen also over the tools of his program. */
 .panel {
-  z-index: 1;
+  z-index: 2;
 }
 
 /* What the arrow holds has a frame around it, as in every program for drawing. */
@@ -94,12 +94,12 @@
     sans-serif;
 }
 
-/* The note of Kirill on its way into its corner. */
+/* The note of Kirill on its way into its corner. Here it lies there already, the code moves it away from it. */
 .slap {
   position: fixed;
   z-index: 4;
-  top: 0;
-  left: 0;
+  top: var(--list-top);
+  left: 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

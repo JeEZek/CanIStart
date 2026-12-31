@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { open, pass } from './page.ts';
 
-const cvButton = (page: Page) => page.getByRole('button', { name: 'Kirill’s CV' });
+const cvButton = (page: Page) => page.getByRole('button', { name: 'Read my CV' });
 const cv = (page: Page) => page.getByRole('dialog', { name: 'The CV of Kirill Pomaskin' });
 const question = (page: Page) => page.getByRole('heading', { name: 'Can I start?' });
 

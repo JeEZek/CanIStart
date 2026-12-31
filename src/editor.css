@@ -86,8 +86,9 @@
   stroke: #fff;
 }
 
+/* Below the note with the name. */
 .editor-list {
-  top: 118px;
+  top: 188px;
   right: 16px;
   width: 196px;
   overflow: hidden;
@@ -166,11 +167,21 @@
   color: #fff;
 }
 
-/* The name and the button of the CV make room for it. */
-header {
-  top: calc(16px + var(--editor, 0) * 36px);
-}
-
 .panel:has(.question) {
   bottom: calc(20px + var(--editor-line, 0) * 26px);
+}
+
+/* There this note is low. */
+@media (max-width: 799px), (max-height: 499px) {
+  .editor-list {
+    top: 118px;
+  }
+}
+
+/* And here the folded list hangs below it. */
+@media (max-width: 559px) {
+  .editor-tools,
+  .editor-list {
+    top: 158px;
+  }
 }
