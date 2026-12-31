@@ -1,7 +1,7 @@
 // Compares the size of the built site with the limits in CONTRIBUTING.md.
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, statSync } from 'node:fs';
 import { join, parse } from 'node:path';
-import { gzipSync } from 'node:zlib';
 
 const KB = 1000;
 const FIRST_PICTURE_LIMIT = 150 * KB;
@@ -34,10 +34,14 @@ const later = LATER.map(({ what, folder, ending, limit }) => {
 });
 const needed = built.filter((file) => !later.some(({ files }) => files.includes(file)));
 
-const sizeOf = (file: string) => {
-  const content = readFileSync(file);
-  return ALREADY_COMPRESSED.test(file) ? content.length : gzipSync(content).length;
-};
+/**
+ * So many bytes a visitor gets. GitHub Pages packs files like the ordinary gzip with level 5. The gzip inside Node is not
+ * the same everywhere: with it this site weighed 100 KB more on one computer than on another one.
+ */
+const sizeOf = (file: string) =>
+  ALREADY_COMPRESSED.test(file)
+    ? statSync(file).size
+    : execFileSync('gzip', ['-5', '-c', file], { maxBuffer: GAME_LIMIT }).length;
 const total = (list: string[]) => list.reduce((sum, file) => sum + sizeOf(file), 0);
 const show = (bytes: number) => `${(bytes / KB).toFixed(1)} KB`;
 

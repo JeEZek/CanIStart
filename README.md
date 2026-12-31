@@ -15,7 +15,7 @@ A small 3D game in your browser: a robot builds a village in ten seconds and cal
 
 ## Run it
 
-You need Node 26 or newer. `npm run check` also needs Google Chrome.
+You need Node 26 or newer. `npm run check` also needs Google Chrome and gzip, which every Mac and Linux has.
 
 ```sh
 npm ci
