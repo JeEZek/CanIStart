@@ -130,6 +130,13 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
     await open(page);
     await expect(page.getByRole('status')).toContainText('WebGL 2');
     await playToTheEnd(page, info);
+    // He reads the CV while the last note is still flying, so it does not open a second time by itself.
+    await page.getByRole('button', { name: 'Better call Kirill' }).click();
+    await pass(page, 1);
+    await page.getByRole('button', { name: 'Read my CV' }).click();
+    await page.getByRole('button', { name: 'Back to the game' }).click();
+    await pass(page, 3);
+    await expect(page.getByRole('dialog')).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

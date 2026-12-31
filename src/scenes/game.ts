@@ -37,7 +37,10 @@ const FINISHED: tale.Story = { chapter: 'runs', steps: 0 };
 /** The whole game: the question, the building, the forest, the end. A guide plays instead of the person. */
 export function openGame({ scene, camera, renderer }: Stage, assets: Assets, guide?: Guide): Play {
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cv = findCv();
+  // Whoever closes the CV has read it, also when he has opened it himself while the last note was still flying.
+  const cv = findCv(() => {
+    story = tale.putAway(story);
+  });
   const built = buildWorld({ scene, camera, renderer }, assets, wantsLessMotion, cv.noteSize);
   const { forest, things, extras, land, set, meadow, daylight, scenery } = built;
   const { host, visitor, joy, finale, beginning } = built;
@@ -160,7 +163,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const asked = him.isStunned ? NO_WISH : wanted;
       if (him.isAstray) story = tale.goAstray(story);
       if (story.chapter === 'calls' && (wantsLessMotion || tale.calledPart(story) === 1))
-        cv.openAsNote(tells(tale.putAway));
+        cv.openAsNote();
       const walker = him.isStunned ? onTheRoad : him.now;
       if (story.chapter === 'enjoys' && story.steps === 0)
         joy.begin(steps * STEP_SECONDS, walker, record.finish(progress));
