@@ -1,20 +1,45 @@
-/* The last note of Kirill unfolds in the middle of the page. Nobody sees this place, it only says how large the note is. */
+/* So large is the last note of Kirill when it has unfolded in the middle of the page. */
+.note-place,
+dialog.is-note {
+  --note-width: min(600px, 92vw);
+  --note-height: min(400px, 74vh);
+}
+
+/* Nobody sees this place, the game only measures it. */
 .note-place {
   position: fixed;
   inset: 0;
-  width: min(600px, 92vw);
-  height: min(400px, 74vh);
+  width: var(--note-width);
+  height: var(--note-height);
   margin: auto;
   visibility: hidden;
 }
 
-/* The CV opens where the note was. */
-dialog.is-note {
-  animation: appears 0.18s ease-out;
+/* The note becomes the CV: first it grows, then it gets white, and the text comes. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.is-note {
+    animation: becomes-sheet 0.55s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  dialog.is-note article,
+  dialog.is-note form {
+    animation: appears 0.3s 0.3s backwards;
+  }
 }
 
-@keyframes appears {
+/* This yellow is what the paper plane, src/world/plane.ts, looks like in the finished picture. */
+@keyframes becomes-sheet {
   from {
-    opacity: 0;
+    clip-path: inset(calc(50% - var(--note-height) / 2) calc(50% - var(--note-width) / 2));
+    background: #fdd866;
+  }
+
+  45% {
+    background: #fdd866;
+  }
+
+  /* The shadow lies outside of the sheet. */
+  to {
+    clip-path: inset(-100px);
   }
 }

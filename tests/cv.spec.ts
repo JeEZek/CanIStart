@@ -74,6 +74,34 @@ test('the whole CV is there without the game, and the way back never leaves the 
   await expect(cv(page)).toBeHidden();
 });
 
+test('whoever prints the open CV gets nothing but the CV', async ({ page }) => {
+  await withoutGame(page);
+  await page.goto('/');
+  await cvButton(page).click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(cv(page).getByText('Hebrew – conversational')).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(0);
+});
+
+test.describe('for whoever wants less motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('the CV is there at once, from the corner and from the last note', async ({ page }) => {
+    await withoutGame(page);
+    await page.goto('/');
+    for (const look of ['', 'is-note']) {
+      const moving = await page.locator('#cv').evaluate((dialog: HTMLDialogElement, className) => {
+        dialog.className = className;
+        dialog.showModal();
+        const count = document.getAnimations().length;
+        dialog.close();
+        return count;
+      }, look);
+      expect(moving).toBe(0);
+    }
+  });
+});
+
 test('while somebody reads the CV the keys do nothing in the game', async ({ page }) => {
   await open(page);
   await cvButton(page).click();

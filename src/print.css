@@ -1,0 +1,25 @@
+/* Whoever prints the page while the CV is open gets only the CV. */
+@media print {
+  body:has(dialog[open]) > :not(dialog) {
+    display: none;
+  }
+
+  dialog[open] {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  dialog article {
+    padding: 0;
+  }
+
+  dialog form {
+    display: none;
+  }
+}

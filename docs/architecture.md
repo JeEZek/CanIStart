@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, cv.css, editor.css, hint.css, map.css, name.css, note.css, opening.css and sheet.css
+  page.css         how the page looks, with checklist.css, cv.css, editor.css, hint.css, map.css, name.css, note.css, opening.css, print.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     build.ts       puts everything on the stage that one ever sees
