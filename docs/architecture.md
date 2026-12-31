@@ -171,7 +171,7 @@ A screen reader does not hear of the map, the list says the same in words. Whoev
 
 After the last repair the neighbours come running and clap, and he gets a card with his time. Whoever leaves the rest to Kirill gets neither of them, and nobody tells him a time. Then the story goes on by itself: `copies`, `returns`, `boasts`. The visitor stays where he is, and a thing that still moves goes on with it, because nobody sees them from above.
 
-- `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens.
+- `scenes/finale/crane.ts` lifts the camera until one sees 100 worlds, and brings it down again. Meanwhile it has a wider lens, and the keys of the visitor do not count until it is with him again.
 - `scenes/finale/program.ts` shows the program of the robot. Its arrow chooses our world and copies it.
 - `world/worlds/copied.ts` says when and where every copy comes, in plain numbers. The arrow and the copies ask it, so they are always at the same place.
 - `scenes/finale/index.ts` shows the worlds, the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.

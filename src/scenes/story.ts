@@ -140,7 +140,7 @@ export function sinceYes(story: Story, share = 0): number {
 export const calledPart = (story: Story, share = 0): number =>
   story.chapter === 'calls' ? Math.min(1, secondsOf(story, share) / CALLS_SECONDS) : 0;
 
-/** May the visitor run around now? */
+/** Does the visitor do what he likes here? Whether his keys count already, `mayRun` knows. */
 export const isFree = ({ chapter }: Story): boolean =>
   chapter === 'runs' || chapter === 'enjoys' || chapter === 'is over';
 
@@ -151,6 +151,10 @@ export const isAboutHim = (story: Story): boolean =>
 /** The robot has come back with his question. When the camera is down again, the visitor may run while he waits. */
 export const isFinale = ({ chapter }: Story): boolean =>
   ['returns', 'boasts', 'makes more', 'begs', 'calls'].includes(chapter);
+
+/** Do his keys count now? In the end the camera leaves him, and only when it is down again he may run on. */
+export const mayRun = (story: Story, isAbove: boolean): boolean =>
+  !isAbove && (isFree(story) || isFinale(story));
 
 /** Has he already seen that ours is one of 100? */
 export const isEnd = (story: Story): boolean =>
