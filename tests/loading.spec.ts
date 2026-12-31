@@ -1,5 +1,5 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
-import { open } from './page.ts';
+import { open, pass } from './page.ts';
 
 const box = (page: Page) => page.getByRole('progressbar', { name: 'Loading the world' });
 const question = (page: Page) => page.getByRole('heading', { name: 'Can I start?' });
@@ -30,6 +30,27 @@ test('while the world is loading a pencil shades a box, and the CV opens already
   await opening;
   await expect(box(page)).toBeHidden();
   await expect(question(page)).toBeVisible();
+});
+
+test('a key that somebody presses before the curtain opens answers nothing', async ({ page }) => {
+  // While the game rehearses, the question is on the page already, but nobody can see it.
+  await page.addInitScript(() => {
+    const press = () => {
+      const { classList } = document.body;
+      if (classList.contains('is-open') || !document.querySelector('.answer')) return;
+      for (const key of ['1', 'Enter']) dispatchEvent(new KeyboardEvent('keydown', { key }));
+      classList.add('has-pressed');
+    };
+    addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(press).observe(document.body, { childList: true, subtree: true });
+    });
+  });
+  await open(page);
+  await expect(page.locator('.has-pressed')).toBeAttached();
+  await expect(question(page)).toBeVisible();
+  await page.keyboard.press('1');
+  await pass(page, 5);
+  await expect(page.getByText('Trees … Checking: skipped.')).toBeVisible();
 });
 
 test('the pencil goes on with every part of the files', async ({ page }) => {

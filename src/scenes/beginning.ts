@@ -21,6 +21,15 @@ const SHADOWS = { from: 70, perMeter: 1.7, z: 12 };
 export const hurry = (story: Story, { right, ahead }: Wish): number =>
   isFilm(story) && (right !== 0 || ahead !== 0) ? HURRIES : 1;
 
+/**
+ * What the clock of the building shows now, `before` is what it has shown until now. In the opening it follows the
+ * story, whatever has been rehearsed. Later it never goes back, so no other chapter builds the world again.
+ */
+export function clockAt(story: Story, share: number, before: number): number {
+  const seconds = sinceYes(story, share);
+  return isOpening(story) ? seconds : Math.max(before, seconds);
+}
+
 interface Beginning {
   /** Sets the clock that everything follows while it is built. Before anything else is drawn. */
   draw(story: Story, share: number): void;
@@ -43,8 +52,7 @@ export function createBeginning(
   const checks = createChecks();
   return {
     draw(story, share) {
-      // A later chapter does not build the world again.
-      clock.value = story.chapter === 'asks' ? 0 : Math.max(clock.value, sinceYes(story, share));
+      clock.value = clockAt(story, share, clock.value);
       dust.draw();
     },
     write(visitor) {
