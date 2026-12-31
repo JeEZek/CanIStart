@@ -32,6 +32,21 @@ test('while the world is loading a pencil shades a box, and the CV opens already
   await expect(question(page)).toBeVisible();
 });
 
+test('whoever still reads the CV when the curtain opens sees no empty panel behind it', async ({
+  page,
+}) => {
+  const held = await holdModels(page);
+  const opening = open(page);
+  await page.getByRole('button', { name: 'Read my CV' }).click();
+  await expect.poll(() => held.length).toBeGreaterThan(20);
+  await letCome(held);
+  await opening;
+  await expect(page.locator('.panel')).toBeHidden();
+  await page.getByRole('button', { name: 'Back to the game' }).click();
+  await pass(page, 1);
+  await expect(question(page)).toBeVisible();
+});
+
 test('a key that somebody presses before the curtain opens answers nothing', async ({ page }) => {
   // While the game rehearses, the question is on the page already, but nobody can see it.
   await page.addInitScript(() => {

@@ -60,6 +60,8 @@ export function createPanel(isPaused: () => boolean): Panel {
   const panel = document.createElement('section');
   panel.className = 'panel';
   panel.ariaLive = 'polite';
+  // Until he says something it would be an empty box.
+  panel.hidden = true;
   document.body.append(panel);
   let reported = line('p', 'report', '');
 
