@@ -165,7 +165,7 @@ The yellow note in the corner is only a list. Tab, or a click on the note, holds
 
 `scenes/sketch.ts` takes everything on it from the real world, so whoever moves something does not have to think of the map. `ui/map/index.ts` is its only door. `village.ts` draws the village once, with crayons as an SVG, and `drawing.ts` lays over it what changes: a sticker for every broken thing, and the visitor. With the repair a sticker leaps, gets its colours and its tick, and after that it lives on the map as it does in the world. That is drawn anew in every picture, but only while one sees the map. The names never change, so they are written once too. Of the trees only those are on the paper that hide nothing.
 
-A screen reader does not hear of the map, the list says the same in words. Whoever asked the system for less motion gets the map at once, and nothing hops or drives around on it.
+A screen reader does not hear of the map, the list says the same in words. On a phone the list is folded, so there the title of the note says what is still to do. Whoever asked the system for less motion gets the map at once, and nothing hops or drives around on it.
 
 ## The end
 

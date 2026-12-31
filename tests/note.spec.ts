@@ -35,6 +35,23 @@ test('the yellow note is a list, and a click on it raises the map', async ({ pag
   expect(await note(page).boundingBox()).toEqual(before);
 });
 
+test('whoever listens to the page hears on the folded note what is to do', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only on a phone a press on the note does not open it.');
+  await open(page);
+  await start(page);
+  const browser = await page.context().newCDPSession(page);
+  const { root } = await browser.send('DOM.getDocument');
+  const { nodeId } = await browser.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '.checklist summary',
+  });
+  const { nodes } = await browser.send('Accessibility.getPartialAXTree', { nodeId });
+  expect(String(nodes[0]?.description?.value)).toContain('Count the fingers');
+});
+
 test.describe('in a small window of a computer', () => {
   test.use({ viewport: { width: 700, height: 600 }, isMobile: false, hasTouch: false });
 

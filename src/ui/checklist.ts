@@ -61,7 +61,12 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
   title.append(count);
-  if (words.way) title.append(Object.assign(element('span', words.way), { className: 'way' }));
+  // A press on the folded note shows the map, and nobody can hear a map. So its title also says what is still to do.
+  const rest = Object.assign(element('span'), { id: 'rest', hidden: true });
+  if (words.way) {
+    title.append(Object.assign(element('span', words.way), { className: 'way' }), rest);
+    title.setAttribute('aria-describedby', rest.id);
+  }
   const list = element('ul');
   const tasks = words.tasks.map(createTask);
   list.append(...tasks.map(({ line }) => line));
@@ -102,6 +107,7 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
     tasks.forEach(({ box }, i) => {
       box.checked = done[i] ?? false;
     });
+    rest.textContent = words.tasks.filter((_, i) => !done[i]).join(', ');
     const text = words.progress(done.filter(Boolean).length, tasks.length);
     if (count.textContent !== text) count.textContent = text;
   };
