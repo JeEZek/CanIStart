@@ -1,8 +1,12 @@
+import type { Noise } from '../../shared/noise.ts';
 import { createSpeaker } from '../../sound/index.ts';
 import { listenToButtons } from '../../ui/presses.ts';
 import { createSoundButton } from '../../ui/soundButton.ts';
 import { SOUND_OFF, SOUND_ON } from '../texts.ts';
+import { createBumps } from './bumps.ts';
+import { createClimbing } from './climbing.ts';
 import { createFeet } from './feet.ts';
+import { createHands } from './hands.ts';
 import type { Moment } from './moment.ts';
 
 /** What one hears of the game. It only looks at every step and never changes anything. */
@@ -11,6 +15,9 @@ export function createHearing() {
   createSoundButton({ off: SOUND_OFF, on: SOUND_ON }, speaker.turn);
   listenToButtons(() => speaker.play({ name: 'press' }));
   const feet = createFeet();
+  const climbing = createClimbing();
+  const bumps = createBumps();
+  const hands = createHands();
   let before: Moment | null = null;
 
   return {
@@ -18,7 +25,13 @@ export function createHearing() {
     step(now: Moment): void {
       const last = before ?? now;
       before = now;
-      speaker.step(feet(now, last), now.him);
+      const all: readonly (readonly Noise[])[] = [
+        feet(now, last),
+        climbing(now, last),
+        bumps(now, last),
+        hands(now, last),
+      ];
+      speaker.step(all.flat(), now.him);
     },
   };
 }
