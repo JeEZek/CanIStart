@@ -1,4 +1,5 @@
 import type { Circle } from '../core/walk.ts';
+import { postsAround } from '../shared/posts.ts';
 import { HOUSES, heightAt, type Point, pointOf, type Spot } from './map.ts';
 
 /** A roof with its boards, seen from the middle of the house: half of it, and how high its ridge is. It falls by 45 degrees. */
@@ -9,25 +10,14 @@ const NARROW = 0.15;
 /** One can stand on the chimney too. */
 const CHIMNEY = { x: 0.6, z: -0.35, radius: 0.22, high: 3.27 };
 /** The posts along the walls. Outside of them he slides along the house, just below the edge of the roof. */
-const POST = { radius: 0.05, every: 0.2, wide: 1.25, deep: 0.97 };
-
-const alongWall = (half: number): number[] => {
-  const count = Math.ceil((half * 2) / POST.every);
-  return Array.from({ length: count + 1 }, (_, i) => (i / count) * half * 2 - half);
-};
-const POSTS: readonly Point[] = [-1, 1].flatMap((side) => [
-  ...alongWall(POST.wide).map((x) => ({ x, z: side * POST.deep })),
-  ...alongWall(POST.deep).map((z) => ({ x: side * POST.wide, z })),
-]);
-// They push him one after the other, so in the order of the wall they would also push him along it.
-const EVERY_SECOND = [0, 1].flatMap((first) => POSTS.filter((_, i) => i % 2 === first));
+const POST = { radius: 0.05, wide: 1.25, deep: 0.97 };
 
 /** The walls and the chimneys of the village. Whoever stands on a roof is above the walls. */
 export const SOLID_HOUSES: readonly Circle[] = HOUSES.flatMap((house) => {
   const ground = heightAt(house.x, house.z);
   const { radius, high } = CHIMNEY;
   return [
-    ...EVERY_SECOND.map((at) => ({
+    ...postsAround(POST.wide, POST.deep).map((at) => ({
       ...pointOf(house, at),
       radius: POST.radius,
       top: ground + EAVES,
