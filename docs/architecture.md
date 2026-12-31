@@ -119,7 +119,7 @@ src/
     grab.ts        grabbing and pulling
     curves.ts      soft curves
   shared/          colours, boxes, models, signs and notes, small helpers for drawing
-public/            the icon
+public/            the icon and the picture for links
 scripts/           small helpers for the checks
 tests/             the borders between the folders, the rules for the code, the whole site in a real browser
 ```
