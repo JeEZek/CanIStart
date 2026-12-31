@@ -1,0 +1,85 @@
+/* What two thumbs play with on a phone. Both stand in the lower corners, clear of the round corners of the screen. */
+.stick,
+.space {
+  position: fixed;
+  z-index: 2;
+  display: grid;
+  box-sizing: border-box;
+  border: 2px solid #ffffffb0;
+  border-radius: 50%;
+}
+
+.stick {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 62px);
+  left: calc(env(safe-area-inset-left, 0px) + 30px);
+  width: 112px;
+  height: 112px;
+  place-items: center;
+  background: #1f2a3040;
+  opacity: 0.55;
+  transition: opacity 0.18s;
+  pointer-events: none;
+}
+
+.stick.is-held {
+  opacity: 1;
+}
+
+.stick i {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #fffffff0;
+  box-shadow: 0 3px 10px #0005;
+}
+
+.space {
+  right: calc(env(safe-area-inset-right, 0px) + 26px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  background: #1f2a3059;
+  color: #fff;
+  font:
+    700 15px / 1 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 3px #0008;
+  touch-action: none;
+  transition:
+    scale 0.1s,
+    background 0.15s;
+}
+
+/* An arrow for the jump, and a dot for something that one holds. */
+.space i {
+  width: 24px;
+  height: 20px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 62%, 70% 62%, 70% 100%, 30% 100%, 30% 62%, 0 62%);
+}
+
+.space.is-orange {
+  border-color: #fffaf0;
+  background: #ff7a10;
+  color: #1c1a10;
+  text-shadow: none;
+  scale: 1.08;
+}
+
+.space.is-orange i {
+  clip-path: circle(38%);
+}
+
+.space.is-long {
+  padding: 0 7px;
+  font-size: 13px;
+  text-wrap: balance;
+}
+
+.space.is-down {
+  scale: 0.92;
+}

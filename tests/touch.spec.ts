@@ -1,24 +1,23 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { viewAngle } from '../src/core/angle.ts';
 import { standAt } from '../src/core/walk.ts';
 import { createAlong } from '../src/scenes/along.ts';
 import { PLACES } from '../src/scenes/places.ts';
 import { heightAt, START } from '../src/world/map.ts';
+import { createFingers, middleOf } from './fingers.ts';
 import { changed, look, open, pass } from './page.ts';
 
 // Without wind nothing but the visitor moves, so one sees that it is the finger that moves him.
 test.use({ hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
 
-/** A finger on the screen. The one that Playwright has can only tap. */
+/** One finger on the screen. */
 async function createFinger(page: Page) {
-  const fingers = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: object[]) =>
-    fingers.send('Input.dispatchTouchEvent', { type, touchPoints: touchPoints as [] });
+  const touch = await createFingers(page);
   return {
-    press: (x: number, y: number) => touch('touchStart', [{ x, y }]),
-    moveTo: (x: number, y: number) => touch('touchMove', [{ x, y }]),
-    letGo: () => touch('touchEnd', []),
+    press: (x: number, y: number) => touch([{ id: 1, x, y }]),
+    moveTo: (x: number, y: number) => touch([{ id: 1, x, y }]),
+    letGo: () => touch([]),
   };
 }
 
@@ -42,38 +41,54 @@ async function findOrange(page: Page): Promise<{ x: number; y: number }> {
   return { x: ((1 + seen.x) / 2) * width, y: ((1 - seen.y) / 2) * height };
 }
 
-test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
-  await open(page);
-  await page.getByRole('button', { name: '1. Yes' }).tap();
-  // The camera needs a few seconds until it stands still.
-  await pass(page, 20);
-  const hint = await page.getByText('to run. Space to jump.').boundingBox();
-  if (!hint) throw new Error('the hint is missing');
-  const x = hint.x + hint.width / 2;
-  const y = hint.y + hint.height / 2;
-
+/** Pulls a finger up from here for a second, and says how much of the picture is different then. */
+async function pullUp(page: Page, info: TestInfo, from: { x: number; y: number }): Promise<number> {
   const finger = await createFinger(page);
   const before = await look(page, info.outputPath('before.png'));
   const standing = await look(page, info.outputPath('standing.png'));
   expect(await changed(page, before, standing)).toBeLessThan(0.1);
-  await finger.press(x, y);
-  await finger.moveTo(x, y - 100);
+  await finger.press(from.x, from.y);
+  await finger.moveTo(from.x, from.y - 100);
   await pass(page, 1);
   await finger.letGo();
-  const after = await look(page, info.outputPath('after.png'));
-  expect(await changed(page, standing, after)).toBeGreaterThan(0.3);
+  return changed(page, standing, await look(page, info.outputPath('after.png')));
+}
+
+/** Until the camera stands still. */
+async function start(page: Page): Promise<void> {
+  await open(page);
+  await page.getByRole('button', { name: '1. Yes' }).tap();
+  await pass(page, 20);
+}
+
+test.describe('on a computer with a touch screen', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false });
+
+  test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
+    await start(page);
+    await expect(page.locator('.stick')).toHaveCount(0);
+    expect(await pullUp(page, info, await middleOf(page, '.panel .report'))).toBeGreaterThan(0.3);
+  });
 });
 
 test.describe('on a phone', () => {
   // Wherever the camera may stand, a tall picture shows the hand from the start. A wide one only just does.
   test.use({ viewport: { width: 412, height: 839 }, isMobile: true });
 
+  test('the left thumb runs with the stick, and everywhere else a finger only taps', async ({
+    page,
+  }, info) => {
+    await start(page);
+    expect(await pullUp(page, info, { x: 206, y: 500 })).toBeLessThan(0.1);
+    const { x, y } = await middleOf(page, '.stick');
+    // Nobody looks at his thumb, so it may come down beside the middle.
+    expect(await pullUp(page, info, { x: x + 30, y: y + 20 })).toBeGreaterThan(0.3);
+  });
+
   test('a finger presses on something orange and pulls until the hand is repaired', async ({
     page,
   }) => {
-    await open(page);
-    await page.getByRole('button', { name: '1. Yes' }).tap();
-    await pass(page, 18);
+    await start(page);
     const { x, y } = await findOrange(page);
     const finger = await createFinger(page);
     await finger.press(x, y);
@@ -88,9 +103,7 @@ test.describe('on a phone', () => {
   test('while the map is up a finger takes hold of nothing that lies behind it', async ({
     page,
   }, info) => {
-    await open(page);
-    await page.getByRole('button', { name: '1. Yes' }).tap();
-    await pass(page, 20);
+    await start(page);
     const before = await look(page, info.outputPath('before.png'));
     const map = page.locator('.held-map');
     await page.keyboard.press('Tab');
@@ -110,9 +123,7 @@ test.describe('on a phone', () => {
   test('one tap on the folded note raises the map, and the one that puts it away is not for the game', async ({
     page,
   }) => {
-    await open(page);
-    await page.getByRole('button', { name: '1. Yes' }).tap();
-    await pass(page, 18);
+    await start(page);
     const title = page.locator('.checklist summary');
     const list = page.locator('.checklist ul');
     const map = page.locator('.held-map');

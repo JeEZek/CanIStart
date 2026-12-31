@@ -6,6 +6,7 @@ import type { Walker } from '../core/walk.ts';
 import type { Thing } from '../things/contract.ts';
 import { createArrowKey } from '../ui/arrowKey.ts';
 import { createHint } from '../ui/hint.ts';
+import type { Thumbs } from '../ui/thumbs.ts';
 import { canGrab, type Grabbing } from './grabbing.ts';
 import * as texts from './texts.ts';
 
@@ -28,13 +29,16 @@ const RUNS = 0.45;
 const KNOWS = 0.85;
 
 /** What the page knows about the orange part that is next: where it is in the picture, and what the hint beside it says. */
-export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Handle {
-  const hint = createHint();
+export function createHandle(
+  camera: PerspectiveCamera,
+  canvas: HTMLElement,
+  thumbs: Thumbs | null,
+): Handle {
+  const hint = thumbs?.hint ?? createHint();
   const arrowKey = createArrowKey();
-  const isFinger = matchMedia('(pointer: coarse)').matches;
-  /** What space does here. A finger simply presses. */
-  const how = (text = isFinger ? texts.PRESS : texts.HOLD) =>
-    isFinger ? { text } : { text, key: texts.SPACE };
+  /** What space does here. The button of a phone is a key itself. */
+  const how = (text = thumbs ? texts.HOLD_IT : texts.HOLD) =>
+    thumbs ? { text } : { text, key: texts.SPACE };
   const at = new Vector3();
   const root = new Vector3();
   const him = new Vector3();
@@ -55,7 +59,8 @@ export function createHandle(camera: PerspectiveCamera, canvas: HTMLElement): Ha
     if (stretch >= KNOWS) known = held;
     // What has a hint of its own does not want to be pulled.
     if (held === known || grip?.hint) return null;
-    return { text: stretch < RUNS ? texts.RUN_AWAY : texts.PULL };
+    const runs = thumbs ? texts.RUN : texts.RUN_AWAY;
+    return { text: stretch < RUNS ? runs : texts.PULL };
   }
 
   /** From the world to the pixels of the page. */

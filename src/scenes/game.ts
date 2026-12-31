@@ -140,10 +140,10 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   return {
     step() {
       // Behind the CV the picture stands still. Whatever is pressed there is not for the game.
-      if (isReading()) return void askWish(director.him);
+      if (isReading()) return void askWish(director.him, mayRun());
       steps++;
       story = tale.tell(story, progress);
-      const wish = guide?.step(story, him.now, hands) ?? askWish(director.him);
+      const wish = guide?.step(story, him.now, hands) ?? askWish(director.him, mayRun());
       for (let i = hurry(story, wish); i > 1; i--) story = tale.tell(story, progress);
       if (wish.jump) story = tale.hurry(story);
       record.step(story);

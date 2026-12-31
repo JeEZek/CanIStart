@@ -5,7 +5,7 @@ interface Words {
 }
 
 /** A small bubble that stands right beside something in the picture. */
-interface Hint {
+export interface Hint {
   /** One step of the game: what it says, null closes it. */
   step(words: Words | null): void;
   /** Where the thing is in the picture and how far to the right the visitor is, in pixels. It never covers him. */
