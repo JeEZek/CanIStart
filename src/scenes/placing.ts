@@ -7,36 +7,11 @@ import { isBuilding } from '../world/building/clock.ts';
 import { createMotion, motionOf, planStart } from '../world/building/motion.ts';
 import { heightAt } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
+import { type Point, type Spot, toThing, toWorld } from './spot.ts';
 import { createThrift } from './thrift.ts';
 
 /** Higher than this the camera is while the world is built. From there so many parts of a large thing still have a shadow. */
 const ABOVE = { high: 30, shadows: 2 };
-
-interface Point {
-  readonly x: number;
-  readonly z: number;
-}
-
-/** The middle of a small world inside of the large one, and how it is turned. */
-interface Spot extends Point {
-  readonly turn: number;
-}
-
-/** A point of a small world in the coordinates of the large one. */
-export function toWorld({ x, z, turn }: Spot, point: Point): Point {
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
-  return { x: x + point.x * cos + point.z * sin, z: z - point.x * sin + point.z * cos };
-}
-
-/** The other way round. */
-export function toThing({ x, z, turn }: Spot, point: Point): Point {
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
-  const right = point.x - x;
-  const near = point.z - z;
-  return { x: right * cos - near * sin, z: right * sin + near * cos };
-}
 
 /** Where the visitor is and how he moves, told in the coordinates of a small world. */
 function tellThing(spot: Spot, height: number, visitor: Walker): Walker {
@@ -95,6 +70,7 @@ interface Standing {
   step?(visitor: Walker, isHeld: boolean, wish: Wish): void;
   draw?(share: number): void;
   floorAt?(x: number, z: number): number;
+  slopeAt?(x: number, z: number): Point | null;
 }
 
 /** The circle is a clearing: nothing else stands or grows there. */
@@ -116,6 +92,8 @@ export interface Placed<T> {
   readonly obstacles: readonly Circle[];
   /** How high one stands on something at this point of the large world. */
   floorAt(x: number, z: number): number;
+  /** The way down where that is too steep to stand on it. */
+  slopeAt(x: number, z: number): Point | null;
   /** Shows what the arrow has already stamped. `eye` is the camera, `isHis` says that it goes along with the visitor. */
   grow(eye: Vector3, isHis: boolean): void;
   /** What one of them does with the visitor right now, in the large world. */
@@ -165,6 +143,15 @@ export function putDown<T extends Standing>(
         highest = Math.max(highest, height + thing.floorAt(here.x, here.z));
       }
       return highest;
+    },
+    slopeAt(x, z) {
+      for (const { thing, spot } of all) {
+        if (!thing.slopeAt) continue;
+        const here = toThing(spot, { x, z });
+        const down = thing.slopeAt(here.x, here.z);
+        if (down) return toWorld({ x: 0, z: 0, turn: spot.turn }, down);
+      }
+      return null;
     },
     grow(eye, isHis) {
       const few = isLarge && isBuilding() && eye.y > ABOVE.high ? ABOVE.shadows : 0;

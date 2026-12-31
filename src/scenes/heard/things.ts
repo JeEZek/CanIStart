@@ -1,6 +1,7 @@
 import { type Noise, QUIET } from '../../shared/noise.ts';
 import type { Thing } from '../../things/contract.ts';
-import { type Placed, toWorld } from '../placing.ts';
+import type { Placed } from '../placing.ts';
+import { toWorld } from '../spot.ts';
 
 /** What the broken things tell from their own small worlds, told in the large one. */
 export function noisesOfThings(all: Placed<Thing>['all']): readonly Noise[] {

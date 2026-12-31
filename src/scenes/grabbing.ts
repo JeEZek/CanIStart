@@ -3,7 +3,8 @@ import { EMPTY_HANDS, type Grasp, type Grip, handle, isNear, type Point } from '
 import type { Wish } from '../core/input.ts';
 import { type Land, type Walker, walk } from '../core/walk.ts';
 import type { Thing } from '../things/contract.ts';
-import { type Placed, toWorld } from './placing.ts';
+import type { Placed } from './placing.ts';
+import { toWorld } from './spot.ts';
 
 type One = Placed<Thing>['all'][number];
 

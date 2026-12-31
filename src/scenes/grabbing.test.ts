@@ -8,7 +8,7 @@ import { heightAt, type Spot } from '../world/map.ts';
 import { EXTRAS_LOOKS, EXTRAS_ROOM, placeExtras } from './extras.ts';
 import { canGrab, createGrabbing, type Grabbing } from './grabbing.ts';
 import { PLACES, placeThings, ROOM } from './places.ts';
-import { toThing } from './placing.ts';
+import { toThing } from './spot.ts';
 
 type Things = ReturnType<typeof placeThings>;
 

@@ -7,14 +7,13 @@ import {
   FOLDS,
   FULL,
   fromHouse,
-  type Ground,
   HALF,
   HOUSE,
   type Spot,
   toHouse,
 } from './frame.ts';
 import { followAll, restAt, type Spring, type Springs, swing, swingAll } from './spring.ts';
-import { isWall } from './walls.ts';
+import { isInside, isWall } from './walls.ts';
 
 export interface Facade {
   /** So many folds are open. */
@@ -97,10 +96,6 @@ export const start: Facade = {
 
 export const isRepaired = ({ age }: Facade): boolean => age > 0;
 
-/** Does a wall stop him here? */
-export const stopsAt = ({ folds, edge, isCaught }: Facade, place: Ground): boolean =>
-  !isCaught && isWall(toHouse(place), edge.at, folds === FOLDS);
-
 /** So many of the family have a roof over their heads. */
 export function dryOf({ folds }: Facade): number {
   const wet = FAMILY.findIndex(({ deep }) => deep > depthOf(folds));
@@ -147,9 +142,11 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const rattles = isRepaired(facade) && facade.folds < FOLDS && facade.age % RATTLES === 0;
   const opens = effort >= 1 || rattles;
   const folds = facade.folds + Number(opens);
-  const age = isRepaired(facade) || folds === FOLDS ? facade.age + 1 : 0;
+  const isWhole = folds === FOLDS;
+  const age = isRepaired(facade) || isWhole ? facade.age + 1 : 0;
 
-  const isBumped = bumps(him, visitor);
+  // The whole house stands still. Only the thin board that it was before can sway.
+  const isBumped = !isWhole && bumps(him, visitor);
   const kick = (isBumped && !facade.isBumped ? BUMP : 0) + (opens ? RECOIL : 0);
   const gives = stretch * GIVES.first + (opens ? 0 : effort * GIVES.more);
   const next = stopped(swing(edge, depthOf(folds) + gives, JUMPS));
@@ -166,7 +163,10 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
     lean: swing({ ...lean, speed: lean.speed + kick }, stretch * LEANS, SWAYS),
     isBumped,
     attention: closer(facade.attention, Number(isHeld)),
-    isCaught: isWall(him, next.at, folds === FOLDS),
+    // Nobody gets into the whole house any more, so only its last fold can catch him.
+    isCaught: isWhole
+      ? (facade.isCaught || facade.folds < FOLDS) && isInside(him)
+      : isWall(him, next.at),
     age,
     steps,
   };

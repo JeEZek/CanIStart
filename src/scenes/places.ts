@@ -11,7 +11,8 @@ import { createSalmon } from '../things/salmon/index.ts';
 import { createStairs } from '../things/stairs/index.ts';
 import { heightAt, LAKE, SQUARE } from '../world/map.ts';
 import type { Floor } from '../world/meadow/soil.ts';
-import { type Place, type Placed, putDown, toWorld } from './placing.ts';
+import { type Place, type Placed, putDown } from './placing.ts';
+import { toWorld } from './spot.ts';
 
 /** A road around the middle of a thing. It consists of so many pieces, so that the grass grows again inside of it. */
 const ringOf = (radius: number, wide: number, pieces: number): readonly Floor[] =>

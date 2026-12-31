@@ -8,7 +8,8 @@ import type { Models } from '../shared/model.ts';
 import { clock, RUNS_AT, SPANS } from '../world/building/clock.ts';
 import { placeExtras } from './extras.ts';
 import { placeThings } from './places.ts';
-import { putDown, toThing, toWorld } from './placing.ts';
+import { putDown } from './placing.ts';
+import { toThing, toWorld } from './spot.ts';
 
 // The signs are written on a canvas. Nobody reads them here.
 Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => null }) } });
@@ -117,4 +118,15 @@ test('nothing disappears when the camera rises above the village', async () => {
     grow(new Vector3(0, 60, 120), false);
     expect(shown(view)).toBe(before);
   }
+});
+
+test('a steep floor leads down in the direction in which its thing is turned', () => {
+  const steepAt = (x: number) => (x > 0 ? { x: 1, z: 0 } : null);
+  const create = () => ({ view: new Group(), obstacles: [], slopeAt: steepAt });
+  const { slopeAt } = putDown([{ ...spot, radius: 1, create }], {} as Models);
+  const [steep, flat] = [toWorld(spot, { x: 1, z: 0 }), toWorld(spot, { x: -1, z: 0 })];
+  const down = slopeAt(steep.x, steep.z);
+  expect(down?.x).toBeCloseTo(steep.x - spot.x);
+  expect(down?.z).toBeCloseTo(steep.z - spot.z);
+  expect(slopeAt(flat.x, flat.z)).toBeNull();
 });

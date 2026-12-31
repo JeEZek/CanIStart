@@ -79,8 +79,10 @@ describe.each([
 });
 
 test('stairs: the railing of the roof has no upper end until they stand at the door', () => {
-  // Nothing else has an upper end that is so high.
-  const railing = (all: readonly Circle[]) => all.filter(({ top = 0 }) => top > 3);
+  const { x, z, radius } = PLACES.stairs;
+  // Nothing else there has an upper end that is so high.
+  const railing = (all: readonly Circle[]) =>
+    all.filter((one) => (one.top ?? 0) > 3 && Math.hypot(one.x - x, one.z - z) < radius);
   expect(railing(whileBroken)).toEqual([]);
   expect(railing(things.obstacles)).not.toEqual([]);
 });
