@@ -1,0 +1,19 @@
+/** His body, and what he runs into. */
+type OfHim = 'step-grass' | 'step-path' | 'step-stone' | 'step-wood' | 'step-water';
+/** The buttons of the page, and paper. */
+type OfPage = 'press';
+
+export type NoiseName = OfHim | OfPage;
+
+/** Something that one can hear. Whoever makes it only says what has happened, `sound/table.ts` knows how it sounds. */
+export interface Noise {
+  readonly name: NoiseName;
+  /** Where it is. Without a place it is right beside the visitor. */
+  readonly at?: { readonly x: number; readonly z: number };
+  /** 1 is as loud as it was made. */
+  readonly loud?: number;
+  /** 1 is as high as it was made, 2 is an octave higher. */
+  readonly pitch?: number;
+  /** One hears it after so many seconds. */
+  readonly later?: number;
+}
