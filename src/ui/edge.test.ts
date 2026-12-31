@@ -27,6 +27,7 @@ test('on a phone it stays below the words of the robot and above the thumbs', ()
     canvas: box(0, 0, 390, 844),
     name: box(228, 12, 152, 76),
     list: box(10, 12, 128, 76),
+    sound: box(160, 20, 46, 46),
     panel: box(45, 100, 300, 36),
     stick: box(30, 670, 112, 112),
   };
@@ -45,6 +46,7 @@ test('on a phone there is no room beside the open list, so it stays below', () =
     canvas: box(0, 0, 390, 844),
     name: box(228, 12, 152, 76),
     list: open,
+    sound: box(160, 20, 46, 46),
     panel: NOTHING,
     stick: box(30, 670, 112, 112),
   });
@@ -59,12 +61,33 @@ test('held sideways the robot speaks between the notes, so it does not go there'
     canvas: box(0, 0, 844, 390),
     name: box(623, 12, 152, 76),
     list: box(69, 12, 128, 76),
-    panel: box(229, 12, 386, 36),
+    sound: box(208, 20, 46, 46),
+    panel: box(264, 12, 348, 36),
     stick: box(89, 195, 112, 112),
   };
   for (const { y } of around.map((turn) => edgeSpot(freeOf(parts), turn)))
     expect(y - BADGE).toBeGreaterThan(88);
   expect(edgeSpot(freeOf({ ...parts, panel: NOTHING }), UP).y).toBeCloseTo(CLEAR);
+});
+
+test.each([
+  ['the note with the name', box(1002, 20, 46, 46)],
+  ['the list', box(264, 20, 46, 46)],
+])('it does not cover the button of the sound beside %s', (_, sound) => {
+  const free = freeOf({
+    canvas: box(0, 0, 1280, 720),
+    name: box(1064, 16, 198, 107),
+    list: box(18, 16, 231, 266),
+    sound,
+    panel: NOTHING,
+    stick: NOTHING,
+  });
+  for (const { x, y } of around.map((turn) => edgeSpot(free, turn))) {
+    const isBeside = x + BADGE < sound.left || x - BADGE > sound.right;
+    expect(isBeside || y - BADGE > sound.bottom).toBe(true);
+  }
+  // Between the two notes there is still room for it.
+  expect(edgeSpot(free, UP).y).toBeCloseTo(CLEAR);
 });
 
 test('up on the screen is away from the camera', () => {

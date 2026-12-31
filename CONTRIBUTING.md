@@ -51,16 +51,18 @@ Short rules, no exceptions. A change that breaks one of them is not merged.
 | Until the first picture               | 150 KB     |
 | Until the game starts                 | 1.5 MB     |
 | Pictures of the 99 other worlds       | 900 KB     |
+| Recordings of the sounds              | 400 KB     |
 | Frames per second on a phone          | 30 or more |
 
-Sizes are measured after compression. The pictures of the other worlds count alone, because they are only loaded while
-the visitor is running already. The numbers are our targets, they are checked again on real phones.
+Sizes are measured after compression. The pictures of the other worlds and the recordings of the sounds count on their
+own, because nobody waits for them: the pictures are only loaded while the visitor is running already, and the recordings
+after the first press. The numbers are our targets, they are checked again on real phones.
 
 ## For everybody
 
 - The CV opens without the game. If 3D does not start, there is a picture and the CV, never an empty screen.
 - Everything works by touch and by keyboard.
-- The sound is off until somebody turns it on.
+- Nothing is heard before somebody has pressed something, and one button turns the sound off.
 - People who asked their system for less motion get a calm camera.
 
 ## Packages, secrets, licences

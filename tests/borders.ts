@@ -2,7 +2,7 @@ import { dirname, join, normalize } from 'node:path';
 
 const MAY_IMPORT: Record<string, readonly string[]> = {
   main: ['scenes', 'world', 'ui', 'core'],
-  scenes: ['things', 'world', 'ui', 'shared', 'core'],
+  scenes: ['things', 'world', 'ui', 'sound', 'shared', 'core'],
   things: ['shared', 'core'],
   world: ['shared', 'core'],
   ui: ['core'],

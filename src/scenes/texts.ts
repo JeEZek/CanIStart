@@ -41,6 +41,10 @@ export const DONE = `✔ Done! 100% complete. ${NO_MISTAKES}`;
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
 export const HOW_TO_RUN_BY_THUMBS = 'The left thumb runs, the right one jumps.';
 
+/** What a press on the loudspeaker does. */
+export const SOUND_OFF = 'Turn the sound off';
+export const SOUND_ON = 'Turn the sound on';
+
 /** Beside something orange that can be grabbed. */
 export const SPACE = 'Space';
 export const HOLD = 'Hold to grab';

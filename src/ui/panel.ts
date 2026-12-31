@@ -62,7 +62,6 @@ export function createPanel(isPaused: () => boolean): Panel {
   panel.ariaLive = 'polite';
   document.body.append(panel);
   let reported = line('p', 'report', '');
-  let answers: readonly Answer[] = [];
 
   addEventListener('keydown', (event) => {
     // Nobody answers a question that he does not see, for example while the world is still loading.
@@ -72,14 +71,14 @@ export function createPanel(isPaused: () => boolean): Panel {
     // What has the focus may answer to Enter itself: a button, a link, the title of the yellow list.
     const { target } = event;
     if (isEnter && target instanceof Element && target.closest('button, a, summary')) return;
-    answers[isEnter ? 0 : Number(event.key) - 1]?.choose();
+    const buttons = panel.querySelectorAll<HTMLElement>('.answer');
+    buttons[isEnter ? 0 : Number(event.key) - 1]?.click();
   });
 
   return {
     show(words) {
       panel.hidden = words === null;
-      const { asked, when, tasks, report, question, answers: next = [] } = words ?? { report: '' };
-      answers = next;
+      const { asked, when, tasks, report, question, answers = [] } = words ?? { report: '' };
       reported = tasks ? line('span', 'took', report) : line('p', 'report', report);
       const lines = [tasks ? createTasks(tasks, reported) : reported];
       if (asked) {
@@ -88,7 +87,7 @@ export function createPanel(isPaused: () => boolean): Panel {
         lines.unshift(first);
       }
       if (question) lines.push(line('h1', 'question', question));
-      next.forEach(({ text, choose }, i) => {
+      answers.forEach(({ text, choose }, i) => {
         const button = line('button', 'answer', `${i + 1}. ${text}`);
         button.addEventListener('click', choose);
         lines.push(button);

@@ -1,0 +1,62 @@
+/* The button that turns the sound off, beside the note with the name. */
+.sound {
+  position: fixed;
+  z-index: 1;
+  top: calc(var(--name-top) + 4px);
+  right: 232px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: #14171cd9;
+  box-shadow: 0 4px 12px #0003;
+  color: #fff;
+}
+
+.sound:hover {
+  background: #2b323b;
+}
+
+.sound svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound .box {
+  fill: currentcolor;
+}
+
+.sound .cross,
+.sound.is-off .waves {
+  display: none;
+}
+
+.sound.is-off {
+  background: #fffe;
+  color: #6a747c;
+}
+
+.sound.is-off .cross {
+  display: inline;
+}
+
+/* In a small window the name is wide, so it hangs beside the list. Where the list is lower it takes its corner. */
+@media (max-width: 799px), (max-height: 499px) {
+  .sound {
+    right: auto;
+    left: 264px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sound {
+    left: 14px;
+  }
+}
