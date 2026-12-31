@@ -1,7 +1,8 @@
 name: Checks
 
-# `npm run check` has to be green on the own computer before every merge. Here the same command is started by hand,
-# on a clean machine, for a version that is meant to be published.
+# `npm run check` has to be green on the own computer before every merge. Here the same is started by hand, on clean
+# machines, for a version that is meant to be published. They have no graphics card, so playing the game takes them
+# minutes: one plays it on the screen of a computer and one on the screen of a phone, both at the same time.
 on:
   workflow_dispatch:
 
@@ -19,5 +20,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run check:code
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [computer, phone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run build
+      - run: npm run test:site -- --project=${{ matrix.screen }}
