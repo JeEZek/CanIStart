@@ -12,7 +12,7 @@ export default defineConfig({
   // The machine on GitHub has no graphics card. The same tests pass there, only slower.
   timeout: isOnGitHub ? 120_000 : 30_000,
   expect: { timeout: isOnGitHub ? 30_000 : 5_000 },
-  reporter: isOnGitHub ? 'github' : 'list',
+  reporter: isOnGitHub ? [['github'], ['list']] : 'list',
   use: { baseURL: `http://localhost:${port}`, channel: isOnGitHub ? undefined : 'chrome' },
   projects: [
     { name: 'computer', use: { viewport: { width: 1280, height: 720 } } },

@@ -18,7 +18,8 @@
     "test": "vitest run",
     "size": "node scripts/check-size.ts",
     "test:site": "playwright test",
-    "check": "npm run types && npm run style && npm test && npm run build && npm run size && npm run test:site"
+    "check:code": "npm run types && npm run style && npm test && npm run build && npm run size",
+    "check": "npm run check:code && npm run test:site"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
