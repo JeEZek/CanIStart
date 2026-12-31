@@ -220,6 +220,7 @@ export function step(hand: Hand, visitor: Walker, isHeld: boolean): Hand;
 | `draw`       | shows the state between two steps                      |
 | `finish`     | goes right at once, when Kirill does it himself        |
 | `floorAt`    | how high one can stand on it, for example on stairs    |
+| `slopeAt`    | where this floor is steep: the way down                |
 | `noises`     | what one could hear in the last step                   |
 
 A thing stands in the middle of its own small world. `scenes/places.ts` says where that is and how it is turned. `scenes/placing.ts` puts it there and tells it in its own coordinates where the visitor is.

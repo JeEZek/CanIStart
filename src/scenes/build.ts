@@ -25,7 +25,7 @@ export function buildWorld(stage: Stage, assets: Assets, isCalm: boolean, noteSi
   const extras = placeExtras(assets.models);
   const land: Land = {
     heightAt: (x, z) => Math.max(heightAt(x, z), things.floorAt(x, z), roofAt(x, z)),
-    slopeAt,
+    slopeAt: (x, z) => things.slopeAt(x, z) ?? slopeAt(x, z),
     get obstacles() {
       return [...forest.obstacles, ...things.obstacles, ...extras.obstacles];
     },

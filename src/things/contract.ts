@@ -30,4 +30,6 @@ export interface Thing {
   finish(): void;
   /** How high one stands at this point, for example on stairs. Without it there is only the ground. */
   floorAt?(x: number, z: number): number;
+  /** Where this floor is too steep to stand on it: the way down, 1 long. */
+  slopeAt?(x: number, z: number): { readonly x: number; readonly z: number } | null;
 }

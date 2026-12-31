@@ -119,3 +119,17 @@ test('nothing disappears when the camera rises above the village', async () => {
     expect(shown(view)).toBe(before);
   }
 });
+
+test('a steep floor leads down in the direction in which its thing is turned', () => {
+  const create = () => ({
+    view: new Group(),
+    obstacles: [],
+    slopeAt: (x: number) => (x > 0 ? { x: 1, z: 0 } : null),
+  });
+  const { slopeAt } = putDown([{ ...spot, radius: 1, create }], {} as Models);
+  const [steep, flat] = [toWorld(spot, { x: 1, z: 0 }), toWorld(spot, { x: -1, z: 0 })];
+  const down = slopeAt(steep.x, steep.z);
+  expect(down?.x).toBeCloseTo(steep.x - spot.x);
+  expect(down?.z).toBeCloseTo(steep.z - spot.z);
+  expect(slopeAt(flat.x, flat.z)).toBeNull();
+});
