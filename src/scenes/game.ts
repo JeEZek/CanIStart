@@ -181,7 +181,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
         walker,
         done: things.done,
         progress,
-        knowsHow: learns(walker, asked),
+        lessons: learns(walker, asked),
         seconds: record.seconds,
       });
     },

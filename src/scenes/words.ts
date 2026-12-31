@@ -53,7 +53,8 @@ export function wordsFor(
     case 'shows':
       return { report: texts.DONE };
     case 'runs':
-      return { report: hasThumbs ? texts.HOW_TO_RUN_BY_THUMBS : texts.HOW_TO_RUN };
+      // On a computer the keys at the lower edge say it.
+      return hasThumbs ? { report: texts.HOW_TO_RUN_BY_THUMBS } : null;
     case 'builds':
     case 'enjoys':
     case 'copies':

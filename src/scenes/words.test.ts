@@ -27,10 +27,10 @@ test('on the first screen he has read the task, and only the clock of the waitin
   expect(later?.tasks).toEqual(first?.tasks);
 });
 
-test('on a phone nobody hears of a mouse or of keys', () => {
+test('on a phone he says how one runs, and on a computer the keys at the lower edge show it', () => {
   const howToRun = (hasThumbs: boolean) =>
     wordsFor('runs', 0, { ...memory, hasThumbs }, choices)?.report;
-  expect(howToRun(false)).toMatch(/mouse.*keys.*Space/);
+  expect(howToRun(false)).toBeUndefined();
   expect(howToRun(true)).toMatch(/thumb/);
   expect(howToRun(true)).not.toMatch(/mouse|key|Space/);
 });

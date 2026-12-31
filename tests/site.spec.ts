@@ -16,9 +16,9 @@ function createKeys(page: Page): (keys: readonly string[]) => Promise<void> {
   };
 }
 
-/** What the robot says to somebody who is new. */
+/** What somebody sees who is new. */
 const howToRun = (page: Page, isMobile = false) =>
-  page.getByText(isMobile ? 'The left thumb runs' : 'use the arrow keys to run');
+  isMobile ? page.getByText('The left thumb runs') : page.locator('.keys div', { hasText: 'run' });
 
 /** The robot has one arrow for the beginning and one for the end, and never shows both. */
 const arrowOf = (page: Page) =>

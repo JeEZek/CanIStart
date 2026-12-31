@@ -1,8 +1,10 @@
 import type { Walker } from '../core/walk.ts';
 import { createChecklist } from '../ui/checklist.ts';
+import { createKeys } from '../ui/keys.ts';
 import { createMap, type Plan } from '../ui/map/index.ts';
 import { createPanel } from '../ui/panel.ts';
 import { isListOpen } from './checks.ts';
+import type { Lessons } from './learning.ts';
 import { isFree, offersHelp, type Progress, type Story, secondsOf } from './story.ts';
 import * as texts from './texts.ts';
 import { type Choices, wordsFor } from './words.ts';
@@ -21,8 +23,7 @@ interface Moment {
   readonly walker: Walker;
   readonly done: readonly boolean[];
   readonly progress: Progress;
-  /** He needs no hint any more. */
-  readonly knowsHow: boolean;
+  readonly lessons: Lessons;
   /** So long it took him until now, null if Kirill has helped. */
   readonly seconds: number | null;
 }
@@ -41,6 +42,15 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
   const panel = createPanel(isPaused);
   const map = createMap(plan, texts.KIRILL, isPaused);
   const isPhone = matchMedia('(pointer: coarse)').matches;
+  // A phone has a stick and a button, and they say themselves what they do.
+  const keys = isPhone
+    ? null
+    : createKeys({
+        run: texts.RUNS,
+        jump: texts.JUMPS,
+        space: texts.SPACE,
+        heard: texts.HOW_TO_RUN,
+      });
   const checklist = createChecklist(
     {
       title: texts.PLEASE_CHECK,
@@ -69,8 +79,10 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
     get isMapUp() {
       return map.isUp;
     },
-    step(story, { walker, done, progress, knowsHow, seconds: time }) {
+    step(story, { walker, done, progress, lessons, seconds: time }) {
       const { chapter } = story;
+      const mayRun = chapter === 'runs';
+      keys?.show(mayRun && lessons.run, mayRun && lessons.jump);
       checklist.offerHelp(offersHelp(story, progress));
       const isMapThere = hasMap(story);
       map.step(walker, done, isMapThere);
@@ -86,7 +98,7 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
       if (chapter !== said.chapter && chapter === 'enjoys') checklist.makeRoom();
       // The end needs the whole picture.
       if (chapter !== said.chapter && chapter === 'copies') checklist.fold();
-      const isKnown = chapter === 'runs' && knowsHow;
+      const isKnown = mayRun && !lessons.run && !lessons.jump;
       const isAllChecked = progress.done === progress.all;
       const memory = { hasThumbs: isPhone, time, isAllChecked, hasPromised };
       const words = isKnown ? null : wordsFor(chapter, second, memory, choices);
