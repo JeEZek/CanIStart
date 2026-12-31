@@ -6,6 +6,7 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
   things: ['shared', 'core'],
   world: ['shared', 'core'],
   ui: ['core'],
+  sound: ['shared'],
   shared: [],
   core: [],
 };
