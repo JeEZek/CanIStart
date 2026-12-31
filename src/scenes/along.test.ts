@@ -1,8 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { viewAngle } from '../core/angle.ts';
 import { STILL, type Walker } from '../core/walk.ts';
-import { AWAY, STANDS } from '../world/camera.ts';
+import { AWAY, lensBehind, STANDS } from '../world/camera.ts';
 import { groundAt, HALF, heightAt, isInside } from '../world/map.ts';
 import { createAlong } from './along.ts';
 
@@ -56,7 +55,7 @@ test('it knows where in the picture he stands, on every screen and however far a
     [1, 3, -9000],
   ] as const) {
     const canvas = new EventTarget() as HTMLElement;
-    const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
+    const camera = new PerspectiveCamera(lensBehind(aspect), aspect);
     const along = createAlong(camera, canvas);
     canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: wheel, deltaMode: 0 }));
     for (let i = 0; i < LONG; i++) along.look({ ...STILL, x });

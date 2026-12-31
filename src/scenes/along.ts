@@ -45,7 +45,7 @@ export function createAlong(camera: PerspectiveCamera, canvas: HTMLElement): Alo
         aside = Math.sign(x) * Math.min(tooFar / wide, ASIDE);
         x -= aside * wide;
       }
-      standBehind(x, high, z, away, here);
+      standBehind(x, high, z, away, camera.aspect, here);
     },
     shot: () => here,
   };

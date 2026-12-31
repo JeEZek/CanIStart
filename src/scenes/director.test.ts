@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { viewAngle } from '../core/angle.ts';
 import { STILL, type Walker } from '../core/walk.ts';
 import { him } from '../shared/seeThrough.ts';
-import { shot } from '../world/camera.ts';
+import { lensBehind, shot } from '../world/camera.ts';
 import type { Shots } from '../world/set/index.ts';
 import { createDirector } from './director.ts';
 import type { Chapter } from './story.ts';
@@ -53,14 +54,15 @@ test('a calm camera only cuts, once for every new place', () => {
 type Played = readonly [chapter: Chapter, seconds: number];
 
 /** The camera with its lens after some seconds of these chapters, one after the other. */
-function play(isCalm: boolean, ...chapters: readonly Played[]) {
-  const camera = new PerspectiveCamera(35, 1.6);
+function playOn(aspect: number, isCalm: boolean, chapters: readonly Played[]) {
+  const camera = new PerspectiveCamera(viewAngle(aspect), aspect);
   const director = createDirector(camera, isCalm, SHOTS, canvas);
   for (const [chapter, seconds] of chapters)
     for (let steps = 0; steps < seconds * 60; steps++) director.step({ chapter, steps }, STILL);
   director.draw(1, new Vector3());
   return { camera, director };
 }
+const play = (isCalm: boolean, ...chapters: readonly Played[]) => playOn(1.6, isCalm, chapters);
 const RAN: Played = ['runs', 3];
 const COPIED: Played = ['copies', 6.6];
 
@@ -116,6 +118,24 @@ test('whoever wants less motion sees all worlds at once, and at once himself aga
   const back = play(true, RAN, COPIED, ['makes more', 1.1]).camera;
   expect(back.position.y).toBeLessThan(10);
   expect(back.fov).toBeCloseTo(35);
+});
+
+test('an upright phone has a calmer lens as long as the camera is with him', () => {
+  const PHONE = 0.46;
+  const lens = (isCalm: boolean, ...chapters: readonly Played[]) =>
+    playOn(PHONE, isCalm, chapters).camera.fov;
+  expect(lensBehind(PHONE)).toBeLessThan(viewAngle(PHONE) - 20);
+  for (const isCalm of [false, true]) {
+    expect(lens(isCalm, ['asks', 1])).toBeCloseTo(viewAngle(PHONE));
+    // It has it already when the visitor may run.
+    expect(lens(isCalm, ['builds', 10.2], ['shows', 3.4])).toBeCloseTo(lensBehind(PHONE));
+    expect(lens(isCalm, RAN)).toBeCloseTo(lensBehind(PHONE));
+    expect(lens(isCalm, RAN, ['asks again', 2])).toBeCloseTo(viewAngle(PHONE));
+    expect(lens(isCalm, RAN, ['helps', 2])).toBeCloseTo(viewAngle(PHONE));
+  }
+  // It changes softly, but whoever wants less motion gets it at once.
+  expect(lens(false, ['asks', 1], ['runs', 0.3])).toBeGreaterThan(lensBehind(PHONE) + 5);
+  expect(lens(true, ['asks', 1], ['runs', 0.02])).toBeCloseTo(lensBehind(PHONE));
 });
 
 /** How clear everything before him is now. */

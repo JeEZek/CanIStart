@@ -20,15 +20,20 @@ const LEAVES = LONG.builds + 0.75;
 /** Whoever wants less motion still sees how everything begins, and then the camera cuts. */
 const CUTS_LATER = 0.4;
 
+/** Is it already on its way down to the visitor, so many seconds after the yes? Who `isCalm` sees one cut for that. */
+export const comesDown = (seconds: number, isCalm: boolean): boolean =>
+  seconds >= LEAVES + (isCalm ? CUTS_LATER : 0);
+
 /** Where the camera is so many seconds after the yes. It was at `first`, and `home` is its place behind the visitor. */
 export function filmAt(seconds: number, first: Shot, home: Shot, out: Shot): Shot {
   if (seconds < IS_UP) return flight(first, ABOVE, (seconds - RISES.from) / RISES.long, out);
-  if (seconds < LEAVES) return between(ABOVE, HIGHER, (seconds - IS_UP) / (LEAVES - IS_UP), out);
-  return flight(HIGHER, home, (seconds - LEAVES) / (RUNS_AT - LEAVES), out);
+  if (comesDown(seconds, false))
+    return flight(HIGHER, home, (seconds - LEAVES) / (RUNS_AT - LEAVES), out);
+  return between(ABOVE, HIGHER, (seconds - IS_UP) / (LEAVES - IS_UP), out);
 }
 
 /** The same for somebody who wants less motion: three pictures. */
 export function pictureAt(seconds: number, first: Shot, home: Shot): Shot {
   if (seconds < RISES.from + CUTS_LATER) return first;
-  return seconds < LEAVES + CUTS_LATER ? HIGHER : home;
+  return comesDown(seconds, true) ? home : HIGHER;
 }

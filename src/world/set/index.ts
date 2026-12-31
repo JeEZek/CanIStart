@@ -35,8 +35,8 @@ function farShot(angle: number): Shot {
 
 /** Where the camera stands when it shows the whole world. */
 export interface Shots {
-  /** The proud picture after the building. The visitor must not see anything that is wrong. */
-  far(camera: PerspectiveCamera): Shot;
+  /** The proud picture after the building, with a lens of this angle. The visitor must not see anything that is wrong. */
+  far(lens: number): Shot;
 }
 
 interface StageSet {
@@ -75,9 +75,9 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   let isOver = false;
   return {
     shots: {
-      far({ fov }) {
-        if (fov !== angle) far = farShot(fov);
-        angle = fov;
+      far(lens) {
+        if (lens !== angle) far = farShot(lens);
+        angle = lens;
         return far;
       },
     },

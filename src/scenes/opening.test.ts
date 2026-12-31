@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { STEP_SECONDS } from '../core/steps.ts';
 import { RUNS_AT, SPANS } from '../world/building/clock.ts';
-import { type Shot, shot } from '../world/camera.ts';
+import { AWAY, type Shot, shot, standBehind } from '../world/camera.ts';
+import { heightAt, START } from '../world/map.ts';
 import { filmAt, firstShot, pictureAt } from './opening.ts';
 
-const HOME = shot([0, 6.1, 52.6], [0, 2.2, 37.8]);
+const empty = () => shot([0, 0, 0], [0, 0, 0]);
 const away = (one: Shot, other: Shot) =>
   one.eye.distanceTo(other.eye) + one.target.distanceTo(other.target);
 
@@ -13,9 +14,11 @@ describe.each([
   ['on an upright phone', 0.46],
 ])('%s', (_, aspect) => {
   const FIRST = firstShot(aspect);
+  const { x, z } = START;
+  const HOME = standBehind(x, heightAt(x, z), z, AWAY.usual, aspect, empty());
   const film = Array.from({ length: Math.ceil(RUNS_AT / STEP_SECONDS) + 1 }, (_, i) => {
     const seconds = Math.min(RUNS_AT, i * STEP_SECONDS);
-    const { eye, target } = filmAt(seconds, FIRST, HOME, shot([0, 0, 0], [0, 0, 0]));
+    const { eye, target } = filmAt(seconds, FIRST, HOME, empty());
     return { seconds, eye, target };
   });
 
