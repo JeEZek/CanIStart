@@ -1,8 +1,8 @@
 interface Cv {
   open(): void;
-  /** Opens it as the last note of Kirill, a sheet of yellow paper. `whenClosed` is what happens after somebody has read it. */
+  /** Opens it where the last note of Kirill has unfolded. `whenClosed` is what happens after somebody has read it. */
   openAsNote(whenClosed: () => void): void;
-  /** How large this sheet is on the page, in pixels. */
+  /** How large this note is on the page, in pixels. */
   noteSize(): { width: number; height: number };
   readonly isOpen: boolean;
 }

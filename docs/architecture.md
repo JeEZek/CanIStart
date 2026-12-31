@@ -6,7 +6,7 @@ What is only planned stands under [Not built yet](#not-built-yet).
 ## The site in short
 
 The site is one small game on one page: a start, a world full of broken things, an end.
-The CV is a plain HTML dialog in `index.html`. It opens at once and does not need the game.
+The CV is plain text in a dialog in `index.html`. It opens at once and does not need the game.
 
 Four rules keep the code simple:
 
@@ -38,7 +38,7 @@ flowchart TD
 ```
 src/
   main.ts          creates the stage, loads the models and opens the game
-  page.css         how the page looks, with checklist.css, editor.css, hint.css, map.css, name.css, note.css, opening.css and sheet.css
+  page.css         how the page looks, with checklist.css, cv.css, editor.css, hint.css, map.css, name.css, note.css, opening.css and sheet.css
   scenes/          what happens in which order
     game.ts        puts everything together, one step and one picture
     build.ts       puts everything on the stage that one ever sees
