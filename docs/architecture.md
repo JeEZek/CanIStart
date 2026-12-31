@@ -142,7 +142,7 @@ After the yes the robot opens a 3D program, and its arrow makes the world in ten
 
 `world/building/arrow.ts` has the way of the arrow through all layers. Trees, houses, things and jokes ask it when it `reaches` their place, and `motion.ts` lets them come in that moment. Until the colour comes everything is grey clay. `clay.ts` does that for all materials on the stage, and `keepsColour` marks the few that look after themselves, like those of the robot and the visitor.
 
-The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page. At the end the arrow brings the visitor too, and the note of Kirill falls on the words that there are no mistakes.
+The program is HTML over the picture, `ui/editor.ts` and `ui/cursor.ts`, and nobody can press anything in it. A screen reader does not hear of it, the panel says what one has to know. `scenes/arrow.ts` moves its arrow: it asks where a point of the world is on the page. At the end the arrow brings the visitor too, and the note of Kirill falls on the words that there are no mistakes.
 
 Whoever holds a key to run sees all this three times as fast.
 

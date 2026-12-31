@@ -13,12 +13,14 @@ const ARROW =
 export function createCursor(name: string): Cursor {
   const cursor = document.createElement('div');
   cursor.className = 'cursor';
+  cursor.ariaHidden = 'true';
   cursor.hidden = true;
   cursor.innerHTML = `<i></i><svg viewBox="0 0 24 28" width="42" height="49"><path d="${ARROW}"/></svg><b>${name}</b>`;
   document.body.append(cursor);
   const ripple = cursor.querySelector('i');
   const frame = document.createElement('div');
   frame.className = 'held';
+  frame.ariaHidden = 'true';
   frame.hidden = true;
   frame.innerHTML = '<i></i><i></i><i></i><i></i><span></span>';
   document.body.append(frame);
