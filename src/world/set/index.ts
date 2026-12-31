@@ -9,6 +9,7 @@ import { createAir } from './air.ts';
 import { createSky } from './cloth.ts';
 import { createFloor } from './floor.ts';
 import { createLadder } from './ladder.ts';
+import { seesPast } from './past.ts';
 import { createSigns } from './signs.ts';
 import { touchSky } from './touch.ts';
 import { createWood } from './wood.ts';
@@ -71,6 +72,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
   let isNoseBlue = false;
   let isOutside = false;
   let isBehind = false;
+  let isPast = false;
   let isEnd = false;
   let isOver = false;
   return {
@@ -92,11 +94,12 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       for (const one of small) one.visible = isBuilt && one.position.distanceTo(eye) < TINY;
       air.show(1 - smooth((clock.value - EVENING.from) / EVENING.long), eye);
       isOver = isEnd && eye.y > OVER_THE_WALLS;
+      isPast = isBuilt && eye.y < OVER_THE_WALLS && seesPast(camera);
       // Inside nobody may know that there is wood behind the sky.
       const isKnown = isOutside || isOver;
       // Whoever walks behind the back wall would be hidden by it.
       const isInTheWay = isBehind && !isOver;
-      wood.sides.visible = isKnown;
+      wood.sides.visible = isKnown || isPast;
       wood.back.visible = isKnown && !isInTheWay;
       sky.hideBack(isInTheWay);
       sky.view.visible = hasWalls;
@@ -112,7 +115,7 @@ export function createStageSet(scene: Scene, painting: Texture): StageSet {
       wasTouching = touch !== null;
       isOutside = !isInside(visitor.x, visitor.z);
       isBehind = visitor.z < -HALF - WALL_THICK;
-      air.step(!isOutside && !isOver);
+      air.step(!isOutside && !isOver && !isPast);
     },
     draw(share) {
       sky.tremble(touched, Math.min(60, calm + share * STEP_SECONDS));
