@@ -3,12 +3,13 @@ import { EMPTY_HANDS, type Grasp, handle } from '../../core/grab.ts';
 import { shorten, type Wish } from '../../core/input.ts';
 import { type Land, STILL, standAt, type Walker, walk } from '../../core/walk.ts';
 import { FAMILY, FOLDED, FOLDS, FULL, fromHouse, TABLE, toHouse } from './frame.ts';
-import { dryOf, type Facade, finish, gripOf, isRepaired, start, step, stopsAt } from './logic.ts';
-import { ALWAYS_THERE } from './walls.ts';
+import { dryOf, type Facade, finish, gripOf, isRepaired, start, step } from './logic.ts';
+import { floorAt, isClosed, WHOLE } from './solid.ts';
+import { UNTIL_WHOLE } from './walls.ts';
 
 const landOf = (facade: Facade): Land => ({
-  heightAt: (x, z) => (stopsAt(facade, { x, z }) ? 3 : 0),
-  obstacles: ALWAYS_THERE,
+  heightAt: (x, z) => Math.max(0, floorAt(facade, { x, z })),
+  obstacles: isClosed(facade) ? WHOLE : UNTIL_WHOLE,
 });
 const NOTHING: Wish = { right: 0, ahead: 0, jump: false };
 const HOLD: Wish = { ...NOTHING, grabs: 'near' };
