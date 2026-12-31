@@ -35,6 +35,23 @@ test('the yellow note is a list, and a click on it raises the map', async ({ pag
   expect(await note(page).boundingBox()).toEqual(before);
 });
 
+test('whoever listens to the page hears on the folded note what is to do', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only on a phone a press on the note does not open it.');
+  await open(page);
+  await start(page);
+  const browser = await page.context().newCDPSession(page);
+  const { root } = await browser.send('DOM.getDocument');
+  const { nodeId } = await browser.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '.checklist summary',
+  });
+  const { nodes } = await browser.send('Accessibility.getPartialAXTree', { nodeId });
+  expect(String(nodes[0]?.description?.value)).toContain('Count the fingers');
+});
+
 test.describe('in a small window of a computer', () => {
   test.use({ viewport: { width: 700, height: 600 }, isMobile: false, hasTouch: false });
 
@@ -108,6 +125,26 @@ test('Enter on the title of the list is not an answer for the robot', async ({ p
   await page.keyboard.press('Enter');
   await pass(page, 1);
   await expect(question).toBeHidden();
+});
+
+test('while the robot asks something there is no map, so the note does not offer it', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  await start(page);
+  const offer = note(page).locator(isMobile ? '.way' : 'kbd');
+  await expect(offer).toBeVisible();
+  // He runs out of the world, and the robot comes after him.
+  await page.keyboard.down('ArrowDown');
+  await pass(page, 5);
+  await page.keyboard.up('ArrowDown');
+  await expect(page.getByRole('heading', { name: 'Can I start here too?' })).toBeVisible();
+  await expect(note(page)).toBeVisible();
+  await expect(offer).toBeHidden();
+  await page.keyboard.press('Enter');
+  await pass(page, 3);
+  await expect(offer).toBeVisible();
 });
 
 test.describe('for whoever wants less motion', () => {

@@ -72,7 +72,9 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
     step(story, { walker, done, progress, knowsHow, seconds: time }) {
       const { chapter } = story;
       checklist.offerHelp(offersHelp(story, progress));
-      map.step(walker, done, hasMap(story));
+      const isMapThere = hasMap(story);
+      map.step(walker, done, isMapThere);
+      checklist.offerMap(isMapThere);
       if (progress.done !== ticked) checklist.tick(done);
       ticked = progress.done;
       if (isListOpen(story)) checklist.open();
