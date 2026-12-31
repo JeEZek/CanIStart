@@ -66,7 +66,7 @@ flowchart TD
 
 ## How it is checked
 
-`npm run check` has to be green before every merge. On GitHub the same command is started by hand, on a clean machine. It checks:
+`npm run check` has to be green before every merge. GitHub runs the same for every pull request, on clean machines. It checks:
 
 | What    | How                                                                                                       |
 | ------- | --------------------------------------------------------------------------------------------------------- |

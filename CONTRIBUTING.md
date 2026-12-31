@@ -23,7 +23,7 @@ Short rules, no exceptions. A change that breaks one of them is not merged.
 
 ## Checks
 
-`npm run check` runs everything: types, style, tests, build and size. It has to be green before every merge. On GitHub the same checks are started by hand, on a clean machine, for a version that is meant to be published.
+`npm run check` runs everything: types, style, tests, build, size, and the whole game in a browser. It has to be green before every merge. GitHub runs the same for every pull request, on clean machines, and nothing reaches `main` without it.
 
 - Every broken thing has a test: broken, being repaired, repaired.
 - Nobody switches a check off, changes an expected value or raises a limit to get green.
