@@ -6,6 +6,9 @@ interface ArrowKey {
   draw(x: number, y: number): void;
 }
 
+/** Its middle never comes nearer to the edge of the page than this, or a narrow phone would cut a part of it off. */
+const EDGE = 56;
+
 export function createArrowKey(): ArrowKey {
   const key = document.createElement('kbd');
   key.className = 'arrow-key';
@@ -26,7 +29,8 @@ export function createArrowKey(): ArrowKey {
       key.animate([{ scale: 0.5 }, { scale: 1.15 }, { scale: 1 }], { duration: 180 });
     },
     draw(x, y) {
-      key.style.translate = `${x}px ${y}px`;
+      const inside = Math.max(EDGE, Math.min(x, innerWidth - EDGE));
+      key.style.translate = `${inside}px ${y}px`;
     },
   };
 }
