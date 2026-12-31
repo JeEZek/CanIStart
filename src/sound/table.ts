@@ -13,6 +13,8 @@ interface Tuning {
 /** What one hears: a drawing, or one of the recordings of these kinds. */
 export type Sound = Tuning & ({ readonly drawn: Drawn } | { readonly recorded: readonly string[] });
 
+/** As it sounds when the robot builds. */
+const built = (name: Drawn): Sound => ({ drawn: name, loud: 1, pitch: 1, echo: 1 });
 /** The same noise somewhere else, softer and nearer. */
 const like = (name: Drawn, loud: number, pitch = 1): Sound => ({
   drawn: name,
@@ -53,4 +55,19 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   repaired: like('colour', 0.6),
   tick: like('click', 0.6),
   note: like('slap', 0.55, 1.05),
+
+  click: built('click'),
+  line: built('line'),
+  unroll: built('unroll'),
+  lake: built('lake'),
+  sky: built('sky'),
+  tree: built('tree'),
+  house: built('house'),
+  thing: built('thing'),
+  ding: built('ding'),
+  colour: built('colour'),
+  slap: built('slap'),
+  'flies-off': built('flies-off'),
+  carried: built('carried'),
+  bottom: built('bottom'),
 };

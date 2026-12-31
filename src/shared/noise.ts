@@ -17,8 +17,24 @@ type OfHands = 'take' | 'stretch' | 'let-go' | 'comes-off';
 type OfJoy = 'repaired' | 'tick' | 'note';
 /** The buttons of the page, and paper. */
 type OfPage = 'press';
+/** The robot builds, and the visitor falls into the world. */
+type OfBuilding =
+  | 'click'
+  | 'line'
+  | 'unroll'
+  | 'lake'
+  | 'sky'
+  | 'tree'
+  | 'house'
+  | 'thing'
+  | 'ding'
+  | 'colour'
+  | 'slap'
+  | 'flies-off'
+  | 'carried'
+  | 'bottom';
 
-export type NoiseName = OfHim | OfHands | OfJoy | OfPage;
+export type NoiseName = OfHim | OfHands | OfJoy | OfPage | OfBuilding;
 
 /** Something that one can hear. Whoever makes it only says what has happened, `sound/table.ts` knows how it sounds. */
 export interface Noise {

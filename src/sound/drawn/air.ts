@@ -1,4 +1,4 @@
-import { ring } from './tones.ts';
+import { bubble, ring } from './tones.ts';
 import { between, type Dice, follows, put, silence, soften, together, type Wave } from './wave.ts';
 
 /** How loud something is after such a part of its time, from 0 to 1. */
@@ -45,6 +45,15 @@ export function hush(dice: Dice, { seconds, above, below, shape }: Hush): Wave {
   return wave;
 }
 
+/** Something flies past and gets higher or lower. */
+export const whoosh = (dice: Dice, seconds: number, from: number, to: number, top: number): Wave =>
+  hush(dice, {
+    seconds,
+    above: (part) => (from + (to - from) * part) * 0.55,
+    below: (part) => from + (to - from) * part,
+    shape: hill(top, 2),
+  });
+
 /** Many small dry ticks. */
 function ticks(dice: Dice, seconds: number, count: number, shape: Shape): Wave {
   const wave = silence(seconds + 0.05);
@@ -67,3 +76,15 @@ export const rustle = (dice: Dice, seconds: number, count: number, top = 0.3): W
     ),
     3200,
   );
+
+/** Many bubbles between these two heights, most of them at the beginning. */
+export function bubbles(dice: Dice, seconds: number, count: number, from: number, to: number) {
+  const wave = silence(seconds + 0.2);
+  for (let i = 0; i < count; i++) {
+    const part = dice() ** 1.2;
+    const hz = from * (to / from) ** dice();
+    const loud = between(dice, 0.25, 1) * (from / hz) ** 0.4;
+    put(wave, bubble(hz, between(dice, 0.06, 0.2), 1.3), part * seconds, loud);
+  }
+  return wave;
+}
