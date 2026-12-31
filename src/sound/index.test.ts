@@ -5,20 +5,21 @@ import { playOnce } from './player.ts';
 
 vi.mock('./output.ts', () => ({ openOutput: vi.fn() }));
 vi.mock('./player.ts', () => ({ playOnce: vi.fn() }));
+const prepare = vi.hoisted(() => vi.fn());
 // Every take is there at once.
 vi.mock('./bank.ts', () => ({
-  createBank: () => ({ find: () => ({ begins: 0 }), prepare: vi.fn() }),
+  createBank: () => ({ find: () => ({ begins: 0 }), prepare }),
 }));
 
 const HERE = { x: 0, z: 0 };
-let press = () => {};
+let press = (_event = {}) => {};
 
 beforeEach(() => {
   vi.useFakeTimers();
   const output = { isAwake: true, wake: vi.fn(), turn: vi.fn() } as unknown as Output;
   vi.mocked(openOutput).mockReturnValue(output);
-  vi.stubGlobal('addEventListener', (kind: string, listener: () => void) => {
-    if (kind === 'click') press = listener;
+  vi.stubGlobal('addEventListener', (kind: string, listener: (event: object) => void) => {
+    if (kind === 'click') press = (event = {}) => listener(event);
   });
 });
 afterEach(() => {
@@ -38,6 +39,15 @@ test('before somebody presses something nothing is opened and nothing is played'
   speaker.step([{ name: 'step-path' }], HERE);
   expect(openOutput).toHaveBeenCalledOnce();
   expect(playOnce).toHaveBeenCalledOnce();
+});
+
+test('every press asks for what is missing, but not a key that is only held', () => {
+  createSpeaker().turn(true);
+  press({ repeat: false });
+  press({ repeat: true });
+  expect(prepare).toHaveBeenCalledTimes(1);
+  press({ repeat: false });
+  expect(prepare).toHaveBeenCalledTimes(2);
 });
 
 test('with the sound off nothing is opened and nothing is played', () => {

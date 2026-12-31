@@ -59,6 +59,24 @@ test('a file that does not arrive only leaves its own noise out', async () => {
   expect(report).toHaveBeenCalledOnce();
 });
 
+test('a file that has not arrived is asked for again with the next press, but only once', async () => {
+  vi.stubGlobal('reportError', vi.fn());
+  let hasNetwork = false;
+  const load = vi.fn(async () => {
+    if (!hasNetwork) throw new Error('no network');
+    return nameless;
+  });
+  const late = { load };
+  const bank = createBank();
+  await bank.prepare([late], always);
+  expect(load).toHaveBeenCalledTimes(1);
+  hasNetwork = true;
+  await bank.prepare([late], always);
+  await bank.prepare([late], always);
+  expect(bank.find(late)).toBe(nameless);
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
 test('stops as soon as nobody wants to hear anything, and goes on later', async () => {
   let isWanted = true;
   const first: Take = {

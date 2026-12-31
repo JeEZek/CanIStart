@@ -13,14 +13,16 @@ const idle = () =>
 export interface Bank {
   /** What can be drawn is drawn at once if it is not there yet. A recording that is not there would come too late. */
   find(take: Take): Ready | undefined;
-  /** Makes them one after the other, in moments in which nobody waits for anything, as long as somebody wants them. */
+  /**
+   * Makes them one after the other, in moments in which nobody waits for anything, as long as somebody wants them. What
+   * has not arrived is asked for again the next time.
+   */
   prepare(takes: readonly Take[], isWanted: () => boolean): Promise<void>;
 }
 
 /** Keeps every take that has been drawn or loaded. */
 export function createBank(): Bank {
   const ready = new Map<Take, Ready>();
-  const asked = new Set<Take>();
   let needed: readonly Take[] = [];
   let isWorking = false;
 
@@ -45,11 +47,12 @@ export function createBank(): Bank {
       needed = takes;
       if (isWorking) return;
       isWorking = true;
+      const tried = new Set<Take>();
       for (;;) {
         await idle();
-        const next = needed.find((take) => !asked.has(take));
+        const next = needed.find((take) => !ready.has(take) && !tried.has(take));
         if (!next || !isWanted()) break;
-        asked.add(next);
+        tried.add(next);
         await load(next);
       }
       isWorking = false;
