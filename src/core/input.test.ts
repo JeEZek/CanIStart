@@ -167,6 +167,20 @@ test('he runs towards the mouse, also when he is not in the middle of the pictur
   expect(ask({ right: 0, up: 0.4 }).ahead).toBeLessThan(0);
 });
 
+test('whoever turns his phone has to press the stick again, and what he holds he keeps', () => {
+  middle = { x: 90, y: 500 };
+  key('keydown', 'Space');
+  touch('pointerdown', 1, 90, 450);
+  expect(ask()).toEqual({ right: 0, ahead: 1, jump: true, grabs: 'near' });
+  // The stick is in another corner now, and his thumb is where it was.
+  middle = { x: 90, y: 200 };
+  page.dispatchEvent(new Event('resize'));
+  expect(ask()).toEqual({ ...NOTHING, grabs: 'near' });
+  touch('pointerup', 1, 90, 450);
+  touch('pointerdown', 1, 90, 150);
+  expect(ask()).toEqual({ ...NOTHING, ahead: 1, grabs: 'near' });
+});
+
 test('he stops when the window loses the focus or something lies over the game', () => {
   const run = () => {
     key('keydown', 'KeyD');

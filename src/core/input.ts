@@ -105,6 +105,10 @@ export function listen(
   });
   addEventListener('keyup', ({ code }) => held.delete(code));
   addEventListener('blur', letGo);
+  // Somebody has turned his phone, and the stick is not where his thumb has come down. What he holds he keeps.
+  addEventListener('resize', () => {
+    drag = null;
+  });
 
   canvas.addEventListener('pointerdown', (event) => {
     // The other buttons open the menu of the browser, and then nobody hears when they are released.
