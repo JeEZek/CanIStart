@@ -37,7 +37,7 @@ const WAY_DOWN: readonly number[] = (() => {
   return angles;
 })();
 /** On the ground it bounces twice, so far and for so many steps. */
-const BOUNCES = [
+export const BOUNCES = [
   { far: 0.087, steps: 17 },
   { far: 0.0175, steps: 8 },
 ];

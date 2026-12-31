@@ -1,9 +1,11 @@
 import { STILL, type Walker } from '../../core/walk.ts';
 import type { Models } from '../../shared/model.ts';
+import { QUIET } from '../../shared/noise.ts';
 import type { Thing } from '../contract.ts';
 import { hasMoved, obstaclesAt } from './crowd.ts';
 import { finish, gripOf, isRepaired, start, step } from './logic.ts';
 import { floorOn } from './lying.ts';
+import { noisesOf } from './noises.ts';
 import { createProfessorView } from './view.ts';
 import { SLAM } from './wayDown.ts';
 
@@ -16,6 +18,7 @@ export function createProfessor(models: Models): Thing {
   let card = start;
   let visitor: Walker = STILL;
   let obstacles = obstaclesAt(0);
+  let noises = QUIET;
   return {
     view,
     get obstacles() {
@@ -30,9 +33,14 @@ export function createProfessor(models: Models): Thing {
     get act() {
       return card.guest?.act ?? card.haul.tug?.act ?? null;
     },
+    get noises() {
+      return noises;
+    },
     step(now, isHeld, wish) {
       visitor = now;
+      const before = card;
       card = step(card, visitor, isHeld, wish);
+      noises = noisesOf(before, card);
       if (hasMoved(card.fallen)) obstacles = obstaclesAt(card.fallen);
       stepView(card);
     },
