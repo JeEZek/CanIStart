@@ -1,9 +1,10 @@
 name: Checks
 
-# `npm run check` has to be green on the own computer before every merge. Here the same is started by hand, on clean
-# machines, for a version that is meant to be published. They have no graphics card, so playing the game takes them
-# minutes: one plays it on the screen of a computer and one on the screen of a phone, both at the same time.
+# The same as `npm run check`, on clean machines. Nothing can be merged into `main` before it is green here. They have
+# no graphics card, so playing the game takes them minutes: one plays it on the screen of a computer and one on the
+# screen of a phone, both at the same time.
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:
