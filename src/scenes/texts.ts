@@ -65,6 +65,8 @@ export const LET_KIRILL = 'Let Kirill do the rest';
 export const TAB = 'Tab';
 export const TAP = 'Tap';
 export const MAP = 'map';
+/** On a phone the note stays folded, and a tap on it shows the map at once. */
+export const SHOW_MAP = 'Show the map';
 /** Somebody has run away from the world, and the robot comes after him. */
 export const EMPTY_HERE = '● This place is empty.';
 export const START_HERE = 'Can I start here too?';

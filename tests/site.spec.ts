@@ -57,6 +57,8 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   // Now he is tired. Kirill does the rest, and the robot comes back.
   const map = page.locator('.held-map');
   const help = page.getByRole('button', { name: 'Let Kirill do the rest' });
+  await expect(help).toBeInViewport({ ratio: 1 });
+  await expectApart(page, ['header button', '.checklist']);
   await page.keyboard.press('Tab');
   await expect(map).toBeVisible();
   await map.evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));

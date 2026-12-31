@@ -11,26 +11,50 @@ async function start(page: Page): Promise<void> {
   await pass(page, 18);
 }
 
-test('the yellow note is a list, and a click on it raises the map', async ({ page }) => {
+test('the yellow note is a list, and a click on it raises the map', async ({ page, isMobile }) => {
   await open(page);
   await expect(note(page)).toBeHidden();
   await start(page);
   await expect(note(page).getByText('0 of 8')).toBeVisible();
-  // On a phone the note begins folded, there one tap opens it.
-  if (!(await task(page).isVisible())) await note(page).locator('summary').click();
-  await expect(task(page)).toBeVisible();
+  // On a phone there is no room for the list. The folded note says that it shows the map.
+  await expect(task(page)).toBeVisible({ visible: !isMobile });
+  await expect(note(page).getByText('Show the map')).toBeVisible({ visible: isMobile });
   await expect(map(page)).toBeHidden();
 
   await note(page).evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));
   const before = await note(page).boundingBox();
-  await note(page).locator('ul').click();
+  await note(page)
+    .locator(isMobile ? 'summary' : 'ul')
+    .click();
   await expect(map(page)).toBeInViewport({ ratio: 1 });
   // Whoever listens to the page still has the list.
-  await expect(task(page)).toBeVisible();
+  await expect(task(page)).toBeVisible({ visible: !isMobile });
   await page.mouse.click(200, 500);
   await expect(map(page)).toBeHidden();
   // The note has not moved, it would hide the visitor.
   expect(await note(page).boundingBox()).toEqual(before);
+});
+
+test.describe('in a small window of a computer', () => {
+  test.use({ viewport: { width: 700, height: 600 }, isMobile: false, hasTouch: false });
+
+  test('a click opens the folded note, the next one raises the map, and the title folds the note again', async ({
+    page,
+  }) => {
+    await open(page);
+    await start(page);
+    const title = note(page).locator('summary');
+    const list = note(page).locator('ul');
+    await expect(list).toBeHidden();
+    await title.click();
+    await expect(note(page).locator('kbd')).toHaveText('Tab');
+    await list.click();
+    await expect(map(page)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(map(page)).toBeHidden();
+    await title.click();
+    await expect(list).toBeHidden();
+  });
 });
 
 test('the note with the name covers neither the list nor the program of the robot', async ({

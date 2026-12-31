@@ -7,6 +7,8 @@ interface Words {
   /** What opens the map: a key, or a tap on the note. */
   readonly key: string;
   readonly map: string;
+  /** What the folded note says if it shows the map. Without it, it opens like every note. */
+  readonly way: string | null;
   readonly progress: (done: number, all: number) => string;
 }
 
@@ -57,6 +59,7 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
   count.ariaLive = 'polite';
   const title = element('summary', words.title);
   title.append(count);
+  if (words.way) title.append(Object.assign(element('span', words.way), { className: 'way' }));
   const list = element('ul');
   const tasks = words.tasks.map(createTask);
   list.append(...tasks.map(({ line }) => line));
@@ -87,8 +90,8 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
     // Space is a jump, so the title does not keep the focus either.
     title.blur();
     const isTitle = event.target instanceof Node && title.contains(event.target);
-    // Folded it opens like every note. On a small screen its title also folds it again, so that it hides nothing.
-    if (!note.open || (isTitle && !room.matches)) return;
+    // On a small screen its title also folds it again, so that it hides nothing.
+    if (note.open ? isTitle && !room.matches : words.way === null) return;
     event.preventDefault();
     onMap();
   });
