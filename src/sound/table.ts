@@ -50,4 +50,7 @@ export const SOUNDS: Readonly<Record<NoiseName, Sound>> = {
   stretch: played('squeeze', 0.93, 1, 0),
   'let-go': leather(0.7),
   'comes-off': played('pop'),
+  repaired: like('colour', 0.6),
+  tick: like('click', 0.6),
+  note: like('slap', 0.55, 1.05),
 };
