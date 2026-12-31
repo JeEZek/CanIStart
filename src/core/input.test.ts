@@ -8,6 +8,9 @@ let page: EventTarget;
 let canvas: HTMLElement;
 let isPaused: boolean;
 let isOrange: boolean;
+/** Where the stick of a phone is, and how far one sees it pushed. */
+let middle: { x: number; y: number } | null;
+const seen: { push: unknown } = { push: null };
 let ask: (him?: InPicture) => Wish;
 
 beforeEach(() => {
@@ -17,10 +20,13 @@ beforeEach(() => {
   canvas = Object.assign(new EventTarget() as HTMLElement, size);
   isPaused = false;
   isOrange = false;
+  middle = null;
+  const stick = { middle: () => middle, show: (push: unknown) => Object.assign(seen, { push }) };
   const askWish = listen(
     canvas,
     () => isPaused,
     () => isOrange,
+    stick,
   );
   ask = (him = MIDDLE) => askWish(him);
 });
@@ -99,6 +105,38 @@ test('a second finger makes him jump while he runs on', () => {
   touch('pointerup', 2, 500, 100);
   expect(ask()).toEqual({ right: 1, ahead: 0, jump: true });
   expect(ask()).toEqual({ ...NOTHING, right: 1 });
+});
+
+test('the stick: he runs where the thumb pushes it from its middle, wherever it has come down', () => {
+  middle = { x: 90, y: 500 };
+  touch('pointerdown', 1, 115, 500);
+  expect(ask()).toEqual({ ...NOTHING, right: 0.5 });
+  touch('pointermove', 1, 90, 380);
+  expect(ask()).toEqual({ ...NOTHING, ahead: 1 });
+  expect(seen.push).toMatchObject({ right: 0, ahead: 1 });
+  touch('pointerup', 1, 90, 380);
+  expect(ask()).toEqual(NOTHING);
+  expect(seen.push).toBeNull();
+});
+
+test('beside the stick nothing makes him run, but a tap is still a jump', () => {
+  middle = { x: 90, y: 500 };
+  touch('pointerdown', 1, 500, 100);
+  touch('pointermove', 1, 505, 100);
+  expect(ask()).toEqual(NOTHING);
+  touch('pointerup', 1, 505, 100);
+  expect(ask().jump).toBe(true);
+  touch('pointerdown', 1, 92, 500);
+  touch('pointerup', 1, 92, 500);
+  expect(ask().jump).toBe(false);
+});
+
+test('a finger on something orange takes it, also right beside the stick', () => {
+  middle = { x: 90, y: 500 };
+  isOrange = true;
+  touch('pointerdown', 1, 120, 450);
+  expect(ask()).toEqual({ ...NOTHING, grabs: 'far' });
+  expect(seen.push).toBeNull();
 });
 
 test('the mouse: only the left button counts, and only while it is held', () => {

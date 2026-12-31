@@ -9,7 +9,7 @@ import { createHint } from '../ui/hint.ts';
 import { canGrab, type Grabbing } from './grabbing.ts';
 import * as texts from './texts.ts';
 
-interface Handle {
+export interface Handle {
   /** One step of the game. Without hands there is nothing to say. */
   step(hands: Grabbing | null, visitor: Walker, wish: Wish, act: Act | null): void;
   draw(grip: Grip | null, visitor: Walker, act: Act | null): void;

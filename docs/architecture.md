@@ -62,6 +62,7 @@ src/
     astray.ts      notices that somebody has left the world, and throws him back
     grabbing.ts    what the visitor holds in his hands
     handle.ts      where that is in the picture, and the hint beside it
+    controls.ts    everything somebody plays with: keys, mouse and fingers
     learning.ts    notices that somebody knows how to play
     host.ts        where the robot is in every chapter
     record.ts      how long he has searched, and how fast he was before
@@ -101,7 +102,7 @@ src/
     stage.ts       the loop, with steps.ts
     painter.ts     draws the picture, with lens.ts, angle.ts and pixels.ts
     pace.ts        how simple the picture has to be, with rehearsal.ts and card.ts, which measure it
-    input.ts       keys, mouse and fingers, with wheel.ts
+    input.ts       keys, mouse and fingers, with wheel.ts and stick.ts
     walk.ts        running, jumping and sliding down, with solid.ts, which knows what stands in the way
     climb.ts       pulling himself up over an edge
     act.ts         what the visitor does when he does not simply run

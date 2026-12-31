@@ -1,5 +1,5 @@
 import { smooth } from '../core/curves.ts';
-import { listen, NO_WISH, type Wish } from '../core/input.ts';
+import { NO_WISH, type Wish } from '../core/input.ts';
 import type { Look } from '../core/pace.ts';
 import type { Play, Stage } from '../core/stage.ts';
 import { STEP_SECONDS } from '../core/steps.ts';
@@ -11,12 +11,12 @@ import { hasVisitor } from '../world/building/arrival.ts';
 import { START } from '../world/map.ts';
 import { hurry } from './beginning.ts';
 import { buildWorld } from './build.ts';
+import { createControls } from './controls.ts';
 import { createDirector } from './director.ts';
 import { gladly } from './finale/joy.ts';
 import { createProgram } from './finale/program.ts';
 import { createGrabbing } from './grabbing.ts';
 import type { Guide } from './guide.ts';
-import { createHandle } from './handle.ts';
 import { TINY } from './host.ts';
 import { createLearning } from './learning.ts';
 import { createMoving } from './moving.ts';
@@ -47,10 +47,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   let progress: tale.Progress = { done: 0, all: things.done.length };
   const isReading = () => cv.isOpen;
   const grabbing = createGrabbing(things.all);
-  const handle = createHandle(camera, renderer.domElement);
-  // A tap that puts the map away must not take what lies behind it.
-  const isOrange = (x: number, y: number) => !talk.isMapUp && handle.isAt(x, y);
-  const askWish = listen(renderer.domElement, isReading, isOrange);
+  const canvas = renderer.domElement;
+  const { handle, askWish } = createControls(camera, canvas, isReading, () => talk.isMapUp);
   const tells = (next: (story: tale.Story) => tale.Story) => () => {
     story = next(story);
   };
@@ -69,8 +67,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const him = createMoving(things, grabbing, land, wantsLessMotion);
   const hands = { ...asks, repair: () => things.finishNearest(him.now) };
   const pointer = createPointer();
-  const director = createDirector(camera, wantsLessMotion, set.shots, renderer.domElement);
-  const program = createProgram(camera, renderer.domElement, wantsLessMotion);
+  const director = createDirector(camera, wantsLessMotion, set.shots, canvas);
+  const program = createProgram(camera, canvas, wantsLessMotion);
   const record = createRecord();
 
   let steps = 0;
