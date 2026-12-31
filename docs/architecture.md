@@ -282,7 +282,7 @@ A noise does not travel through the code by itself. The scene asks every thing a
 
 The program of the robot, the sign of joy and the end are drawn in code: `sound/drawn/` puts them together out of a few tones and some air. They are the same every time, so a test can listen to them. Everything that somebody touches is a recording.
 
-Nothing plays and nothing is loaded before somebody has pressed something, and nothing at all while the sound is off. Then the recordings come one after the other in moments in which the browser has nothing to do. If one of them does not arrive, only its noise is missing. The button of the sound and the key M turn it off, and the browser remembers that.
+Nothing plays and nothing is loaded before somebody has pressed something, and nothing at all while the sound is off. Then the recordings come one after the other in moments in which the browser has nothing to do. If one of them does not arrive, only its noise is missing, and the next press asks for it again. The button of the sound and the key M turn it off, and the browser remembers that.
 
 A new recording needs three things: the file, cut and mixed to one channel, a line in `SOURCES.md`, and a line in the table. Files with the same name and another number are takes of the same noise.
 

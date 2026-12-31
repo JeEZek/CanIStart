@@ -46,7 +46,9 @@ export function createSpeaker() {
     output.wake();
     bank.prepare(ALL, () => isOn);
   }
-  const press = () => {
+  const press = (event: Event) => {
+    // A key that is held says so again and again, and every time it would ask for a recording that is missing.
+    if ('repeat' in event && event.repeat) return;
     isPressed = true;
     open();
   };
