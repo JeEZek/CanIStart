@@ -76,6 +76,7 @@ test.describe('in a small window of a computer', () => {
 
 test('the note with the name and the button of the sound cover neither the list nor the program of the robot', async ({
   page,
+  isMobile,
 }) => {
   await open(page);
   await page.getByRole('button', { name: '1. Yes' }).click();
@@ -83,7 +84,8 @@ test('the note with the name and the button of the sound cover neither the list 
   const upper = ['header button', '.sound'];
   await expectApart(page, [...upper, '.editor-bar', '.editor-tools', '.editor-list']);
   await pass(page, 13);
-  await expectApart(page, [...upper, '.checklist', '.panel']);
+  // Below them somebody who is new sees how one plays.
+  await expectApart(page, [...upper, '.checklist', isMobile ? '.panel' : '.keys']);
 });
 
 test('Tab raises the map and puts it away, and whoever holds it only looks', async ({ page }) => {

@@ -65,10 +65,10 @@ test.describe('on a computer with a touch screen', () => {
   // Its main pointer is the mouse. With `hasTouch` the browser would say that it is a finger, as on a tablet.
   test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
 
-  test('a finger runs, even if it starts on the hint of the panel', async ({ page }, info) => {
+  test('a finger runs, even if it starts on the keys at the lower edge', async ({ page }, info) => {
     await start(page);
     await expect(page.locator('.stick')).toHaveCount(0);
-    expect(await pullUp(page, info, await middleOf(page, '.panel .report'))).toBeGreaterThan(0.3);
+    expect(await pullUp(page, info, await middleOf(page, '.keys'))).toBeGreaterThan(0.3);
   });
 });
 

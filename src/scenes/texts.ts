@@ -38,7 +38,10 @@ export const RENDERS = 'Rendering … Checking: skipped.';
 /** Kirill puts his note exactly on these words. */
 export const NO_MISTAKES = 'No mistakes.';
 export const DONE = `✔ Done! 100% complete. ${NO_MISTAKES}`;
-export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
+/** Below the keys at the lower edge, and the same as a sentence for whoever listens to the page. */
+export const RUNS = 'run';
+export const JUMPS = 'jump';
+export const HOW_TO_RUN = 'Use the arrow keys or W, A, S and D to run, and Space to jump.';
 export const HOW_TO_RUN_BY_THUMBS = 'The left thumb runs, the right one jumps.';
 
 /** What a press on the loudspeaker does. */

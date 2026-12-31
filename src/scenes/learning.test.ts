@@ -6,23 +6,28 @@ import { createLearning } from './learning.ts';
 const quiet = { isSpeaking: false };
 const after = (way: number) => ({ ...STILL, way });
 
-test('somebody who only runs keeps the hint for a while', () => {
+test('nobody has to be told to run any more as soon as he runs', () => {
   const learns = createLearning(quiet);
-  expect(learns(after(30), NO_WISH)).toBe(false);
-  expect(learns(after(100), NO_WISH)).toBe(true);
+  expect(learns(after(0), NO_WISH)).toEqual({ run: true, jump: true });
+  expect(learns(after(5), NO_WISH)).toEqual({ run: false, jump: true });
 });
 
-test('who has jumped once or has taken hold of something once needs no hint any more', () => {
+test('who has jumped once or has taken hold of something once knows what space does', () => {
   for (const wish of [
     { ...NO_WISH, jump: true },
     { ...NO_WISH, grabs: 'near' as const },
   ]) {
     const learns = createLearning(quiet);
-    expect(learns(after(1), wish)).toBe(false);
-    expect(learns(after(30), NO_WISH)).toBe(true);
+    expect(learns(after(0), wish)).toEqual({ run: true, jump: false });
+    expect(learns(after(1), NO_WISH)).toEqual({ run: true, jump: false });
   }
 });
 
-test('while something else tells him what to do, the hint is quiet', () => {
-  expect(createLearning({ isSpeaking: true })(after(0), NO_WISH)).toBe(true);
+test('who runs very far without a jump does not want one', () => {
+  expect(createLearning(quiet)(after(100), NO_WISH)).toEqual({ run: false, jump: false });
+});
+
+test('while something else tells him what to do, nothing is taught', () => {
+  const learns = createLearning({ isSpeaking: true });
+  expect(learns(after(0), NO_WISH)).toEqual({ run: false, jump: false });
 });

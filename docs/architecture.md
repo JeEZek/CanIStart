@@ -99,7 +99,7 @@ src/
     building/      how the robot builds all this with his arrow
     fall.ts        how the whole forest falls over
     dice.ts        chance that is the same every time
-  ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, the stick and the round button for two thumbs on a phone, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the button of the sound, the speedometer, the sheet with the numbers of the tour
+  ui/              the box that is shaded while the world is loading, the dark panel of the robot, his program with its arrow, the yellow note with its list, the hint beside an orange part, on a computer the keys one plays with, the stick and the round button for two thumbs on a phone, the arrow key that is right while somebody swings, the arrow at the edge of the screen, the door to the CV, the button of the sound, the speedometer, the sheet with the numbers of the tour
     map/           the map that somebody holds in front of the camera
   sound/           plays noises and knows nothing about the game
     table.ts       how everything sounds that one can hear

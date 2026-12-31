@@ -1,0 +1,89 @@
+/* The keys one plays with, on a computer. Each group fades away as soon as somebody has used it. */
+.keys {
+  position: fixed;
+  right: 0;
+  bottom: 26px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 44px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  text-shadow:
+    0 1px 6px #000b,
+    0 0 2px #0008;
+  pointer-events: none;
+}
+
+.keys div {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s,
+    visibility 0.6s;
+}
+
+.keys div.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.keys span {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: 7px;
+}
+
+.keys kbd {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  height: 54px;
+  border-radius: 11px;
+  background: #fffdf6d9;
+  box-shadow:
+    0 5px 0 #b5a88ce0,
+    0 8px 18px #0004;
+  color: #2a2620;
+  font: 700 22px system-ui;
+  text-shadow: none;
+}
+
+/* The arrows stand like on a keyboard: one above, three below. */
+.keys kbd:not(:only-child) {
+  grid-column: auto;
+}
+
+.keys kbd:first-child:not(:only-child) {
+  grid-column: 2 / 4;
+  width: 54px;
+}
+
+.keys b {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  font-size: 14px;
+  opacity: 0.72;
+}
+
+/* Only for whoever listens to the page. */
+.keys p {
+  position: absolute;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 559px), (max-height: 559px) {
+  .keys {
+    bottom: 14px;
+    zoom: 0.75;
+  }
+}
