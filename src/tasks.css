@@ -1,0 +1,132 @@
+/* The list of the robot on the first screen: what is done, what he is waiting for and what he has not even begun. */
+.tasks {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 17px;
+  list-style: none;
+}
+
+.tasks li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  padding: 3px 10px 3px 6px;
+  border-radius: 8px;
+  color: #a9b3b9;
+}
+
+.tasks .now {
+  padding-block: 8px;
+  background: #ffc65c;
+  color: #1d1a10;
+  font-weight: 700;
+}
+
+.tasks .took {
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks i {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px dashed #8d979e;
+  border-radius: 50%;
+}
+
+.tasks .done i {
+  border: 0;
+  color: #6fd08c;
+  font: 700 17px / 16px system-ui;
+}
+
+.tasks .done i::before {
+  content: "✓";
+}
+
+.tasks .now i {
+  border: 3px solid #1d1a1040;
+  border-top-color: #1d1a10;
+  animation: turns-round 1.1s linear infinite;
+}
+
+@keyframes turns-round {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* When he was asked stands at the right. */
+.panel .asked:has(.when) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panel .when {
+  flex: none;
+  color: #a9b3b9;
+}
+
+/* With the list it is the highest panel, so everything stands a little closer. */
+.panel:has(.tasks) .question {
+  margin: 4px 0 6px;
+}
+
+.panel:has(.tasks) .answer {
+  padding-block: 8px;
+}
+
+/* In a low window one still sees the robot above the panel. */
+@media (max-height: 680px) {
+  .tasks {
+    gap: 0;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .tasks li,
+  .tasks .now {
+    padding-block: 2px;
+  }
+
+  .panel:has(.tasks) .asked {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+
+  .panel:has(.tasks) .question {
+    margin: 2px 0 4px;
+    font-size: 23px;
+  }
+
+  .panel:has(.tasks) .answer {
+    padding-block: 5px;
+  }
+}
+
+/* On a narrow phone the waiting still stands in one line with its time. */
+@media (max-width: 480px) {
+  .tasks {
+    font-size: 13px;
+  }
+
+  .tasks li {
+    column-gap: 6px;
+  }
+}
+
+/* On a phone that is held sideways there is only room for the line that counts. */
+@media (max-height: 430px) {
+  .tasks :is(.done, .next) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks .now i {
+    animation: none;
+  }
+}

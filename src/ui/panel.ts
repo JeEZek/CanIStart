@@ -5,9 +5,18 @@ interface Answer {
   readonly choose: () => void;
 }
 
+interface Task {
+  readonly state: 'done' | 'now' | 'next';
+  readonly text: string;
+  readonly took?: string;
+}
+
 export interface Words {
-  /** What was asked before. */
+  /** What was asked before, and when. */
   readonly asked?: string;
+  readonly when?: string;
+  /** His list. Then the report is how long he has been busy with what he is doing now. */
+  readonly tasks?: readonly Task[];
   readonly report: string;
   readonly question?: string;
   readonly answers?: readonly Answer[];
@@ -25,6 +34,22 @@ function line(tag: string, className: string, text: string): HTMLElement {
   element.className = className;
   element.textContent = text;
   return element;
+}
+
+/** The list of the robot. `time` stands behind what he is doing now. */
+function createTasks(tasks: readonly Task[], time: HTMLElement): HTMLElement {
+  const list = line('ol', 'tasks', '');
+  for (const { state, text, took } of tasks) {
+    const item = line('li', state, '');
+    item.append(line('i', '', ''), line('span', '', text));
+    if (state === 'now') {
+      item.ariaCurrent = 'step';
+      item.append(time);
+    }
+    if (took) item.append(line('span', 'took', took));
+    list.append(item);
+  }
+  return list;
 }
 
 /**
@@ -53,11 +78,15 @@ export function createPanel(isPaused: () => boolean): Panel {
   return {
     show(words) {
       panel.hidden = words === null;
-      const { asked, report, question, answers: next = [] } = words ?? { report: '' };
+      const { asked, when, tasks, report, question, answers: next = [] } = words ?? { report: '' };
       answers = next;
-      reported = line('p', 'report', report);
-      const lines = [reported];
-      if (asked) lines.unshift(line('p', 'asked', asked));
+      reported = tasks ? line('span', 'took', report) : line('p', 'report', report);
+      const lines = [tasks ? createTasks(tasks, reported) : reported];
+      if (asked) {
+        const first = line('p', 'asked', asked);
+        if (when) first.append(line('span', 'when', when));
+        lines.unshift(first);
+      }
       if (question) lines.push(line('h1', 'question', question));
       next.forEach(({ text, choose }, i) => {
         const button = line('button', 'answer', `${i + 1}. ${text}`);

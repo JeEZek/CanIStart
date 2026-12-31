@@ -20,6 +20,13 @@ function answer(chapter: Chapter, i: number): string {
   return `${text}: ${chosen.pop()}`;
 }
 
+test('on the first screen he has read the task, and only the clock of the waiting goes on', () => {
+  const [first, later] = [0, 1].map((seconds) => wordsFor('asks', seconds, memory, choices));
+  expect(first?.tasks?.map(({ state }) => state)).toEqual(['done', 'now', 'next']);
+  expect(later?.report).not.toBe(first?.report);
+  expect(later?.tasks).toEqual(first?.tasks);
+});
+
 test('at the end one calls Kirill at once or looks around first', () => {
   expect(wordsFor('boasts', 5, memory, choices)?.answers).toHaveLength(2);
   expect(answer('boasts', 0)).toBe('Better call Kirill: call Kirill');
