@@ -42,14 +42,15 @@ export function createFeet() {
     const fell = him.rise === 0 ? -before.him.rise : 0;
     if (fell > FALLS.least && !act) return land(now, fell);
     if (him.rise !== 0) return QUIET;
-    const name = stepAt(him.x, him.y, him.z);
     const foot = ({ him: { way } }: Moment) => Math.floor(way / STEP_LENGTH + TOUCHES);
     if (foot(now) !== foot(before)) {
       if (!isOnFeet(now) || landed <= LANDS) return QUIET;
       const fast = Math.min(1, Math.hypot(him.speedX, him.speedZ) / RUNS);
-      return [{ name, loud: act ? 0.8 : 0.45 + 0.55 * fast, pitch: foot(now) % 2 ? 1 : LEFT }];
+      const loud = act ? 0.8 : 0.45 + 0.55 * fast;
+      return [{ name: stepAt(him.x, him.y, him.z), loud, pitch: foot(now) % 2 ? 1 : LEFT }];
     }
     const slipped = ({ grasp }: Moment) => Math.floor(grasp.slipped / STEP_LENGTH);
-    return slipped(now) > slipped(before) ? [{ name, loud: 0.5, pitch: 1.04 }] : QUIET;
+    if (slipped(now) <= slipped(before)) return QUIET;
+    return [{ name: stepAt(him.x, him.y, him.z), loud: 0.5, pitch: 1.04 }];
   };
 }
