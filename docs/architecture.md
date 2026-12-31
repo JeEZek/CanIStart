@@ -176,7 +176,7 @@ After the last repair the neighbours come running and clap, and he gets a card w
 - `world/worlds/copied.ts` says when and where every copy comes, in plain numbers. The arrow and the copies ask it, so they are always at the same place.
 - `scenes/finale/index.ts` shows the worlds, the tower of the robot and the last note, which flies in and lies down exactly where the CV opens.
 
-The 99 others are flat cards with pictures of worlds, and all of them together are one draw call. The pictures come out of our own Blender scripts. All of them are taken by a camera that stands nearly where ours stands in the end, and `world/worlds/pictures/list.ts` says from where. They are loaded one second after the visitor may run, and `atlas.ts` lays them side by side into one. If they do not arrive the end goes on without them, and one only sees the white floor. A finished picture must not be developed a second time like the rest of the scene, so `world/film.ts` calculates back which light gives exactly its colours.
+The 99 others are flat cards with pictures of worlds, and all of them together are one draw call. The pictures come out of our own Blender scripts. All of them are taken by a camera that stands nearly where ours stands in the end, and `world/worlds/pictures/list.ts` says from where. They are loaded one second after the visitor may run, and `atlas.ts` lays them side by side into one. As soon as the graphics card has this large picture, the page forgets it. If they do not arrive the end goes on without them, and one only sees the white floor. A finished picture must not be developed a second time like the rest of the scene, so `world/film.ts` calculates back which light gives exactly its colours.
 
 ## One frame
 

@@ -89,6 +89,11 @@ export async function loadAtlas(urls: readonly (readonly [string, string])[]): P
   map.generateMipmaps = true;
   map.anisotropy = 4;
   map.needsUpdate = true;
+  // As soon as the graphics card has it, the page forgets its pixels, 20 MB. Nobody sends them a second time: when a
+  // browser takes the graphics away the game is over.
+  map.onUpdate = () => {
+    map.image.data = null;
+  };
   const rects = places.map(
     ({ picture, x, y, w, h }) => [picture.name, [x / wide, y / high, w / wide, h / high]] as const,
   );

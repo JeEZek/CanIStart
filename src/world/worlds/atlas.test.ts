@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest';
-import { layRows } from './atlas.ts';
+import { afterEach, expect, test, vi } from 'vitest';
+import { layRows, loadAtlas } from './atlas.ts';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const PICTURES = Array.from({ length: 30 }, (_, i) => ({
   width: 100 + ((i * 137) % 300),
@@ -21,4 +23,27 @@ test('every picture has its own place in the large one', () => {
       expect(isBeside || isBelow).toBe(true);
     }
   });
+});
+
+test('as soon as the graphics card has the large picture the page forgets its pixels', async () => {
+  const pen = {
+    canvas: {},
+    drawImage: () => {},
+    getImageData: (_: number, __: number, width: number, height: number) => ({
+      data: new Uint8ClampedArray(width * height * 4),
+    }),
+  };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('fetch', async () => ({ blob: () => null }));
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 30, height: 20, close: () => {} }));
+  const { map } = await loadAtlas([
+    ['blue', 'blue.webp'],
+    ['tree', 'tree.webp'],
+  ]);
+  const { data, width, height } = map.image;
+  expect(data?.length).toBe(width * height * 4);
+  // Three.js calls this right after it has sent them.
+  map.onUpdate?.(map);
+  expect(map.image).toEqual({ data: null, width, height });
 });
