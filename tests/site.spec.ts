@@ -1,4 +1,5 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { createThumbs } from './fingers.ts';
 import { readModels } from './models.ts';
 import { expectApart, look, open, PICTURE_MS, pass, watchErrors, withoutWebGpu } from './page.ts';
 import { play } from './player.ts';
@@ -6,10 +7,18 @@ import { play } from './player.ts';
 const EXCUSE = 'Your browser cannot show this world in 3D.';
 
 /** Holds these keys and no others. */
-async function hold(page: Page, before: readonly string[], now: readonly string[]): Promise<void> {
-  for (const key of before) if (!now.includes(key)) await page.keyboard.up(key);
-  for (const key of now) if (!before.includes(key)) await page.keyboard.down(key);
+function createKeys(page: Page): (keys: readonly string[]) => Promise<void> {
+  let before: readonly string[] = [];
+  return async (now) => {
+    for (const key of before) if (!now.includes(key)) await page.keyboard.up(key);
+    for (const key of now) if (!before.includes(key)) await page.keyboard.down(key);
+    before = now;
+  };
 }
+
+/** What the robot says to somebody who is new. */
+const howToRun = (page: Page, isMobile = false) =>
+  page.getByText(isMobile ? 'The left thumb runs' : 'use the arrow keys to run');
 
 /** The robot has one arrow for the beginning and one for the end, and never shows both. */
 const arrowOf = (page: Page) =>
@@ -42,15 +51,15 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(page.locator('.slap')).toBeHidden();
   await expect(page.locator('.checklist')).toBeVisible();
   await expect(arrow).toBeHidden();
-  await expect(page.getByText('use the arrow keys to run')).toBeVisible();
+  const { isMobile } = info.project.use;
+  await expect(howToRun(page, isMobile)).toBeVisible();
 
-  let held: readonly string[] = [];
+  const hold = await (isMobile ? createThumbs(page) : createKeys(page));
   for (const keys of play(await readModels())) {
-    await hold(page, held, keys);
+    await hold(keys);
     await pass(page, PICTURE_MS / 1000);
-    held = keys;
   }
-  await hold(page, held, []);
+  await hold([]);
   await pass(page, 1);
   await expect(page.getByText('3 of 8')).toBeVisible();
 
@@ -63,7 +72,7 @@ async function playToTheEnd(page: Page, info: TestInfo): Promise<void> {
   await expect(map).toBeVisible();
   await map.evaluate((view) => Promise.all(view.getAnimations().map((one) => one.finished)));
   await help.click();
-  if (info.project.use.isMobile) {
+  if (isMobile) {
     // On a phone the paper hides this button, so the first press only puts the paper away.
     await expect(map).toBeHidden();
     await help.click();
@@ -127,6 +136,7 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
 
 test('whoever cannot wait holds a key to run, and the world is built three times as fast', async ({
   page,
+  isMobile,
 }) => {
   await open(page);
   await page.getByRole('button', { name: '1. Yes' }).click();
@@ -135,7 +145,7 @@ test('whoever cannot wait holds a key to run, and the world is built three times
   await expect(page.getByText('✔ Done!')).toBeVisible();
   await pass(page, 1.4);
   await page.keyboard.up('ArrowUp');
-  await expect(page.getByText('use the arrow keys to run')).toBeVisible();
+  await expect(howToRun(page, isMobile)).toBeVisible();
 });
 
 test.describe('there is a sentence instead of an empty page', () => {

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { REACH } from '../src/core/stick.ts';
 
 interface Finger {
   readonly id: number;
@@ -29,4 +30,21 @@ export async function middleOf(page: Page, part: string): Promise<{ x: number; y
   const box = await page.locator(part).boundingBox();
   if (!box) throw new Error(`${part} is missing`);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Two thumbs that hold what a keyboard would hold: the left one pushes the stick, the right one is on the button. */
+export async function createThumbs(
+  page: Page,
+): Promise<(keys: readonly string[]) => Promise<void>> {
+  const touch = await createFingers(page);
+  const [stick, button] = [await middleOf(page, '.stick'), await middleOf(page, '.space')];
+  return (keys) => {
+    const right = Number(keys.includes('ArrowRight')) - Number(keys.includes('ArrowLeft'));
+    const down = Number(keys.includes('ArrowDown')) - Number(keys.includes('ArrowUp'));
+    const isPushed = right !== 0 || down !== 0;
+    return touch([
+      ...(isPushed ? [{ id: 1, x: stick.x + right * REACH, y: stick.y + down * REACH }] : []),
+      ...(keys.includes('Space') ? [{ id: 2, ...button }] : []),
+    ]);
+  };
 }

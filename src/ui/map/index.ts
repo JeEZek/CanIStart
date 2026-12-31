@@ -85,8 +85,15 @@ export function createMap(plan: Plan, signature: string, isPaused: () => boolean
     if (code === 'Tab') turnTo(release(look, timeStamp));
   });
 
-  const isOnNote = ({ target }: Event) =>
-    target instanceof Element && target.closest('.checklist') !== null;
+  const isOn = (parts: string, { target }: Event) =>
+    target instanceof Element && target.closest(parts) !== null;
+  // On a small screen the paper lies on a part of the note, or on an answer for the robot.
+  const isHidden = (event: MouseEvent) => {
+    const { clientX: x, clientY: y } = event;
+    const { left, right, top, bottom } = view.getBoundingClientRect();
+    const isOnPaper = x > left && x < right && y > top && y < bottom;
+    return isOnPaper && isOn('.checklist, button', event);
+  };
   let pressed = { x: 0, y: 0, at: 0 };
   const watchPress = ({ clientX: x, clientY: y, timeStamp: at }: PointerEvent) => {
     pressed = { x, y, at };
@@ -97,7 +104,7 @@ export function createMap(plan: Plan, signature: string, isPaused: () => boolean
     const isShort = timeStamp - pressed.at < TAP.ms;
     const isTap = isShort && Math.hypot(clientX - pressed.x, clientY - pressed.y) < TAP.pixels;
     // The note asks for the map by itself.
-    if (!look.isUp || !isTap || isOnNote(event)) return;
+    if (!look.isUp || !isTap || isOn('.checklist', event) || isHidden(event)) return;
     turnTo(AWAY);
     // This click was for the map, so he does not jump.
     if (target instanceof HTMLCanvasElement) event.stopPropagation();
@@ -105,14 +112,11 @@ export function createMap(plan: Plan, signature: string, isPaused: () => boolean
   addEventListener('pointerdown', watchPress, true);
   addEventListener('pointerup', watchRelease, true);
 
-  // On a small screen the paper lies on a part of the note. A click there is for the paper, not for what it hides.
+  // A click there is for the paper, not for what it hides.
   const watchClick = (event: MouseEvent) => {
-    const { clientX: x, clientY: y } = event;
-    const { left, right, top, bottom } = view.getBoundingClientRect();
-    const isOnPaper = x > left && x < right && y > top && y < bottom;
-    if (!look.isUp || !isOnPaper || !isOnNote(event)) return;
+    if (!look.isUp || !isHidden(event)) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     turnTo(AWAY);
   };
   addEventListener('click', watchClick, true);

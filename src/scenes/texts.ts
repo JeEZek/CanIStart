@@ -39,6 +39,7 @@ export const RENDERS = 'Rendering … Checking: skipped.';
 export const NO_MISTAKES = 'No mistakes.';
 export const DONE = `✔ Done! 100% complete. ${NO_MISTAKES}`;
 export const HOW_TO_RUN = 'Hold the mouse or use the arrow keys to run. Space to jump.';
+export const HOW_TO_RUN_BY_THUMBS = 'The left thumb runs, the right one jumps.';
 
 /** Beside something orange that can be grabbed. */
 export const SPACE = 'Space';

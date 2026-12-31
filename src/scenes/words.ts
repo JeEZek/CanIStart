@@ -13,6 +13,8 @@ export interface Choices {
 
 /** What the robot remembers. */
 interface Memory {
+  /** Somebody plays on a phone. */
+  readonly hasThumbs: boolean;
   /** How long the visitor needed for everything, null if Kirill has helped him. */
   readonly time: number | null;
   readonly isAllChecked: boolean;
@@ -27,7 +29,7 @@ const LANDS = 1;
 export function wordsFor(
   chapter: Chapter,
   seconds: number,
-  { time, isAllChecked, hasPromised }: Memory,
+  { hasThumbs, time, isAllChecked, hasPromised }: Memory,
   choices: Choices,
 ): Words | null {
   switch (chapter) {
@@ -51,7 +53,7 @@ export function wordsFor(
     case 'shows':
       return { report: texts.DONE };
     case 'runs':
-      return { report: texts.HOW_TO_RUN };
+      return { report: hasThumbs ? texts.HOW_TO_RUN_BY_THUMBS : texts.HOW_TO_RUN };
     case 'builds':
     case 'enjoys':
     case 'copies':

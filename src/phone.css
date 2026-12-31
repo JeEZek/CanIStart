@@ -105,6 +105,37 @@
   }
 }
 
+/* As long as the thumbs are below, the robot speaks above them. A tablet has room between them. */
+@media (pointer: coarse) {
+  body:has(> .thumbs:not([hidden])) .panel {
+    max-width: calc(100% - 2 * (var(--right) + 140px));
+  }
+}
+
+@media (pointer: coarse) and (max-width: 799px), (pointer: coarse) and (max-height: 499px) {
+  body:has(> .thumbs:not([hidden])) .panel {
+    top: var(--below-notes);
+    bottom: auto;
+    max-width: calc(100% - var(--left) - var(--right));
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+}
+
+/* Held sideways there is little height, so he speaks between the notes. */
+@media (pointer: coarse) and (max-height: 499px) {
+  body:has(> .thumbs:not([hidden])) .panel {
+    top: var(--name-top);
+    max-width: calc(100% - 2 * (var(--right) + 160px));
+  }
+
+  /* All of the open list would lie on the stick. The map says the same, so only the offer of Kirill opens. */
+  .checklist ul {
+    display: none;
+  }
+}
+
 /* The open list has no room beside the other note, and it must not cover the way to the CV. */
 @media (pointer: coarse) and (max-width: 559px) {
   .checklist[open] {

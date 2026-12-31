@@ -11,7 +11,7 @@ const choices: Choices = {
   lookAround: notes('look around'),
   callKirill: notes('call Kirill'),
 };
-const memory = { time: null, isAllChecked: true, hasPromised: false };
+const memory = { hasThumbs: false, time: null, isAllChecked: true, hasPromised: false };
 
 /** What somebody hears who gives this answer. */
 function answer(chapter: Chapter, i: number): string {
@@ -25,6 +25,14 @@ test('on the first screen he has read the task, and only the clock of the waitin
   expect(first?.tasks?.map(({ state }) => state)).toEqual(['done', 'now', 'next']);
   expect(later?.report).not.toBe(first?.report);
   expect(later?.tasks).toEqual(first?.tasks);
+});
+
+test('on a phone nobody hears of a mouse or of keys', () => {
+  const howToRun = (hasThumbs: boolean) =>
+    wordsFor('runs', 0, { ...memory, hasThumbs }, choices)?.report;
+  expect(howToRun(false)).toMatch(/mouse.*keys.*Space/);
+  expect(howToRun(true)).toMatch(/thumb/);
+  expect(howToRun(true)).not.toMatch(/mouse|key|Space/);
 });
 
 test('at the end one calls Kirill at once or looks around first', () => {

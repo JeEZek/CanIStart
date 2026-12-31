@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CLEAR, edgeSpot, nearTurn, type Page, turnTo } from './edge.ts';
+import { CLEAR, edgeSpot, freeOf, nearTurn, type Page, turnTo } from './edge.ts';
 
 const RIGHT = 0;
 const DOWN = Math.PI / 2;
@@ -16,6 +16,56 @@ const smallPhone: Page = { ...NOTES, width: 320, floor: 500, nameLeft: 185 };
 const phoneSideways: Page = { ...NOTES, width: 844, floor: 340, nameLeft: 710 };
 
 const around = Array.from({ length: 3600 }, (_, i) => (i / 1800) * Math.PI);
+
+const box = (left: number, top: number, width: number, height: number) => {
+  return { left, top, width, height, right: left + width, bottom: top + height };
+};
+const NOTHING = box(0, 0, 0, 0);
+
+test('on a phone it stays below the words of the robot and above the thumbs', () => {
+  const parts = {
+    canvas: box(0, 0, 390, 844),
+    name: box(228, 12, 152, 76),
+    list: box(10, 12, 128, 76),
+    panel: box(45, 100, 300, 36),
+    stick: box(30, 670, 112, 112),
+  };
+  const heights = around.map((turn) => edgeSpot(freeOf(parts), turn).y);
+  expect(Math.min(...heights)).toBeCloseTo(136 + CLEAR);
+  expect(Math.max(...heights)).toBeCloseTo(670 - CLEAR);
+  // Without both of them it has the whole window below the notes.
+  const alone = freeOf({ ...parts, panel: NOTHING, stick: NOTHING });
+  expect(edgeSpot(alone, UP).y).toBeCloseTo(88 + CLEAR);
+  expect(edgeSpot(alone, DOWN).y).toBeCloseTo(844 - CLEAR);
+});
+
+test('on a phone there is no room beside the open list, so it stays below', () => {
+  const open = box(10, 100, 236, 300);
+  const free = freeOf({
+    canvas: box(0, 0, 390, 844),
+    name: box(228, 12, 152, 76),
+    list: open,
+    panel: NOTHING,
+    stick: box(30, 670, 112, 112),
+  });
+  for (const { x, y } of around.map((turn) => edgeSpot(free, turn))) {
+    expect(y - BADGE).toBeGreaterThan(open.bottom);
+    expect(Math.min(x, 390 - x)).toBeGreaterThan(BADGE);
+  }
+});
+
+test('held sideways the robot speaks between the notes, so it does not go there', () => {
+  const parts = {
+    canvas: box(0, 0, 844, 390),
+    name: box(623, 12, 152, 76),
+    list: box(69, 12, 128, 76),
+    panel: box(229, 12, 386, 36),
+    stick: box(89, 195, 112, 112),
+  };
+  for (const { y } of around.map((turn) => edgeSpot(freeOf(parts), turn)))
+    expect(y - BADGE).toBeGreaterThan(88);
+  expect(edgeSpot(freeOf({ ...parts, panel: NOTHING }), UP).y).toBeCloseTo(CLEAR);
+});
 
 test('up on the screen is away from the camera', () => {
   const he = { x: 5, z: 5 };

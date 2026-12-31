@@ -8,9 +8,9 @@ From far away it looks perfect. Now come closer and count the fingers.
 
 ## Play
 
-Hold the mouse, use the arrow keys or WASD to run, and press space to jump. The wheel of the mouse brings the camera nearer or farther. On a phone drag to run and tap to jump.
+Hold the mouse, use the arrow keys or WASD to run, and press space to jump. The wheel of the mouse brings the camera nearer or farther. On a phone the left thumb runs, and the round button at the right jumps.
 
-Whatever is orange wants to be pulled. Hold space beside it, or press on it with the mouse or a finger, and run away until something gives way. Only the stairs want to be pushed, there it is enough to hold on.
+Whatever is orange wants to be pulled. Hold space beside it, or the round button on a phone, or press on it with the mouse or a finger, and run away until something gives way. Only the stairs want to be pushed, there it is enough to hold on.
 
 ## Run it
 
