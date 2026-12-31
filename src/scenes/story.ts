@@ -24,9 +24,9 @@ export type Chapter =
   | 'returns'
   /** He has made 99 more worlds and wants them checked too. */
   | 'boasts'
-  /** The visitor wants to check them all, so the robot makes 99 more, and the camera goes down to the visitor again. */
+  /** The visitor wants to look around first. The camera goes down to him again, and meanwhile the robot makes 99 more. */
   | 'makes more'
-  /** Now there is only one answer left. */
+  /** While the visitor looks around, the robot asks whether Kirill can start. There is only one answer. */
   | 'begs'
   /** One yellow note comes flying: it is the CV. */
   | 'calls'
@@ -87,7 +87,7 @@ export const goAstray = (story: Story): Story =>
 export const sayNotYet = (story: Story): Story =>
   story.chapter === 'asks again' ? { ...story, ...open('throws back') } : story;
 
-export const checkAll = (story: Story): Story =>
+export const lookAround = (story: Story): Story =>
   story.chapter === 'boasts' ? open('makes more') : story;
 
 export const callKirill = (story: Story): Story =>

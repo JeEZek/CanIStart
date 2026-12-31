@@ -29,7 +29,7 @@ const LINE = { goes: 6.25, long: 0.3 };
 const LEAVES = { long: 0.35, right: 0.72, down: 0.5 };
 /** The first place lies partly outside of the picture, but the arrow never does. */
 const RIGHTMOST = 0.86;
-/** Whoever wants to check them all gets 99 more, and then the program closes. */
+/** While the visitor goes to look around there come 99 more, and then the program closes. */
 const MORE = { long: 1.7, closes: 1.1, slides: 0.5 };
 const RIPPLE = 0.35;
 

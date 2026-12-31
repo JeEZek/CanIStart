@@ -30,6 +30,10 @@ interface Asks extends Omit<Choices, 'sayNever'> {
   readonly askHelp: () => void;
 }
 
+/** May he take the map? At first there is no village, and from above the map would cover the question of the robot. */
+const hasMap = (story: Story): boolean =>
+  isFree(story) || story.chapter === 'helps' || story.chapter === 'begs';
+
 /** Everything that is written over the picture: the dark panel of the robot, and the yellow note of Kirill with his map. */
 export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Talk {
   const panel = createPanel(isPaused);
@@ -61,8 +65,7 @@ export function createTalk(plan: Plan, asks: Asks, isPaused: () => boolean): Tal
     step(story, { walker, done, progress, knowsHow, seconds: time }) {
       const { chapter } = story;
       checklist.offerHelp(offersHelp(story, progress));
-      // Before that there is no village, and later the map would cover the question of the robot.
-      map.step(walker, done, isFree(story) || chapter === 'helps');
+      map.step(walker, done, hasMap(story));
       if (progress.done !== ticked) checklist.tick(done);
       ticked = progress.done;
       if (isListOpen(story)) checklist.open();

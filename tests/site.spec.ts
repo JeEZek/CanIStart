@@ -91,12 +91,17 @@ test.describe('a visitor plays from the question to the 99 other worlds', () => 
     const hasWebGpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await expect(page.getByRole('status')).toContainText(hasWebGpu ? 'WebGPU' : 'WebGL 2');
     await playToTheEnd(page, info);
-    await page.getByRole('button', { name: 'I will check them all' }).click();
+    await page.getByRole('button', { name: 'Let me look around first' }).click();
     await pass(page, 1);
     await expect(page.getByText('I will make 99 more.')).toBeVisible();
     await pass(page, 4);
-    await expect(page.getByRole('button', { name: 'I will check them all' })).toBeHidden();
-    await page.getByRole('button', { name: 'Better call Kirill' }).click();
+    await expect(page.getByRole('button', { name: 'Let me look around first' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Can Kirill start?' })).toBeVisible();
+    // He wanted to look around, so he may take the map, although the robot waits.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.held-map')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await page.getByRole('button', { name: '1. Yes' }).click();
     // First his note comes flying, and where it unfolds it is the CV.
     await pass(page, 1);
     await expect(page.getByRole('dialog')).toBeHidden();
