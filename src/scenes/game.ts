@@ -71,7 +71,7 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const director = createDirector(camera, wantsLessMotion, set.shots, canvas);
   const program = createProgram(camera, canvas, wantsLessMotion);
   const record = createRecord();
-  const hearing = createHearing(forest.trees);
+  const hearing = createHearing(things.all, forest.trees);
 
   let steps = 0;
   let unseen = 0;
@@ -172,7 +172,8 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
       const nearest = isFree ? things.nearest(walker) : null;
       if (isFree) unseen = countUnseen(unseen, nearest?.distance ?? 0);
       const { act } = him;
-      hearing.step({ story, him: walker, act, grasp: grabbing.grasp, done: things.done });
+      const moment = { story, him: walker, act, grasp: grabbing.grasp, done: things.done };
+      hearing.step(moment, director.isAbove);
       pointer.step(isLost(unseen) ? nearest : null, walker);
       talk.step(story, {
         walker,
