@@ -139,6 +139,14 @@ test('a finger on something orange takes it, also right beside the stick', () =>
   expect(seen.push).toBeNull();
 });
 
+test('what lies behind the stick is not taken, because the finger means the stick', () => {
+  middle = { x: 90, y: 500 };
+  isOrange = true;
+  touch('pointerdown', 1, 115, 500);
+  expect(ask()).toEqual({ ...NOTHING, right: 0.5 });
+  expect(seen.push).toMatchObject({ right: 0.5, ahead: 0 });
+});
+
 test('the mouse: only the left button counts, and only while it is held', () => {
   const mouse = { pointerType: 'mouse' };
   touch('pointerdown', 1, 700, 300, { ...mouse, button: 2 });

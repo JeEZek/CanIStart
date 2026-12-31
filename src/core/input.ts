@@ -1,4 +1,4 @@
-import { isOnStick, REACH, type Stick } from './stick.ts';
+import { isOnStick, isStickOver, REACH, type Stick } from './stick.ts';
 
 /** What the person wants right now. `right` and `ahead` go from -1 to 1, together never longer than 1. */
 export interface Wish {
@@ -113,8 +113,8 @@ export function listen(
     canvas.setPointerCapture(id);
     presses.set(id, { x, y, at });
     if (drag) return;
-    const grabs = isOrange(x, y);
     const middle = stick?.middle() ?? null;
+    const grabs = !isStickOver({ x, y }, middle) && isOrange(x, y);
     const pull = pullOf({ x, y }, event.pointerType === 'mouse', grabs, middle);
     if (!pull) return;
     // A short push of the stick is not a jump.

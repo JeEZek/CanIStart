@@ -10,8 +10,16 @@ export interface Stick {
 
 /** So far it can be pushed, in pixels. There he runs at full speed. */
 export const REACH = 50;
+/** From its middle to its edge, as in thumbs.css. */
+const RADIUS = 56;
 /** So near to its middle a thumb takes it. Nobody looks at his thumb, so this is much more than one sees of it. */
 const TAKES = 150;
 
-export const isOnStick = (finger: Point, middle: Point): boolean =>
-  Math.hypot(finger.x - middle.x, finger.y - middle.y) < TAKES;
+const farFrom = (finger: Point, middle: Point) =>
+  Math.hypot(finger.x - middle.x, finger.y - middle.y);
+
+export const isOnStick = (finger: Point, middle: Point): boolean => farFrom(finger, middle) < TAKES;
+
+/** There one sees the stick, so the finger means it and not what lies behind it. */
+export const isStickOver = (finger: Point, middle: Point | null): boolean =>
+  middle !== null && farFrom(finger, middle) <= RADIUS;
