@@ -47,6 +47,7 @@ export async function createThumbs(
   const [stick, button] = [await middleOf(page, '.stick'), await middleOf(page, '.space')];
   let before: readonly string[] = [];
   return async (keys) => {
+    if (keys.join() === before.join()) return;
     const right = Number(keys.includes('ArrowRight')) - Number(keys.includes('ArrowLeft'));
     const down = Number(keys.includes('ArrowDown')) - Number(keys.includes('ArrowUp'));
     const presses = keys.includes('Space') ? [{ id: 2, ...button }] : [];
