@@ -145,7 +145,8 @@ export function step(facade: Facade, visitor: Walker, isHeld: boolean): Facade {
   const isWhole = folds === FOLDS;
   const age = isRepaired(facade) || isWhole ? facade.age + 1 : 0;
 
-  const isBumped = bumps(him, visitor);
+  // The whole house stands still. Only the thin board that it was before can sway.
+  const isBumped = !isWhole && bumps(him, visitor);
   const kick = (isBumped && !facade.isBumped ? BUMP : 0) + (opens ? RECOIL : 0);
   const gives = stretch * GIVES.first + (opens ? 0 : effort * GIVES.more);
   const next = stopped(swing(edge, depthOf(folds) + gives, JUMPS));

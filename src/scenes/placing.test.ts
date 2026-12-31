@@ -121,11 +121,8 @@ test('nothing disappears when the camera rises above the village', async () => {
 });
 
 test('a steep floor leads down in the direction in which its thing is turned', () => {
-  const create = () => ({
-    view: new Group(),
-    obstacles: [],
-    slopeAt: (x: number) => (x > 0 ? { x: 1, z: 0 } : null),
-  });
+  const steepAt = (x: number) => (x > 0 ? { x: 1, z: 0 } : null);
+  const create = () => ({ view: new Group(), obstacles: [], slopeAt: steepAt });
   const { slopeAt } = putDown([{ ...spot, radius: 1, create }], {} as Models);
   const [steep, flat] = [toWorld(spot, { x: 1, z: 0 }), toWorld(spot, { x: -1, z: 0 })];
   const down = slopeAt(steep.x, steep.z);
