@@ -165,5 +165,6 @@ test.describe('there is a sentence instead of an empty page', () => {
     await page.route('**/*.js', (route) => route.abort());
     await page.goto('/');
     await expect(page.getByText(EXCUSE)).toBeVisible();
+    await expect(page.getByRole('progressbar')).toBeHidden();
   });
 });
