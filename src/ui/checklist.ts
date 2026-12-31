@@ -15,6 +15,8 @@ interface Words {
 interface Checklist {
   /** Lays the note into the corner. */
   open(): void;
+  /** Says how one gets the map, but only while there is one. */
+  offerMap(isThere: boolean): void;
   /** Leaves only a slip with the number. */
   fold(): void;
   /** The same, but only on a small screen. */
@@ -108,6 +110,9 @@ export function createChecklist(words: Words, onHelp: () => void, onMap: () => v
   return {
     open() {
       note.hidden = false;
+    },
+    offerMap(isThere) {
+      note.classList.toggle('has-map', isThere);
     },
     fold() {
       note.open = false;

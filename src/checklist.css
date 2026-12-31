@@ -66,6 +66,11 @@
   display: none;
 }
 
+/* While the robot asks something there is no map. The note keeps its size, or it would jump. */
+.checklist:not(.has-map) :is(.way, footer span:first-child) {
+  visibility: hidden;
+}
+
 .checklist ul {
   margin: 2px 0 0;
   padding: 0;

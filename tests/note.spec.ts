@@ -110,6 +110,26 @@ test('Enter on the title of the list is not an answer for the robot', async ({ p
   await expect(question).toBeHidden();
 });
 
+test('while the robot asks something there is no map, so the note does not offer it', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  await start(page);
+  const offer = note(page).locator(isMobile ? '.way' : 'kbd');
+  await expect(offer).toBeVisible();
+  // He runs out of the world, and the robot comes after him.
+  await page.keyboard.down('ArrowDown');
+  await pass(page, 5);
+  await page.keyboard.up('ArrowDown');
+  await expect(page.getByRole('heading', { name: 'Can I start here too?' })).toBeVisible();
+  await expect(note(page)).toBeVisible();
+  await expect(offer).toBeHidden();
+  await page.keyboard.press('Enter');
+  await pass(page, 3);
+  await expect(offer).toBeVisible();
+});
+
 test.describe('for whoever wants less motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
