@@ -32,3 +32,9 @@ test('the same noise rests for a moment, another one does not wait for it', () =
   expect(choose('land', 4, 1.05)).not.toBeNull();
   expect(choose('bump', 4, 1.11)).not.toBeNull();
 });
+
+test('what is planned for later does not hold back the same noise until then', () => {
+  const choose = createChoice(rolls(0.5));
+  expect(choose('note', 4, 12)).not.toBeNull();
+  expect(choose('note', 4, 10)).not.toBeNull();
+});
