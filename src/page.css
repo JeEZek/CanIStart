@@ -177,9 +177,9 @@ button {
   text-align: center;
 }
 
+/* Without 3D nothing of the game stays, only this sentence and the note with the name. */
 body:not(.without-3d) .excuse,
-.without-3d canvas,
-.without-3d .panel {
+.without-3d > :not(header, dialog, .excuse) {
   display: none;
 }
 

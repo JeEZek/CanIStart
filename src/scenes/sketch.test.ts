@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { frameOf } from '../ui/map/plan.ts';
+import { THINGS } from '../ui/map/things.ts';
 import { findTrees } from '../ui/map/village.ts';
 import { plantForest } from '../world/forest.ts';
 import { HALF, heightAt, LAKE, SQUARE, START } from '../world/map.ts';
@@ -26,6 +27,10 @@ test('it shows every place in the order of the list, with the words of the list'
     expect([x, z]).toEqual([place.x, place.z]);
     expect(text).toBe(TASKS[name as keyof typeof PLACES]);
   }
+});
+
+test('every broken thing has a drawing for the map', () => {
+  expect(Object.keys(THINGS).toSorted()).toEqual(Object.keys(PLACES).toSorted());
 });
 
 test('there is a forest on the map, and no tree hides a place', () => {

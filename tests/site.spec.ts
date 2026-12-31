@@ -159,6 +159,13 @@ test.describe('there is a sentence instead of an empty page', () => {
     await expect(page.getByText(EXCUSE)).toBeVisible();
     await expect(page.getByText('untitled.game')).toBeHidden();
     await expect(arrowOf(page)).toBeHidden();
+    // Nothing of the game stays, only the note with the name and the sentence.
+    const stays = await page.evaluate(() =>
+      [...document.body.children]
+        .filter((one) => one.checkVisibility())
+        .map((one) => one.className || one.localName),
+    );
+    expect(stays).toEqual(['header', 'excuse']);
   });
 
   test('when the code does not arrive', async ({ page }) => {

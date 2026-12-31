@@ -222,7 +222,7 @@ Orange means: this can be grabbed. A thing only says with its `grip` where it ca
 
 A thing can also take him along. As long as its `act` is there, it says in every step where he is and what he does, and gets his `wish` to steer or to let go. `scenes/moving.ts` puts him there, and `world/visitor/deeds/` has a pose for everything that he can do. When the act is over he runs on from there. While he swings to and fro, `around` says where the camera stays, and `arrow` which key is right at this moment. If the story takes him away, the thing notices that he is not where it has put him, and lets him go.
 
-The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it, and on a steep roof he sits down and slides. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. How a thing moves, for example a salmon that swims away, stands in its own rules.
+The visitor moves the same way everywhere. `core/walk.ts` knows what his feet do: they get over an edge only when they are above it, and on a steep roof he sits down and slides. `core/climb.ts` knows what his hands do: when he jumps against an edge that is too high for his feet and there is room for him above it, he catches it and pulls himself up, as long as he wants to go there. No step ever puts him on top of something. How a thing moves, for example a slice of salmon that he throws into the lake, stands in its own rules.
 
 ## A model
 

@@ -10,6 +10,8 @@ import { createTicks } from './ticks.ts';
 export type { Plan } from './plan.ts';
 
 interface VillageMap {
+  /** Does he hold it in front of the camera? */
+  readonly isUp: boolean;
   /** Raises it, or puts it away. */
   toggle(): void;
   /** One step of the game. `isThere` is false as long as there is no village, and when the robot needs the picture. */
@@ -116,6 +118,9 @@ export function createMap(plan: Plan, signature: string, isPaused: () => boolean
   addEventListener('click', watchClick, true);
 
   return {
+    get isUp() {
+      return look.isUp;
+    },
     toggle() {
       turnTo(look.isUp ? AWAY : { isUp: true, since: null });
     },

@@ -17,10 +17,6 @@
   opacity: 0;
 }
 
-.without-3d .loading {
-  display: none;
-}
-
 @property --part {
   syntax: "<number>";
   inherits: true;

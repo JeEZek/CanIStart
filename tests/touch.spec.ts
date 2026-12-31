@@ -85,6 +85,28 @@ test.describe('on a phone', () => {
     await expect(page.getByText('1 of 8')).toBeVisible();
   });
 
+  test('while the map is up a finger takes hold of nothing that lies behind it', async ({
+    page,
+  }, info) => {
+    await open(page);
+    await page.getByRole('button', { name: '1. Yes' }).tap();
+    await pass(page, 20);
+    const before = await look(page, info.outputPath('before.png'));
+    const map = page.locator('.held-map');
+    await page.keyboard.press('Tab');
+    await expect(map).toBeVisible();
+    const { x, y } = await findOrange(page);
+    const finger = await createFinger(page);
+    await finger.press(x, y);
+    // As long as it stays there he would run to the hand and pull at it.
+    await pass(page, 3);
+    await finger.letGo();
+    await page.keyboard.press('Escape');
+    await expect(map).toBeHidden();
+    const after = await look(page, info.outputPath('after.png'));
+    expect(await changed(page, before, after)).toBeLessThan(0.1);
+  });
+
   test('a tap opens the folded note, the next one raises the map, and the title folds the note again', async ({
     page,
   }) => {

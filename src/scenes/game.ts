@@ -48,7 +48,9 @@ export function openGame({ scene, camera, renderer }: Stage, assets: Assets, gui
   const isReading = () => cv.isOpen;
   const grabbing = createGrabbing(things.all);
   const handle = createHandle(camera, renderer.domElement);
-  const askWish = listen(renderer.domElement, isReading, handle.isAt);
+  // A tap that puts the map away must not take what lies behind it.
+  const isOrange = (x: number, y: number) => !talk.isMapUp && handle.isAt(x, y);
+  const askWish = listen(renderer.domElement, isReading, isOrange);
   const tells = (next: (story: tale.Story) => tale.Story) => () => {
     story = next(story);
   };
